@@ -146,7 +146,7 @@ const steps = [
   ["rec-palette", () => { location.hash = "more"; document.getElementById("pal-open").click(); const r = document.querySelector('#gen-body [data-pal="app"]'); if (!r) throw new Error("palette sheet"); r.click();
     if (REC_C[3] !== "#f97316") throw new Error("palette applied"); document.querySelector('#gen-body [data-pal="heat"]').click(); closeGen(); }],
   ["create-from-today", () => { location.hash = "gym"; cancelProg(); setDayMode(null); dayPlan = {}; renderGym(); openPlanAdd(); const n = document.querySelector("#gen-body [data-pnew]"); if (!n) throw new Error("create button");
-    const before = Object.keys(PROGS).length; addToToday = true; newWeights(); document.getElementById("pm-modal").hidden = true; const k = Object.keys(PROGS).find(q => !(q in {}) && dp().add.includes(q));
+    const keys0 = new Set(Object.keys(PROGS)), before = keys0.size; addToToday = true; newWeights(); document.getElementById("pm-modal").hidden = true; const k = Object.keys(PROGS).find(q => !keys0.has(q) && dp().add.includes(q));   // the new one (the rotation may have added today's program too)
     if (Object.keys(PROGS).length !== before + 1 || !k) throw new Error("new program added to today"); delete PROGS[k]; dayPlan = {}; setDayMode("train"); pickLoc("gym"); }],
   ["untick-in-sheet", () => { location.hash = "gym"; cancelProg(); dayPlan = {}; planAdd("pull"); setDayMode(null); renderGym(); openPlanAdd(); const r = document.querySelector('#gen-body [data-padd="pull"]');
     if (r.disabled || !r.classList.contains("sel")) throw new Error("added row should be ticked and tappable"); r.click(); document.querySelector("#gen-body [data-pgo]").click();
@@ -267,21 +267,23 @@ const steps = [
   ["home-calendar-links-tabs", () => { location.hash = ""; show("home"); const c = document.querySelectorAll("#home-cal [data-cd]:not([disabled])"); if (c.length < 2) throw new Error("Today needs the week calendar");
     const keep = DAY, d = [...c].find(b => b.dataset.cd !== DAY); d.click(); if (DAY !== d.dataset.cd) throw new Error("picking a day on Today must move DAY");
     DAY = keep; renderAll(); }],
-  ["workout-set-buttons-keep-card", () => { location.hash = "gym"; cancelProg(); setDayMode("train"); pickLoc("gym"); renderGym(); const k = planList().find(q => !isCardio(PROGS[q])); startPlanItem(k, true);
+  ["workout-set-buttons-keep-card", async () => { location.hash = "gym"; cancelProg(); setDayMode("train"); pickLoc("gym"); renderGym(); const k = planList().find(q => !isCardio(PROGS[q])); startPlanItem(k, true);
     const vis = () => document.querySelector("#exs .ex.pg-on"); if (!vis()) return; const n0 = vis().querySelectorAll(".sets input[type=checkbox]").length;
     vis().querySelector("[data-add]").click(); if (!vis()) throw new Error("+Set must keep the exercise on screen"); if (vis().querySelectorAll(".sets input[type=checkbox]").length !== n0 + 1) throw new Error("+Set adds a row");
-    vis().querySelector("[data-del]").click(); if (!vis() || vis().querySelectorAll(".sets input[type=checkbox]").length !== n0) throw new Error("−Set removes a row and keeps the card");
+    vis().querySelector("[data-del]").click(); document.querySelector('#cf-sheet:not([hidden]) [data-cf="1"]')?.click(); await new Promise(r => setTimeout(r, 50));   // −Set asks first
+    if (!vis() || vis().querySelectorAll(".sets input[type=checkbox]").length !== n0) throw new Error("−Set removes a row and keeps the card");
     vis().querySelector("[data-all]").click(); if (!vis()) throw new Error("Tick all keeps the card"); cancelProg(); }],
-  ["workout-rest-then-cancel", () => { location.hash = "gym"; cancelProg(); setDayMode("train"); pickLoc("gym"); renderGym(); const k = planList().find(q => !isCardio(PROGS[q])); startPlanItem(k, true);
+  ["workout-rest-then-cancel", async () => { location.hash = "gym"; cancelProg(); setDayMode("train"); pickLoc("gym"); renderGym(); const k = planList().find(q => !isCardio(PROGS[q])); startPlanItem(k, true);
     const c = document.querySelector("#exs .ex.pg-on"); if (!c) return; const e = sessEx()[woIdx]; startRest(e, 0, draft.ex[e.id] || []);
     const bar = document.getElementById("step4"); if (getComputedStyle(bar).display !== "none") throw new Error("Cancel/Finish are hidden while the rest timer is up");
-    document.getElementById("rest-skip").click(); if (!document.getElementById("rest").hidden) throw new Error("Ready closes the rest timer"); if (getComputedStyle(bar).display === "none") throw new Error("Cancel/Finish come back after Ready");
-    document.getElementById("cancel-w").click(); if (picked) throw new Error("cancel returns to the plan"); }],
+    (document.getElementById("rv-skip") || document.getElementById("rest-skip")).click(); if (!document.getElementById("rest").hidden) throw new Error("Ready closes the rest timer"); { const top = document.getElementById("wo-top"); if (getComputedStyle(bar).display === "none" && !(top && getComputedStyle(top).display !== "none")) throw new Error("Cancel/Finish come back after Ready"); }   /* Back/Finish now live in the top bar (#wo-top) */
+    document.getElementById("cancel-w").click(); document.querySelector('#cf-sheet:not([hidden]) [data-cf="1"]')?.click(); await new Promise(r => setTimeout(r, 50));
+    if (picked) throw new Error("cancel returns to the plan"); }],
   ["workout-edit-one-bar", () => { location.hash = "gym"; cancelProg(); setDayMode("train"); pickLoc("gym"); renderGym(); const k = planList().find(q => !isCardio(PROGS[q])); startPlanItem(k, true);
     const c = () => document.querySelector("#exs .ex.pg-on"); if (!c()) return; c().querySelector("[data-all]").click(); goEx(1); goEx(0); c().querySelector("[data-edit]").click();
     const d = c().querySelector("[data-done]"); if (!d || !d.textContent.trim()) throw new Error("edit card Done button needs a label");
     const tx = document.getElementById("tx-bar"); if (tx && !tx.hidden && getComputedStyle(document.getElementById("step4")).display !== "none") throw new Error("only one bottom bar while editing");
-    d.click(); if (getComputedStyle(document.getElementById("step4")).display === "none") throw new Error("workout bar returns after Done"); cancelProg(); }],
+    d.click(); { const top = document.getElementById("wo-top"); if (getComputedStyle(document.getElementById("step4")).display === "none" && !(top && getComputedStyle(top).display !== "none")) throw new Error("workout bar returns after Done"); } cancelProg(); }],   /* Back/Finish live in #wo-top now */
   ["1rm", () => open1RM()], ["badges", () => openBadges()],
 ];
 if (!focused.length || focused.includes("--history-edit")) {

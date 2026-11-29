@@ -1169,3 +1169,20 @@ html body #locpick .tw-rot span.nx { color: #fff; font-weight: 700; text-decorat
 html body #locpick .tw-rot i { font-style: normal; color: rgba(255,255,255,.35); }
 html body #locpick.tw-on { padding-bottom: calc(var(--tabh, 84px) + env(safe-area-inset-bottom, 0px) + 40px) !important; }
 html body #locpick .tw-row.tw-rest > .tw-line { padding-right: 0; }
+/* Train A (final): rotation boxes, today card tag, weekly goal bar, "also today" log label */
+html body #locpick .tw-q { display: grid; grid-template-columns: repeat(auto-fit, minmax(68px, 1fr)); gap: 6px; margin-bottom: 10px; }
+html body #locpick .tw-q button { font: inherit; display: grid; gap: 2px; justify-items: center; padding: 9px 4px; border-radius: 12px; border: 1px solid rgba(255,255,255,.2); background: none; color: #fff; text-align: center; }
+html body #locpick .tw-q button b { font-size: 14px; font-weight: 600; }
+html body #locpick .tw-q button small { font-size: 11px; color: rgba(255,255,255,.6); }
+html body #locpick .tw-q button.nx { background: #fff; border-color: #fff; color: #111; }
+html body #locpick .tw-q button.nx small { color: rgba(0,0,0,.6); }
+html body #locpick .tw-q button.last { opacity: .55; }
+html body #locpick .tw-q button:disabled { opacity: .45; }
+html body #locpick .tw-tag { font-size: 11px !important; font-weight: 600 !important; letter-spacing: .1em !important; text-transform: uppercase !important; color: rgba(255,255,255,.6) !important; }
+html body #locpick .tw-card .tw-ch b { font-size: 26px; }
+html body #locpick .tw-goal { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; font-size: 13px; }
+html body #locpick .tw-gb { height: 5px; border-radius: 3px; background: rgba(255,255,255,.12); overflow: hidden; }
+html body #locpick .tw-gb i { display: block; height: 100%; background: #fff; }
+html body #locpick .tw-goal span:last-child { font: 600 12px "IBM Plex Mono", ui-monospace, monospace; color: rgba(255,255,255,.7); }
+html body #locpick .tw-sw.tw-log { width: auto; color: #fff; font: inherit; font-weight: 700; font-size: 14px; }
+html body #locpick .tw-sw.tw-done { color: #fff; }
