@@ -1340,23 +1340,37 @@ html body #gen-body .tw-bfr input::placeholder { color: rgba(217,218,220,.35); f
 html body #gen-body .tw-bfs { grid-column: 1 / -1; display: flex; gap: 14px; }
 html body #gen-body .tw-bfs button { background: none; border: 0; padding: 4px 0; min-height: 32px; color: rgba(217,218,220,.7); font: inherit; font-size: 13px; }
 
-/* Train sheet tabs: Exercises (edit the program here) · History (last time per exercise) */
-html body #gen-body .tw-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 3px; padding: 3px; border-radius: 16px; background: rgba(217,218,220,.07); border: 1px solid rgba(217,218,220,.12); }
-html body #gen-body .tw-tabs button { min-height: 38px; border: 0; border-radius: 12px; background: none; color: rgba(217,218,220,.6); font: inherit; font-size: 14px; font-weight: 600; }
-html body #gen-body .tw-tabs button[aria-selected="true"] { background: rgba(217,218,220,.16); color: #D9DADC; box-shadow: inset 0 -2px 0 #FFC93C; }
-html body #gen-body .tw-el { display: grid; gap: 8px; }
-html body #gen-body .tw-er { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; grid-template-areas: "n b b" ". s a"; align-items: center; column-gap: 8px; row-gap: 6px; padding: 10px 12px; border-radius: 16px; background: rgba(217,218,220,.06); border: 1px solid rgba(217,218,220,.12); }
-html body #gen-body .tw-en { grid-area: n; color: rgba(217,218,220,.5); font: 500 13px "IBM Plex Mono", ui-monospace, monospace; text-align: center; }
-html body #gen-body .tw-er > b { grid-area: b; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
-html body #gen-body .tw-esr { grid-area: s; display: flex; align-items: center; gap: 6px; }
-html body #gen-body .tw-esr i { font-style: normal; color: rgba(217,218,220,.45); }
-html body #gen-body .tw-esr input { box-sizing: border-box; height: 36px !important; min-height: 0 !important; border-radius: 10px; border: 1px solid rgba(217,218,220,.16); background: rgba(217,218,220,.08); color: #D9DADC; font: 600 15px "IBM Plex Mono", ui-monospace, monospace; text-align: center; padding: 0 4px; }
-html body #gen-body .tw-esr input[data-es] { width: 40px !important; }
-html body #gen-body .tw-esr input[data-er] { width: 64px !important; }
-html body #gen-body .tw-esr input:focus { outline: none; border-color: #FFC93C; }
-html body #gen-body .tw-eac { grid-area: a; display: flex; gap: 2px; }
-html body #gen-body .tw-eac button { width: 34px; height: 36px; border: 0; border-radius: 10px; background: none; color: #D9DADC; font-size: 15px; padding: 0; }
-html body #gen-body .tw-eac button:disabled { opacity: .25; }
-html body #gen-body .tw-eac button[data-erm] { filter: grayscale(1); opacity: .7; }
+/* Train sheet tabs: Exercises (edit the program here) · History (last time per exercise) — text tabs, yellow underline */
+html body #gen-body .tw-tabs { display: flex; gap: 22px; border-bottom: 1px solid rgba(217,218,220,.14); }
+html body #gen-body .tw-tabs button { min-height: 40px; padding: 4px 0 8px; border: 0; border-radius: 0; background: none; color: rgba(217,218,220,.5); font: inherit; font-size: 15px; font-weight: 600; }
+html body #gen-body .tw-tabs button[aria-selected="true"] { color: #D9DADC; font-weight: 700; box-shadow: inset 0 -2px 0 #FFC93C; }
+/* Exercises tab, option C: one line per exercise; the tapped one opens with steppers + actions */
+html body #gen-body .tw-el { display: grid; }
+html body #gen-body .tw-cr { border-bottom: 1px solid rgba(217,218,220,.1); }
+html body #gen-body .tw-ct { width: 100%; display: grid; grid-template-columns: 26px minmax(0, 1fr) auto; gap: 8px; align-items: center; min-height: 50px; padding: 0; border: 0; background: none; color: #D9DADC; font: inherit; text-align: left; }
+html body #gen-body .tw-cn { font: 500 13px "IBM Plex Mono", ui-monospace, monospace; color: rgba(217,218,220,.45); }
+html body #gen-body .tw-ct b { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+html body #gen-body .tw-ct small { font: 500 13px "IBM Plex Mono", ui-monospace, monospace; color: rgba(217,218,220,.6); white-space: nowrap; }
+html body #gen-body .tw-cr.open { border: 1px solid rgba(255,201,60,.55); border-radius: 16px; background: rgba(217,218,220,.07); padding: 2px 12px 12px; margin: 6px 0; }
+html body #gen-body .tw-cr.open .tw-ct small { color: #FFC93C; }
+html body #gen-body .tw-cs { display: flex; justify-content: space-between; gap: 12px; margin: 4px 0 0 34px; }
+html body #gen-body .tw-cs small { display: block; font-size: 10px; letter-spacing: .08em; color: rgba(217,218,220,.5); margin-bottom: 4px; }
+html body #gen-body .tw-st { display: flex; align-items: center; gap: 6px; }
+html body #gen-body .tw-st button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(217,218,220,.3); background: none; color: #D9DADC; font-size: 18px; padding: 0; display: grid; place-items: center; }
+html body #gen-body .tw-st button:active { background: rgba(217,218,220,.12); }
+html body #gen-body .tw-st b, html body #gen-body .tw-st input { font: 700 17px "IBM Plex Mono", ui-monospace, monospace; color: #D9DADC; text-align: center; }
+html body #gen-body .tw-st b { min-width: 26px; }
+html body #gen-body .tw-st input { box-sizing: border-box; width: 52px !important; height: 36px !important; min-height: 0 !important; border: 0; border-bottom: 1.5px dashed rgba(217,218,220,.35); border-radius: 0; background: none; padding: 0; }
+html body #gen-body .tw-st input:focus { outline: none; border-bottom-color: #FFC93C; }
+html body #gen-body .tw-ca { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 12px 0 0 34px; }
+html body #gen-body .tw-ca > button, html body #gen-body .tw-cm button { background: none; border: 0; padding: 0; min-height: 36px; color: #D9DADC; font: inherit; font-size: 14px; }
+html body #gen-body .tw-ca > button[data-erm] { color: rgba(217,218,220,.6); }
+html body #gen-body .tw-cm { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; }
+html body #gen-body .tw-cm button { width: 28px; font-size: 16px; }
+html body #gen-body .tw-cm button:disabled { opacity: .25; }
+html body #gen-body .tw-cm em { font-style: normal; margin-left: 2px; }
 html body #gen-body .tw-eadd { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 html body #gen-body .tw-efull { background: none; border: 0; padding: 6px 0 0; min-height: 40px; color: rgba(217,218,220,.65); font: inherit; font-size: 13px; }
+html body #gen-body .tw-eaddb { text-decoration: none; }
+html body #gen-body .tw-st input[data-er] { background: none !important; border: 0 !important; border-bottom: 1.5px dashed rgba(217,218,220,.35) !important; border-radius: 0 !important; box-shadow: none !important; }
+html body #gen-body .tw-st input[data-er]:focus { border-bottom-color: #FFC93C !important; }
