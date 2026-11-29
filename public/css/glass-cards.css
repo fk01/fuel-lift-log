@@ -1161,3 +1161,11 @@ html body #login .acct-sw .linkb { color: #fff !important; text-decoration: unde
    workout screen — it was floating under the week list. Resume / Discard live on today's card instead. */
 html body #v-gym:has(#locpick:not([hidden])) > #wo-top { display: none !important; }
 html body #locpick .tw-more { justify-self: start; background: none; border: 0; padding: 6px 0 2px; font: inherit; font-size: 13px !important; color: rgba(255,255,255,.7) !important; text-align: left; }
+/* Train D: rotation strip above the week; room under the last row so the tab bar never covers it */
+html body #locpick .tw-rot { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 8px; font-size: 14px; margin-bottom: 8px; }
+html body #locpick .tw-rot span { color: rgba(255,255,255,.75); }
+html body #locpick .tw-rot span.last { color: rgba(255,255,255,.45); }
+html body #locpick .tw-rot span.nx { color: #fff; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
+html body #locpick .tw-rot i { font-style: normal; color: rgba(255,255,255,.35); }
+html body #locpick.tw-on { padding-bottom: calc(var(--tabh, 84px) + env(safe-area-inset-bottom, 0px) + 40px) !important; }
+html body #locpick .tw-row.tw-rest > .tw-line { padding-right: 0; }

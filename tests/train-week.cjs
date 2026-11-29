@@ -61,7 +61,7 @@ const srv = http.createServer((q, r) => {
     await p.locator("#gen-sheet [data-twsave]").click(); await p.waitForTimeout(300);
     assert.equal(await p.evaluate(k => daysOf(k).includes(5), k), !had, "Friday toggled on the program");
     const fri = await p.locator('#locpick [data-twopen="2026-11-27"]').innerText();
-    if (!had) assert.match(fri, new RegExp(await p.evaluate(k => PROGS[k].name, k)));
+    if (!had && await p.evaluate(k => !isCardio(PROGS[k]), k)) assert.match(fri, /next in line/, "a new training day takes the next program in the rotation");
   });
 
   await tc("all programs folds open", async ({ p }) => {
@@ -94,6 +94,23 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.locator("#locpick .tw-card .tw-ex > div").count(), n, "all exercises listed");
     await p.locator("#locpick .tw-card [data-twmore]").click(); await p.waitForTimeout(150);
     assert.equal(await p.locator("#locpick .tw-card .tw-ex > div").count(), 5, "folded back to 5");
+  });
+
+  await tc("rotation: after a break, today is the next one in line (not the weekday's program); Skip moves on", async ({ p }) => {
+    const s = await p.evaluate(() => {
+      return { names: [...document.querySelectorAll("#locpick .tw-rot span")].map(x => x.textContent.replace(" ✓", "")) };
+    });
+    assert.ok(s.names.length >= 2, "rotation strip shown");
+    // log the first program of the rotation 10 days ago, then reopen today: the card must offer the second one
+    const [first, second, third] = s.names;
+    await p.evaluate(([n]) => { const k = Object.keys(PROGS).find(q => PROGS[q].name.startsWith(n) && !isCardio(PROGS[q]));
+      logs.push({ date: "2026-11-14", prog: k, loc: locOf(PROGS[k]), ex: { x: [{ kg: 10, reps: 8 }] } }); save("gymlog", logs);
+      dayPlan = { date: TODAY, add: [], del: [] }; save("dayplan", dayPlan); renderGym(); }, [first]);
+    await p.waitForTimeout(300);
+    assert.equal((await p.locator("#locpick .tw-card .tw-ch b").innerText()).trim(), second, "today = next in line");
+    assert.match(await p.locator("#locpick .tw-rot .nx").innerText(), new RegExp(second));
+    await p.locator('#locpick [data-tw="skip"]').click(); await p.waitForTimeout(300);
+    assert.equal((await p.locator("#locpick .tw-card .tw-ch b").innerText()).trim(), third, "Skip → the one after");
   });
 
   await b.close(); srv.close();
