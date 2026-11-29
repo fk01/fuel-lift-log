@@ -18,3 +18,4 @@ User: share card should show how much each set lifted (it showed only the top se
 ## Round 4 (ข้าม 1–2) — weights always one decimal: 25.0 · 25.5 (BW stays). Column header follows the exercise unit (KG / LB). v=6.
 
 ## Round 5 (ข้าม 1–2) — "##.#": weights padded to two digits + one decimal (05.0, 15.0, 22.5; 100.0 unchanged). v=7.
+- Reps as ## too (05, 08, 12). v=8.
