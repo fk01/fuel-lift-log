@@ -197,6 +197,17 @@ const srv = http.createServer((q, r) => {
     await row0().locator("[data-esw]").click(); await p.waitForTimeout(200);
     assert.equal(await p.evaluate(() => document.getElementById("lib-modal").hidden), false, "Change opens the library to pick");
     await p.evaluate(() => closeLib());
+    // ▶ how-to on lines whose exercise has a demo → how-to sheet; closing it comes back to this sheet
+    await p.waitForFunction(() => typeof CAT !== "undefined" && CAT && CAT.length);
+    await p.locator('#gen-body [data-twtab="ex"]').click();
+    const hb = p.locator("#gen-body .tw-cl .how-btn");
+    assert.ok(await hb.count() >= 1, "▶ how-to on exercises with a demo");
+    const title = await p.locator("#gen-body .sheet-h b").innerText();
+    await hb.first().click(); await p.waitForTimeout(200);
+    assert.ok(await p.locator("#gen-body .how-gif, #gen-body .how-steps").count() >= 1, "how-to sheet: GIF / steps");
+    await p.locator("#gen-body .sticky-b[data-gen-close]").click(); await p.waitForTimeout(200);
+    assert.equal(await p.locator("#gen-body .sheet-h b").innerText(), title, "back to the program sheet");
+    assert.ok(await p.locator("#gen-body .tw-cr").count() >= 1);
     await p.locator('#gen-body [data-twtab="hist"]').click();
     assert.ok(await p.locator("#gen-body .tw-tb").count() >= 1, "History tab shows last-time tables");
   });
