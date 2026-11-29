@@ -50,22 +50,38 @@ function aiApply(d){
 function aiPreview(d){if(d.kind==="prog")return d.items.map(p=>`<div class="card ai-pv"><b>${esc(p.name)}</b><small>${esc(t((locById(p.place)||{}).name||p.place))}${p.days.length?" · "+p.days.map(x=>new Date(2026,10,22+x).toLocaleDateString(LOC(),{weekday:"short"})).join(" "):""}</small><ol>${p.ex.map(e=>`<li>${esc(e.name)} <small>${e.s}×${esc(e.r)}${e.match?"":` · <i class="ai-new">${t("ท่าใหม่")}</i>`}</small></li>`).join("")}</ol></div>`).join("");
   return `<div class="card ai-pv"><b>${d.k} kcal · P ${d.p} g · C ${d.c} g · F ${d.f} g</b><ol>${d.meals.map(m=>`<li>${esc(m.time)} ${esc(m.name)} <small>${m.k} kcal · P ${m.p} · C ${m.c} · F ${m.f} g</small><br><small>${esc(m.items.join(", "))}</small></li>`).join("")}</ol><small class="note">${t("บันทึกเป็นแผนใหม่ แผนเดิมยังอยู่ใน Manage plan")}</small></div>`}
 async function aiCopy(txt){try{await navigator.clipboard.writeText(txt);return true}catch(e){return false}}
-function openAICoach(only){const box=b=>{
-    b.querySelectorAll("[data-aiask]").forEach(x=>x.addEventListener("click",async()=>{const k=x.dataset.aiask,txt=k==="analyse"?aiReport():aiPrompt(k),ok=await aiCopy(txt);const ta=b.querySelector(".ai-md");ta.hidden=false;ta.value=txt;if(!ok){ta.focus();ta.select()}toast(ok?"✓ "+t("คัดลอกแล้ว — ไปวางในแชทบอท"):t("กดค้าง เลือกทั้งหมด แล้วคัดลอก"))}));
-    b.querySelector("[data-aipaste]")?.addEventListener("click",async()=>{const ta=b.querySelector(".ai-in");try{if(!ta.value&&navigator.clipboard.readText)ta.value=await navigator.clipboard.readText()}catch(e){}
-      const out=b.querySelector(".ai-out");try{const d=aiParse(ta.value);out.innerHTML=aiPreview(d)+`<button class="btn primary" data-aiok style="width:100%">✓ ${t(d.kind==="prog"?"สร้างโปรแกรมนี้":"ใช้แผนกินนี้")}</button>`;out.querySelector("[data-aiok]").addEventListener("click",()=>{aiApply(d);closeGen()})}
-      catch(e){out.innerHTML=`<p class="field-err">${esc(e.message||String(e))}</p>`}})};
+// analyse: the stats report + a task + BOTH reply formats, so the AI's advice can come back as a plan to import
+function aiAnalysePrompt(){return [aiReport(),"","---","","## Task: review my training and eating","Look at my data above: what is going well, what to change for my goal, and why.","",
+  "### Reply format (required)","Explain briefly. If you recommend a new or changed workout plan or meal plan, also put it in ONE ```json code block that matches exactly one of these formats (no comments, valid JSON):",
+  "Workout programs:","```json",AI_PROG_SCHEMA.replace("one of: PLACES","one of: "+aiPlaces()).replace(/\s*\/\/.*$/gm,""),"```","Meal plan:","```json",AI_MEAL_SCHEMA.replace(/\s*\/\/.*$/gm,""),"```"].join("\n")}
+/* Ask your AI (user flow, every tab): ① copy the request → paste it into your own AI (ChatGPT / Claude / Gemini)
+   → it answers with a JSON block → ② paste that reply here → preview → Import. Any page accepts programs or a meal plan. */
+function openAICoach(only){only=only||"prog";
+  const TT={prog:["AI จัดโปรแกรมท่า","AI workout programs"],meal:["AI จัดตารางอาหาร","AI meal plan"],analyse:["AI วิเคราะห์ข้อมูล","AI check-up"]}[only]||["ถาม AI","Ask your AI"];
+  const L=(th,en)=>lang==="th"?th:en,req=only==="analyse"?aiAnalysePrompt():aiPrompt(only);
   try{loadCat()}catch(e){}
-  openGen("✦ "+t(only==="prog"?"ให้ AI จัดโปรแกรมท่า":only==="meal"?"ให้ AI จัดตารางอาหาร":only==="analyse"?"ให้ AI วิเคราะห์ข้อมูล":"โค้ช AI"),`<small class="note">${t(only==="analyse"?"กดเพื่อคัดลอก แล้วไปวางในแชท ChatGPT / Claude / Gemini":"1) คัดลอกคำขอ ไปวางในแชทบอท  2) คัดลอกคำตอบกลับมา วางด้านล่าง")}</small>
-    <div class="ai-acts${only?" only-"+only:""}"><button class="menu-row" data-aiask="analyse"><span class="mi">${licon("bar")}</span><span class="mt"><b>${t("วิเคราะห์ข้อมูลของฉัน")}</b><small>${t("คำแนะนำจากสถิติ")}</small></span><span class="mc">⧉</span></button>
-    <button class="menu-row" data-aiask="prog"><span class="mi">${licon("dumbbell")}</span><span class="mt"><b>${t("ให้ AI จัดโปรแกรมท่า")}</b><small>${t("ได้ JSON กลับมาสร้างโปรแกรม")}</small></span><span class="mc">⧉</span></button>
-    <button class="menu-row" data-aiask="meal"><span class="mi">${licon("bowl")}</span><span class="mt"><b>${t("ให้ AI จัดตารางอาหาร")}</b><small>${t("ได้ JSON กลับมาเป็นแผนกิน")}</small></span><span class="mc">⧉</span></button></div>
-    <textarea class="ai-md" readonly hidden></textarea>
-    ${only==="analyse"?"":`<b class="ai-h">${t("วางคำตอบจาก AI")}</b><textarea class="ai-in" placeholder="${t("วางคำตอบทั้งหมดที่มี ```json ... ``` ตรงนี้")}"></textarea>
-    <button class="btn" data-aipaste>${t("ตรวจและดูตัวอย่าง")}</button><div class="ai-out stack" style="gap:10px"></div>`}
-    <button class="btn ghost" data-gen-close>${t("ปิด")}</button>`,box)}
-Object.assign(EN,{"โค้ช AI":"AI coach","1) คัดลอกคำขอ ไปวางในแชทบอท  2) คัดลอกคำตอบกลับมา วางด้านล่าง":"1) Copy a request and paste it into a chatbot  2) Copy its reply and paste it below","วิเคราะห์ข้อมูลของฉัน":"Analyse my data","คำแนะนำจากสถิติ":"Advice from my stats","ให้ AI จัดโปรแกรมท่า":"Ask AI for workout programs","ได้ JSON กลับมาสร้างโปรแกรม":"Reply comes back as JSON to create programs","ให้ AI จัดตารางอาหาร":"Ask AI for a meal plan","ได้ JSON กลับมาเป็นแผนกิน":"Reply comes back as JSON for your meal plan","วางคำตอบจาก AI":"Paste the AI reply","วางคำตอบทั้งหมดที่มี ```json ... ``` ตรงนี้":"Paste the whole reply with ```json … ``` here","ตรวจและดูตัวอย่าง":"Check & preview","สร้างโปรแกรมนี้":"Create these programs","ใช้แผนกินนี้":"Use this meal plan","สร้างโปรแกรมแล้ว":"Programs created","ใช้แผนกินใหม่แล้ว":"New meal plan in use","ท่าใหม่":"new exercise","บันทึกเป็นแผนใหม่ แผนเดิมยังอยู่ใน Manage plan":"Your current meal plan will be replaced","ไม่เจอ JSON ในข้อความ":"No JSON found in the reply","ไม่มีโปรแกรมในข้อมูล":"No programs in the JSON","ไม่มีมื้อในข้อมูล":"No meals in the JSON","รูปแบบไม่ตรง — ต้องเป็น weightgram.programs หรือ weightgram.mealplan":"Wrong format — must be weightgram.programs or weightgram.mealplan","คัดลอกแล้ว — ไปวางในแชทบอท":"Copied — paste it into the chatbot","กดค้าง เลือกทั้งหมด แล้วคัดลอก":"Press and hold, Select All, then Copy"});
-
+  openGen("✦ "+L(...TT),`<div class="aj">
+    <div class="aj-st"><span class="aj-n">1</span><div><b>${L("คัดลอกคำขอ","Copy the request")}</b><small>${L("ไปวางใน AI ที่คุณใช้ (ChatGPT, Claude, Gemini …) — มันจะตอบกลับเป็น JSON","Paste it into your own AI (ChatGPT, Claude, Gemini …) — it answers with a JSON block")}</small></div></div>
+    <div class="aj-row"><button type="button" class="aj-btn" data-ajcopy>⧉ ${L("คัดลอกคำขอ","Copy request")}</button><button type="button" class="aj-lnk" data-ajshow>${L("ดูข้อความ","Show text")}</button></div>
+    <textarea class="aj-req" readonly hidden>${esc(req)}</textarea>
+    <div class="aj-st"><span class="aj-n">2</span><div><b>${L("วางคำตอบ JSON","Paste the JSON reply")}</b><small>${L("คัดลอกคำตอบทั้งหมดจาก AI มาวาง — มีข้อความอื่นปนได้","Copy the AI's whole reply and paste it — other text around it is fine")}</small></div></div>
+    <textarea class="aj-in" placeholder='${L("วางตรงนี้ เช่น ```json { \"type\": \"weightgram.programs\" … } ```","Paste here, e.g. ```json { \"type\": \"weightgram.programs\" … } ```")}'></textarea>
+    <div class="aj-row"><button type="button" class="aj-lnk" data-ajpaste>⎘ ${L("วางจากคลิปบอร์ด","Paste from clipboard")}</button></div>
+    <div class="aj-out"></div>
+    <div class="actions sheet-act"><button type="button" class="btn" data-gen-close>${L("ปิด","Close")}</button><button type="button" class="btn primary" data-ajok disabled>✓ ${L("นำเข้า","Import")}</button></div></div>`,b=>{
+    const ta=b.querySelector(".aj-in"),out=b.querySelector(".aj-out"),ok=b.querySelector("[data-ajok]");let d=null;
+    const check=()=>{d=null;ok.disabled=true;if(!ta.value.trim()){out.innerHTML="";return}
+      try{d=aiParse(ta.value);out.innerHTML=`<div class="aj-ok">✓ ${d.kind==="prog"?L(`พบ ${d.items.length} โปรแกรม`,`${d.items.length} program${d.items.length>1?"s":""} found`):L("พบแผนกิน","Meal plan found")}</div>`+aiPreview(d);ok.disabled=false;
+        ok.textContent="✓ "+(d.kind==="prog"?L("สร้างโปรแกรมนี้","Create these programs"):L("ใช้แผนกินนี้","Use this meal plan"))}
+      catch(e){out.innerHTML=`<p class="aj-err">${esc(e.message||String(e))}</p>`}};
+    b.querySelector("[data-ajcopy]").addEventListener("click",async()=>{const done=await aiCopy(req);if(!done){const r=b.querySelector(".aj-req");r.hidden=false;r.focus();r.select()}
+      toast(done?"✓ "+L("คัดลอกแล้ว — ไปวางใน AI ของคุณ","Copied — paste it into your AI"):L("กดค้าง เลือกทั้งหมด แล้วคัดลอก","Press and hold, Select All, then Copy"))});
+    b.querySelector("[data-ajshow]").addEventListener("click",()=>{const r=b.querySelector(".aj-req");r.hidden=!r.hidden});
+    b.querySelector("[data-ajpaste]").addEventListener("click",async()=>{try{const v=await navigator.clipboard.readText();if(v){ta.value=v;check()}}catch(e){ta.focus();toast(L("กดค้างในช่องแล้วเลือกวาง","Press and hold in the box, then Paste"))}});
+    ta.addEventListener("input",check);
+    ok.addEventListener("click",()=>{if(!d)return;aiApply(d);closeGen()});
+  })}
+Object.assign(EN,{"ถาม AI ของคุณ แล้ววาง JSON ที่ได้กลับมา":"Ask your AI, then paste its JSON reply here"});
 document.addEventListener("click",e=>{const b=e.target.closest&&e.target.closest("[data-aikind]");if(b){e.stopPropagation();openAICoach(b.dataset.aikind)}});
 Object.assign(EN,{"ให้ AI จัด":"Ask AI"});
 

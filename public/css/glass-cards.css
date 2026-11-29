@@ -1288,3 +1288,21 @@ html body #v-stats .gs-stats { display: grid; gap: 6px; padding: 16px; border-ra
 html body #v-stats .gs-stats b { font-size: 17px; }
 html body #v-stats .gs-stats small { color: rgba(217,218,220,.65); font-size: 13px; }
 html body #v-stats .gs-gotrain { justify-self: start; background: none; border: 0; padding: 6px 0 0; color: #FFC93C; font: inherit; font-weight: 700; font-size: 15px; }
+
+/* Ask your AI sheet: ① copy request → ② paste JSON → preview → Import */
+html body #gen-body .aj { display: grid; gap: 10px; }
+html body #gen-body .aj-st { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; margin-top: 6px; }
+html body #gen-body .aj-n { width: 24px; height: 24px; border-radius: 50%; background: #FFC93C; color: #2B2D31; font: 700 13px "IBM Plex Mono", ui-monospace, monospace; display: grid; place-items: center; }
+html body #gen-body .aj-st b { display: block; font-size: 15px; }
+html body #gen-body .aj-st small { display: block; font-size: 12px; color: rgba(217,218,220,.65); }
+html body #gen-body .aj-row { display: flex; gap: 18px; align-items: center; padding-left: 36px; }
+html body #gen-body .aj-btn { background: none; border: 0; padding: 6px 0; color: #FFC93C; font: inherit; font-weight: 700; font-size: 15px; }
+html body #gen-body .aj-lnk { background: none; border: 0; padding: 6px 0; color: rgba(217,218,220,.7); font: inherit; font-size: 13px; text-decoration: underline; }
+html body #gen-body .aj-req, html body #gen-body .aj-in { margin-left: 36px; width: calc(100% - 36px); box-sizing: border-box; min-height: 110px; resize: vertical; background: rgba(217,218,220,.06) !important; border: 1px solid rgba(217,218,220,.18) !important; border-radius: 12px !important; color: #D9DADC !important; font: 12px "IBM Plex Mono", ui-monospace, monospace !important; padding: 10px !important; }
+html body #gen-body .aj-req { min-height: 140px; }
+html body #gen-body .aj-out { padding-left: 36px; display: grid; gap: 8px; }
+html body #gen-body .aj-out:empty { display: none; }
+html body #gen-body .aj-ok { color: #FFC93C; font-weight: 700; font-size: 14px; }
+html body #gen-body .aj-err { margin: 0; color: #D9DADC; font-size: 13px; border-left: 2px solid #FFC93C; padding-left: 8px; }
+html body #gen-body .aj-out .ai-pv { background: none !important; border: 0 !important; border-top: 1px solid rgba(217,218,220,.12) !important; border-radius: 0 !important; padding: 8px 0 0 !important; box-shadow: none !important; }
+html body #gen-body .aj .sheet-act .btn.primary:disabled { color: rgba(217,218,220,.3) !important; }
