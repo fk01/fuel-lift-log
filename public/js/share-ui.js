@@ -65,7 +65,7 @@
     x.fillStyle = "#121418"; x.fillRect(0, 0, W, H);
     const bg = await comicImg(); if (bg) drawArt(x, bg, W, H, .6);
     const sets = Object.values(l.ex || {}).flat().length, vol = Math.round(volOf(l)), dur = +l.dur > 0 ? fmtDur(+l.dur) : null;
-    const items = ids.map(id => { const u = uOf(id); return { n: exName(id, l), u: (u || "kg").toUpperCase(), rows: (l.ex[id] || []).map((q, i) => [String(i + 1), (+q.kg || 0) > 0 ? (+toDisp(+q.kg, u) || 0).toFixed(1) : "BW", String(q.reps ?? "")]) }; });
+    const items = ids.map(id => { const u = uOf(id); return { n: exName(id, l), u: (u || "kg").toUpperCase(), rows: (l.ex[id] || []).map((q, i) => [String(i + 1), (+q.kg || 0) > 0 ? (+toDisp(+q.kg, u) || 0).toFixed(1).padStart(4, "0") : "BW", /^\d+$/.test(String(q.reps ?? "")) ? String(q.reps).padStart(2, "0") : String(q.reps ?? "")]) }; });
     const GAP = 44, colW = (W - P * 2 - GAP) / 2, listBottom = H - P - 30 - 70, headH = 470, headTop = Math.round(H * .3);
     // layout: pairs of exercises side by side; each block = name + header row + one row per set
     let L2 = null;
