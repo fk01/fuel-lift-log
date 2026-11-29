@@ -1186,3 +1186,9 @@ html body #locpick .tw-gb i { display: block; height: 100%; background: #fff; }
 html body #locpick .tw-goal span:last-child { font: 600 12px "IBM Plex Mono", ui-monospace, monospace; color: rgba(255,255,255,.7); }
 html body #locpick .tw-sw.tw-log { width: auto; color: #fff; font: inherit; font-weight: 700; font-size: 14px; }
 html body #locpick .tw-sw.tw-done { color: #fff; }
+/* Train A: "Also today" rows — ▶ Start/Log + ✕ (take off today) as bare labels */
+html body #locpick .tw-also { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+html body #locpick .tw-also > .tw-line { flex: 1; padding-right: 0; grid-template-columns: minmax(0,1fr); }
+html body #locpick .tw-aa { display: flex; align-items: center; gap: 4px; flex: none; }
+html body #locpick .tw-aa .tw-log { background: none; border: 0; color: #fff; font: inherit; font-weight: 700; font-size: 14px; padding: 8px 4px; white-space: nowrap; }
+html body #locpick .tw-aa .tw-x { background: none; border: 0; color: rgba(255,255,255,.5); font-size: 14px; width: 32px; height: 36px; }

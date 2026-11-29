@@ -72,11 +72,17 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.evaluate(() => dayMode()), null);
   });
 
-  await tc("all programs folds open", async ({ p }) => {
+  await tc("no program list on the page; extra programs today show under Also today and ✕ takes them off", async ({ p }) => {
     const vis = () => p.evaluate(() => { const e = document.querySelector("#locpick .pl-all"); return !!e && e.getBoundingClientRect().height > 0; });
-    assert.equal(await vis(), false);
-    await p.locator('#locpick [data-tw="all"]').click(); await p.waitForTimeout(150);
-    assert.equal(await vis(), true);
+    assert.equal(await vis(), false, "All programs list gone");
+    assert.ok(await p.locator('#locpick [data-tw="manage"]').isVisible(), "Manage › still there");
+    const extra = await p.evaluate(() => { const card = document.querySelector("#locpick .tw-card .tw-ch b").textContent;
+      const k = Object.keys(PROGS).find(q => !isCardio(PROGS[q]) && (PROGS[q].ex || []).length && !PROGS[q].name.startsWith(card)); planAdd(k); renderGym(); return k; });
+    await p.waitForTimeout(250);
+    const row = p.locator(`#locpick .tw-also [data-tw="drop"][data-k="${extra}"]`);
+    assert.ok(await row.isVisible(), "extra program listed under Also today");
+    await row.click(); await p.waitForTimeout(250);
+    assert.equal(await p.evaluate(k => planList().includes(k), extra), false, "✕ removed it from today");
   });
 
   await tc("in-progress workout: Back, then Discard from the week card", async ({ p }) => {
