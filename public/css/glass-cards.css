@@ -1377,3 +1377,4 @@ html body #gen-body .tw-efull { background: none; border: 0; padding: 6px 0 0; m
 html body #gen-body .tw-eaddb { text-decoration: none; }
 html body #gen-body .tw-st input[data-er] { background: none !important; border: 0 !important; border-bottom: 1.5px dashed rgba(217,218,220,.35) !important; border-radius: 0 !important; box-shadow: none !important; }
 html body #gen-body .tw-st input[data-er]:focus { border-bottom-color: #FFC93C !important; }
+html body #gen-body .tw-nhfig { display: flex; justify-content: center; padding: 4px 0; }

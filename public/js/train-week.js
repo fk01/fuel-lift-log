@@ -110,6 +110,8 @@
       const sr = `${esc(String(e.s || 3))}×${esc(String(e.r || "8-12"))}`;
       // ▶ how-to (user choice A): only for exercises that have a demo (GIF / steps / link); opens the how-to sheet, ✕ comes back here
       let how = ""; try { const lc = v => String(v || "").trim().toLowerCase(), q = (typeof EXLIB !== "undefined" && EXLIB.find(z => z.id === e.id || lc(z.n) === lc(e.n))) || e; how = howBtn({ ...q, n: exN({ id: e.id, n: e.n }) }); } catch (_) {}
+      // no demo: same ▶ (rows line up) → muscles worked + a YouTube search
+      if (!how) how = `<button type="button" class="how-btn" data-nohow="${i}" aria-label="${L("วิธีเล่น", "How to")} ${nm}"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button>`;
       return `<div class="tw-cr${on ? " open" : ""}" data-ei="${i}"><div class="tw-cl"><button type="button" class="tw-ct" data-etog aria-expanded="${on}"><span class="tw-cn">${String(i + 1).padStart(2, "0")}</span><b>${lock ? "🔒 " : ""}${nm}</b></button>${how}<button type="button" class="tw-cx" data-etog2 aria-hidden="true" tabindex="-1">${sr} ${on ? "⌃" : "›"}</button></div>
         ${on ? `<div class="tw-cs"><div><small>${L("เซ็ต", "SETS")}</small><span class="tw-st"><button type="button" data-sm="s" aria-label="${L("ลดเซ็ต", "Fewer sets")}">−</button><b data-es>${esc(String(e.s || 3))}</b><button type="button" data-sp="s" aria-label="${L("เพิ่มเซ็ต", "More sets")}">+</button></span></div>
           <div><small>${L("ครั้ง", "REPS")}</small><span class="tw-st"><button type="button" data-sm="r" aria-label="${L("ลดครั้ง", "Fewer reps")}">−</button><input type="text" data-er value="${esc(String(e.r || "8-12"))}" aria-label="${L("ครั้ง", "Reps")}"><button type="button" data-sp="r" aria-label="${L("เพิ่มครั้ง", "More reps")}">+</button></span></div></div>
@@ -136,6 +138,9 @@
         if (m) { const lo = Math.max(1, +m[1] + d), hi = Math.max(lo, +m[2] + d); return `${lo}-${hi}`; } return v; };
       b.querySelectorAll("[data-ei]").forEach(r => { const i = +r.dataset.ei, e = list[i];
         r.querySelectorAll("[data-etog], [data-etog2]").forEach(x => x.addEventListener("click", () => { exOpen = exOpen === e.id ? null : e.id; const el = sc(), y = el.map(x => x.scrollTop); openSheet(k, "ex"); el.forEach((x, j) => { x.scrollTop = y[j]; }); }));
+        r.querySelector("[data-nohow]")?.addEventListener("click", () => { const name = exN({ id: e.id, n: e.n }); let fig = ""; try { const [pm, sm] = musOf(e), P1 = new Set(pm), S1 = new Set(sm); fig = bodySVG(pm, sm, 170, m => P1.has(m) ? "#FFC93C" : S1.has(m) ? "#D9DADC" : null); } catch (_) {}
+          openGen(esc(name), `${fig ? `<div class="tw-nhfig">${fig}</div>` : ""}<small class="note">${L("ยังไม่มีรูปวิธีเล่นของท่านี้ — ลองดูคลิปใน YouTube", "No demo for this exercise yet — try a video on YouTube")}</small>
+            <a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(name + " how to")}" target="_blank" rel="noopener">▶ ${L("ค้นใน YouTube", "Search YouTube")}</a><button class="btn primary sticky-b" data-gen-close>${t("เข้าใจแล้ว")}</button>`); });
         if (exOpen !== e.id) return;
         const setS = v => { v = Math.max(1, Math.min(10, v)); if (v === +e.s) return; e.s = v; drop(e.id); redraw(); };
         r.querySelector('[data-sm="s"]').addEventListener("click", () => setS((+e.s || 3) - 1));
