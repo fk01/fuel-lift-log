@@ -16,3 +16,5 @@ User: share card should show how much each set lifted (it showed only the top se
 - share-ui.js v=5. Checked with the real Push A data (6 × 3 sets) and 11 exercises. `npm test`.
 
 ## Round 4 (ข้าม 1–2) — weights always one decimal: 25.0 · 25.5 (BW stays). Column header follows the exercise unit (KG / LB). v=6.
+
+## Round 5 (ข้าม 1–2) — "##.#": weights padded to two digits + one decimal (05.0, 15.0, 22.5; 100.0 unchanged). v=7.
