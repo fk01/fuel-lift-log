@@ -212,6 +212,20 @@ const srv = http.createServer((q, r) => {
     assert.ok(await p.locator("#gen-body .tw-tb").count() >= 1, "History tab shows last-time tables");
   });
 
+  await tc("▶ on every line — an exercise with no demo opens muscles + a YouTube search, then back", async ({ p }) => {
+    await p.evaluate(() => { const k = document.querySelector("#locpick [data-twcard]").dataset.twcard; PROGS[k].ex.push({ id: "zz-custom", n: "Zz Custom Move", s: 3, r: "8" }); saveProgs(); renderGym(); });
+    await p.waitForTimeout(200);
+    await p.locator("#locpick .tw-card .tw-s").first().click();
+    await p.waitForSelector("#gen-sheet:not([hidden]) .tw-cr");
+    assert.equal(await p.locator("#gen-body .tw-cl .how-btn").count(), await p.locator("#gen-body .tw-cr").count(), "every line has ▶");
+    const title = await p.locator("#gen-body .sheet-h b").innerText();
+    await p.locator("#gen-body [data-nohow]").last().click(); await p.waitForTimeout(150);
+    assert.match(await p.locator("#gen-body .sheet-h b").innerText(), /Zz Custom Move/);
+    assert.match(await p.locator('#gen-body a[href*="youtube.com/results"]').getAttribute("href"), /Zz%20Custom%20Move/);
+    await p.locator("#gen-body .sticky-b[data-gen-close]").click(); await p.waitForTimeout(150);
+    assert.equal(await p.locator("#gen-body .sheet-h b").innerText(), title, "back to the program sheet");
+  });
+
   await b.close(); srv.close();
   if (fails.length) { console.log(fails.length + " failing"); process.exit(1); }
 })();
