@@ -55,7 +55,7 @@
     const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
     x.fillStyle = "#121418"; x.fillRect(0, 0, W, H);
     const bg = await comicImg();
-    if (bg) { x.save(); x.filter = "invert(1) grayscale(1) contrast(1.15)"; x.globalAlpha = .38; const sc = Math.max(W / bg.width, H / bg.height); x.drawImage(bg, (W - bg.width * sc) / 2, (H - bg.height * sc) / 2, bg.width * sc, bg.height * sc); x.restore(); }
+    if (bg) { x.save(); x.filter = "invert(1) grayscale(1) contrast(1.15)"; x.globalAlpha = .6; const sc = Math.max(W / bg.width, H / bg.height); x.drawImage(bg, (W - bg.width * sc) / 2, (H - bg.height * sc) / 2, bg.width * sc, bg.height * sc); x.restore(); }
     const sets = Object.values(l.ex || {}).flat().length, vol = Math.round(volOf(l));
     const dur = +l.dur > 0 ? fmtDur(+l.dur) : null;
     // one entry per exercise: name + the sets grouped by weight
@@ -65,7 +65,7 @@
     const maxW = W - P * 2;
     const wrap = (parts, font) => { x.font = font; const lines = []; let cur = ""; parts.forEach(p => { const t2 = cur ? cur + "   " + p : p; if (cur && x.measureText(t2).width > maxW) { lines.push(cur); cur = p; } else cur = t2; }); if (cur) lines.push(cur); return lines; };
     // fit: shrink a little, then fold the rest into "+n more"
-    const headTop = 300, bottom = H - P - 30 - 90, fixed = 520;   // title + volume + stats + divider
+    const headTop = Math.round(H * .3), bottom = H - P - 30 - 90, fixed = 520;   // the top 30% stays art only   // title + volume + stats + divider
     let k = 1, layout = null;
     for (const sc of [1, .9, .8, .72]) {
       const nf = `500 ${Math.round(38 * sc)}px ${sans}`, sf = `500 ${Math.round(32 * sc)}px ${mono}`, nl = Math.round(48 * sc), sl = Math.round(42 * sc), gap = Math.round(18 * sc);
@@ -106,8 +106,9 @@
     };
     const top = paint(true) - 60;                          // darken behind the text so the art never fights the numbers
     const gr = x.createLinearGradient(0, 0, 0, H), a = Math.max(0, Math.min(1, top / H));
-    gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(Math.max(0, a - .12), "rgba(0,0,0,.12)"); gr.addColorStop(Math.min(1, a + .06), "rgba(0,0,0,.88)"); gr.addColorStop(1, "rgba(0,0,0,.92)");
+    gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(Math.max(0, a - .1), "rgba(0,0,0,0)"); gr.addColorStop(Math.min(1, a + .08), "rgba(0,0,0,.6)"); gr.addColorStop(1, "rgba(0,0,0,.72)");
     x.fillStyle = gr; x.fillRect(0, 0, W, H);
+    x.shadowColor = "rgba(0,0,0,.85)"; x.shadowBlur = 14; x.shadowOffsetY = 2;   // art stays visible behind the text; the shadow keeps it readable
     paint(false);
     return new Promise(r => c.toBlob(b => r(b), "image/png"));
   };
