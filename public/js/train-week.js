@@ -72,7 +72,7 @@
     // the rotation: one box per program, ✓ = last done, white = today's
     const lead = wKs.find(inProg) || wKs.find(q => !planItemDone(q)) || wKs[0];
     const curIdx = lead ? rn(lead) : -1;
-    const boxes = R.length >= 2 ? `<div class="tw-h"><span>${L("ลำดับการเล่น", "Rotation")} · ${R.length}</span></div>
+    const boxes = R.length >= 2 ? `<div class="tw-h"><span>${L("ลำดับการเล่น", "Rotation")} · ${R.length}</span><button type="button" class="tw-man" data-tw="manage">${L("จัดการ", "Manage")} ›</button></div>
       <div class="tw-q">${R.map((r, i) => `<button type="button" class="${i === curIdx ? "nx" : ""}${i === st.last && i !== curIdx ? " last" : ""}" data-twpick="${i}"${busy ? " disabled" : ""}><b>${esc(short(r.name))}</b><small>${i === curIdx ? (lead && planItemDone(lead) ? "✓ " : "") + L("วันนี้", "today") : i === st.last ? "✓ " + when(st.lastDate) : i === st.next ? L("ถัดไป", "next") : "&nbsp;"}</small></button>`).join("")}</div>` : "";
 
     const card = () => {
@@ -96,23 +96,20 @@
           : `<button type="button" class="tw-lnk" data-tw="rest">${L("พักวันนี้", "Rest today")}</button><button type="button" class="tw-lnk" data-tw="add">${L("เลือกอย่างอื่น", "Pick another")}</button>`}</span>${go}</div></div>`;
     };
     // cardio (and anything else) planned today, one row each
-    const also = cKs.length && !resting ? `<div class="tw-h"><span>${L("วันนี้ยังมี", "Also today")}</span></div>${cKs.map(k => { const v = planItemDone(k);
-      return `<div class="tw-row"><div class="tw-line"><span class="tw-t"><b>${nm(k)}</b><small>${esc([placeOf(k), sub(k)].filter(Boolean).join(" · "))}</small></span></div>${v ? `<button type="button" class="tw-sw tw-done" data-tw="done" data-k="${esc(k)}">✓</button>` : `<button type="button" class="tw-sw tw-log" data-tw="start" data-k="${esc(k)}">▶ ${L("บันทึก", "Log")}</button>`}</div>`; }).join("")}` : "";
+    const cardName = lead && PROGS[busy || (wKs.includes(pickK) ? pickK : lead)].name;
+    const others = [...wKs.filter(q => PROGS[q].name !== cardName).filter((q, i, a) => a.findIndex(x => PROGS[x].name === PROGS[q].name) === i), ...cKs];
+    const also = others.length && !resting ? `<div class="tw-h"><span>${L("วันนี้ยังมี", "Also today")}</span></div>${others.map(k => { const v = planItemDone(k);
+      return `<div class="tw-row tw-also"><div class="tw-line"><span class="tw-t"><b>${nm(k)}</b><small>${esc([placeOf(k), sub(k)].filter(Boolean).join(" · "))}</small></span></div><span class="tw-aa">${v ? `<button type="button" class="tw-log" data-tw="done" data-k="${esc(k)}">✓</button>` : `<button type="button" class="tw-log" data-tw="start" data-k="${esc(k)}">▶ ${isCardio(PROGS[k]) ? L("บันทึก", "Log") : L("เริ่ม", "Start")}</button><button type="button" class="tw-x" data-tw="drop" data-k="${esc(k)}" aria-label="${L("เอาออกจากวันนี้", "Remove from today")}">✕</button>`}</span></div>`; }).join("")}` : "";
     // weekly goal: training days this week vs. the days you set
     const goal = Math.max(1, new Set(Object.keys(PROGS).filter(k => k !== "free" && PROGS[k]).flatMap(k => daysOf(k))).size || 4);
     const doneDays = days.filter(ds => ds <= today && (logs.some(l => l.date === ds) || cxAny(ds))).length;
     const goalBar = `<div class="tw-h"><span>${L("เป้า", "Goal")} · ${goal} ${L("วัน/สัปดาห์", "days / week")}</span></div>
       <div class="tw-goal"><span>${L("สัปดาห์นี้", "This week")}</span><span class="tw-gb"><i style="width:${Math.min(100, doneDays / goal * 100).toFixed(0)}%"></i></span><span>${doneDays}/${goal}</span></div>`;
-    const all = Object.keys(PROGS).filter(k => k !== "free" && PROGS[k] && (PROGS[k].ex || isCardio(PROGS[k])));
-    const byPlace = {}; all.forEach(k => { const p = isCardio(PROGS[k]) && locOf(PROGS[k]) === "*" ? L("ทุกที่", "Anywhere") : placeOf(k) || "?"; byPlace[p] = (byPlace[p] || 0) + 1; });
 
     const sec = document.createElement("section"); sec.className = "tw";
-    sec.innerHTML = `${boxes}${card()}${also}${goalBar}
-      <div class="tw-h tw-allh"><span>${L("โปรแกรมทั้งหมด", "All programs")} · ${all.length}</span><button type="button" class="tw-man" data-tw="manage">${L("จัดการ", "Manage")} ›</button></div>
-      <button type="button" class="tw-line tw-all" data-tw="all" aria-expanded="${allOpen}"><span class="tw-t"><small>${Object.entries(byPlace).map(([p, n]) => `${esc(p)} ${n}`).join(" · ")}</small></span><span class="tw-chev">⌄</span></button>`;
+    sec.innerHTML = `${boxes}${card()}${also}${goalBar}${R.length >= 2 ? "" : `<div class="tw-h tw-allh"><span></span><button type="button" class="tw-man" data-tw="manage">${L("จัดการโปรแกรม", "Manage programs")} ›</button></div>`}`;
     const anchor = box.querySelector(".pl-h") || box.querySelector(".pl-allh"); (anchor || box.lastElementChild).before(sec);
-    box.classList.toggle("tw-allopen", allOpen);
-    const pl = box.querySelector(".pl-all"); if (pl) sec.after(pl);        // the original program list shows only when unfolded
+    box.classList.remove("tw-allopen");
 
     const again = () => { try { renderGym(); } catch (e) { week(box); } };
     sec.querySelectorAll("[data-twmore]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const k = b.dataset.twmore; full.has(k) ? full.delete(k) : full.add(k); week(box); }));
@@ -125,6 +122,7 @@
       if (a === "start") startPlanItem(k, true);
       else if (a === "resume") { setDayMode("train"); renderGym(); setTimeout(() => document.getElementById("step3")?.scrollIntoView({ block: "start" }), 50); }
       else if (a === "discard") cfm(`${t("ยกเลิกทั้งหมด")}?<br>${nm(k)}`, t("เซ็ตที่ทำไว้จะหายทั้งหมด"), t("ยกเลิกทั้งหมด"), 1).then(ok => { if (ok) { cancelProg(); toast(t("ทิ้งแล้ว")); } });
+      else if (a === "drop") { const n = PROGS[k].name; tKs.filter(q => PROGS[q] && PROGS[q].name === n && !planItemDone(q)).forEach(q => planDel(q)); again(); }
       else if (a === "done") openDoneItem(k);
       else if (a === "prev") openPlanItem(k);
       else if (a === "rest") { setDayMode("rest"); renderGym(); }
