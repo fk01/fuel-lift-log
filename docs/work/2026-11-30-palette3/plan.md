@@ -15,3 +15,12 @@ Gray #2B2D31 · Silver #D9DADC · Yellow #FFC93C.
   --muted, --surface) set to the palette; hard-coded #ffffff in stats-extra.js / food.js replaced.
 - Recovery colours "Greyscale" palette → gray → silver → yellow (ready).
 - CSS v=118, stats-extra.js / food.js bumped. `npm test`.
+
+## Round 4 — Today + Eat (2026-11-29)
+- Cause of grey recovery figure/bars: old B&W rule `.pal-dots,.rc-chip,.rec-bar,.rec-fig,.rec-leg{filter:grayscale(1)}` in app.css → removed (keeps `.hq-pi.lead`).
+- Recovery palette "grey" → silver tints + silver + yellow (ready = yellow).
+- Eat macro bars (`.hp-r` Calories/Protein/Carbs/Fat) + food.js bars/rings → yellow.
+- BMI zones → silver tints, normal = yellow; chart text/stroke → palette.
+- app.css leftovers: orange #ff8a3d/#f97316 → yellow, #9aa0a8/#c9ccd2 → silver, #15171b/#0f1012/#161d28/#0b1220 → gray.
+- Audit (te2.cjs: every visible colour on Today/Eat) → 0 off-palette.
+- Bump: app.css 2819, glass-cards 119, food/home/stats-extra/data-io.

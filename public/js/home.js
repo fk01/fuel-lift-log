@@ -81,7 +81,7 @@ function renderHome(){const box=document.getElementById("v-home");if(!box)return
   /* today's plan all done: a celebratory card instead of a plain line */
   if(!past&&allDone&&planList().every(q=>planItemDone(q))){const mc=box.querySelector(".hq-main"),dl=logs.filter(l=>l.date===DAY),sets=dl.reduce((a,l)=>a+Object.values(l.ex||{}).flat().filter(x=>x.ok!==false).length,0),vol=Math.round(dl.reduce((a,l)=>a+Object.values(l.ex||{}).flat().reduce((b,x)=>b+(+x.kg||0)*(+x.reps||0),0),0)),
      mins=dl.reduce((a,l)=>a+(l.dur?Math.round(l.dur/60):0),0),names=[...new Set(dl.map(l=>progName(l.prog)).concat(ks.filter(q=>isCardio(PROGS[q])&&planItemDone(q)).map(q=>PROGS[q].name)))];let wk=0;try{wk=weekStreak()}catch(e){}
-   if(mc){mc.classList.add("hq-win");mc.innerHTML=`<div class="win-top"><span class="win-badge" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34"><path d="M14 25l7 7 14-15" fill="none" stroke="#0b1220" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
+   if(mc){mc.classList.add("hq-win");mc.innerHTML=`<div class="win-top"><span class="win-badge" aria-hidden="true"><svg viewBox="0 0 48 48" width="34" height="34"><path d="M14 25l7 7 14-15" fill="none" stroke="#2B2D31" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
      <span class="win-t"><small>${t("วันนี้ออกกำลังเสร็จแล้ว")}</small><b>${t("เยี่ยมมาก! ครบตามแผน")}</b><em>${names.map(esc).join(" · ")}</em></span></div>
      <div class="win-stats">${sets?`<span><b>${sets}</b><small>${t("เซ็ต")}</small></span>`:""}${vol?`<span><b>${vol.toLocaleString()}</b><small>kg</small></span>`:""}${mins?`<span><b>${mins}</b><small>${t("นาที")}</small></span>`:""}<span><b>${wk}</b><small>${t("สัปดาห์ติดกัน")}</small></span></div>
      <div class="win-acts"><button class="btn sm" data-go="gym">${t("ดูบันทึกวันนี้")} ›</button></div>`}}
@@ -179,7 +179,7 @@ window.addEventListener("DOMContentLoaded",()=>{renderWeek=trainWeek;try{renderW
 Object.assign(EN,{"วันนี้ออกกำลังอะไร":"What do I train today?"});
 
 /* BMI — Asian cut-offs (WHO Asia-Pacific, used in Thailand) + trend chart */
-const BMI_Z=[[0,18.5,"ผอม","#9ca3af"],[18.5,23,"ปกติ","#ffffff"],[23,25,"ท้วม","#d1d5db"],[25,30,"อ้วน","#6b7280"],[30,99,"อ้วนมาก","#4b5563"]];
+const BMI_Z=[[0,18.5,"ผอม","rgba(217,218,220,.55)"],[18.5,23,"ปกติ","#FFC93C"],[23,25,"ท้วม","#D9DADC"],[25,30,"อ้วน","rgba(217,218,220,.4)"],[30,99,"อ้วนมาก","rgba(217,218,220,.25)"]];
 const bmiOf=(kg,h)=>kg>0&&h>0?kg/((h/100)**2):0,bmiZ=b=>BMI_Z.find(z=>b>=z[0]&&b<z[1])||BMI_Z[0];
 function bmiHTML(){const h=+((typeof PROFILE!=="undefined"&&PROFILE&&PROFILE.h)||0);
   const L=(typeof BODY!=="undefined"?BODY:[]).filter(x=>x.kg>0).slice().sort((a,b)=>a.d.localeCompare(b.d));
@@ -195,7 +195,7 @@ function bmiHTML(){const h=+((typeof PROFILE!=="undefined"&&PROFILE&&PROFILE.h)|
     X=i=>P+i*(W-2*P)/(pts.length-1),Y=v=>H-P-(v-mn)/(mx-mn)*(H-2*P);
     const bands=BMI_Z.map(q=>{const y1=Y(Math.min(q[1],mx)),y2=Y(Math.max(q[0],mn));return y2>y1?`<rect x="0" y="${y1.toFixed(1)}" width="${W}" height="${(y2-y1).toFixed(1)}" fill="${q[3]}" opacity=".10"/>`:""}).join("");
     const line=bs.map((v,i)=>`${i?"L":"M"}${X(i).toFixed(1)} ${Y(v).toFixed(1)}`).join(" ");
-    chart=`<svg class="bmi-c" viewBox="0 0 ${W} ${H}" role="img" aria-label="BMI ${t("ย้อนหลัง")} ${pts.length} ${t("ครั้ง_bmi").replace(/_bmi$/,"")}">${bands}${[18.5,23,25,30].filter(v=>v>mn&&v<mx).map(v=>`<line x1="0" x2="${W}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#fff" stroke-opacity=".12" stroke-dasharray="3 3"/><text x="${W-4}" y="${(Y(v)-3).toFixed(1)}" text-anchor="end" font-size="9" fill="#94a3b8">${v}</text>`).join("")}<path d="${line}" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linejoin="round"/>${bs.map((v,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${i===bs.length-1?3.5:2}" fill="var(--cyan)"/>`).join("")}</svg>
+    chart=`<svg class="bmi-c" viewBox="0 0 ${W} ${H}" role="img" aria-label="BMI ${t("ย้อนหลัง")} ${pts.length} ${t("ครั้ง_bmi").replace(/_bmi$/,"")}">${bands}${[18.5,23,25,30].filter(v=>v>mn&&v<mx).map(v=>`<line x1="0" x2="${W}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="#fff" stroke-opacity=".12" stroke-dasharray="3 3"/><text x="${W-4}" y="${(Y(v)-3).toFixed(1)}" text-anchor="end" font-size="9" fill="rgba(217,218,220,.6)">${v}</text>`).join("")}<path d="${line}" fill="none" stroke="var(--cyan)" stroke-width="2" stroke-linejoin="round"/>${bs.map((v,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(v).toFixed(1)}" r="${i===bs.length-1?3.5:2}" fill="var(--cyan)"/>`).join("")}</svg>
     <div class="bmi-cx"><small>${thDate(first.d,{day:"numeric",month:"short"})}</small><small>${thDate(last.d,{day:"numeric",month:"short"})}</small></div>`}
   else chart=`<small class="hq-s">${t("ชั่งอีกครั้งเพื่อดูกราฟ BMI")}</small>`;
   return `<span class="hq-bmi-top"><b class="hq-bmi-h">BMI</b><b class="bmi-v" style="color:${z[3]}">${b.toFixed(1)}</b><span class="bmi-z" style="color:${z[3]}">${t(z[2])}</span>${pts.length>1?`<small class="hq-s">${db>0?"+":""}${db.toFixed(1)} ${t("ใน_bmi").replace(/_bmi$/,"")} ${pts.length} ${t("ครั้ง_bmi").replace(/_bmi$/,"")}</small>`:""}</span>

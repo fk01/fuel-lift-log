@@ -68,7 +68,7 @@
 }
 
 /* ---- active workout: same glass language as the rest of the app ---- */
-/* exercise card: stronger selector than the legacy solid #15171b rule */
+/* exercise card: stronger selector than the legacy solid #2B2D31 rule */
 #v-gym #exs .ex,
 #v-gym #exs .ex.pg-on {
   /* data-entry card: a thin dark base keeps the numbers readable while the art still shows */
@@ -130,10 +130,7 @@
 .hp-l svg { display: block !important; width: 13px !important; height: 13px !important; margin: 0 !important; }
 .hp-b { height: 10px; border-radius: 999px; background: rgba(217,218,220,.10); box-shadow: inset 0 0 0 1px rgba(217,218,220,.12); overflow: hidden; }
 .hp-b > i { display: block; height: 100%; border-radius: 999px; background: var(--hp, #D9DADC); transition: width .3s; }
-.hp-r.ka { --hp: #D9DADC; }
-.hp-r.p   { --hp: rgba(217,218,220,.78); }
-.hp-r.c   { --hp: rgba(217,218,220,.58); }
-.hp-r.f   { --hp: rgba(217,218,220,.40); }
+.hp-r.ka, .hp-r.p, .hp-r.c, .hp-r.f { --hp: #FFC93C; }
 .hp-v { font-size: 12px; color: rgba(217,218,220,.7); font-variant-numeric: tabular-nums; min-width: 96px; text-align: right; }
 .hp-v b { color: #D9DADC; font-size: 14px; }
 
@@ -752,7 +749,7 @@ html body .win-stats small { text-align: left !important; color: rgba(217,218,22
 html body .win-acts .btn, html body .win-acts a, html body .win-acts button { background: none !important; border: 0 !important; color: #D9DADC !important; box-shadow: none !important; }
 
 /* page greeting date: same size on every tab (Train's #week rule shrank it to 12px) */
-html body .hq-hello .hq-hi small, html body #week .hq-hello .hq-hi small { font-size: 14px !important; font-weight: 400 !important; color: rgb(201,204,210) !important; letter-spacing: normal !important; text-transform: none !important; }
+html body .hq-hello .hq-hi small, html body #week .hq-hello .hq-hi small { font-size: 14px !important; font-weight: 400 !important; color: #D9DADC !important; letter-spacing: normal !important; text-transform: none !important; }
 
 /* ===================== More tab and its sheets (approved mockups 1–8) ===================== */
 /* sheet lists everywhere: bare rows with hairlines, no outer box, icons (if any) without tiles */

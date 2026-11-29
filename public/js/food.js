@@ -81,7 +81,7 @@ function renderFood(){renderFoodHist();
   {let c=0,f=0,ct=0,ft=0;meals.forEach(m=>{ct+=+m.c||0;ft+=+m.f||0;if(fs().done[m.id]){c+=+m.c||0;f+=+m.f||0}});ct=+(MP&&MP.c)||ct;ft=+(MP&&MP.f)||ft;
    const fr=document.getElementById("food-ring");let mb=document.getElementById("macro-bars");if(fr&&!mb){mb=document.createElement("div");mb.id="macro-bars";fr.after(mb)}
    const bar=(ic,l,v,g,col)=>`<div class="mb"><span class="mb-ic" aria-hidden="true">${ic}</span><small class="mb-n">${l}</small><span class="mb-v"><b>${v}</b><small> / ${g||"–"} g</small></span><i><i style="width:${g?Math.min(100,v/g*100):0}%;background:${col}"></i></i></div>`;
-   if(mb)mb.innerHTML=bar(MAC_IC.p,t("โปรตีน"),p,P_TARGET,"#ffffff")+bar(MAC_IC.c,t("คาร์บ"),c,ct,"#d1d5db")+bar(MAC_IC.f,t("ไขมัน"),f,ft,"#9ca3af")}
+   if(mb)mb.innerHTML=bar(MAC_IC.p,t("โปรตีน"),p,P_TARGET,"#FFC93C")+bar(MAC_IC.c,t("คาร์บ"),c,ct,"#FFC93C")+bar(MAC_IC.f,t("ไขมัน"),f,ft,"#FFC93C")}
   document.getElementById("p-t").textContent=`${p} / ${P_TARGET} g`;
   document.getElementById("kcal-f").style.width=Math.min(100,k/kt*100)+"%";
   document.getElementById("p-f").style.width=Math.min(100,p/P_TARGET*100)+"%";
@@ -133,7 +133,7 @@ document.getElementById("food-add")?.addEventListener("click",()=>openFoodLog(nu
 
 /* ---------- neon ring: kcal (outer, cyan) + protein (inner, green) ---------- */
 function drawFoodRing(k,kt,p){const el=document.getElementById("food-ring");if(!el)return;const pc=kt?Math.min(100,Math.round(k/kt*100)):0,left=kt-k;
-  el.innerHTML=`<div class="kc"><svg class="kc-ic" viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M24 4c2 7 10 11 10 22a10 10 0 0 1-20 0c0-5 3-8 5-11 0 4 2 6 4 6 0-6-2-11 1-17z" fill="#ffffff"/><path d="M24 22c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9z" fill="#d1d5db"/></svg>
+  el.innerHTML=`<div class="kc"><svg class="kc-ic" viewBox="0 0 48 48" width="34" height="34" aria-hidden="true"><path d="M24 4c2 7 10 11 10 22a10 10 0 0 1-20 0c0-5 3-8 5-11 0 4 2 6 4 6 0-6-2-11 1-17z" fill="#D9DADC"/><path d="M24 22c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9z" fill="#d1d5db"/></svg>
     <small class="kc-l">${t("แคลอรี่วันนี้")}</small><b class="kc-v">${k.toLocaleString()}<small> / ${kt.toLocaleString()} kcal</small></b>
     <i class="kc-bar"><i style="width:${pc}%"></i></i><small class="kc-s">${left>=0?`${left.toLocaleString()} kcal ${t("เหลือ_kc").replace(/_kc$/,"")}`:`${t("เกินเป้า")} ${(-left).toLocaleString()} kcal`}</small></div>`}
 Object.assign(EN,{"แคลอรี่วันนี้":"Calories today"});
@@ -180,7 +180,7 @@ function openMeal(id){const m=mealList().find(q=>q.id===id);if(!m)return;const d
   const tip=+m.p>=30?"โปรตีนสูง ช่วยกล้ามฟื้นหลังเล่น":+m.c>=50?"คาร์บช่วยเติมพลังก่อน/หลังเล่น":m.vit?"กินพร้อมอาหารจะดูดซึมดีกว่า":"กินให้ตรงเวลาช่วยคุมพลังงานทั้งวัน";
   openGen("",`<div class="nr-dhero">${mealEmo(m)}</div><span class="nr-tag">${esc(t(m.name))} · ${esc(t(m.time||""))}</span><h2 class="nr-dn">${esc(t((m.items||[])[0]||m.name))}</h2>
     <div class="nr-meta"><span>🔥 ${m.k||0} kcal</span><span>🍽 ${(m.items||[]).length} ${t("รายการ_n")}</span></div>
-    <div class="nr-rings">${ring(m.p,P_TARGET/4,"#ffffff","โปรตีน")}${ring(m.c,((MP&&MP.c)||216)/4,"#d1d5db","คาร์บ")}${ring(m.f,((MP&&MP.f)||45)/4,"#9ca3af","ไขมัน")}</div>
+    <div class="nr-rings">${ring(m.p,P_TARGET/4,"#FFC93C","โปรตีน")}${ring(m.c,((MP&&MP.c)||216)/4,"#FFC93C","คาร์บ")}${ring(m.f,((MP&&MP.f)||45)/4,"#FFC93C","ไขมัน")}</div>
     <div class="nr-tip">✦ ${t(tip)}</div>
     <div class="nr-items">${(m.items||[]).map((x,i)=>`<label class="nr-it"><input type="checkbox" data-it="${i}" ${it.includes(i)?"checked":""}><span>${esc(t(x))}</span></label>`).join("")}</div>
     <button class="btn primary nr-ate" data-ate>${on?"↺ "+t("ยังไม่ได้กิน"):"✓ "+t("กินมื้อนี้แล้ว")}</button>`,
