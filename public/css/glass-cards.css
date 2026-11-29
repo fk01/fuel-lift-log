@@ -1310,3 +1310,32 @@ html body #v-stats, html body #v-stats #hist-chart, html body #v-stats #chart-bo
 html body #v-stats svg text { fill: rgba(217,218,220,.6); }
 html body #v-stats .msb-t i, html body #v-stats .tw-gb i, html body #v-stats .hp-b i { background: #FFC93C !important; }
 html body #v-stats .msb.done .msb-v { color: #FFC93C !important; }
+
+/* Train sheet: "✎ Log a missed workout" — past sets, exercise by exercise (tables in the sheet open it too) */
+html body #gen-body .tw-tb[data-twbf] { cursor: pointer; border-radius: 10px; }
+html body #gen-body .tw-tb[data-twbf]:active { background: rgba(217,218,220,.06); }
+html body #gen-body .tw-bfgo { justify-self: start; align-self: flex-start; background: none; border: 0; padding: 6px 0 0; color: #D9DADC; font: inherit; font-size: 14px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; min-height: 40px; }
+html body #gen-body .tw-bfd { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+html body #gen-body .tw-bfd > button, html body #gen-body .tw-bfdi { position: relative; min-height: 40px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(217,218,220,.22); background: none; color: rgba(217,218,220,.75); font: inherit; font-size: 14px; display: inline-flex; align-items: center; }
+html body #gen-body .tw-bfd > button[aria-pressed="true"] { border-color: #FFC93C; color: #FFC93C; font-weight: 700; }
+html body #gen-body .tw-bfdi { color: #D9DADC; }
+html body #gen-body .tw-bfdi::before { content: "📅"; margin-right: 6px; filter: grayscale(1); font-size: 13px; }
+html body #gen-body .tw-bfdi input { position: absolute; inset: 0; opacity: 0; width: 100%; height: 100%; border: 0; }
+html body #gen-body .tw-bfhad { color: #FFC93C; font-size: 12px; }
+html body #gen-body .tw-bfl { display: grid; gap: 10px; }
+html body #gen-body .tw-bfe { display: grid; grid-template-columns: 30px 1fr; column-gap: 8px; row-gap: 6px; padding: 10px 12px; border-radius: 16px; background: rgba(217,218,220,.06); border: 1px solid rgba(217,218,220,.12); }
+html body #gen-body .tw-bfe:not(.on) { opacity: .55; }
+html body #gen-body .tw-bfe { min-width: 0; }
+html body #gen-body .tw-bfe > b { cursor: pointer; align-self: center; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+html body #gen-body .tw-bfe > b small { font-weight: 400; color: rgba(217,218,220,.55); font-size: 12px; }
+html body #gen-body .tw-bfck { width: 26px; height: 26px; border-radius: 8px; border: 1.5px solid rgba(217,218,220,.5); background: none; padding: 0; align-self: center; position: relative; }
+html body #gen-body .tw-bfck[aria-pressed="true"] { background: #FFC93C; border-color: #FFC93C; }
+html body #gen-body .tw-bfck[aria-pressed="true"]::after { content: "✓"; position: absolute; inset: 0; display: grid; place-items: center; color: #2B2D31; font-weight: 800; font-size: 15px; }
+html body #gen-body .tw-bfr { grid-column: 1 / -1; min-width: 0; display: grid; grid-template-columns: 22px minmax(0, 1fr) 14px minmax(0, 1fr); gap: 6px 8px; align-items: center; }
+html body #gen-body .tw-bfn { color: rgba(217,218,220,.55); font: 500 13px "IBM Plex Mono", ui-monospace, monospace; text-align: center; }
+html body #gen-body .tw-bfx { color: rgba(217,218,220,.45); text-align: center; }
+html body #gen-body .tw-bfr input { box-sizing: border-box; min-width: 0 !important; max-width: 100%; width: 100% !important; height: 40px !important; min-height: 0 !important; border-radius: 12px; border: 1px solid rgba(217,218,220,.16); background: rgba(217,218,220,.08); color: #D9DADC; font: 600 16px "IBM Plex Mono", ui-monospace, monospace; text-align: center; padding: 0 6px; }
+html body #gen-body .tw-bfr input:focus { outline: none; border-color: #FFC93C; }
+html body #gen-body .tw-bfr input::placeholder { color: rgba(217,218,220,.35); font-weight: 400; font-size: 13px; }
+html body #gen-body .tw-bfs { grid-column: 1 / -1; display: flex; gap: 14px; }
+html body #gen-body .tw-bfs button { background: none; border: 0; padding: 4px 0; min-height: 32px; color: rgba(217,218,220,.7); font: inherit; font-size: 13px; }

@@ -135,6 +135,34 @@ const srv = http.createServer((q, r) => {
     assert.match(await p.locator("#gen-body .tw-tb table").first().innerText(), /20\.0\s+05/);
   });
 
+  await tc("forgot to log: ✎ Log a missed workout saves a past day, exercise by exercise", async ({ p }) => {
+    const k = await p.evaluate(() => { const k = document.querySelector("#locpick [data-twcard]").dataset.twcard;
+      logs.push({ date: "2026-11-20", prog: k, loc: locOf(PROGS[k]), ex: { [PROGS[k].ex[0].id]: [{ kg: 15, reps: 8 }, { kg: 17.5, reps: 8 }] } }); save("gymlog", logs); renderGym(); return k; });
+    await p.waitForTimeout(250);
+    await p.locator("#locpick .tw-card .tw-s").first().click();
+    await p.waitForSelector("#gen-sheet:not([hidden]) .tw-bfgo");
+    await p.locator("#gen-body .tw-bfgo").click();
+    await p.waitForSelector("#gen-body .tw-bfe");
+    const info = await p.evaluate(k => ({ n: document.querySelectorAll("#gen-body .tw-bfe").length, ex: PROGS[k].ex.length, yd: document.querySelector('#gen-body [data-bfday][aria-pressed="true"]')?.dataset.bfday,
+      kg0: document.querySelector("#gen-body .tw-bfe [data-bfkg]").value }), k);
+    assert.equal(info.n, info.ex, "every exercise of the program"); assert.ok(info.yd < await p.evaluate(() => TODAY), "defaults to yesterday");
+    assert.equal(info.kg0, "15", "starts from last time (15 kg)");
+    // second exercise: never done → off and folded (name only); tick opens its rows
+    const e2 = p.locator("#gen-body .tw-bfe").nth(1);
+    assert.equal(await e2.locator("[data-bfkg]").count(), 0, "off = folded");
+    await e2.locator("[data-bfck]").click();
+    assert.equal(await e2.locator("[data-bfck]").getAttribute("aria-pressed"), "true");
+    await e2.locator("[data-bfkg]").first().fill("30"); await e2.locator("[data-bfrp]").first().fill("10");
+    const n2 = await e2.locator("[data-bfkg]").count();
+    await e2.locator("[data-bfadd]").click();
+    assert.equal(await p.locator("#gen-body .tw-bfe").nth(1).locator("[data-bfkg]").count(), n2 + 1, "+ Set adds a row");
+    await p.locator("#gen-body [data-bfsave]").click(); await p.waitForTimeout(250);
+    const r = await p.evaluate(k => { const y = logs.find(l => l.prog === k && l.date < TODAY && l.back); const id1 = PROGS[k].ex[0].id, id2 = PROGS[k].ex[1].id; return y && { date: y.date, a: y.ex[id1], b: y.ex[id2], hidden: document.getElementById("gen-sheet").hidden }; }, k);
+    assert.ok(r, "saved as a past workout"); assert.ok(r.hidden, "sheet closed");
+    assert.deepEqual(r.a, [{ kg: 15, reps: 8 }, { kg: 17.5, reps: 8 }]);
+    assert.equal(r.b.length, 1, "only rows with reps are saved"); assert.deepEqual(r.b[0], { kg: 30, reps: 10 });
+  });
+
   await b.close(); srv.close();
   if (fails.length) { console.log(fails.length + " failing"); process.exit(1); }
 })();
