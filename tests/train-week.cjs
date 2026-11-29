@@ -226,6 +226,23 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.locator("#gen-body .sheet-h b").innerText(), title, "back to the program sheet");
   });
 
+  await tc("Change → library → ▶ how-to → Got it goes back to the library (not the program sheet over it)", async ({ p }) => {
+    await p.waitForFunction(() => typeof CAT !== "undefined" && CAT && CAT.length);
+    await p.locator("#locpick .tw-card .tw-s").first().click();
+    await p.waitForSelector("#gen-sheet:not([hidden]) .tw-cr");
+    const title = await p.locator("#gen-body .sheet-h b").innerText();
+    await p.locator("#gen-body .tw-cr").first().locator("[data-etog]").click();
+    await p.locator("#gen-body .tw-cr").first().locator("[data-esw]").click();
+    await p.waitForSelector("#lib-modal:not([hidden]) [data-how]");
+    await p.locator("#lib-modal [data-how]").first().click(); await p.waitForTimeout(200);
+    assert.ok(await p.evaluate(() => document.getElementById("gen-sheet").classList.contains("over-lib")), "how-to shows over the library");
+    await p.locator("#gen-body .sticky-b[data-gen-close]").click(); await p.waitForTimeout(200);
+    const st = await p.evaluate(() => { const lib = document.getElementById("lib-modal"), r = lib.querySelector("[data-how]").getBoundingClientRect(), top = document.elementFromPoint(r.left + 2, r.top + r.height / 2);
+      return { libOpen: !lib.hidden, over: document.getElementById("gen-sheet").classList.contains("over-lib"), libOnTop: !!(top && top.closest("#lib-modal")) }; });
+    assert.ok(st.libOpen && !st.over && st.libOnTop, "back to the library, on top: " + JSON.stringify(st));
+    assert.equal(await p.locator("#gen-body .sheet-h b").innerText(), title, "the program sheet waits underneath");
+  });
+
   await b.close(); srv.close();
   if (fails.length) { console.log(fails.length + " failing"); process.exit(1); }
 })();
