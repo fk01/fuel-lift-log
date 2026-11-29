@@ -72,8 +72,12 @@
     // the rotation: one box per program, ✓ = last done, white = today's
     const lead = wKs.find(inProg) || wKs.find(q => !planItemDone(q)) || wKs[0];
     const curIdx = lead ? rn(lead) : -1;
+    // each box says when that program was last done; a caption spells out "Last … · Next …"
+    const lastOf = r => logs.reduce((d, l) => { const n = (PROGS[l.prog] && PROGS[l.prog].name) || l.pn; return n === r.name && l.date > d ? l.date : d; }, "");
+    const nextIdx = curIdx >= 0 && lead && planItemDone(lead) ? (curIdx + 1) % R.length : st.next;
     const boxes = R.length >= 2 ? `<div class="tw-h"><span>${L("ลำดับการเล่น", "Rotation")} · ${R.length}</span><button type="button" class="tw-man" data-tw="manage">${L("จัดการ", "Manage")} ›</button></div>
-      <div class="tw-q">${R.map((r, i) => `<button type="button" class="${i === curIdx ? "nx" : ""}${i === st.last && i !== curIdx ? " last" : ""}" data-twpick="${i}"${busy ? " disabled" : ""}><b>${esc(short(r.name))}</b><small>${i === curIdx ? (lead && planItemDone(lead) ? "✓ " : "") + L("วันนี้", "today") : i === st.last ? "✓ " + when(st.lastDate) : i === st.next ? L("ถัดไป", "next") : "&nbsp;"}</small></button>`).join("")}</div>` : "";
+      <div class="tw-q">${R.map((r, i) => { const ld = lastOf(r); return `<button type="button" class="${i === curIdx ? "nx" : ""}${i === st.last ? " last" : ""}${i === nextIdx && i !== curIdx ? " up" : ""}" data-twpick="${i}"${busy ? " disabled" : ""}><b>${esc(short(r.name))}</b><small>${ld ? "✓ " + when(ld) : L("ยังไม่เคย", "not yet")}</small></button>`; }).join("")}</div>
+      <p class="tw-cap">${st.last >= 0 ? `${L("ล่าสุด", "Last")} <b>${esc(short(R[st.last].name))}</b> · ${when(st.lastDate)}` : L("ยังไม่เคยเล่น", "Nothing logged yet")}${R[nextIdx] ? ` &nbsp;→&nbsp; ${L("ต่อไป", "Next")} <b>${esc(short(R[nextIdx].name))}</b>` : ""}</p>` : "";
 
     const card = () => {
       if (resting) return `<div class="tw-card"><div class="tw-ch"><b>${L("พักวันนี้", "Rest day")}</b></div>
