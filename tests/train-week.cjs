@@ -115,6 +115,7 @@ const srv = http.createServer((q, r) => {
       logs.push({ date: "2026-11-20", prog: k, loc: locOf(PROGS[k]), ex: { [id]: [{ kg: 15, reps: 8 }, { kg: 17.5, reps: 8 }] } }); save("gymlog", logs); renderGym(); return k; });
     await p.waitForTimeout(250);
     await p.locator("#locpick .tw-card .tw-s").first().click();
+    await p.locator('#gen-body [data-twtab="hist"]').click();
     await p.waitForSelector("#gen-sheet:not([hidden]) .tw-tb");
     const t1 = await p.evaluate(() => ({ n: document.querySelectorAll("#gen-body .tw-tb").length, first: document.querySelector("#gen-body .tw-tb table")?.innerText || "", go: !!document.querySelector("#gen-body [data-twgo]") }));
     assert.ok(t1.n >= 3, "every exercise listed"); assert.match(t1.first, /15\.0/); assert.match(t1.first, /17\.5/); assert.ok(t1.go, "Start in the sheet");
@@ -140,6 +141,7 @@ const srv = http.createServer((q, r) => {
       logs.push({ date: "2026-11-20", prog: k, loc: locOf(PROGS[k]), ex: { [PROGS[k].ex[0].id]: [{ kg: 15, reps: 8 }, { kg: 17.5, reps: 8 }] } }); save("gymlog", logs); renderGym(); return k; });
     await p.waitForTimeout(250);
     await p.locator("#locpick .tw-card .tw-s").first().click();
+    await p.locator('#gen-body [data-twtab="hist"]').click();
     await p.waitForSelector("#gen-sheet:not([hidden]) .tw-bfgo");
     await p.locator("#gen-body .tw-bfgo").click();
     await p.waitForSelector("#gen-body .tw-bfe");
@@ -161,6 +163,33 @@ const srv = http.createServer((q, r) => {
     assert.ok(r, "saved as a past workout"); assert.ok(r.hidden, "sheet closed");
     assert.deepEqual(r.a, [{ kg: 15, reps: 8 }, { kg: 17.5, reps: 8 }]);
     assert.equal(r.b.length, 1, "only rows with reps are saved"); assert.deepEqual(r.b[0], { kg: 30, reps: 10 });
+  });
+
+  await tc("program sheet › Exercises tab: sets × reps, move, change, remove, add — saved to the program", async ({ p }) => {
+    const k = await p.evaluate(() => document.querySelector("#locpick [data-twcard]").dataset.twcard);
+    await p.locator("#locpick .tw-card .tw-s").first().click();
+    await p.waitForSelector("#gen-sheet:not([hidden]) .tw-er");
+    assert.equal(await p.locator('#gen-body [data-twtab="ex"]').getAttribute("aria-selected"), "true", "Exercises is the first tab");
+    const n = await p.evaluate(k => PROGS[k].ex.length, k);
+    assert.equal(await p.locator("#gen-body .tw-er").count(), n, "one row per exercise");
+    const id0 = await p.evaluate(k => PROGS[k].ex[0].id, k), id1 = await p.evaluate(k => PROGS[k].ex[1].id, k);
+    await p.locator("#gen-body .tw-er").first().locator("[data-es]").fill("4"); await p.locator("#gen-body .tw-er").first().locator("[data-es]").press("Enter");
+    await p.waitForTimeout(150);
+    assert.equal(await p.evaluate(k => PROGS[k].ex[0].s, k), 4, "sets saved");
+    await p.locator("#gen-body .tw-er").first().locator("[data-er]").fill("6-8"); await p.locator("#gen-body .tw-er").first().locator("[data-er]").press("Enter");
+    await p.waitForTimeout(150);
+    assert.equal(await p.evaluate(k => PROGS[k].ex[0].r, k), "6-8", "reps saved");
+    await p.locator("#gen-body .tw-er").first().locator("[data-edn]").click(); await p.waitForTimeout(150);
+    assert.deepEqual(await p.evaluate(k => PROGS[k].ex.slice(0, 2).map(e => e.id), k), [id1, id0], "moved down");
+    await p.locator("#gen-body .tw-er").last().locator("[data-erm]").click();
+    await p.locator('#cf-sheet:not([hidden]) [data-cf="1"]').click(); await p.waitForTimeout(200);
+    assert.equal(await p.evaluate(k => PROGS[k].ex.length, k), n - 1, "removed");
+    assert.equal(await p.locator("#gen-body .tw-er").count(), n - 1, "sheet redrawn, still on Exercises");
+    await p.locator("#gen-body .tw-er").first().locator("[data-esw]").click(); await p.waitForTimeout(200);
+    assert.equal(await p.evaluate(() => document.getElementById("lib-modal").hidden), false, "⇄ opens the library to pick");
+    await p.evaluate(() => closeLib());
+    await p.locator('#gen-body [data-twtab="hist"]').click();
+    assert.ok(await p.locator("#gen-body .tw-tb").count() >= 1, "History tab shows last-time tables");
   });
 
   await b.close(); srv.close();
