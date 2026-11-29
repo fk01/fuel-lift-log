@@ -110,6 +110,23 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.locator("#locpick .tw-card .tw-ex > div").count(), 5, "folded back to 5");
   });
 
+  await tc("tap the card: not started → targets + last time, Start; done → set tables + Share", async ({ p }) => {
+    const k = await p.evaluate(() => { const k = document.querySelector("#locpick [data-twcard]").dataset.twcard, id = PROGS[k].ex[0].id;
+      logs.push({ date: "2026-11-20", prog: k, loc: locOf(PROGS[k]), ex: { [id]: [{ kg: 15, reps: 8 }, { kg: 17.5, reps: 8 }] } }); save("gymlog", logs); renderGym(); return k; });
+    await p.waitForTimeout(250);
+    await p.locator("#locpick .tw-card .tw-s").first().click();
+    await p.waitForSelector("#gen-sheet:not([hidden]) .tw-tb");
+    const t1 = await p.evaluate(() => ({ n: document.querySelectorAll("#gen-body .tw-tb").length, first: document.querySelector("#gen-body .tw-tb table")?.innerText || "", go: !!document.querySelector("#gen-body [data-twgo]") }));
+    assert.ok(t1.n >= 3, "every exercise listed"); assert.match(t1.first, /15\.0/); assert.match(t1.first, /17\.5/); assert.ok(t1.go, "Start in the sheet");
+    await p.evaluate(() => closeGen());
+    // finish it today → the sheet shows today's sets and Share
+    await p.evaluate(k => { const id = PROGS[k].ex[0].id; logs.push({ date: TODAY, prog: k, loc: locOf(PROGS[k]), ex: { [id]: [{ kg: 20, reps: 5 }] } }); save("gymlog", logs); renderGym(); }, k);
+    await p.waitForTimeout(250);
+    await p.locator("#locpick .tw-card .tw-s").first().click();
+    await p.waitForSelector("#gen-sheet:not([hidden]) [data-twsh]");
+    assert.match(await p.locator("#gen-body .tw-tb table").first().innerText(), /20\.0\s+05/);
+  });
+
   await b.close(); srv.close();
   if (fails.length) { console.log(fails.length + " failing"); process.exit(1); }
 })();

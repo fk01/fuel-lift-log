@@ -27,9 +27,11 @@
     const m = new Map(); use.slice().sort((a, b) => ord(a) - ord(b)).forEach(k => { const n = PROGS[k].name; if (!m.has(n)) m.set(n, []); m.get(n).push(k); });
     return [...m.entries()].map(([name, keys]) => ({ name, keys }));
   }
+  const norm = n => short(n).trim().toLowerCase();
+  const logName = l => (PROGS[l.prog] && PROGS[l.prog].name) || l.pn || (typeof progName === "function" ? progName(l.prog) : "") || "";
   function rotState() {
     const R = rotation(); let last = -1, lastDate = "";
-    logs.forEach(l => { const n = (PROGS[l.prog] && PROGS[l.prog].name) || l.pn, j = R.findIndex(r => r.name === n); if (j >= 0 && l.date >= lastDate) { last = j; lastDate = l.date; } });
+    logs.forEach(l => { const n = norm(logName(l)), j = R.findIndex(r => norm(r.name) === n); if (j >= 0 && l.date >= lastDate) { last = j; lastDate = l.date; } });
     return { R, last, lastDate, next: R.length ? (last + 1) % R.length : -1 };
   }
   const copiesAt = (r, locs) => { const at = r.keys.filter(k => locs.has(locOf(PROGS[k]))); return at.length ? at : [r.keys.find(k => locOf(PROGS[k]) === curLoc) || r.keys[0]]; };
@@ -51,6 +53,47 @@
   const orig = renderPlan;
   window.renderPlan = function (box) { try { applyRotation(); } catch (e) {} const r = orig.apply(this, arguments); try { week(box); } catch (e) { console.error(e); } return r; };
 
+  /* ---- today's card → sheet (user choice 2 + 4) ----
+     done: "Push A · 29 Nov", summary, every exercise as a SET · KG · REPS table (same look as the share card),
+           Edit sets | ↗ Share image (+ Undo this entry)
+     not started: every exercise with its target and the sets from the last time it was done, Close | ▶ Start */
+  const fKg = (kg, u) => (+kg || 0) > 0 ? (+toDisp(+kg, u) || 0).toFixed(1).padStart(4, "0") : "BW";
+  const fRp = r => /^\d+$/.test(String(r ?? "")) ? String(r).padStart(2, "0") : String(r ?? "");
+  const table = (title, sub, rows, kgLab) => `<div class="tw-tb"><b>${esc(title)}${sub ? ` <small>· ${esc(sub)}</small>` : ""}</b>${rows.length
+    ? `<table><tr class="h"><td>${L("เซ็ต", "SET")}</td><td>${kgLab}</td><td>${L("ครั้ง", "REPS")}</td></tr>${rows.map((q, i) => `<tr><td>${i + 1}</td><td>${q[0]}</td><td>${q[1]}</td></tr>`).join("")}</table>`
+    : `<small class="tw-nd">${L("ยังไม่เคยเล่น", "not done yet")}</small>`}</div>`;
+  function openSheet(k) {
+    const P = PROGS[k]; if (!P) return;
+    if (isCardio(P)) { planItemDone(k) ? openDoneItem(k) : openPlanItem(k); return; }
+    const lg = logs.find(x => x.date === DAY && x.prog === k);
+    const exN2 = id => { try { return exName(id, lg); } catch (_) { return id; } };
+    if (lg) {
+      const ids = Object.keys(lg.ex || {}).filter(id => (lg.ex[id] || []).length), sets = ids.reduce((a, id) => a + lg.ex[id].length, 0);
+      const date = new Date(lg.date + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short" });
+      const sum = [placeOf(k), nU(sets, "เซ็ต"), `${Math.round(volOf(lg)).toLocaleString()} kg`, +lg.dur > 0 ? fmtDur(+lg.dur) : ""].filter(Boolean).join(" · ");
+      openGen(`${esc(short(P.name))} · ${esc(date)}`, `<small class="note">${esc(sum)}</small>
+        <div class="tw-tbs">${ids.map(id => { const u = uOf(id); return table(exN2(id), "", lg.ex[id].map(q => [fKg(q.kg, u), fRp(q.reps)]), (u || "kg").toUpperCase()); }).join("")}</div>
+        <button type="button" class="tw-undo" data-twu>${L("ยกเลิกที่บันทึก", "Undo this entry")}</button>
+        <div class="actions sheet-act"><button type="button" class="btn" data-twed>${L("แก้เซ็ต", "Edit sets")}</button><button type="button" class="btn primary" data-twsh>↗ ${L("แชร์รูป", "Share image")}</button></div>`, b => {
+        b.querySelector("[data-twsh]").addEventListener("click", () => { closeGen(); try { openShare(lg); } catch (e) { console.error(e); } });
+        b.querySelector("[data-twed]").addEventListener("click", () => { closeGen(); try { openHistoryEdit(lg); } catch (e) { console.error(e); } });
+        b.querySelector("[data-twu]").addEventListener("click", async () => { if (!await cfm(`${L("ยกเลิกที่บันทึก", "Undo this entry")}?<br>${esc(short(P.name))}`, L("กลับเป็นยังไม่ได้ทำ", "Back to not done"), L("ยกเลิก", "Undo"), 1)) return;
+          closeGen(); logs = logs.filter(l => !(l.date === DAY && l.prog === k)); save("gymlog", logs); renderAll(); });
+      });
+      return;
+    }
+    // not started: targets + what you did last time on each exercise
+    const lastSets = id => { for (let i = logs.length - 1; i >= 0; i--) { const s2 = (logs[i].ex || {})[id]; if (s2 && s2.length && logs[i].date !== TODAY) return s2; } return null; };
+    const rs = rotState(), last = logs.reduce((d, l) => norm(logName(l)) === norm(P.name) && l.date > d ? l.date : d, "");
+    const sub = [detail(P.name), nU(P.ex.length, "ท่า"), `~${P.ex.length * 6} ${t("นาที")}`, last ? `${L("ล่าสุด", "last done")} ${new Date(last + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short" })}` : ""].filter(Boolean).join(" · ");
+    const isNext = rs.R[rs.next] && norm(rs.R[rs.next].name) === norm(P.name);
+    openGen(`${esc(short(P.name))}${isNext ? ` · ${L("ถัดไปในคิว", "next in line")}` : ""}`, `<small class="note">${esc(sub)}</small>
+      <div class="tw-tbs">${(P.ex || []).map(e => { const u = uOf(e.id), ls = lastSets(e.id); return table(exN({ id: e.id, n: e.n }), `${e.s || 3}×${e.r || "8-12"}`, ls ? ls.map(q => [fKg(q.kg, u), fRp(q.reps)]) : [], `${L("ครั้งก่อน", "LAST")} ${(u || "kg").toUpperCase()}`); }).join("")}</div>
+      <div class="actions sheet-act"><button type="button" class="btn" data-gen-close>${L("ปิด", "Close")}</button><button type="button" class="btn primary" data-twgo>▶ ${L("เริ่ม", "Start")}</button></div>`, b => {
+      b.querySelector("[data-twgo]").addEventListener("click", () => { closeGen(); startPlanItem(k, true); });
+    });
+  }
+
   function week(box) {
     box.classList.add("tw-on");
     box.querySelector(".tw")?.remove();
@@ -70,10 +113,12 @@
       return n === 0 ? L("วันนี้", "today") : n < 7 ? dayName(ds) : new Date(ds + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short" }); };
 
     // the rotation: one box per program, ✓ = last done, white = today's
-    const lead = wKs.find(inProg) || wKs.find(q => !planItemDone(q)) || wKs[0];
+    // a program done at one place counts as done: its other place copy must not take over the card
+    const doneNames = new Set(wKs.filter(q => planItemDone(q)).map(q => PROGS[q].name));
+    const lead = wKs.find(inProg) || wKs.find(q => !planItemDone(q) && !doneNames.has(PROGS[q].name)) || wKs.find(q => planItemDone(q)) || wKs[0];
     const curIdx = lead ? rn(lead) : -1;
     // each box says when that program was last done; a caption spells out "Last … · Next …"
-    const lastOf = r => logs.reduce((d, l) => { const n = (PROGS[l.prog] && PROGS[l.prog].name) || l.pn; return n === r.name && l.date > d ? l.date : d; }, "");
+    const lastOf = r => logs.reduce((d, l) => norm(logName(l)) === norm(r.name) && l.date > d ? l.date : d, "");
     const nextIdx = curIdx >= 0 && lead && planItemDone(lead) ? (curIdx + 1) % R.length : st.next;
     const boxes = R.length >= 2 ? `<div class="tw-h"><span>${L("ลำดับการเล่น", "Rotation")} · ${R.length}</span><button type="button" class="tw-man" data-tw="manage">${L("จัดการ", "Manage")} ›</button></div>
       <div class="tw-q">${R.map((r, i) => { const ld = lastOf(r); return `<button type="button" class="${i === curIdx ? "nx" : ""}${i === st.last ? " last" : ""}${i === nextIdx && i !== curIdx ? " up" : ""}" data-twpick="${i}"${busy ? " disabled" : ""}><b>${esc(short(r.name))}</b><small>${ld ? "✓ " + when(ld) : L("ยังไม่เคย", "not yet")}</small></button>`; }).join("")}</div>
@@ -92,8 +137,8 @@
         : ip ? `<button type="button" class="tw-go" data-tw="resume">▶ ${L("กลับไปเล่น", "Resume")}</button>`
         : `<button type="button" class="tw-go" data-tw="start" data-k="${esc(k)}">▶ ${L("เริ่ม", "Start")}</button>`;
       const lastTxt = st.last >= 0 && st.last !== curIdx ? `${L("ล่าสุด", "Last")} ${esc(short(R[st.last].name))} · ${when(st.lastDate)}` : "";
-      return `<div class="tw-card"><span class="tw-tag">${L("วันนี้", "Today")} · ${rn(k) >= 0 && rn(k) === st.next ? L("ถัดไปในคิว", "next in line") : L("เลือกเอง", "your pick")}</span>
-        <div class="tw-ch"><b data-tw="prev" data-k="${esc(k)}">${nm(k)}</b>${placeOf(k) ? `<span class="tw-pl">· ${esc(placeOf(k))}</span>` : ""}</div>${tabs}
+      return `<div class="tw-card" data-twcard="${esc(k)}"><span class="tw-tag">${L("วันนี้", "Today")} · ${rn(k) >= 0 && rn(k) === st.next ? L("ถัดไปในคิว", "next in line") : L("เลือกเอง", "your pick")}</span>
+        <div class="tw-ch"><b data-tw="sheet" data-k="${esc(k)}">${nm(k)}</b>${placeOf(k) ? `<span class="tw-pl">· ${esc(placeOf(k))}</span>` : ""}</div>${tabs}
         <small class="tw-s">${v ? esc(planSummary(k, v)) : ip ? ipTxt() : esc(subD(k))}</small>${lastTxt && !v && !ip ? `<small class="tw-s">${lastTxt}</small>` : ""}${v ? "" : exList(k, 5)}
         <div class="tw-act"><span class="tw-l2">${ip
           ? `<button type="button" class="tw-lnk" data-tw="discard" data-k="${esc(k)}">${L("ยกเลิกทั้งหมด", "Discard workout")}</button>`
@@ -122,13 +167,15 @@
     sec.querySelectorAll("[data-twpick]").forEach(b => b.addEventListener("click", () => { if (busy) return; const r = R[+b.dataset.twpick]; if (!r) return;
       if (resting) setDayMode(null);
       wKs.filter(q => !planItemDone(q)).forEach(q => planDel(q)); r.keys.forEach(q => planAdd(q)); pickK = null; again(); }));
+    // tap anywhere on today's card (not on its buttons) → the workout sheet
+    sec.querySelector("[data-twcard]")?.addEventListener("click", e => { if (e.target.closest("button")) return; openSheet(e.currentTarget.dataset.twcard); });
     sec.querySelectorAll("[data-tw]").forEach(b => b.addEventListener("click", e => { const a = b.dataset.tw, k = b.dataset.k;
       if (a === "start") startPlanItem(k, true);
       else if (a === "resume") { setDayMode("train"); renderGym(); setTimeout(() => document.getElementById("step3")?.scrollIntoView({ block: "start" }), 50); }
       else if (a === "discard") cfm(`${t("ยกเลิกทั้งหมด")}?<br>${nm(k)}`, t("เซ็ตที่ทำไว้จะหายทั้งหมด"), t("ยกเลิกทั้งหมด"), 1).then(ok => { if (ok) { cancelProg(); toast(t("ทิ้งแล้ว")); } });
       else if (a === "drop") { const n = PROGS[k].name; tKs.filter(q => PROGS[q] && PROGS[q].name === n && !planItemDone(q)).forEach(q => planDel(q)); again(); }
       else if (a === "done") openDoneItem(k);
-      else if (a === "prev") openPlanItem(k);
+      else if (a === "sheet") openSheet(k);
       else if (a === "rest") { setDayMode("rest"); renderGym(); }
       else if (a === "unrest") { setDayMode(null); renderGym(); }
       else if (a === "add") { window._sheetFrom = e.currentTarget; openPlanAdd(); }
