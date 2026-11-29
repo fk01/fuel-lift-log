@@ -14,7 +14,7 @@
   const exN = e => { try { return exOf(e.id).n || e.n; } catch (_) { return e.n || e.id; } };
   let open = null, pickK = null, allOpen = false;
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-  let exOpen = null;   // the exercise row opened in the sheet's Exercises tab
+  let exOpen = null, doneTab = "log";   // the exercise row opened in the sheet's Exercises tab
   let sheetTab = (() => { try { return localStorage.getItem("tw-tab") === "hist" ? "hist" : "ex"; } catch (e) { return "ex"; } })();
   const full = new Set();   // programs whose whole exercise list is unfolded ("+n more")
   const short = n => String(n || "").replace(/\s*\(.*\)\s*$/, "") || String(n || "");      // "Push A (Chest, …)" → "Push A"
@@ -70,42 +70,9 @@
     if (isCardio(P)) { planItemDone(k) ? openDoneItem(k) : openPlanItem(k); return; }
     const lg = logs.find(x => x.date === DAY && x.prog === k);
     const exN2 = id => { try { return exName(id, lg); } catch (_) { return id; } };
-    if (lg) {
-      const ids = Object.keys(lg.ex || {}).filter(id => (lg.ex[id] || []).length), sets = ids.reduce((a, id) => a + lg.ex[id].length, 0);
-      const date = new Date(lg.date + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short" });
-      const sum = [placeOf(k), nU(sets, "เซ็ต"), `${Math.round(volOf(lg)).toLocaleString()} kg`, +lg.dur > 0 ? fmtDur(+lg.dur) : ""].filter(Boolean).join(" · ");
-      openGen(`${esc(short(P.name))} · ${esc(date)}`, `<small class="note">${esc(sum)}</small>
-        <div class="tw-tbs">${ids.map(id => { const u = uOf(id); return table(exN2(id), "", lg.ex[id].map(q => [fKg(q.kg, u), fRp(q.reps)]), (u || "kg").toUpperCase()); }).join("")}</div>
-        <button type="button" class="tw-undo" data-twu>${L("ยกเลิกที่บันทึก", "Undo this entry")}</button>
-        <div class="actions sheet-act"><button type="button" class="btn" data-twed>${L("แก้เซ็ต", "Edit sets")}</button><button type="button" class="btn primary" data-twsh>↗ ${L("แชร์รูป", "Share image")}</button></div>`, b => {
-        b.querySelector("[data-twsh]").addEventListener("click", () => { closeGen(); try { openShare(lg); } catch (e) { console.error(e); } });
-        b.querySelector("[data-twed]").addEventListener("click", () => { closeGen(); try { openHistoryEdit(lg); } catch (e) { console.error(e); } });
-        b.querySelector("[data-twu]").addEventListener("click", async () => { if (!await cfm(`${L("ยกเลิกที่บันทึก", "Undo this entry")}?<br>${esc(short(P.name))}`, L("กลับเป็นยังไม่ได้ทำ", "Back to not done"), L("ยกเลิก", "Undo"), 1)) return;
-          closeGen(); logs = logs.filter(l => !(l.date === DAY && l.prog === k)); save("gymlog", logs); renderAll(); });
-      });
-      return;
-    }
-    // not started: targets + what you did last time on each exercise
-    // latest sets of this exercise from ANY program, today included (Push A today → Push B's "last" — same as the workout prefill);
-    // same place first, then anywhere; also matches the same exercise saved under another id (by name)
-    const exNm = id => { try { return String(exOf(id).n || "").trim().toLowerCase(); } catch (e) { return ""; } };
-    const pLoc = (() => { try { return locOf(P); } catch (e) { return "*"; } })();
-    const lastSets = id => { const nm = exNm(id);
-      const find = sameLoc => { for (let i = logs.length - 1; i >= 0; i--) { const l = logs[i]; if (l.date > DAY) continue;
-        if (sameLoc) { let ll = null; try { ll = logLoc(l); } catch (e) {} if (pLoc === "*" || ll !== pLoc) continue; }
-        const ex = l.ex || {}; let s2 = ex[id];
-        if (!(s2 && s2.length) && nm) { const k2 = Object.keys(ex).find(q => q !== id && exNm(q) === nm); if (k2) s2 = ex[k2]; }
-        if (s2 && s2.length) return s2; } return null; };
-      return find(true) || find(false); };
-    const rs = rotState(), last = logs.reduce((d, l) => norm(logName(l)) === norm(P.name) && l.date > d ? l.date : d, "");
-    const sub = [detail(P.name), nU(P.ex.length, "ท่า"), `~${P.ex.length * 6} ${t("นาที")}`, last ? `${L("ล่าสุด", "last done")} ${new Date(last + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short" })}` : ""].filter(Boolean).join(" · ");
-    const isNext = rs.R[rs.next] && norm(rs.R[rs.next].name) === norm(P.name);
-    // two tabs (user request): Exercises = edit the program right here (sets × reps, change, move, remove, add) · History = last time per exercise
-    if (tab) sheetTab = tab; lsSet("tw-tab", sheetTab);
-    const list = P.ex || [], hist = sheetTab === "hist";
-    const tabs = `<div class="tw-tabs" role="tablist">${[["ex", L("ท่า", "Exercises")], ["hist", L("ประวัติ", "History")]].map(([v, l]) => `<button type="button" role="tab" data-twtab="${v}" aria-selected="${sheetTab === v}">${l}</button>`).join("")}</div>`;
-    // option C (user choice): one line per exercise "01  Lat Pulldown  3×8 ›"; tap one → it opens: − sets + · − reps + · ⇄ Change · ↑ ↓ Move · 🗑 Remove
+    const list = P.ex || [];
     if (!tab) exOpen = null;
+    // ---- Exercises tab (shared by "not started" and "done"): edit the program itself — never the workouts already logged ----
     const exRow = (e, i) => { const lock = (() => { try { return isLocked(k, e); } catch (_) { return false; } })(), on = exOpen === e.id, nm = esc(exN({ id: e.id, n: e.n }));
       const sr = `${esc(String(e.s || 3))}×${esc(String(e.r || "8-12"))}`;
       // ▶ how-to (user choice A): only for exercises that have a demo (GIF / steps / link); opens the how-to sheet, ✕ comes back here
@@ -116,17 +83,11 @@
         ${on ? `<div class="tw-cs"><div><small>${L("เซ็ต", "SETS")}</small><span class="tw-st"><button type="button" data-sm="s" aria-label="${L("ลดเซ็ต", "Fewer sets")}">−</button><b data-es>${esc(String(e.s || 3))}</b><button type="button" data-sp="s" aria-label="${L("เพิ่มเซ็ต", "More sets")}">+</button></span></div>
           <div><small>${L("ครั้ง", "REPS")}</small><span class="tw-st"><button type="button" data-sm="r" aria-label="${L("ลดครั้ง", "Fewer reps")}">−</button><input type="text" data-er value="${esc(String(e.r || "8-12"))}" aria-label="${L("ครั้ง", "Reps")}"><button type="button" data-sp="r" aria-label="${L("เพิ่มครั้ง", "More reps")}">+</button></span></div></div>
         <div class="tw-ca">${lock ? "" : `<button type="button" data-esw>⇄ ${L("เปลี่ยน", "Change")}</button>`}<span class="tw-cm"><button type="button" data-eup${i ? "" : " disabled"} aria-label="${L("เลื่อนขึ้น", "Move up")}">↑</button><button type="button" data-edn${i < list.length - 1 ? "" : " disabled"} aria-label="${L("เลื่อนลง", "Move down")}">↓</button><em>${L("ย้าย", "Move")}</em></span>${lock ? "" : `<button type="button" data-erm>🗑 ${L("ลบ", "Remove")}</button>`}</div>` : ""}</div>`; };
-    const body = hist
-      ? `<div class="tw-tbs">${list.map(e => { const u = uOf(e.id), ls = lastSets(e.id); return table(exN({ id: e.id, n: e.n }), `${e.s || 3}×${e.r || "8-12"}`, ls ? ls.map(q => [fKg(q.kg, u), fRp(q.reps)]) : [], `${L("ครั้งก่อน", "LAST")} ${(u || "kg").toUpperCase()}`).replace('<div class="tw-tb">', `<div class="tw-tb" data-twbf="${esc(e.id)}" role="button" tabindex="0">`); }).join("")}</div>
-      <button type="button" class="tw-bfgo" data-twbf="">✎ ${L("ใส่ย้อนหลัง", "Log a missed workout")}</button>`
-      : `<div class="tw-el">${list.map(exRow).join("")}</div>
+    const exHtml = () => `<div class="tw-el">${list.map(exRow).join("")}</div>
       <div class="tw-eadd"><button type="button" class="tw-eaddb" data-eadd>+ ${L("เพิ่มท่า", "Add exercise")}</button><button type="button" class="tw-efull" data-efull>${L("แก้โปรแกรมเต็ม", "Full editor")} ›</button></div>`;
-    openGen(`${esc(short(P.name))}${isNext ? ` · ${L("ถัดไปในคิว", "next in line")}` : ""}`, `<small class="note">${esc(sub)}</small>${tabs}${body}
-      <div class="actions sheet-act"><button type="button" class="btn" data-gen-close>${L("ปิด", "Close")}</button><button type="button" class="btn primary" data-twgo>▶ ${L("เริ่ม", "Start")}</button></div>`, b => {
-      b.querySelector("[data-twgo]").addEventListener("click", () => { closeGen(); startPlanItem(k, true); });
-      b.querySelectorAll("[data-twtab]").forEach(x => x.addEventListener("click", () => { if (x.dataset.twtab !== sheetTab) openSheet(k, x.dataset.twtab); }));
-      b.querySelectorAll("[data-twbf]").forEach(x => x.addEventListener("click", () => openBackfill(k, x.dataset.twbf, lastSets)));
-      if (hist) return;
+    // a logged workout keeps its own exercise names, so removing / changing one here can't relabel history
+    const keepNames = (id, name) => { let ch = false; logs.forEach(l => { if (l.ex && l.ex[id] && !(l.names && l.names[id])) { l.names = { ...(l.names || {}), [id]: name }; ch = true; } }); if (ch) save("gymlog", logs); };
+    const bindEx = b => {
       // every change saves the program right away (like the program editor) and redraws this tab in place
       const sc = () => [document.querySelector("#gen-sheet .sheet-in"), document.getElementById("gen-body")].filter(Boolean);
       const redraw = () => { const el = sc(), y = el.map(x => x.scrollTop); saveProgs(); try { renderGym(); } catch (e) {} openSheet(k, "ex"); el.forEach((x, i) => { x.scrollTop = y[i]; }); };
@@ -154,14 +115,69 @@
         const mv = d => { list.splice(i + d, 0, list.splice(i, 1)[0]); redraw(); };
         r.querySelector("[data-eup]").addEventListener("click", () => mv(-1));
         r.querySelector("[data-edn]").addEventListener("click", () => mv(1));
-        r.querySelector("[data-esw]")?.addEventListener("click", () => pick(x => { const n = { ...libPick(x), s: e.s, r: e.r }; if (e.main) n.main = 1; list[i] = n; drop(e.id); exOpen = n.id; }));
+        r.querySelector("[data-esw]")?.addEventListener("click", () => pick(x => { keepNames(e.id, e.n); const n = { ...libPick(x), s: e.s, r: e.r }; if (e.main) n.main = 1; list[i] = n; drop(e.id); exOpen = n.id; }));
         r.querySelector("[data-erm]")?.addEventListener("click", async () => {
           if (list.length < 2) { toast(L("โปรแกรมต้องมีอย่างน้อย 1 ท่า", "A program needs at least 1 exercise")); return; }
           if (!await cfm(`${L("ลบท่า", "Remove")}?<br>${esc(exN({ id: e.id, n: e.n }))}`, "", L("ลบท่า", "Remove"), 1)) return;
-          list.splice(i, 1); drop(e.id); exOpen = null; redraw(); });
+          keepNames(e.id, e.n); list.splice(i, 1); drop(e.id); exOpen = null; redraw(); });
       });
       b.querySelector("[data-eadd]").addEventListener("click", () => pick(x => { const l = list[list.length - 1]; list.push({ ...libPick(x), s: (l && +l.s) || 3, r: (l && l.r) || "8-12" }); }));
       b.querySelector("[data-efull]").addEventListener("click", () => { closeGen(); try { pmOnly = k; pmFromList = false; pmReturn = () => openSheet(k, "ex"); renderPM(); document.getElementById("pm-modal").hidden = false; } catch (e) { console.error(e); } });
+    };
+    const tabsHtml = (opts, on) => `<div class="tw-tabs" role="tablist">${opts.map(([v, l]) => `<button type="button" role="tab" data-twtab="${v}" aria-selected="${on === v}">${l}</button>`).join("")}</div>`;
+
+    if (lg) {
+      // done (user request): Logged = what was done (tables, Undo, Edit sets, Share) · Exercises = edit the program for next time
+      doneTab = tab === "ex" ? "ex" : "log";
+      const ids = Object.keys(lg.ex || {}).filter(id => (lg.ex[id] || []).length), sets = ids.reduce((a, id) => a + lg.ex[id].length, 0);
+      const date = new Date(lg.date + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short" });
+      const sum = [placeOf(k), nU(sets, "เซ็ต"), `${Math.round(volOf(lg)).toLocaleString()} kg`, +lg.dur > 0 ? fmtDur(+lg.dur) : ""].filter(Boolean).join(" · ");
+      const tabs = tabsHtml([["log", L("ที่เล่นแล้ว", "Logged")], ["ex", L("ท่า", "Exercises")]], doneTab);
+      const body = doneTab === "log"
+        ? `<div class="tw-tbs">${ids.map(id => { const u = uOf(id); return table(exN2(id), "", lg.ex[id].map(q => [fKg(q.kg, u), fRp(q.reps)]), (u || "kg").toUpperCase()); }).join("")}</div>
+        <button type="button" class="tw-undo" data-twu>${L("ยกเลิกที่บันทึก", "Undo this entry")}</button>
+        <div class="actions sheet-act"><button type="button" class="btn" data-twed>${L("แก้เซ็ต", "Edit sets")}</button><button type="button" class="btn primary" data-twsh>↗ ${L("แชร์รูป", "Share image")}</button></div>`
+        : `<small class="tw-enote">${L("แก้ท่าของโปรแกรม — มีผลครั้งถัดไป, ที่เล่นไปแล้วไม่เปลี่ยน", "Edits the program for next time — what you logged stays as it is")}</small>${exHtml()}
+        <div class="actions sheet-act"><button type="button" class="btn" data-gen-close>${L("ปิด", "Close")}</button></div>`;
+      openGen(`${esc(short(P.name))} · ${esc(date)}`, `<small class="note">${esc(sum)}</small>${tabs}${body}`, b => {
+        b.querySelectorAll("[data-twtab]").forEach(x => x.addEventListener("click", () => { if (x.dataset.twtab !== doneTab) openSheet(k, x.dataset.twtab); }));
+        if (doneTab === "ex") { bindEx(b); return; }
+        b.querySelector("[data-twsh]").addEventListener("click", () => { closeGen(); try { openShare(lg); } catch (e) { console.error(e); } });
+        b.querySelector("[data-twed]").addEventListener("click", () => { closeGen(); try { openHistoryEdit(lg); } catch (e) { console.error(e); } });
+        b.querySelector("[data-twu]").addEventListener("click", async () => { if (!await cfm(`${L("ยกเลิกที่บันทึก", "Undo this entry")}?<br>${esc(short(P.name))}`, L("กลับเป็นยังไม่ได้ทำ", "Back to not done"), L("ยกเลิก", "Undo"), 1)) return;
+          closeGen(); logs = logs.filter(l => !(l.date === DAY && l.prog === k)); save("gymlog", logs); renderAll(); });
+      });
+      return;
+    }
+    // not started: targets + what you did last time on each exercise
+    // latest sets of this exercise from ANY program, today included (Push A today → Push B's "last" — same as the workout prefill);
+    // same place first, then anywhere; also matches the same exercise saved under another id (by name)
+    const exNm = id => { try { return String(exOf(id).n || "").trim().toLowerCase(); } catch (e) { return ""; } };
+    const pLoc = (() => { try { return locOf(P); } catch (e) { return "*"; } })();
+    const lastSets = id => { const nm = exNm(id);
+      const find = sameLoc => { for (let i = logs.length - 1; i >= 0; i--) { const l = logs[i]; if (l.date > DAY) continue;
+        if (sameLoc) { let ll = null; try { ll = logLoc(l); } catch (e) {} if (pLoc === "*" || ll !== pLoc) continue; }
+        const ex = l.ex || {}; let s2 = ex[id];
+        if (!(s2 && s2.length) && nm) { const k2 = Object.keys(ex).find(q => q !== id && exNm(q) === nm); if (k2) s2 = ex[k2]; }
+        if (s2 && s2.length) return s2; } return null; };
+      return find(true) || find(false); };
+    const rs = rotState(), last = logs.reduce((d, l) => norm(logName(l)) === norm(P.name) && l.date > d ? l.date : d, "");
+    const sub = [detail(P.name), nU(P.ex.length, "ท่า"), `~${P.ex.length * 6} ${t("นาที")}`, last ? `${L("ล่าสุด", "last done")} ${new Date(last + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short" })}` : ""].filter(Boolean).join(" · ");
+    const isNext = rs.R[rs.next] && norm(rs.R[rs.next].name) === norm(P.name);
+    // two tabs (user request): Exercises = edit the program right here · History = last time per exercise
+    if (tab === "ex" || tab === "hist") sheetTab = tab; lsSet("tw-tab", sheetTab);
+    const hist = sheetTab === "hist";
+    const tabs = tabsHtml([["ex", L("ท่า", "Exercises")], ["hist", L("ประวัติ", "History")]], sheetTab);
+    const body = hist
+      ? `<div class="tw-tbs">${list.map(e => { const u = uOf(e.id), ls = lastSets(e.id); return table(exN({ id: e.id, n: e.n }), `${e.s || 3}×${e.r || "8-12"}`, ls ? ls.map(q => [fKg(q.kg, u), fRp(q.reps)]) : [], `${L("ครั้งก่อน", "LAST")} ${(u || "kg").toUpperCase()}`).replace('<div class="tw-tb">', `<div class="tw-tb" data-twbf="${esc(e.id)}" role="button" tabindex="0">`); }).join("")}</div>
+      <button type="button" class="tw-bfgo" data-twbf="">✎ ${L("ใส่ย้อนหลัง", "Log a missed workout")}</button>`
+      : exHtml();
+    openGen(`${esc(short(P.name))}${isNext ? ` · ${L("ถัดไปในคิว", "next in line")}` : ""}`, `<small class="note">${esc(sub)}</small>${tabs}${body}
+      <div class="actions sheet-act"><button type="button" class="btn" data-gen-close>${L("ปิด", "Close")}</button><button type="button" class="btn primary" data-twgo>▶ ${L("เริ่ม", "Start")}</button></div>`, b => {
+      b.querySelector("[data-twgo]").addEventListener("click", () => { closeGen(); startPlanItem(k, true); });
+      b.querySelectorAll("[data-twtab]").forEach(x => x.addEventListener("click", () => { if (x.dataset.twtab !== sheetTab) openSheet(k, x.dataset.twtab); }));
+      b.querySelectorAll("[data-twbf]").forEach(x => x.addEventListener("click", () => openBackfill(k, x.dataset.twbf, lastSets)));
+      if (!hist) bindEx(b);
     });
   }
 

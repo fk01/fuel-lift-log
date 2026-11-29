@@ -1378,3 +1378,4 @@ html body #gen-body .tw-eaddb { text-decoration: none; }
 html body #gen-body .tw-st input[data-er] { background: none !important; border: 0 !important; border-bottom: 1.5px dashed rgba(217,218,220,.35) !important; border-radius: 0 !important; box-shadow: none !important; }
 html body #gen-body .tw-st input[data-er]:focus { border-bottom-color: #FFC93C !important; }
 html body #gen-body .tw-nhfig { display: flex; justify-content: center; padding: 4px 0; }
+html body #gen-body .tw-enote { color: rgba(217,218,220,.6); font-size: 12px; margin-bottom: -4px; }
