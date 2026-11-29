@@ -243,6 +243,32 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.locator("#gen-body .sheet-h b").innerText(), title, "the program sheet waits underneath");
   });
 
+  await tc("done today: Logged + Exercises tabs — editing the program never changes the logged workout", async ({ p }) => {
+    const k = await p.evaluate(() => { const k = document.querySelector("#locpick [data-twcard]").dataset.twcard, e0 = PROGS[k].ex[0];
+      logs.push({ date: TODAY, prog: k, loc: locOf(PROGS[k]), ex: { [e0.id]: [{ kg: 20, reps: 5 }] } }); save("gymlog", logs); renderGym(); return k; });   // no names: the old-log case
+    await p.waitForTimeout(250);
+    await p.locator("#locpick .tw-card .tw-s").first().click();
+    await p.waitForSelector("#gen-sheet:not([hidden]) [data-twsh]");
+    assert.equal(await p.locator('#gen-body [data-twtab="log"]').getAttribute("aria-selected"), "true", "Logged first");
+    const before = await p.evaluate(k => JSON.stringify(logs.find(l => l.date === TODAY && l.prog === k).ex), k);
+    const name0 = await p.evaluate(k => PROGS[k].ex[0].n, k);
+    await p.locator('#gen-body [data-twtab="ex"]').click();
+    await p.waitForSelector("#gen-body .tw-cr");
+    assert.ok(await p.locator("#gen-body .tw-enote").count(), "explains it's for next time");
+    assert.equal(await p.locator("#gen-body [data-twgo]").count(), 0, "no Start on a done day");
+    // remove the logged exercise from the program
+    await p.locator("#gen-body .tw-cr").first().locator("[data-etog]").click();
+    await p.locator("#gen-body .tw-cr").first().locator("[data-erm]").click();
+    await p.locator('#cf-sheet:not([hidden]) [data-cf="1"]').click(); await p.waitForTimeout(200);
+    const after = await p.evaluate(k => { const l = logs.find(l => l.date === TODAY && l.prog === k); return { ex: JSON.stringify(l.ex), names: l.names || {}, inProg: PROGS[k].ex.some(e => e.id === Object.keys(l.ex)[0]) }; }, k);
+    assert.equal(after.ex, before, "logged sets untouched");
+    assert.ok(!after.inProg, "gone from the program");
+    assert.equal(Object.values(after.names)[0], name0, "the log keeps the exercise's name");
+    await p.locator('#gen-body [data-twtab="log"]').click();
+    assert.match(await p.locator("#gen-body .tw-tb").first().innerText(), new RegExp(name0.replace(/[()]/g, ".")), "Logged still shows it by name");
+    assert.match(await p.locator("#gen-body .tw-tb table").first().innerText(), /20\.0\s+05/);
+  });
+
   await b.close(); srv.close();
   if (fails.length) { console.log(fails.length + " failing"); process.exit(1); }
 })();
