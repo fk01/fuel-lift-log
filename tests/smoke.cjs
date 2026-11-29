@@ -5,7 +5,7 @@ const { execFileSync } = require("node:child_process");
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
 (async () => {
 if (process.argv.length === 2) {
-  for (const suite of ["workout-blank-kg.cjs", "workout-weight-controls.cjs", "workout-replace.cjs", "pm-reorder.cjs", "home-quest.cjs", "eat-next.cjs", "bg-picker.cjs", "train-week.cjs"]) {
+  for (const suite of ["workout-blank-kg.cjs", "workout-weight-controls.cjs", "workout-replace.cjs", "pm-reorder.cjs", "home-quest.cjs", "eat-next.cjs", "bg-picker.cjs", "train-week.cjs", "new-user.cjs"]) {
     execFileSync(process.execPath, [path.join(__dirname, suite)], { stdio: "inherit" });
   }
 }
@@ -216,7 +216,8 @@ const steps = [
     const b = buildPlan({ places: ["gym", "home", "cardio"], days: 4, plan: "tpl" }); const ws = Object.values(b.progs).filter(p => p.ex && p.ex.length);
     if (b.locs.length !== 3 || ws.length !== 8) throw new Error("4 programs × 2 places, got " + ws.length); if (ws.filter(p => p.days.length).length !== 4) throw new Error("only the first place is scheduled");
     if (!Object.values(b.progs).some(p => p.tag === "run")) throw new Error("cardio"); const home = b.locs[1].id; if (ws.filter(p => p.loc === home).some(p => p.ex.some(e => e.z === "🔩"))) throw new Error("no machines at home"); }],
-  ["onboarding-ui", () => { openOnboarding(); const m = document.getElementById("onb"); if (m.hidden || !m.querySelector("[data-p='age']")) throw new Error("step 1"); for (let i = 0; i < 3; i++) m.querySelector('[data-onb="next"]').click(); if (!m.querySelector("[data-plan]")) throw new Error("step 4"); m.hidden = true; }],
+  ["onboarding-ui", () => { openOnboarding(); const m = document.getElementById("onb"); if (m.hidden || !m.querySelector("[data-p='age']")) throw new Error("step 1"); for (let i = 0; i < 2; i++) m.querySelector('[data-onb="next"]').click(); if (!m.querySelector("[data-plan]")) throw new Error("step 3 (training)");
+    m.querySelector('[data-onb="next"]').click(); if (!m.querySelector('[data-onb="go"]') || !m.querySelector('[data-onb="look"]')) throw new Error("plan-ready screen"); m.hidden = true; }],
   ["meal-plans", () => { openMealPlan(); const b = document.getElementById("gen-body"), nm = b.querySelector("[data-mpname]"); nm.value = "Bulk"; nm.dispatchEvent(new Event("change"));
     if (MP.saved.map(x => x.name).join() !== "Bulk") throw new Error("rename kept");
     b.querySelector("[data-mpdup]").click(); const nm2 = document.querySelector("#gen-body [data-mpname]"); nm2.value = "Cut"; nm2.dispatchEvent(new Event("change"));

@@ -40,7 +40,7 @@
     if (typeof DAY === "undefined" || DAY !== TODAY) return;
     const d = dp(); if (d.rot) return;
     const done = () => { const x = dp(); x.rot = 1; save("dayplan", dayPlan); };
-    const st = rotState(); if (st.R.length < 2) return done();
+    const st = rotState(); if (st.R.length < 2) return;   // no rotation yet (e.g. before setup): try again later today
     if (logs.some(l => l.date === TODAY && PROGS[l.prog] && !isCardio(PROGS[l.prog]))) return done();
     const nx = st.R[st.next], sched = planKeys(TODAY).filter(k => PROGS[k] && !isCardio(PROGS[k]));
     if (nx && !sched.some(k => PROGS[k].name === nx.name)) { sched.forEach(k => planDel(k)); nx.keys.forEach(k => planAdd(k)); }

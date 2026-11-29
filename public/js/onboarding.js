@@ -40,38 +40,59 @@ function buildPlan(o){const locs=[],progs={free:{name:t("ออกแบบอ�
   if(o.places.includes("cardio"))progs["xrun"+Date.now().toString(36).slice(-3)]={name:t("วิ่ง"),kind:"cardio",icon:"🏃",tag:"run",track:"dist",goal:5,ex:[],loc:"*",days:[],lastLoc:(locs.find(l=>l.types.length===1)||locs[0]||{}).id};
   if(!locs.length)locs.push({id:"lhome",name:t("ที่ออกกำลังกาย"),icon:"📍",map:"",eq:["body"],types:["gym","cardio"]});
   return{locs,progs,lib}}
-// --- the 4-step sheet ---
+// --- new-user setup (user-approved flow): 3 short steps in the app's language, each says why it asks,
+//     then a "YOUR PLAN IS READY" cover with one button: start the first workout (or look around) ---
 function openOnboarding(){const pr=PROFILE||{name:(ME&&ME.name)||"",sex:"m",age:30,h:170,w:70,goal:"keep",act:"mid"};
   const o={step:0,meals:4,places:["gym"],days:4,plan:"tpl"},m=document.getElementById("onb");m.hidden=false;let tg=calcTargets(pr);
-  const chips=(f,opts,cur)=>`<div class="chips">${opts.map(([v,l])=>`<button class="chip${String(v)===String(cur)?" on":""}" data-f="${f}" data-v="${v}">${t(l)}</button>`).join("")}</div>`;
-  const draw=()=>{const s=o.step,bar=[0,1,2,3].map(i=>`<i class="${i<=s?"on":""}"></i>`).join("");let body="";
-    if(s===0)body=`<h1>${t("เกี่ยวกับคุณ")}</h1><input class="le-in" data-p="name" placeholder="${t("ชื่อ")}" value="${esc(pr.name||"")}">
-      ${chips("sex",[["m","ชาย"],["f","หญิง"]],pr.sex)}<div class="onb-3"><label>${t("อายุ")}<input class="le-in" inputmode="numeric" data-p="age" value="${pr.age}"></label><label>${t("ส่วนสูง")} cm<input class="le-in" inputmode="numeric" data-p="h" value="${pr.h}"></label><label>${t("น้ำหนัก")} kg<input class="le-in" inputmode="decimal" data-p="w" value="${pr.w}"></label></div>
-      <div class="pa-step">${t("เป้าหมาย")}</div>${chips("goal",[["cut","ลดไขมัน"],["bulk","เพิ่มกล้าม"],["keep","รักษาหุ่น"]],pr.goal)}
-      <div class="pa-step">${t("กิจกรรมต่อวัน")}</div>${chips("act",[["low","นั่งทำงาน"],["mid","ปานกลาง"],["high","ออกหนัก"]],pr.act)}`;
-    if(s===1){const ms=buildMeals(o.meals,tg.k,tg.p);body=`<h1>${t("แผนการกิน")}</h1><div class="card onb-t"><small class="note">${t("คำนวณจากโปรไฟล์ — แก้ได้")}</small><div class="onb-3" style="grid-template-columns:1fr 1fr"><label>kcal / ${t("วัน")}<input class="le-in" inputmode="numeric" data-t="k" value="${tg.k}"></label><label>${t("โปรตีน")} g<input class="le-in" inputmode="numeric" data-t="p" value="${tg.p}"></label></div></div>
-      <div class="pa-step">${t("กินกี่มื้อ")}</div>${chips("meals",[[3,"3"],[4,"4"],[5,"5"],[6,"6"]],o.meals)}
-      <div class="card">${ms.map(x=>`<div class="tm-row"><span class="time">${x.time}</span><span class="tm-tx"><b>${t(x.name)}</b><small>${x.k} kcal · P${x.p}</small></span></div>`).join("")}</div><small class="note">${t("เมนูในแต่ละมื้อ เติมเองทีหลังที่ จัดการแผน")}</small>`}
-    if(s===2)body=`<h1>${t("ออกกำลังกายที่ไหน")}</h1><small class="note">${t("เลือกได้หลายที่")}</small><div class="pm-menu">${Object.entries(ONB_PLACES).map(([k,P])=>`<button class="menu-row pa-row${o.places.includes(k)?" sel":""}" data-pl0="${k}"><span class="mi">${P.icon}</span><span class="mt"><b>${t(P.name)}</b><small>${t(P.sub)}</small></span><span class="pa-box">${o.places.includes(k)?"✓":""}</span></button>`).join("")}</div>`;
-    if(s===3){const T=TEMPLATES[o.days];body=`<h1>${t("แผนออกกำลังกาย")}</h1><div class="pa-step">${t("ว่างกี่วันต่อสัปดาห์")}</div>${chips("days",[[3,"3 วัน"],[4,"4 วัน"],[6,"6 วัน"]],o.days)}
-      <div class="pm-menu"><button class="menu-row pa-row${o.plan==="tpl"?" sel":""}" data-plan="tpl"><span class="mt"><b>${T.name}</b><small>${T.days.map(d=>[t("อา."),t("จ."),t("อ."),t("พ."),t("พฤ."),t("ศ."),t("ส.")][d[0]]+" "+d[1]).join(" · ")}</small></span><span class="pa-box">${o.plan==="tpl"?"✓":""}</span></button>
-      <button class="menu-row pa-row${o.plan==="blank"?" sel":""}" data-plan="blank"><span class="mt"><b>${t("เริ่มว่าง")}</b><small>${t("สร้างโปรแกรมเอง")}</small></span><span class="pa-box">${o.plan==="blank"?"✓":""}</span></button></div>
-      <small class="note">${t("มีลิงก์จากเพื่อน? เปิดลิงก์หลังเริ่มใช้แอปได้เลย")}</small>`}
-    m.querySelector(".onb-in").innerHTML=`<div class="onb-bar">${bar}</div><small class="note">${s+1}/4</small>${body}
-      <div class="tx-btns onb-nav"><button class="btn" data-onb="${s?"back":"skip"}">${t(s?"‹ ย้อน":"ข้าม")}</button><button class="btn primary" data-onb="next">${t(s<3?"ถัดไป ›":"✓ เริ่มใช้แอป")}</button></div>`;
+  const L=(th,en)=>lang==="th"?th:en;
+  const opts=(f,list,cur,multi)=>`<div class="onb-opts">${list.map(([v,l])=>`<button type="button" data-f="${f}" data-v="${v}" aria-pressed="${multi?cur.includes(v):String(v)===String(cur)}">${t(l)}</button>`).join("")}</div>`;
+  const why=txt=>`<p class="onb-why">${txt}</p>`;
+  const rot=()=>o.plan==="blank"||!TEMPLATES[o.days]?[]:TEMPLATES[o.days].days.map(d=>d[1]);
+  const draw=()=>{const s=o.step;let body="";
+    if(s<3){const bar=[0,1,2].map(i=>`<i class="${i<=s?"on":""}"></i>`).join("");body=`<div class="onb-bar">${bar}</div><small class="onb-n">${s+1} / 3</small>`}
+    if(s===0)body+=`<h1>${L("เกี่ยวกับคุณ","About you")}</h1>${why(L("ใช้คำนวณ kcal และโปรตีนต่อวันให้ — แก้ทีหลังได้ใน More › Profile","We use this to work out your daily kcal and protein — change it later in More › Profile"))}
+      <input class="le-in" data-p="name" placeholder="${t("ชื่อ")}" value="${esc(pr.name||"")}">
+      ${opts("sex",[["m","ชาย"],["f","หญิง"]],pr.sex)}
+      <div class="onb-3"><label>${t("อายุ")}<input class="le-in" inputmode="numeric" data-p="age" value="${pr.age}"></label><label>${t("ส่วนสูง")} cm<input class="le-in" inputmode="numeric" data-p="h" value="${pr.h}"></label><label>${t("น้ำหนัก")} kg<input class="le-in" inputmode="decimal" data-p="w" value="${pr.w}"></label></div>
+      <div class="onb-lab">${t("เป้าหมาย")}</div>${opts("goal",[["cut","ลดไขมัน"],["bulk","เพิ่มกล้าม"],["keep","รักษาหุ่น"]],pr.goal)}
+      <div class="onb-lab">${t("กิจกรรมต่อวัน")}</div>${opts("act",[["low","นั่งทำงาน"],["mid","ปานกลาง"],["high","ออกหนัก"]],pr.act)}`;
+    if(s===1){const ms=buildMeals(o.meals,tg.k,tg.p);body+=`<h1>${L("การกิน","Food")}</h1>${why(L("แอปจะบอกทุกวันว่ามื้อต่อไปคืออะไร คุณแค่ติ๊กตอนกินแล้ว","Every day the app shows your next meal — you just tick it when you've eaten"))}
+      <div class="onb-3" style="grid-template-columns:1fr 1fr"><label>kcal / ${t("วัน")}<input class="le-in" inputmode="numeric" data-t="k" value="${tg.k}"></label><label>${t("โปรตีน")} g<input class="le-in" inputmode="numeric" data-t="p" value="${tg.p}"></label></div>
+      <div class="onb-lab">${t("กินกี่มื้อ")}</div>${opts("meals",[[3,"3"],[4,"4"],[5,"5"],[6,"6"]],o.meals)}
+      <div class="onb-list">${ms.map(x=>`<div><span>${x.time}</span><b>${t(x.name)}</b><small>${x.k} kcal · P${x.p}</small></div>`).join("")}</div>`}
+    if(s===2){const r=rot();body+=`<h1>${L("เล่นยังไง","How do you train?")}</h1>${why(L("เราจัดคิวโปรแกรมให้ — เล่นตามลำดับ หยุดไปก็ต่อจากเดิม เปลี่ยนได้ตลอด","We build your rotation from this — you train it in order, a break never makes you repeat one, change it anytime"))}
+      <div class="onb-lab">${L("ที่ไหน (เลือกได้หลายที่)","Where (pick any)")}</div>${opts("places",Object.entries(ONB_PLACES).map(([k,P])=>[k,P.name]),o.places,true)}
+      <div class="onb-lab">${L("กี่วันต่อสัปดาห์","Days per week")}</div>${opts("days",[[3,"3"],[4,"4"],[6,"6"]],o.days)}
+      <div class="onb-lab">${L("คิวของคุณ","Your rotation")}</div>
+      ${o.plan==="blank"?`<p class="onb-rot mut">${L("เริ่มว่าง — สร้างโปรแกรมเองทีหลัง","Start empty — build your own later")}</p>`:`<p class="onb-rot">${r.map(esc).join(" → ")}<small>${o.days} ${L("วัน/สัปดาห์ · ~45 นาที · วนตามลำดับ","days / week · ~45 min · repeats in order")}</small></p>`}
+      <button type="button" class="onb-link" data-plan="${o.plan==="blank"?"tpl":"blank"}">${o.plan==="blank"?L("ใช้คิวที่แนะนำ","Use the suggested rotation"):L("เริ่มว่างแทน","Start empty instead")}</button>`}
+    if(s===3){const r=rot();body=`<div class="onb-ready"><small class="onb-ch">CHAPTER 1</small><h1>${L("แผนของคุณ<br>พร้อมแล้ว","YOUR PLAN<br>IS READY")}</h1>
+      ${r.length?`<div class="onb-lab">${L("เล่น","Train")} · ${o.days} ${L("วัน/สัปดาห์","days / week")}</div><div class="onb-q">${r.map((n,i)=>`<span class="${i===0?"nx":""}"><b>${esc(n)}</b><small>${i===0?L("แรก","first"):i===1?L("ถัดไป","next"):"&nbsp;"}</small></span>`).join("")}</div>`:""}
+      <div class="onb-lab">${L("กิน","Eat")} · ${L("ทุกวัน","every day")}</div>
+      <div class="onb-nums"><span><b>${tg.k.toLocaleString()}</b><small>kcal</small></span><span><b>${tg.p} g</b><small>${t("โปรตีน")}</small></span><span><b>${o.meals}</b><small>${L("มื้อ","meals")}</small></span></div>
+      ${why(L("เล่น → ติ๊กทีละเซ็ต · กิน → ติ๊กทีละมื้อ แค่นั้นพอ","Train → tick each set · Eat → tick each meal. That's all you need to do."))}</div>`}
+    const nav=s<3?`<div class="onb-nav2"><button type="button" class="onb-back" data-onb="${s?"back":"skip"}">${t(s?"‹ ย้อน":"ข้าม")}</button><button type="button" class="onb-next" data-onb="next">${t("ถัดไป ›")}</button></div>`
+      :`<div class="onb-nav3">${rot().length?`<button type="button" class="onb-next" data-onb="go">▶ ${L("เริ่ม workout แรก","Start my first workout")}</button>`:""}<button type="button" class="onb-back" data-onb="look">${L("ดูรอบ ๆ ก่อน","Look around first")} ›</button></div>`;
+    m.querySelector(".onb-in").innerHTML=body+nav;m.querySelector(".onb-in").classList.toggle("onb-cover",s===3);
     const keepInputs=()=>{m.querySelectorAll("[data-p]").forEach(x=>{const f=x.dataset.p;pr[f]=f==="name"?x.value.trim():+x.value||pr[f]});m.querySelectorAll("[data-t]").forEach(x=>{tg[x.dataset.t]=+x.value||tg[x.dataset.t]})};
-    m.querySelectorAll("[data-f]").forEach(x=>x.addEventListener("click",()=>{keepInputs();const f=x.dataset.f,v=x.dataset.v;if(f in pr)pr[f]=v;else o[f]=+v;if(s===0)tg=calcTargets(pr);draw()}));
-    m.querySelectorAll("[data-pl0]").forEach(x=>x.addEventListener("click",()=>{const k=x.dataset.pl0;o.places=o.places.includes(k)?o.places.filter(q=>q!==k):[...o.places,k];draw()}));
-    m.querySelectorAll("[data-plan]").forEach(x=>x.addEventListener("click",()=>{o.plan=x.dataset.plan;draw()}));
-    m.querySelector('[data-onb="next"]').addEventListener("click",()=>{keepInputs();if(s===0)tg=calcTargets(pr);if(s<3){o.step++;draw();return}finishOnboarding(pr,tg,o)});
+    m.querySelectorAll("[data-f]").forEach(x=>x.addEventListener("click",()=>{keepInputs();const f=x.dataset.f,v=x.dataset.v;
+      if(f==="places")o.places=o.places.includes(v)?o.places.filter(q=>q!==v):[...o.places,v];else if(f in pr)pr[f]=v;else o[f]=+v;if(s===0)tg=calcTargets(pr);draw()}));
+    m.querySelector("[data-plan]")?.addEventListener("click",e=>{o.plan=e.currentTarget.dataset.plan;draw()});
+    m.querySelector('[data-onb="next"]')?.addEventListener("click",()=>{keepInputs();if(s===0)tg=calcTargets(pr);o.step++;draw();m.scrollTop=0});
     m.querySelector('[data-onb="back"]')?.addEventListener("click",()=>{keepInputs();o.step--;draw()});
     m.querySelector('[data-onb="skip"]')?.addEventListener("click",()=>{keepInputs();o.step++;draw()});
+    m.querySelector('[data-onb="go"]')?.addEventListener("click",()=>finishOnboarding(pr,tg,o,true));
+    m.querySelector('[data-onb="look"]')?.addEventListener("click",()=>finishOnboarding(pr,tg,o,false));
     m.querySelectorAll("input").forEach(x=>x.addEventListener("change",()=>{keepInputs();if(s===0)tg=calcTargets(pr)}))};
   draw()}
-function finishOnboarding(pr,tg,o){PROFILE={...pr,at:Date.now()};save("profile",PROFILE);
+function finishOnboarding(pr,tg,o,go){PROFILE={...pr,at:Date.now()};save("profile",PROFILE);
   MP={meals:buildMeals(o.meals,tg.k,tg.p),run:EXTRAS_DEF.run,bad:EXTRAS_DEF.bad,k:tg.k,p:tg.p};mpApply();save("mealplan",MP);
   const b=buildPlan(o);LOCS=b.locs;saveLocs();PROGS=b.progs;b.lib.forEach(x=>{if(!EXLIB.some(q=>q.id===x.id))EXLIB.push(x)});save("exlib",EXLIB);saveProgs();
-  curLoc=LOCS[0].id;cur=nextProg();draft={};save("gymdraft",draft);document.getElementById("onb").hidden=true;location.hash="home";renderAll();try{renderHome()}catch(e){}toast("✓ "+t("พร้อมแล้ว — นี่คือแผนของคุณ"));setTimeout(()=>{undoLast=null;const u=document.getElementById("undo-bar");if(u)u.hidden=true},50)}
+  curLoc=LOCS[0].id;cur=nextProg();draft={};save("gymdraft",draft);document.getElementById("onb").hidden=true;
+  // the day plan was worked out before these programs existed: start it over so today gets the first one in line
+  try{dayPlan={date:TODAY,add:[],del:[]};save("dayplan",dayPlan);if(typeof applyRotation==="function")applyRotation()}catch(e){}
+  location.hash=go?"gym":"home";renderAll();try{renderHome()}catch(e){}setTimeout(()=>{undoLast=null;const u=document.getElementById("undo-bar");if(u)u.hidden=true},50);
+  if(go){const k=(()=>{try{return planList().find(q=>PROGS[q]&&!isCardio(PROGS[q]))}catch(e){return null}})();if(k)setTimeout(()=>{try{startPlanItem(k,true)}catch(e){console.error(e)}},120)}}
 // --- More › Profile ---
 function openProfile(){const pr={...(PROFILE||{sex:"m",age:30,h:170,w:70,goal:"keep",act:"mid"})};try{const bw=BODY.slice().sort((a,b)=>a.d.localeCompare(b.d)).pop();if(bw)pr.w=bw.kg}catch(e){}
   pr.bio=pr.bio||(ME&&ME.bio)||"";const draw=b=>{const tg=calcTargets(pr),ch=(f,opts)=>`<div class="chips">${opts.map(([v,l])=>`<button class="chip${pr[f]===v?" on":""}" data-pf="${f}" data-v="${v}">${t(l)}</button>`).join("")}</div>`;

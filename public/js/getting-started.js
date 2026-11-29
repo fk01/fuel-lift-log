@@ -1,0 +1,84 @@
+/* getting-started.js — new-user flow (user-approved, steps 3 + 4 + Stats empty state):
+   - Today: "Getting started · n/5" checklist at the top; each item takes you where to do it; hides itself when done
+     (or with Hide). Only for new accounts (fewer than 3 workouts logged).
+   - First time in a workout: three manga speech bubbles (weight & reps · tick = rest timer · Finish). Tap anywhere, shown once.
+   - Stats with nothing logged: one line explaining when the charts appear + a way to Train, instead of a page of zeros. */
+(() => {
+  const L = (th, en) => (typeof lang !== "undefined" && lang === "th" ? th : en);
+  const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
+
+  /* ---------- checklist ---------- */
+  const items = () => {
+    const anyMeal = Object.values(typeof food !== "undefined" ? food : {}).some(d => d && d.done && Object.values(d.done).some(Boolean));
+    const nextK = (() => { try { return planList().find(q => PROGS[q] && !isCardio(PROGS[q])); } catch (e) { return null; } })();
+    return [
+      { k: "plan", t: L("ตั้งแผนของคุณ", "Set up your plan"), s: "", done: typeof PROFILE !== "undefined" && !!PROFILE, go: () => openOnboarding() },
+      { k: "wo", t: L("เล่น workout แรก", "Do your first workout"), s: nextK ? `${PROGS[nextK].name} · ~${PROGS[nextK].ex.length * 6} ${t("นาที")}` : L("ที่แท็บ Train", "on the Train tab"), done: logs.length > 0, lead: true,
+        go: () => { location.hash = "gym"; if (nextK) setTimeout(() => { try { startPlanItem(nextK, true); } catch (e) {} }, 80); } },
+      { k: "meal", t: L("ติ๊กมื้อแรก", "Tick your first meal"), s: L("Eat → กด ✓ กินแล้ว", "Eat → tap ✓ Ate it"), done: anyMeal, go: () => { location.hash = "food"; } },
+      { k: "bw", t: L("บันทึกน้ำหนัก", "Log your weight"), s: L("เพื่อดูความเปลี่ยนแปลง", "so we can track progress"), done: typeof BODY !== "undefined" && BODY.length > 0,
+        go: () => { const w = document.querySelector("#v-home [data-weigh]"); if (w) w.click(); else try { openBodyLog(DAY, true); } catch (e) {} } },
+      { k: "share", t: L("แชร์การ์ดแรก", "Share your first card"), s: L("หลังเล่นจบ", "after the workout"), done: ls.get("gs-shared") === "1",
+        go: () => { const l = logs[logs.length - 1]; if (l) { try { openShare(l); } catch (e) {} } else toast(L("เล่น workout แรกก่อน แล้วแชร์ได้เลย", "Finish a workout first, then share it")); } },
+    ];
+  };
+  const showList = () => ls.get("gs-hide") !== "1" && logs.length < 3;
+  function checklist() {
+    const box = document.getElementById("v-home"); if (!box) return;
+    box.querySelector(".gs-card")?.remove();
+    if (!showList()) return;
+    const it = items(), n = it.filter(x => x.done).length; if (n === it.length) return;
+    const c = document.createElement("section"); c.className = "gs-card";
+    c.innerHTML = `<div class="gs-h"><span>${L("เริ่มต้นใช้งาน", "Getting started")} · ${n}/${it.length}</span><button type="button" class="gs-hide">${L("ซ่อน", "Hide")}</button></div>
+      <span class="gs-bar"><i style="width:${(n / it.length * 100).toFixed(0)}%"></i></span>
+      ${it.map(x => `<button type="button" class="gs-i${x.done ? " done" : ""}" data-gs="${x.k}"${x.done ? " disabled" : ""}><span class="gs-b"></span><span class="gs-t"><b>${x.t}</b>${x.s && !x.done ? `<small>${esc(x.s)}</small>` : ""}</span><span class="gs-go">${x.done ? "" : x.lead ? "▶" : "›"}</span></button>`).join("")}`;
+    (box.querySelector("#home-cal") || box.firstElementChild).after(c);
+    c.querySelector(".gs-hide").addEventListener("click", () => { ls.set("gs-hide", "1"); c.remove(); });
+    c.querySelectorAll("[data-gs]").forEach(b => b.addEventListener("click", () => { const x = it.find(q => q.k === b.dataset.gs); if (x && !x.done) x.go(); }));
+  }
+  if (typeof openShare === "function") { const o = openShare; window.openShare = function () { ls.set("gs-shared", "1"); return o.apply(this, arguments); }; }
+  document.addEventListener("DOMContentLoaded", () => {
+    if (typeof renderHome !== "function") return;
+    const o = renderHome; window.renderHome = function () { const r = o.apply(this, arguments); try { checklist(); } catch (e) { console.error(e); } return r; };
+  });
+
+  /* ---------- first workout: speech bubbles ---------- */
+  function tips() {
+    if (ls.get("tip-wo") === "1" || document.querySelector(".gs-tips")) return;
+    if (typeof PROFILE === "undefined" || !PROFILE || logs.length) return;   // only a new account's very first workout
+    const card = document.querySelector("#exs > .ex.pg-on"); if (!card || !card.getBoundingClientRect().height) return;
+    if (!tips.scrolled) { tips.scrolled = 1; try { (typeof appScroll === "function" && appScroll() || document.scrollingElement).scrollTop = 0; } catch (e) {} setTimeout(tips, 250); return; }   // top bar + card in view first
+    const kg = card.querySelector('.sets [data-pad="kg"]') || card.querySelector(".sets .mk-pill") || card.querySelector(".sets");
+    const tick = card.querySelector(".sets label.ls-n") || card.querySelector(".sets label");
+    const fin = document.querySelector("#wo-top .wt-fin");
+    const ov = document.createElement("div"); ov.className = "gs-tips"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", L("วิธีใช้", "How it works"));
+    const bub = (el, txt, below) => { if (!el) return ""; const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return ""; const top = Math.min(innerHeight - 140, Math.max(12, below ? r.bottom + 14 : r.top - 70));
+      const left = Math.min(Math.max(12, r.left - 20), innerWidth - 232), ax = Math.min(196, Math.max(14, r.left + r.width / 2 - left));   // tail points at the control
+      return `<div class="gs-bub${below ? " up" : ""}" style="top:${top}px;left:${left}px;--ax:${ax.toFixed(0)}px">${txt}</div>`; };
+    ov.innerHTML = bub(kg, L("ใส่น้ำหนักกับจำนวนครั้งที่ทำได้", "Type the weight & reps you did"), true)
+      + bub(tick, L("ติ๊ก ✓ เมื่อจบเซ็ต — จับเวลาพักให้เอง", "Tick ✓ when a set is done — the rest timer starts"), false)
+      + bub(fin, L("ครบทุกท่าแล้ว กด Finish มุมขวาบน", "Done with all? Tap Finish (top right)"), true)
+      + `<small class="gs-close">${L("แตะที่ไหนก็ได้เพื่อปิด · ขึ้นครั้งเดียว", "Tap anywhere to close · shown once")}</small>`;
+    ov.addEventListener("click", () => { ls.set("tip-wo", "1"); ov.remove(); });
+    document.body.appendChild(ov);
+  }
+  if (typeof startPlanItem === "function") {
+    const o = startPlanItem; window.startPlanItem = function () { const r = o.apply(this, arguments); setTimeout(() => { try { tips(); } catch (e) { console.error(e); } }, 700); return r; };
+  }
+
+  /* ---------- Stats with nothing logged ---------- */
+  function statsEmpty() {
+    const v = document.getElementById("v-stats"); if (!v) return;
+    const empty = !logs.length;
+    v.classList.toggle("st-empty", empty);
+    let e = v.querySelector(".gs-stats");
+    if (!empty) { e?.remove(); return; }
+    if (!e) { e = document.createElement("div"); e.className = "gs-stats";
+      e.innerHTML = `<b>${L("กราฟจะขึ้นหลังเล่น workout แรก", "Your charts appear after your first workout")}</b><small>${L("ทุกเซ็ตที่ติ๊กจะกลายเป็นวอลุ่ม, 1RM และกล้ามที่ได้เล่นในหน้านี้", "Every set you tick turns into volume, 1RM and muscles worked here")}</small><button type="button" class="gs-gotrain">▶ ${L("ไปที่ Train", "Go to Train")}</button>`;
+      e.querySelector(".gs-gotrain").addEventListener("click", () => { location.hash = "gym"; });
+      const s = v.querySelector(".st-pane[data-pane=\"train\"]") || v.firstElementChild; s.before(e); }
+  }
+  window.addEventListener("hashchange", () => { try { statsEmpty(); } catch (e) {} });
+  document.addEventListener("DOMContentLoaded", () => { try { statsEmpty(); } catch (e) {} });
+  window.gsRefresh = () => { try { checklist(); statsEmpty(); } catch (e) {} };
+})();

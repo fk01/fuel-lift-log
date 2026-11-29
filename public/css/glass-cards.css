@@ -1219,3 +1219,72 @@ html body.on-stats, html body.on-home, html body.on-gym, html body.on-food { bac
 /* the main action on each screen reads in the accent: Start / Resume / Ate it / Save / Done */
 html body :is(#locpick .tw-go, #v-home .hqq-go, #v-food .en-ok, #gen-body .sheet-act .btn.primary, #cf-sheet .sheet-act .btn.primary, #tx-bar .btn.primary, .sheet-act .btn.btn.btn.primary, #tx-ask [data-drop]) { color: #FFC93C !important; }
 html body #tx-bar .btn.primary:disabled { color: rgba(217,218,220,.3) !important; }
+
+/* ===== New-user flow (user-approved): setup, plan-ready cover, Getting started, first-workout tips, empty Stats ===== */
+html body #onb .onb-in { max-width: 420px !important; background: none !important; border: 0 !important; box-shadow: none !important; display: grid; gap: 12px; padding: calc(env(safe-area-inset-top,0px) + 18px) 22px 28px !important; }
+html body #onb .onb-bar { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; }
+html body #onb .onb-bar i { height: 3px; border-radius: 2px; background: rgba(217,218,220,.2); }
+html body #onb .onb-bar i.on { background: #FFC93C; }
+html body #onb .onb-n { color: rgba(217,218,220,.6); font-size: 12px; }
+html body #onb h1 { margin: 0; font-size: 28px; line-height: 1.1; }
+html body #onb .onb-why { margin: 0; font-size: 13px; color: rgba(217,218,220,.7); border-left: 2px solid #FFC93C; padding-left: 10px; }
+html body #onb .onb-lab { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: rgba(217,218,220,.55); margin-top: 6px; }
+html body #onb .le-in { background: none !important; border: 0 !important; border-bottom: 1px solid rgba(217,218,220,.3) !important; border-radius: 0 !important; padding: 8px 0 !important; color: #D9DADC !important; font-size: 16px !important; box-shadow: none !important; width: 100%; }
+html body #onb .onb-3 { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 14px; }
+html body #onb .onb-3 label { display: grid; gap: 2px; font-size: 11px; color: rgba(217,218,220,.6); }
+html body #onb .onb-3 .le-in { font: 700 18px "IBM Plex Mono", ui-monospace, monospace !important; }
+html body #onb .onb-opts { display: flex; flex-wrap: wrap; gap: 6px 18px; }
+html body #onb .onb-opts button { background: none; border: 0; padding: 6px 0; color: rgba(217,218,220,.55); font: inherit; font-size: 15px; }
+html body #onb .onb-opts button[aria-pressed="true"] { color: #D9DADC; font-weight: 700; text-decoration: underline; text-decoration-color: #FFC93C; text-decoration-thickness: 2px; text-underline-offset: 6px; }
+html body #onb .onb-list > div { display: grid; grid-template-columns: 52px 1fr auto; gap: 8px; padding: 8px 0; border-top: 1px solid rgba(217,218,220,.1); font-size: 14px; align-items: baseline; }
+html body #onb .onb-list span { font: 600 12px "IBM Plex Mono", ui-monospace, monospace; color: rgba(217,218,220,.6); }
+html body #onb .onb-list small { color: rgba(217,218,220,.6); font-size: 12px; }
+html body #onb .onb-rot { margin: 0; font-size: 16px; font-weight: 600; }
+html body #onb .onb-rot small { display: block; font-weight: 400; font-size: 12px; color: rgba(217,218,220,.6); margin-top: 2px; }
+html body #onb .onb-link { justify-self: start; background: none; border: 0; padding: 4px 0; color: rgba(217,218,220,.7); font: inherit; font-size: 13px; text-decoration: underline; }
+html body #onb .onb-nav2 { display: flex; justify-content: space-between; align-items: center; margin-top: 14px; }
+html body #onb .onb-nav3 { display: grid; gap: 12px; margin-top: 22px; }
+html body #onb .onb-next { background: #FFC93C; color: #2B2D31; border: 0; border-radius: 999px; padding: 13px 28px; font: inherit; font-weight: 700; font-size: 16px; }
+html body #onb .onb-back { background: none; border: 0; color: rgba(217,218,220,.7); font: inherit; font-size: 15px; padding: 10px 0; }
+html body #onb .onb-nav3 .onb-back { justify-self: center; }
+/* plan-ready cover */
+html body #onb .onb-in.onb-cover { position: relative; }
+html body #onb::before { content: ""; position: fixed; inset: 0; background: url(/img/comic-login.jpg) center 18% / cover no-repeat; filter: invert(1) grayscale(1); mix-blend-mode: screen; opacity: .12; pointer-events: none; }
+html body #onb .onb-ready { display: grid; gap: 10px; }
+html body #onb .onb-ch { font-size: 12px; letter-spacing: .35em; color: rgba(217,218,220,.65); margin-top: 18px; }
+html body #onb .onb-ready h1 { font-size: 46px; font-weight: 900; line-height: .95; letter-spacing: -1px; text-shadow: 3px 3px 0 #000; }
+html body #onb .onb-q { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px,1fr)); gap: 6px; }
+html body #onb .onb-q span { display: grid; justify-items: center; gap: 2px; padding: 9px 4px; border: 1px solid rgba(217,218,220,.22); border-radius: 12px; }
+html body #onb .onb-q span b { font-size: 14px; }
+html body #onb .onb-q span small { font-size: 11px; color: rgba(217,218,220,.6); }
+html body #onb .onb-q span.nx { background: #FFC93C; border-color: #FFC93C; color: #2B2D31; }
+html body #onb .onb-q span.nx small { color: rgba(43,45,49,.7); }
+html body #onb .onb-nums { display: flex; gap: 26px; }
+html body #onb .onb-nums b { display: block; font: 700 26px "IBM Plex Mono", ui-monospace, monospace; }
+html body #onb .onb-nums small { font-size: 11px; color: rgba(217,218,220,.6); }
+/* Getting started on Today */
+html body #v-home .gs-card { display: grid; gap: 4px; padding: 12px 14px; border-radius: 16px; background: linear-gradient(145deg, rgba(217,218,220,.13), rgba(217,218,220,.06)); border: 1px solid rgba(217,218,220,.18); }
+html body #v-home .gs-h { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: rgba(217,218,220,.6); }
+html body #v-home .gs-hide { background: none; border: 0; color: rgba(217,218,220,.6); font: inherit; letter-spacing: 0; text-transform: none; font-size: 12px; padding: 4px 0; }
+html body #v-home .gs-bar { height: 4px; border-radius: 2px; background: rgba(217,218,220,.14); overflow: hidden; margin: 4px 0 2px; }
+html body #v-home .gs-bar i { display: block; height: 100%; background: #FFC93C; }
+html body #v-home .gs-i { font: inherit; display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; background: none; border: 0; border-top: 1px solid rgba(217,218,220,.1); padding: 9px 0; color: #D9DADC; text-align: left; }
+html body #v-home .gs-b { width: 16px; height: 16px; border-radius: 5px; border: 1.5px solid rgba(217,218,220,.6); }
+html body #v-home .gs-i.done .gs-b { background: #FFC93C; border-color: #FFC93C; }
+html body #v-home .gs-i.done b { color: rgba(217,218,220,.45); text-decoration: line-through; font-weight: 400; }
+html body #v-home .gs-t { display: grid; gap: 1px; }
+html body #v-home .gs-t b { font-size: 14px; }
+html body #v-home .gs-t small { font-size: 11px; color: rgba(217,218,220,.55); }
+html body #v-home .gs-go { color: #FFC93C; font-weight: 700; }
+/* first-workout speech bubbles */
+.gs-tips { position: fixed; inset: 0; z-index: 70; background: rgba(0,0,0,.45); }
+.gs-bub { position: absolute; max-width: 210px; background: #D9DADC; color: #2B2D31; border-radius: 16px; padding: 9px 13px; font-size: 13px; font-weight: 600; box-shadow: 3px 3px 0 #000; }
+.gs-bub::after { content: ""; position: absolute; left: calc(var(--ax, 32px) - 8px); bottom: -10px; border: 8px solid transparent; border-top: 10px solid #D9DADC; border-bottom: 0; }
+.gs-bub.up::after { bottom: auto; top: -10px; border-top: 0; border-bottom: 10px solid #D9DADC; }
+.gs-close { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom,0px) + 110px); text-align: center; color: rgba(217,218,220,.8); font-size: 12px; }
+/* Stats with nothing logged */
+html body #v-stats.st-empty .st-pane[data-pane="train"] > .stack:first-child { display: none !important; }
+html body #v-stats .gs-stats { display: grid; gap: 6px; padding: 16px; border-radius: 16px; background: linear-gradient(145deg, rgba(217,218,220,.13), rgba(217,218,220,.06)); border: 1px solid rgba(217,218,220,.18); }
+html body #v-stats .gs-stats b { font-size: 17px; }
+html body #v-stats .gs-stats small { color: rgba(217,218,220,.65); font-size: 13px; }
+html body #v-stats .gs-gotrain { justify-self: start; background: none; border: 0; padding: 6px 0 0; color: #FFC93C; font: inherit; font-weight: 700; font-size: 15px; }
