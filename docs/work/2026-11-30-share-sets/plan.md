@@ -14,3 +14,5 @@ User: share card should show how much each set lifted (it showed only the top se
 - drawArt(): invert the comic art with a "difference" fill + "saturation" greyscale instead of ctx.filter — iOS Safari
   ignores ctx.filter, which is why the card on the phone had a light grey background with black lines. Run card uses it too.
 - share-ui.js v=5. Checked with the real Push A data (6 × 3 sets) and 11 exercises. `npm test`.
+
+## Round 4 (ข้าม 1–2) — weights always one decimal: 25.0 · 25.5 (BW stays). Column header follows the exercise unit (KG / LB). v=6.

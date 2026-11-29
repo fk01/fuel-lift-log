@@ -65,7 +65,7 @@
     x.fillStyle = "#121418"; x.fillRect(0, 0, W, H);
     const bg = await comicImg(); if (bg) drawArt(x, bg, W, H, .6);
     const sets = Object.values(l.ex || {}).flat().length, vol = Math.round(volOf(l)), dur = +l.dur > 0 ? fmtDur(+l.dur) : null;
-    const items = ids.map(id => { const u = uOf(id); return { n: exName(id, l), rows: (l.ex[id] || []).map((q, i) => [String(i + 1), (+q.kg || 0) > 0 ? String(toDisp(+q.kg, u)) : "BW", String(q.reps ?? "")]) }; });
+    const items = ids.map(id => { const u = uOf(id); return { n: exName(id, l), u: (u || "kg").toUpperCase(), rows: (l.ex[id] || []).map((q, i) => [String(i + 1), (+q.kg || 0) > 0 ? (+toDisp(+q.kg, u) || 0).toFixed(1) : "BW", String(q.reps ?? "")]) }; });
     const GAP = 44, colW = (W - P * 2 - GAP) / 2, listBottom = H - P - 30 - 70, headH = 470, headTop = Math.round(H * .3);
     // layout: pairs of exercises side by side; each block = name + header row + one row per set
     let L2 = null;
@@ -103,7 +103,7 @@
         let nm = it.n; while (x.measureText(nm).width > colW && nm.length > 4) nm = nm.slice(0, -2); if (nm !== it.n) nm += "…";
         x.fillText(nm, cx, yy); yy += hdrH;
         x.fillStyle = "rgba(255,255,255,.55)"; x.font = `500 ${Math.round(22 * sc)}px ${mono}`;
-        x.fillText(L("เซ็ต", "SET"), cx, yy); x.textAlign = "right"; x.fillText("KG", kgX, yy); x.fillText(L("ครั้ง", "REPS"), rpX, yy);
+        x.fillText(L("เซ็ต", "SET"), cx, yy); x.textAlign = "right"; x.fillText(it.u, kgX, yy); x.fillText(L("ครั้ง", "REPS"), rpX, yy);
         it.rows.forEach(([sn, kg, rp]) => { yy += rowH; x.font = `500 ${Math.round(30 * sc)}px ${mono}`;
           x.textAlign = "left"; x.fillStyle = "rgba(255,255,255,.6)"; x.fillText(sn, cx, yy);
           x.textAlign = "right"; x.fillStyle = "rgba(255,255,255,.92)"; x.fillText(kg, kgX, yy); x.fillText(rp, rpX, yy); });
