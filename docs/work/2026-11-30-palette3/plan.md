@@ -8,3 +8,10 @@ Gray #2B2D31 · Silver #D9DADC · Yellow #FFC93C.
 - Main action labels (Start, Ate it, Save, Discard confirm) in yellow.
 - Not changed: comic art images, canvas share cards (exported images), inline SVG colours in JS.
 - CSS versions bumped. `npm test` + screenshots of every tab.
+
+## Round 2 — Stats charts (user: "กราฟหน้า Stats เปลี่ยนเป็น 3 สีด้วย")
+- data = yellow (volume bars, progress line + dots, body-weight line/area, muscle bars, nutrition "hit goal" bars);
+  below goal = silver .45; axes / grid / labels = silver tints; surfaces = gray. Chart CSS vars (--series, --up, --line,
+  --muted, --surface) set to the palette; hard-coded #ffffff in stats-extra.js / food.js replaced.
+- Recovery colours "Greyscale" palette → gray → silver → yellow (ready).
+- CSS v=118, stats-extra.js / food.js bumped. `npm test`.
