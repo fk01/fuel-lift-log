@@ -14,6 +14,7 @@
   const exN = e => { try { return exOf(e.id).n || e.n; } catch (_) { return e.n || e.id; } };
   let open = null, pickK = null, allOpen = false;
   const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  let exOpen = null;   // the exercise row opened in the sheet's Exercises tab
   let sheetTab = (() => { try { return localStorage.getItem("tw-tab") === "hist" ? "hist" : "ex"; } catch (e) { return "ex"; } })();
   const full = new Set();   // programs whose whole exercise list is unfolded ("+n more")
   const short = n => String(n || "").replace(/\s*\(.*\)\s*$/, "") || String(n || "");      // "Push A (Chest, …)" → "Push A"
@@ -103,10 +104,14 @@
     if (tab) sheetTab = tab; lsSet("tw-tab", sheetTab);
     const list = P.ex || [], hist = sheetTab === "hist";
     const tabs = `<div class="tw-tabs" role="tablist">${[["ex", L("ท่า", "Exercises")], ["hist", L("ประวัติ", "History")]].map(([v, l]) => `<button type="button" role="tab" data-twtab="${v}" aria-selected="${sheetTab === v}">${l}</button>`).join("")}</div>`;
-    const exRow = (e, i) => { const lock = (() => { try { return isLocked(k, e); } catch (_) { return false; } })();
-      return `<div class="tw-er" data-ei="${i}"><span class="tw-en">${i + 1}</span><b>${lock ? "🔒 " : ""}${esc(exN({ id: e.id, n: e.n }))}</b>
-        <span class="tw-esr"><input type="text" inputmode="numeric" data-es value="${esc(String(e.s || 3))}" aria-label="${L("เซ็ต", "Sets")}"><i>×</i><input type="text" data-er value="${esc(String(e.r || "8-12"))}" aria-label="${L("ครั้ง", "Reps")}"></span>
-        <span class="tw-eac"><button type="button" data-eup${i ? "" : " disabled"} aria-label="${L("เลื่อนขึ้น", "Move up")}">↑</button><button type="button" data-edn${i < list.length - 1 ? "" : " disabled"} aria-label="${L("เลื่อนลง", "Move down")}">↓</button>${lock ? "" : `<button type="button" data-esw aria-label="${L("เปลี่ยนท่า", "Change exercise")}">⇄</button><button type="button" data-erm aria-label="${L("ลบท่า", "Remove")}">🗑</button>`}</span></div>`; };
+    // option C (user choice): one line per exercise "01  Lat Pulldown  3×8 ›"; tap one → it opens: − sets + · − reps + · ⇄ Change · ↑ ↓ Move · 🗑 Remove
+    if (!tab) exOpen = null;
+    const exRow = (e, i) => { const lock = (() => { try { return isLocked(k, e); } catch (_) { return false; } })(), on = exOpen === e.id, nm = esc(exN({ id: e.id, n: e.n }));
+      const sr = `${esc(String(e.s || 3))}×${esc(String(e.r || "8-12"))}`;
+      return `<div class="tw-cr${on ? " open" : ""}" data-ei="${i}"><button type="button" class="tw-ct" data-etog aria-expanded="${on}"><span class="tw-cn">${String(i + 1).padStart(2, "0")}</span><b>${lock ? "🔒 " : ""}${nm}</b><small>${sr} ${on ? "⌃" : "›"}</small></button>
+        ${on ? `<div class="tw-cs"><div><small>${L("เซ็ต", "SETS")}</small><span class="tw-st"><button type="button" data-sm="s" aria-label="${L("ลดเซ็ต", "Fewer sets")}">−</button><b data-es>${esc(String(e.s || 3))}</b><button type="button" data-sp="s" aria-label="${L("เพิ่มเซ็ต", "More sets")}">+</button></span></div>
+          <div><small>${L("ครั้ง", "REPS")}</small><span class="tw-st"><button type="button" data-sm="r" aria-label="${L("ลดครั้ง", "Fewer reps")}">−</button><input type="text" data-er value="${esc(String(e.r || "8-12"))}" aria-label="${L("ครั้ง", "Reps")}"><button type="button" data-sp="r" aria-label="${L("เพิ่มครั้ง", "More reps")}">+</button></span></div></div>
+        <div class="tw-ca">${lock ? "" : `<button type="button" data-esw>⇄ ${L("เปลี่ยน", "Change")}</button>`}<span class="tw-cm"><button type="button" data-eup${i ? "" : " disabled"} aria-label="${L("เลื่อนขึ้น", "Move up")}">↑</button><button type="button" data-edn${i < list.length - 1 ? "" : " disabled"} aria-label="${L("เลื่อนลง", "Move down")}">↓</button><em>${L("ย้าย", "Move")}</em></span>${lock ? "" : `<button type="button" data-erm>🗑 ${L("ลบ", "Remove")}</button>`}</div>` : ""}</div>`; };
     const body = hist
       ? `<div class="tw-tbs">${list.map(e => { const u = uOf(e.id), ls = lastSets(e.id); return table(exN({ id: e.id, n: e.n }), `${e.s || 3}×${e.r || "8-12"}`, ls ? ls.map(q => [fKg(q.kg, u), fRp(q.reps)]) : [], `${L("ครั้งก่อน", "LAST")} ${(u || "kg").toUpperCase()}`).replace('<div class="tw-tb">', `<div class="tw-tb" data-twbf="${esc(e.id)}" role="button" tabindex="0">`); }).join("")}</div>
       <button type="button" class="tw-bfgo" data-twbf="">✎ ${L("ใส่ย้อนหลัง", "Log a missed workout")}</button>`
@@ -124,18 +129,29 @@
       const mine = () => typeof draft !== "undefined" && draft && draft.ex && (draft.prog || (typeof cur !== "undefined" ? cur : "")) === k;   // only this program's workout in progress
       const drop = id => { if (mine()) delete draft.ex[id]; };
       const pick = onPick => openLib({ skip: new Set(list.map(x => x.id)), onPick: x => { onPick(x); redraw(); } });
+      const stepR = (r, d) => { const v = String(r || "").trim(), m = v.match(/^(\d+)\s*-\s*(\d+)$/);
+        if (/^\d+$/.test(v)) return String(Math.max(1, Math.min(50, +v + d)));
+        if (m) { const lo = Math.max(1, +m[1] + d), hi = Math.max(lo, +m[2] + d); return `${lo}-${hi}`; } return v; };
       b.querySelectorAll("[data-ei]").forEach(r => { const i = +r.dataset.ei, e = list[i];
-        r.querySelector("[data-es]").addEventListener("change", ev => { const v = Math.max(1, Math.min(10, parseInt(ev.target.value, 10) || 1)); if (v === +e.s) { ev.target.value = v; return; } e.s = v; drop(e.id); redraw(); });
-        r.querySelector("[data-er]").addEventListener("change", ev => { const v = ev.target.value.trim(); if (!v) { ev.target.value = e.r; return; } e.r = v; redraw(); });
-        r.querySelectorAll("input").forEach(inp => inp.addEventListener("keydown", ev => { if (ev.key === "Enter") inp.blur(); }));
+        r.querySelector("[data-etog]").addEventListener("click", () => { exOpen = exOpen === e.id ? null : e.id; const el = sc(), y = el.map(x => x.scrollTop); openSheet(k, "ex"); el.forEach((x, j) => { x.scrollTop = y[j]; }); });
+        if (exOpen !== e.id) return;
+        const setS = v => { v = Math.max(1, Math.min(10, v)); if (v === +e.s) return; e.s = v; drop(e.id); redraw(); };
+        r.querySelector('[data-sm="s"]').addEventListener("click", () => setS((+e.s || 3) - 1));
+        r.querySelector('[data-sp="s"]').addEventListener("click", () => setS((+e.s || 3) + 1));
+        const setR = v => { v = String(v || "").trim(); if (!v || v === String(e.r)) return; e.r = v; redraw(); };
+        r.querySelector('[data-sm="r"]').addEventListener("click", () => setR(stepR(e.r || "8", -1)));
+        r.querySelector('[data-sp="r"]').addEventListener("click", () => setR(stepR(e.r || "8", 1)));
+        const ri = r.querySelector("[data-er]");
+        ri.addEventListener("change", () => { if (!ri.value.trim()) { ri.value = e.r; return; } setR(ri.value); });
+        ri.addEventListener("keydown", ev => { if (ev.key === "Enter") ri.blur(); });
         const mv = d => { list.splice(i + d, 0, list.splice(i, 1)[0]); redraw(); };
         r.querySelector("[data-eup]").addEventListener("click", () => mv(-1));
         r.querySelector("[data-edn]").addEventListener("click", () => mv(1));
-        r.querySelector("[data-esw]")?.addEventListener("click", () => pick(x => { const n = { ...libPick(x), s: e.s, r: e.r }; if (e.main) n.main = 1; list[i] = n; drop(e.id); }));
+        r.querySelector("[data-esw]")?.addEventListener("click", () => pick(x => { const n = { ...libPick(x), s: e.s, r: e.r }; if (e.main) n.main = 1; list[i] = n; drop(e.id); exOpen = n.id; }));
         r.querySelector("[data-erm]")?.addEventListener("click", async () => {
           if (list.length < 2) { toast(L("โปรแกรมต้องมีอย่างน้อย 1 ท่า", "A program needs at least 1 exercise")); return; }
           if (!await cfm(`${L("ลบท่า", "Remove")}?<br>${esc(exN({ id: e.id, n: e.n }))}`, "", L("ลบท่า", "Remove"), 1)) return;
-          list.splice(i, 1); drop(e.id); redraw(); });
+          list.splice(i, 1); drop(e.id); exOpen = null; redraw(); });
       });
       b.querySelector("[data-eadd]").addEventListener("click", () => pick(x => { const l = list[list.length - 1]; list.push({ ...libPick(x), s: (l && +l.s) || 3, r: (l && l.r) || "8-12" }); }));
       b.querySelector("[data-efull]").addEventListener("click", () => { closeGen(); try { pmOnly = k; pmFromList = false; pmReturn = () => openSheet(k, "ex"); renderPM(); document.getElementById("pm-modal").hidden = false; } catch (e) { console.error(e); } });
