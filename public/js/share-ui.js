@@ -8,6 +8,15 @@
   let comic = null;
   const comicImg = () => comic || (comic = new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = "/img/comic-share.jpg"; }));
 
+  // comic art as white lines on black. iOS Safari ignores ctx.filter, so invert with a "difference" fill instead.
+  const drawArt = (x, bg, W, H, alpha) => {
+    const o = document.createElement("canvas"); o.width = W; o.height = H; const g = o.getContext("2d");
+    const s = Math.max(W / bg.width, H / bg.height); g.drawImage(bg, (W - bg.width * s) / 2, (H - bg.height * s) / 2, bg.width * s, bg.height * s);
+    g.globalCompositeOperation = "difference"; g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = "saturation"; g.fillStyle = "#808080"; g.fillRect(0, 0, W, H);   // greyscale
+    x.save(); x.globalAlpha = alpha; x.drawImage(o, 0, 0); x.restore();
+  };
+
   // fmt: "story" 1080×1920 · "square" 1080×1080 · "clear" (transparent PNG, 1080×1920)
   window.drawRun = async function (d, clear, fmt) {
     try { await document.fonts.ready; } catch (e) {}
@@ -24,7 +33,7 @@
         x.putImageData(px, 0, 0);
       } else {
         const bg = await comicImg();
-        if (bg) { x.save(); x.filter = "invert(1) grayscale(1) contrast(1.15)"; x.globalAlpha = .38; const s = Math.max(W / bg.width, H / bg.height); x.drawImage(bg, (W - bg.width * s) / 2, (H - bg.height * s) / 2, bg.width * s, bg.height * s); x.restore(); }
+        if (bg) drawArt(x, bg, W, H, .38);
       }
       const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.38, "rgba(0,0,0,.05)"); g.addColorStop(1, "rgba(0,0,0,.86)");
       x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -47,69 +56,63 @@
     return new Promise((r, no) => c.toBlob(b => b ? r(b) : no(new Error("toBlob")), jpg ? "image/jpeg" : "image/png", .9));
   };
 
-  /* ---- workout card, option A2: comic art, big total volume, sets · time, then every exercise with every set
-     (user: "โชว์แต่ละ set ยกได้แค่ไหนด้วย"). Sets with the same weight are grouped: "20 × 5 · 5 · 4   22.5 × 3". ---- */
+  /* ---- workout card (user choice C): comic art clearly visible on top, big total volume, sets · exercises,
+     then every exercise as a small table SET · KG · REPS, two columns. Too many → shrink to 72%, then "+n more". ---- */
   window.drawCard = async function (l) {
     try { await document.fonts.ready; } catch (e) {}
     const W = 1080, H = 1920, P = 84, ids = Object.keys(l.ex || {}).filter(id => (l.ex[id] || []).length);
     const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
     x.fillStyle = "#121418"; x.fillRect(0, 0, W, H);
-    const bg = await comicImg();
-    if (bg) { x.save(); x.filter = "invert(1) grayscale(1) contrast(1.15)"; x.globalAlpha = .6; const sc = Math.max(W / bg.width, H / bg.height); x.drawImage(bg, (W - bg.width * sc) / 2, (H - bg.height * sc) / 2, bg.width * sc, bg.height * sc); x.restore(); }
-    const sets = Object.values(l.ex || {}).flat().length, vol = Math.round(volOf(l));
-    const dur = +l.dur > 0 ? fmtDur(+l.dur) : null;
-    // one entry per exercise: name + the sets grouped by weight
-    const groupsOf = id => { const u = uOf(id), out = []; (l.ex[id] || []).forEach(q => { const w = (+q.kg || 0) > 0 ? String(toDisp(+q.kg, u)) : "BW", r = String(q.reps ?? "");
-      const g = out[out.length - 1]; if (g && g.w === w) g.r.push(r); else out.push({ w, r: [r] }); }); return out.map(g => `${g.w} × ${g.r.join(" · ")}`); };
-    const rows = ids.map(id => ({ n: exName(id, l), g: groupsOf(id) }));
-    const maxW = W - P * 2;
-    const wrap = (parts, font) => { x.font = font; const lines = []; let cur = ""; parts.forEach(p => { const t2 = cur ? cur + "   " + p : p; if (cur && x.measureText(t2).width > maxW) { lines.push(cur); cur = p; } else cur = t2; }); if (cur) lines.push(cur); return lines; };
-    // fit: shrink a little, then fold the rest into "+n more"
-    const headTop = Math.round(H * .3), bottom = H - P - 30 - 90, fixed = 520;   // the top 30% stays art only   // title + volume + stats + divider
-    let k = 1, layout = null;
+    const bg = await comicImg(); if (bg) drawArt(x, bg, W, H, .6);
+    const sets = Object.values(l.ex || {}).flat().length, vol = Math.round(volOf(l)), dur = +l.dur > 0 ? fmtDur(+l.dur) : null;
+    const items = ids.map(id => { const u = uOf(id); return { n: exName(id, l), rows: (l.ex[id] || []).map((q, i) => [String(i + 1), (+q.kg || 0) > 0 ? String(toDisp(+q.kg, u)) : "BW", String(q.reps ?? "")]) }; });
+    const GAP = 44, colW = (W - P * 2 - GAP) / 2, listBottom = H - P - 30 - 70, headH = 470, headTop = Math.round(H * .3);
+    // layout: pairs of exercises side by side; each block = name + header row + one row per set
+    let L2 = null;
     for (const sc of [1, .9, .8, .72]) {
-      const nf = `500 ${Math.round(38 * sc)}px ${sans}`, sf = `500 ${Math.round(32 * sc)}px ${mono}`, nl = Math.round(48 * sc), sl = Math.round(42 * sc), gap = Math.round(18 * sc);
-      const items = rows.map(r => ({ n: r.n, lines: wrap(r.g, sf) })), h = it => nl + it.lines.length * sl + gap;
-      const budget = bottom - fixed - headTop; let used = 0, n = 0;
-      for (const it of items) { if (used + h(it) > budget) break; used += h(it); n++; }
-      layout = { nf, sf, nl, sl, gap, items, n };
+      const nameH = Math.round(46 * sc), hdrH = Math.round(30 * sc), rowH = Math.round(38 * sc), gap = Math.round(30 * sc);
+      const bh = it => nameH + hdrH + it.rows.length * rowH + gap;
+      const budget = listBottom - headTop - headH; let used = 0, n = 0;
+      for (let i = 0; i < items.length; i += 2) { const h = Math.max(bh(items[i]), items[i + 1] ? bh(items[i + 1]) : 0); if (used + h > budget) break; used += h; n = Math.min(items.length, i + 2); }
+      L2 = { sc, nameH, hdrH, rowH, gap, bh, n, used };
       if (n === items.length) break;
     }
-    const { nf, sf, nl, sl, gap, items, n } = layout, more = items.length - n;
-    const date = new Date(l.date + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short", year: "numeric" });
-    // two passes: measure where the text block starts (dry), darken from there, then draw
-    const paint = dry => {
-      const T = (txt, X, Y) => { if (!dry) x.fillText(txt, X, Y); };
-      x.textAlign = "left";
-      let y = H - P - 30;                                  // bottom-up
-      x.fillStyle = "#fff"; x.font = `800 italic 40px ${sans}`; T("WEIGHTGRAM", P, y);
-      y -= 90;
-      if (more > 0) { x.fillStyle = "rgba(255,255,255,.6)"; x.font = `500 34px ${sans}`; T(`+${more} ${L("ท่า", "more")}`, P, y); y -= nl; }
-      for (let i = n - 1; i >= 0; i--) {
-        const it = items[i];
-        x.font = sf; x.fillStyle = "rgba(255,255,255,.82)";
-        for (let j = it.lines.length - 1; j >= 0; j--) { T(it.lines[j], P, y); y -= sl; }
-        x.font = nf; x.fillStyle = "#fff";
-        let nm = it.n; while (x.measureText(nm).width > maxW && nm.length > 4) nm = nm.slice(0, -2); if (nm !== it.n) nm += "…";
-        T(nm, P, y - (nl - sl) + 6); y -= nl + gap;
-      }
-      y += gap - 6; x.fillStyle = "rgba(255,255,255,.22)"; if (!dry) x.fillRect(P, y - 30, W - P * 2, 2); y -= 90;
-      const col = (lab, val, cx) => { x.fillStyle = "rgba(255,255,255,.65)"; x.font = `500 28px ${sans}`; T(lab.toUpperCase(), cx, y - 56); x.fillStyle = "#fff"; x.font = `700 56px ${mono}`; T(val, cx, y); };
-      col(L("เซ็ต", "Sets"), String(sets), P);
-      col(dur ? L("เวลา", "Time") : L("ท่า", "Exercises"), dur || String(ids.length), P + 300);
-      y -= 120;
-      x.fillStyle = "#fff"; x.font = `700 150px ${mono}`; const vs = vol.toLocaleString(); T(vs, P, y);
-      const vw = x.measureText(vs).width; x.font = `600 52px ${mono}`; T("kg", P + vw + 18, y);
-      y -= 180;
-      x.fillStyle = "rgba(255,255,255,.7)"; x.font = `500 32px ${sans}`; T(`${String(progName(l.prog) || l.prog || "").toUpperCase()} · ${date.toUpperCase()}`, P, y);
-      return y;
-    };
-    const top = paint(true) - 60;                          // darken behind the text so the art never fights the numbers
-    const gr = x.createLinearGradient(0, 0, 0, H), a = Math.max(0, Math.min(1, top / H));
+    const { sc, nameH, hdrH, rowH, gap, bh, n, used } = L2, more = items.length - n;
+    const listTop = listBottom - used - (more > 0 ? Math.round(44 * sc) : 0);
+    const divY = listTop - 26, statY = divY - 40, volY = statY - 120, titleY = volY - 180;
+    // shade only behind the text (the art above stays clear); text gets a shadow instead of a heavy box
+    const a = Math.max(0, Math.min(1, (titleY - 70) / H)), gr = x.createLinearGradient(0, 0, 0, H);
     gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(Math.max(0, a - .1), "rgba(0,0,0,0)"); gr.addColorStop(Math.min(1, a + .08), "rgba(0,0,0,.6)"); gr.addColorStop(1, "rgba(0,0,0,.72)");
     x.fillStyle = gr; x.fillRect(0, 0, W, H);
-    x.shadowColor = "rgba(0,0,0,.85)"; x.shadowBlur = 14; x.shadowOffsetY = 2;   // art stays visible behind the text; the shadow keeps it readable
-    paint(false);
+    x.shadowColor = "rgba(0,0,0,.85)"; x.shadowBlur = 14; x.shadowOffsetY = 2; x.textAlign = "left";
+    const date = new Date(l.date + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short", year: "numeric" });
+    x.fillStyle = "rgba(255,255,255,.75)"; x.font = `500 32px ${sans}`; x.fillText(`${String(progName(l.prog) || l.prog || "").toUpperCase()} · ${date.toUpperCase()}`, P, titleY);
+    x.fillStyle = "#fff"; x.font = `700 150px ${mono}`; const vs = vol.toLocaleString(); x.fillText(vs, P, volY);
+    const vw = x.measureText(vs).width; x.font = `600 52px ${mono}`; x.fillText("kg", P + vw + 18, volY);
+    const col = (lab, val, cx) => { x.fillStyle = "rgba(255,255,255,.7)"; x.font = `500 28px ${sans}`; x.fillText(lab.toUpperCase(), cx, statY - 56); x.fillStyle = "#fff"; x.font = `700 56px ${mono}`; x.fillText(val, cx, statY); };
+    col(L("เซ็ต", "Sets"), String(sets), P);
+    col(dur ? L("เวลา", "Time") : L("ท่า", "Exercises"), dur || String(ids.length), P + 300);
+    x.shadowBlur = 0; x.fillStyle = "rgba(255,255,255,.25)"; x.fillRect(P, divY, W - P * 2, 2); x.shadowBlur = 14;
+    // tables
+    let y = listTop;
+    for (let i = 0; i < n; i += 2) {
+      const pair = [items[i], items[i + 1]].filter(Boolean);
+      pair.forEach((it, k) => {
+        const cx = P + k * (colW + GAP), kgX = cx + colW * .64, rpX = cx + colW; let yy = y + nameH - 12;
+        x.textAlign = "left"; x.fillStyle = "#fff"; x.font = `600 ${Math.round(34 * sc)}px ${sans}`;
+        let nm = it.n; while (x.measureText(nm).width > colW && nm.length > 4) nm = nm.slice(0, -2); if (nm !== it.n) nm += "…";
+        x.fillText(nm, cx, yy); yy += hdrH;
+        x.fillStyle = "rgba(255,255,255,.55)"; x.font = `500 ${Math.round(22 * sc)}px ${mono}`;
+        x.fillText(L("เซ็ต", "SET"), cx, yy); x.textAlign = "right"; x.fillText("KG", kgX, yy); x.fillText(L("ครั้ง", "REPS"), rpX, yy);
+        it.rows.forEach(([sn, kg, rp]) => { yy += rowH; x.font = `500 ${Math.round(30 * sc)}px ${mono}`;
+          x.textAlign = "left"; x.fillStyle = "rgba(255,255,255,.6)"; x.fillText(sn, cx, yy);
+          x.textAlign = "right"; x.fillStyle = "rgba(255,255,255,.92)"; x.fillText(kg, kgX, yy); x.fillText(rp, rpX, yy); });
+      });
+      y += Math.max(...pair.map(bh));
+    }
+    x.textAlign = "left";
+    if (more > 0) { x.fillStyle = "rgba(255,255,255,.65)"; x.font = `500 ${Math.round(32 * sc)}px ${sans}`; x.fillText(`+${more} ${L("ท่า", "more")}`, P, y + Math.round(30 * sc)); }
+    x.fillStyle = "#fff"; x.font = `800 italic 40px ${sans}`; x.fillText("WEIGHTGRAM", P, H - P - 30);
     return new Promise(r => c.toBlob(b => r(b), "image/png"));
   };
 
