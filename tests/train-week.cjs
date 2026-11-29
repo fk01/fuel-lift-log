@@ -119,6 +119,14 @@ const srv = http.createServer((q, r) => {
     const t1 = await p.evaluate(() => ({ n: document.querySelectorAll("#gen-body .tw-tb").length, first: document.querySelector("#gen-body .tw-tb table")?.innerText || "", go: !!document.querySelector("#gen-body [data-twgo]") }));
     assert.ok(t1.n >= 3, "every exercise listed"); assert.match(t1.first, /15\.0/); assert.match(t1.first, /17\.5/); assert.ok(t1.go, "Start in the sheet");
     await p.evaluate(() => closeGen());
+    // the same exercise done TODAY in another program → that's the latest "last time" (Push A today → Push B's sheet)
+    await p.evaluate(k => { const id = PROGS[k].ex[0].id; logs.push({ date: TODAY, prog: "zz-other", loc: locOf(PROGS[k]), ex: { [id]: [{ kg: 22.5, reps: 6 }] } }); save("gymlog", logs); renderGym(); }, k);
+    await p.waitForTimeout(250);
+    await p.locator("#locpick .tw-card .tw-s").first().click();
+    await p.waitForSelector("#gen-sheet:not([hidden]) [data-twgo]");
+    assert.match(await p.locator("#gen-body .tw-tb table").first().innerText(), /22\.5\s+06/, "today's sets from another program count");
+    await p.evaluate(() => { closeGen(); logs = logs.filter(l => l.prog !== "zz-other"); save("gymlog", logs); renderGym(); });
+    await p.waitForTimeout(150);
     // finish it today → the sheet shows today's sets and Share
     await p.evaluate(k => { const id = PROGS[k].ex[0].id; logs.push({ date: TODAY, prog: k, loc: locOf(PROGS[k]), ex: { [id]: [{ kg: 20, reps: 5 }] } }); save("gymlog", logs); renderGym(); }, k);
     await p.waitForTimeout(250);

@@ -83,7 +83,17 @@
       return;
     }
     // not started: targets + what you did last time on each exercise
-    const lastSets = id => { for (let i = logs.length - 1; i >= 0; i--) { const s2 = (logs[i].ex || {})[id]; if (s2 && s2.length && logs[i].date !== TODAY) return s2; } return null; };
+    // latest sets of this exercise from ANY program, today included (Push A today → Push B's "last" — same as the workout prefill);
+    // same place first, then anywhere; also matches the same exercise saved under another id (by name)
+    const exNm = id => { try { return String(exOf(id).n || "").trim().toLowerCase(); } catch (e) { return ""; } };
+    const pLoc = (() => { try { return locOf(P); } catch (e) { return "*"; } })();
+    const lastSets = id => { const nm = exNm(id);
+      const find = sameLoc => { for (let i = logs.length - 1; i >= 0; i--) { const l = logs[i]; if (l.date > DAY) continue;
+        if (sameLoc) { let ll = null; try { ll = logLoc(l); } catch (e) {} if (pLoc === "*" || ll !== pLoc) continue; }
+        const ex = l.ex || {}; let s2 = ex[id];
+        if (!(s2 && s2.length) && nm) { const k2 = Object.keys(ex).find(q => q !== id && exNm(q) === nm); if (k2) s2 = ex[k2]; }
+        if (s2 && s2.length) return s2; } return null; };
+      return find(true) || find(false); };
     const rs = rotState(), last = logs.reduce((d, l) => norm(logName(l)) === norm(P.name) && l.date > d ? l.date : d, "");
     const sub = [detail(P.name), nU(P.ex.length, "ท่า"), `~${P.ex.length * 6} ${t("นาที")}`, last ? `${L("ล่าสุด", "last done")} ${new Date(last + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short" })}` : ""].filter(Boolean).join(" · ");
     const isNext = rs.R[rs.next] && norm(rs.R[rs.next].name) === norm(P.name);
