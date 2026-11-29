@@ -25,7 +25,7 @@
 #v-food .tk,
 #v-stats #pr-card,
 #v-more #acct-menu {
-  background: linear-gradient(145deg, rgba(255,255,255,.13), rgba(255,255,255,.06)) !important;
+  background: linear-gradient(145deg, rgba(217,218,220,.13), rgba(217,218,220,.06)) !important;
   overflow: hidden;
 }
 
