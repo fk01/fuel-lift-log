@@ -98,9 +98,73 @@
     const sub = [detail(P.name), nU(P.ex.length, "ท่า"), `~${P.ex.length * 6} ${t("นาที")}`, last ? `${L("ล่าสุด", "last done")} ${new Date(last + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short" })}` : ""].filter(Boolean).join(" · ");
     const isNext = rs.R[rs.next] && norm(rs.R[rs.next].name) === norm(P.name);
     openGen(`${esc(short(P.name))}${isNext ? ` · ${L("ถัดไปในคิว", "next in line")}` : ""}`, `<small class="note">${esc(sub)}</small>
-      <div class="tw-tbs">${(P.ex || []).map(e => { const u = uOf(e.id), ls = lastSets(e.id); return table(exN({ id: e.id, n: e.n }), `${e.s || 3}×${e.r || "8-12"}`, ls ? ls.map(q => [fKg(q.kg, u), fRp(q.reps)]) : [], `${L("ครั้งก่อน", "LAST")} ${(u || "kg").toUpperCase()}`); }).join("")}</div>
+      <div class="tw-tbs">${(P.ex || []).map(e => { const u = uOf(e.id), ls = lastSets(e.id); return table(exN({ id: e.id, n: e.n }), `${e.s || 3}×${e.r || "8-12"}`, ls ? ls.map(q => [fKg(q.kg, u), fRp(q.reps)]) : [], `${L("ครั้งก่อน", "LAST")} ${(u || "kg").toUpperCase()}`).replace('<div class="tw-tb">', `<div class="tw-tb" data-twbf="${esc(e.id)}" role="button" tabindex="0">`); }).join("")}</div>
+      <button type="button" class="tw-bfgo" data-twbf="">✎ ${L("ใส่ย้อนหลัง", "Log a missed workout")}</button>
       <div class="actions sheet-act"><button type="button" class="btn" data-gen-close>${L("ปิด", "Close")}</button><button type="button" class="btn primary" data-twgo>▶ ${L("เริ่ม", "Start")}</button></div>`, b => {
       b.querySelector("[data-twgo]").addEventListener("click", () => { closeGen(); startPlanItem(k, true); });
+      b.querySelectorAll("[data-twbf]").forEach(x => x.addEventListener("click", () => openBackfill(k, x.dataset.twbf, lastSets)));
+    });
+  }
+
+  /* ---- forgot to log: enter a past workout of this program, exercise by exercise (user request).
+     Numbers start from the last time; saved as a normal gymlog record of that day (Stats, LAST, prefill, rotation all see it).
+     A day that already has this program logged keeps its other exercises; the ticked ones are replaced. ---- */
+  const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+  const dayAdd = (ds, n) => { const d = new Date(ds + "T12:00:00"); d.setDate(d.getDate() + n); return iso(d); };
+  function openBackfill(k, focusId, lastSets, keep) {
+    const P = PROGS[k]; if (!P || isCardio(P)) return;
+    const yday = dayAdd(TODAY, -1);
+    const st = keep || { date: DAY < TODAY ? DAY : yday, ex: {} };
+    (P.ex || []).forEach(e => { if (st.ex[e.id]) return; const u = uOf(e.id), ls = lastSets(e.id), rp = /^\d+$/.test(String(e.r || "")) ? String(e.r) : "";
+      st.ex[e.id] = ls ? { on: true, rows: ls.map(q => [+q.kg > 0 ? String(toDisp(+q.kg, u)) : "", String(q.reps ?? "")]) }
+        : { on: false, rows: Array.from({ length: +e.s || 3 }, () => ["", ""]), rp }; });   // never done: empty, target reps as the hint
+    const had = () => logs.some(l => l.date === st.date && l.prog === k);
+    const exBlock = e => { const x = st.ex[e.id], u = (uOf(e.id) || "kg");
+      return `<div class="tw-bfe${x.on ? " on" : ""}" data-bfe="${esc(e.id)}"><button type="button" class="tw-bfck" data-bfck aria-pressed="${x.on}" aria-label="${esc(exN({ id: e.id, n: e.n }))}"></button>
+        <b>${esc(exN({ id: e.id, n: e.n }))} <small>· ${esc(`${e.s || 3}×${e.r || "8-12"}`)}</small></b>
+        ${x.on ? `<div class="tw-bfr">${x.rows.map((r, i) => `<span class="tw-bfn">${i + 1}</span><input type="text" inputmode="decimal" data-bfkg="${i}" value="${esc(r[0])}" placeholder="${u === "lb" ? "lb" : "kg"}" aria-label="${L("เซ็ต", "Set")} ${i + 1} ${u}"><span class="tw-bfx">×</span><input type="text" inputmode="numeric" data-bfrp="${i}" value="${esc(r[1])}" placeholder="${esc(x.rp || L("ครั้ง", "reps"))}" aria-label="${L("เซ็ต", "Set")} ${i + 1} ${L("ครั้ง", "reps")}">`).join("")}</div>
+        <span class="tw-bfs"><button type="button" data-bfadd>+ ${L("เซ็ต", "Set")}</button>${x.rows.length > 1 ? `<button type="button" data-bfdel>− ${L("เซ็ต", "Set")}</button>` : ""}</span>` : ""}</div>`; };
+    const dLab = ds => new Date(ds + "T12:00:00").toLocaleDateString(LOC(), { weekday: "short", day: "numeric", month: "short" });
+    openGen(`${esc(short(P.name))} · ${L("ใส่ย้อนหลัง", "Log a missed workout")}`, `<small class="note">${L("ลืมจด? ใส่เซ็ตที่เล่นไปแล้ว — เลขเริ่มจากครั้งก่อน แก้ได้", "Forgot to log? Enter what you did — numbers start from last time")}</small>
+      <div class="tw-bfd"><button type="button" data-bfday="${TODAY}" aria-pressed="${st.date === TODAY}">${L("วันนี้", "Today")}</button><button type="button" data-bfday="${yday}" aria-pressed="${st.date === yday}">${L("เมื่อวาน", "Yesterday")}</button>
+        <label class="tw-bfdi"><input type="date" data-bfdate max="${TODAY}" value="${st.date}"><span>${esc(dLab(st.date))}</span></label></div>
+      ${had() ? `<small class="tw-bfhad">${L("มีบันทึกวันนั้นแล้ว — จะอัปเดตท่าที่ติ๊ก", "Already logged that day — ticked exercises get updated")}</small>` : ""}
+      <div class="tw-bfl">${(P.ex || []).map(exBlock).join("")}</div>
+      <div class="actions sheet-act"><button type="button" class="btn" data-bfback>${L("ยกเลิก", "Cancel")}</button><button type="button" class="btn primary" data-bfsave>✓ ${L("บันทึก", "Save")}</button></div>`, b => {
+      const again = () => { const sc = [document.querySelector("#gen-sheet .sheet-in"), document.getElementById("gen-body")].filter(Boolean), y = sc.map(x => x.scrollTop);
+        openBackfill(k, null, lastSets, st); sc.forEach((x, i) => { x.scrollTop = y[i]; }); };   // re-render in place, keep the scroll
+      const sync = () => b.querySelectorAll("[data-bfe]").forEach(el => { const x = st.ex[el.dataset.bfe]; if (!x) return;
+        el.querySelectorAll("[data-bfkg]").forEach(i => { x.rows[+i.dataset.bfkg][0] = i.value.trim(); });
+        el.querySelectorAll("[data-bfrp]").forEach(i => { x.rows[+i.dataset.bfrp][1] = i.value.trim(); }); });
+      b.querySelectorAll("[data-bfday]").forEach(x => x.addEventListener("click", () => { sync(); st.date = x.dataset.bfday; again(); }));
+      b.querySelector("[data-bfdate]").addEventListener("change", e => { const v = e.target.value; if (!v || v > TODAY) return; sync(); st.date = v; again(); });
+      b.querySelectorAll("[data-bfe]").forEach(el => { const x = st.ex[el.dataset.bfe];
+        const tog = () => { sync(); x.on = !x.on; again(); };
+        el.querySelector("[data-bfck]").addEventListener("click", tog);
+        el.querySelector(":scope > b").addEventListener("click", tog);
+        el.querySelectorAll("input").forEach(i => i.addEventListener("input", () => { if (!x.on && i.value.trim()) { x.on = true; el.classList.add("on"); el.querySelector("[data-bfck]").setAttribute("aria-pressed", "true"); } }));
+        el.querySelector("[data-bfadd]")?.addEventListener("click", () => { sync(); const l = x.rows[x.rows.length - 1] || ["", ""]; x.rows.push([l[0], l[1]]); x.on = true; again(); });
+        el.querySelector("[data-bfdel]")?.addEventListener("click", () => { sync(); x.rows.pop(); again(); });
+      });
+      b.querySelector("[data-bfback]").addEventListener("click", () => openSheet(k));
+      b.querySelector("[data-bfsave]").addEventListener("click", () => {
+        sync();
+        const ex = {}, names = {};
+        (P.ex || []).forEach(e => { const x = st.ex[e.id]; if (!x || !x.on) return; const u = uOf(e.id);
+          const sets = x.rows.filter(r => +r[1] > 0).map(r => ({ kg: +fromDisp(r[0] === "" ? "" : +String(r[0]).replace(",", "."), u) || 0, reps: +r[1] }));
+          if (sets.length) { ex[e.id] = sets; names[e.id] = e.n; } });
+        if (!Object.keys(ex).length) { toast(L("ใส่จำนวนครั้งอย่างน้อย 1 เซ็ต", "Enter reps for at least one set")); return; }
+        const date = st.date > TODAY ? TODAY : st.date, i = logs.findIndex(l => l.date === date && l.prog === k);
+        if (i >= 0) { const o = logs[i]; logs[i] = Object.assign({}, o, { ex: Object.assign({}, o.ex, ex), names: Object.assign({}, o.names || {}, names) }); }
+        else { const loc = (() => { try { const l = locOf(P); return l === "*" ? (P.lastLoc || curLoc) : l; } catch (e) { return curLoc; } })();
+          const rec = { date, prog: k, ex, names, loc, back: 1 }; if (P.name) rec.pn = P.name; if (date === TODAY) rec.at = Date.now(); logs.push(rec); }
+        logs.sort((a, c) => a.date.localeCompare(c.date)); save("gymlog", logs);
+        // an earlier day changes what's next in line: let today's rotation pick again (only while no weights are logged today)
+        if (date !== TODAY) { try { const d = dp(); if (d.rot && !logs.some(l => l.date === TODAY && PROGS[l.prog] && !isCardio(PROGS[l.prog]))) { delete d.rot; save("dayplan", dayPlan); } } catch (e) {} }
+        closeGen(); toast(`${L("บันทึก", "Saved")} ${short(P.name)} · ${new Date(date + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short" })}`);
+        try { renderAll(); } catch (e) { try { renderGym(); } catch (_) {} }
+      });
+      if (focusId) { const el = b.querySelector(`[data-bfe="${CSS.escape(focusId)}"]`); if (el) setTimeout(() => el.scrollIntoView({ block: "center" }), 60); }
     });
   }
 
