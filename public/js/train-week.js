@@ -13,6 +13,8 @@
   const placeOf = k => { try { const P = PROGS[k], l = locById(locOf(P) === "*" ? P.lastLoc : locOf(P)); return l ? t(l.name) : ""; } catch (e) { return ""; } };
   const exN = e => { try { return exOf(e.id).n || e.n; } catch (_) { return e.n || e.id; } };
   let open = null, pickK = null, allOpen = false;
+  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  let sheetTab = (() => { try { return localStorage.getItem("tw-tab") === "hist" ? "hist" : "ex"; } catch (e) { return "ex"; } })();
   const full = new Set();   // programs whose whole exercise list is unfolded ("+n more")
   const short = n => String(n || "").replace(/\s*\(.*\)\s*$/, "") || String(n || "");      // "Push A (Chest, …)" → "Push A"
   const detail = n => (String(n || "").match(/\(([^)]*)\)\s*$/) || [])[1] || "";
@@ -62,7 +64,7 @@
   const table = (title, sub, rows, kgLab) => `<div class="tw-tb"><b>${esc(title)}${sub ? ` <small>· ${esc(sub)}</small>` : ""}</b>${rows.length
     ? `<table><tr class="h"><td>${L("เซ็ต", "SET")}</td><td>${kgLab}</td><td>${L("ครั้ง", "REPS")}</td></tr>${rows.map((q, i) => `<tr><td>${i + 1}</td><td>${q[0]}</td><td>${q[1]}</td></tr>`).join("")}</table>`
     : `<small class="tw-nd">${L("ยังไม่เคยเล่น", "not done yet")}</small>`}</div>`;
-  function openSheet(k) {
+  function openSheet(k, tab) {
     const P = PROGS[k]; if (!P) return;
     if (isCardio(P)) { planItemDone(k) ? openDoneItem(k) : openPlanItem(k); return; }
     const lg = logs.find(x => x.date === DAY && x.prog === k);
@@ -97,12 +99,46 @@
     const rs = rotState(), last = logs.reduce((d, l) => norm(logName(l)) === norm(P.name) && l.date > d ? l.date : d, "");
     const sub = [detail(P.name), nU(P.ex.length, "ท่า"), `~${P.ex.length * 6} ${t("นาที")}`, last ? `${L("ล่าสุด", "last done")} ${new Date(last + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short" })}` : ""].filter(Boolean).join(" · ");
     const isNext = rs.R[rs.next] && norm(rs.R[rs.next].name) === norm(P.name);
-    openGen(`${esc(short(P.name))}${isNext ? ` · ${L("ถัดไปในคิว", "next in line")}` : ""}`, `<small class="note">${esc(sub)}</small>
-      <div class="tw-tbs">${(P.ex || []).map(e => { const u = uOf(e.id), ls = lastSets(e.id); return table(exN({ id: e.id, n: e.n }), `${e.s || 3}×${e.r || "8-12"}`, ls ? ls.map(q => [fKg(q.kg, u), fRp(q.reps)]) : [], `${L("ครั้งก่อน", "LAST")} ${(u || "kg").toUpperCase()}`).replace('<div class="tw-tb">', `<div class="tw-tb" data-twbf="${esc(e.id)}" role="button" tabindex="0">`); }).join("")}</div>
-      <button type="button" class="tw-bfgo" data-twbf="">✎ ${L("ใส่ย้อนหลัง", "Log a missed workout")}</button>
+    // two tabs (user request): Exercises = edit the program right here (sets × reps, change, move, remove, add) · History = last time per exercise
+    if (tab) sheetTab = tab; lsSet("tw-tab", sheetTab);
+    const list = P.ex || [], hist = sheetTab === "hist";
+    const tabs = `<div class="tw-tabs" role="tablist">${[["ex", L("ท่า", "Exercises")], ["hist", L("ประวัติ", "History")]].map(([v, l]) => `<button type="button" role="tab" data-twtab="${v}" aria-selected="${sheetTab === v}">${l}</button>`).join("")}</div>`;
+    const exRow = (e, i) => { const lock = (() => { try { return isLocked(k, e); } catch (_) { return false; } })();
+      return `<div class="tw-er" data-ei="${i}"><span class="tw-en">${i + 1}</span><b>${lock ? "🔒 " : ""}${esc(exN({ id: e.id, n: e.n }))}</b>
+        <span class="tw-esr"><input type="text" inputmode="numeric" data-es value="${esc(String(e.s || 3))}" aria-label="${L("เซ็ต", "Sets")}"><i>×</i><input type="text" data-er value="${esc(String(e.r || "8-12"))}" aria-label="${L("ครั้ง", "Reps")}"></span>
+        <span class="tw-eac"><button type="button" data-eup${i ? "" : " disabled"} aria-label="${L("เลื่อนขึ้น", "Move up")}">↑</button><button type="button" data-edn${i < list.length - 1 ? "" : " disabled"} aria-label="${L("เลื่อนลง", "Move down")}">↓</button>${lock ? "" : `<button type="button" data-esw aria-label="${L("เปลี่ยนท่า", "Change exercise")}">⇄</button><button type="button" data-erm aria-label="${L("ลบท่า", "Remove")}">🗑</button>`}</span></div>`; };
+    const body = hist
+      ? `<div class="tw-tbs">${list.map(e => { const u = uOf(e.id), ls = lastSets(e.id); return table(exN({ id: e.id, n: e.n }), `${e.s || 3}×${e.r || "8-12"}`, ls ? ls.map(q => [fKg(q.kg, u), fRp(q.reps)]) : [], `${L("ครั้งก่อน", "LAST")} ${(u || "kg").toUpperCase()}`).replace('<div class="tw-tb">', `<div class="tw-tb" data-twbf="${esc(e.id)}" role="button" tabindex="0">`); }).join("")}</div>
+      <button type="button" class="tw-bfgo" data-twbf="">✎ ${L("ใส่ย้อนหลัง", "Log a missed workout")}</button>`
+      : `<div class="tw-el">${list.map(exRow).join("")}</div>
+      <div class="tw-eadd"><button type="button" class="tw-eaddb" data-eadd>+ ${L("เพิ่มท่า", "Add exercise")}</button><button type="button" class="tw-efull" data-efull>${L("แก้โปรแกรมเต็ม", "Full editor")} ›</button></div>`;
+    openGen(`${esc(short(P.name))}${isNext ? ` · ${L("ถัดไปในคิว", "next in line")}` : ""}`, `<small class="note">${esc(sub)}</small>${tabs}${body}
       <div class="actions sheet-act"><button type="button" class="btn" data-gen-close>${L("ปิด", "Close")}</button><button type="button" class="btn primary" data-twgo>▶ ${L("เริ่ม", "Start")}</button></div>`, b => {
       b.querySelector("[data-twgo]").addEventListener("click", () => { closeGen(); startPlanItem(k, true); });
+      b.querySelectorAll("[data-twtab]").forEach(x => x.addEventListener("click", () => { if (x.dataset.twtab !== sheetTab) openSheet(k, x.dataset.twtab); }));
       b.querySelectorAll("[data-twbf]").forEach(x => x.addEventListener("click", () => openBackfill(k, x.dataset.twbf, lastSets)));
+      if (hist) return;
+      // every change saves the program right away (like the program editor) and redraws this tab in place
+      const sc = () => [document.querySelector("#gen-sheet .sheet-in"), document.getElementById("gen-body")].filter(Boolean);
+      const redraw = () => { const el = sc(), y = el.map(x => x.scrollTop); saveProgs(); try { renderGym(); } catch (e) {} openSheet(k, "ex"); el.forEach((x, i) => { x.scrollTop = y[i]; }); };
+      const mine = () => typeof draft !== "undefined" && draft && draft.ex && (draft.prog || (typeof cur !== "undefined" ? cur : "")) === k;   // only this program's workout in progress
+      const drop = id => { if (mine()) delete draft.ex[id]; };
+      const pick = onPick => openLib({ skip: new Set(list.map(x => x.id)), onPick: x => { onPick(x); redraw(); } });
+      b.querySelectorAll("[data-ei]").forEach(r => { const i = +r.dataset.ei, e = list[i];
+        r.querySelector("[data-es]").addEventListener("change", ev => { const v = Math.max(1, Math.min(10, parseInt(ev.target.value, 10) || 1)); if (v === +e.s) { ev.target.value = v; return; } e.s = v; drop(e.id); redraw(); });
+        r.querySelector("[data-er]").addEventListener("change", ev => { const v = ev.target.value.trim(); if (!v) { ev.target.value = e.r; return; } e.r = v; redraw(); });
+        r.querySelectorAll("input").forEach(inp => inp.addEventListener("keydown", ev => { if (ev.key === "Enter") inp.blur(); }));
+        const mv = d => { list.splice(i + d, 0, list.splice(i, 1)[0]); redraw(); };
+        r.querySelector("[data-eup]").addEventListener("click", () => mv(-1));
+        r.querySelector("[data-edn]").addEventListener("click", () => mv(1));
+        r.querySelector("[data-esw]")?.addEventListener("click", () => pick(x => { const n = { ...libPick(x), s: e.s, r: e.r }; if (e.main) n.main = 1; list[i] = n; drop(e.id); }));
+        r.querySelector("[data-erm]")?.addEventListener("click", async () => {
+          if (list.length < 2) { toast(L("โปรแกรมต้องมีอย่างน้อย 1 ท่า", "A program needs at least 1 exercise")); return; }
+          if (!await cfm(`${L("ลบท่า", "Remove")}?<br>${esc(exN({ id: e.id, n: e.n }))}`, "", L("ลบท่า", "Remove"), 1)) return;
+          list.splice(i, 1); drop(e.id); redraw(); });
+      });
+      b.querySelector("[data-eadd]").addEventListener("click", () => pick(x => { const l = list[list.length - 1]; list.push({ ...libPick(x), s: (l && +l.s) || 3, r: (l && l.r) || "8-12" }); }));
+      b.querySelector("[data-efull]").addEventListener("click", () => { closeGen(); try { pmOnly = k; pmFromList = false; pmReturn = () => openSheet(k, "ex"); renderPM(); document.getElementById("pm-modal").hidden = false; } catch (e) { console.error(e); } });
     });
   }
 
