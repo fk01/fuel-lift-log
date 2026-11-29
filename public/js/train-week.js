@@ -108,7 +108,9 @@
     if (!tab) exOpen = null;
     const exRow = (e, i) => { const lock = (() => { try { return isLocked(k, e); } catch (_) { return false; } })(), on = exOpen === e.id, nm = esc(exN({ id: e.id, n: e.n }));
       const sr = `${esc(String(e.s || 3))}×${esc(String(e.r || "8-12"))}`;
-      return `<div class="tw-cr${on ? " open" : ""}" data-ei="${i}"><button type="button" class="tw-ct" data-etog aria-expanded="${on}"><span class="tw-cn">${String(i + 1).padStart(2, "0")}</span><b>${lock ? "🔒 " : ""}${nm}</b><small>${sr} ${on ? "⌃" : "›"}</small></button>
+      // ▶ how-to (user choice A): only for exercises that have a demo (GIF / steps / link); opens the how-to sheet, ✕ comes back here
+      let how = ""; try { const lc = v => String(v || "").trim().toLowerCase(), q = (typeof EXLIB !== "undefined" && EXLIB.find(z => z.id === e.id || lc(z.n) === lc(e.n))) || e; how = howBtn({ ...q, n: exN({ id: e.id, n: e.n }) }); } catch (_) {}
+      return `<div class="tw-cr${on ? " open" : ""}" data-ei="${i}"><div class="tw-cl"><button type="button" class="tw-ct" data-etog aria-expanded="${on}"><span class="tw-cn">${String(i + 1).padStart(2, "0")}</span><b>${lock ? "🔒 " : ""}${nm}</b></button>${how}<button type="button" class="tw-cx" data-etog2 aria-hidden="true" tabindex="-1">${sr} ${on ? "⌃" : "›"}</button></div>
         ${on ? `<div class="tw-cs"><div><small>${L("เซ็ต", "SETS")}</small><span class="tw-st"><button type="button" data-sm="s" aria-label="${L("ลดเซ็ต", "Fewer sets")}">−</button><b data-es>${esc(String(e.s || 3))}</b><button type="button" data-sp="s" aria-label="${L("เพิ่มเซ็ต", "More sets")}">+</button></span></div>
           <div><small>${L("ครั้ง", "REPS")}</small><span class="tw-st"><button type="button" data-sm="r" aria-label="${L("ลดครั้ง", "Fewer reps")}">−</button><input type="text" data-er value="${esc(String(e.r || "8-12"))}" aria-label="${L("ครั้ง", "Reps")}"><button type="button" data-sp="r" aria-label="${L("เพิ่มครั้ง", "More reps")}">+</button></span></div></div>
         <div class="tw-ca">${lock ? "" : `<button type="button" data-esw>⇄ ${L("เปลี่ยน", "Change")}</button>`}<span class="tw-cm"><button type="button" data-eup${i ? "" : " disabled"} aria-label="${L("เลื่อนขึ้น", "Move up")}">↑</button><button type="button" data-edn${i < list.length - 1 ? "" : " disabled"} aria-label="${L("เลื่อนลง", "Move down")}">↓</button><em>${L("ย้าย", "Move")}</em></span>${lock ? "" : `<button type="button" data-erm>🗑 ${L("ลบ", "Remove")}</button>`}</div>` : ""}</div>`; };
@@ -133,7 +135,7 @@
         if (/^\d+$/.test(v)) return String(Math.max(1, Math.min(50, +v + d)));
         if (m) { const lo = Math.max(1, +m[1] + d), hi = Math.max(lo, +m[2] + d); return `${lo}-${hi}`; } return v; };
       b.querySelectorAll("[data-ei]").forEach(r => { const i = +r.dataset.ei, e = list[i];
-        r.querySelector("[data-etog]").addEventListener("click", () => { exOpen = exOpen === e.id ? null : e.id; const el = sc(), y = el.map(x => x.scrollTop); openSheet(k, "ex"); el.forEach((x, j) => { x.scrollTop = y[j]; }); });
+        r.querySelectorAll("[data-etog], [data-etog2]").forEach(x => x.addEventListener("click", () => { exOpen = exOpen === e.id ? null : e.id; const el = sc(), y = el.map(x => x.scrollTop); openSheet(k, "ex"); el.forEach((x, j) => { x.scrollTop = y[j]; }); }));
         if (exOpen !== e.id) return;
         const setS = v => { v = Math.max(1, Math.min(10, v)); if (v === +e.s) return; e.s = v; drop(e.id); redraw(); };
         r.querySelector('[data-sm="s"]').addEventListener("click", () => setS((+e.s || 3) - 1));
