@@ -1306,3 +1306,10 @@ html body #gen-body .aj-ok { color: #FFC93C; font-weight: 700; font-size: 14px; 
 html body #gen-body .aj-err { margin: 0; color: #D9DADC; font-size: 13px; border-left: 2px solid #FFC93C; padding-left: 8px; }
 html body #gen-body .aj-out .ai-pv { background: none !important; border: 0 !important; border-top: 1px solid rgba(217,218,220,.12) !important; border-radius: 0 !important; padding: 8px 0 0 !important; box-shadow: none !important; }
 html body #gen-body .aj .sheet-act .btn.primary:disabled { color: rgba(217,218,220,.3) !important; }
+
+/* Stats charts in the 3 colours: data = yellow, axes / grid / labels = silver tints, surfaces = gray */
+:root { --surface: #2B2D31 !important; --surface-2: #2B2D31 !important; --line: rgba(217,218,220,.18) !important; --muted: rgba(217,218,220,.6) !important; --fg: #D9DADC !important; --up: #FFC93C !important; --series: #FFC93C !important; }
+html body #v-stats, html body #v-stats #hist-chart, html body #v-stats #chart-body, html body #gen-body #chart-body { --series: #FFC93C !important; --up: #FFC93C !important; }
+html body #v-stats svg text { fill: rgba(217,218,220,.6); }
+html body #v-stats .msb-t i, html body #v-stats .tw-gb i, html body #v-stats .hp-b i { background: #FFC93C !important; }
+html body #v-stats .msb.done .msb-v { color: #FFC93C !important; }
