@@ -27,12 +27,32 @@ const srv = http.createServer((q, r) => {
   const tc = async (name, fn) => { const w = await fresh(); try { await fn(w); if (w.errs.length) throw new Error("page errors: " + w.errs.join(" | ")); console.log("ok", name); }
     catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n")[0]); } finally { await w.ctx.close(); } };
 
-  await tc("seven days: six rows + today's card, old list hidden", async ({ p }) => {
-    const s = await p.evaluate(() => ({ rows: document.querySelectorAll("#locpick .tw-row").length, card: document.querySelectorAll("#locpick .tw-card").length,
+  await tc("rotation boxes + today's card, old list hidden", async ({ p }) => {
+    const s = await p.evaluate(() => ({ boxes: document.querySelectorAll("#locpick .tw-q button").length, card: document.querySelectorAll("#locpick .tw-card").length,
       old: [...document.querySelectorAll("#locpick .pl-row")].filter(r => r.getBoundingClientRect().height > 0).length,
-      ex: document.querySelectorAll("#locpick .tw-card .tw-ex > div").length }));
-    assert.equal(s.rows, 6); assert.equal(s.card, 1); assert.equal(s.old, 0, "old rows hidden");
-    assert.ok(s.ex >= 3, "today's exercises listed");
+      ex: document.querySelectorAll("#locpick .tw-card .tw-ex > div").length, nx: document.querySelectorAll("#locpick .tw-q .nx").length }));
+    assert.ok(s.boxes >= 2, "rotation boxes"); assert.equal(s.card, 1); assert.equal(s.old, 0, "old rows hidden");
+    assert.equal(s.nx, 1, "today's box highlighted"); assert.ok(s.ex >= 3, "today's exercises listed");
+  });
+
+  await tc("after a break, today is the next one in line; tapping a box picks another", async ({ p }) => {
+    const names = await p.evaluate(() => [...document.querySelectorAll("#locpick .tw-q button b")].map(x => x.textContent));
+    const [first, second, third] = names;
+    await p.evaluate(([n]) => { const k = Object.keys(PROGS).find(q => PROGS[q].name.startsWith(n) && !isCardio(PROGS[q]));
+      logs.push({ date: "2026-11-14", prog: k, loc: locOf(PROGS[k]), ex: { x: [{ kg: 10, reps: 8 }] } }); save("gymlog", logs);
+      dayPlan = { date: TODAY, add: [], del: [] }; save("dayplan", dayPlan); renderGym(); }, [first]);
+    await p.waitForTimeout(300);
+    assert.equal((await p.locator("#locpick .tw-card .tw-ch b").innerText()).trim(), second, "today = next in line");
+    await p.locator("#locpick .tw-q button").nth(2).click(); await p.waitForTimeout(300);
+    assert.equal((await p.locator("#locpick .tw-card .tw-ch b").innerText()).trim(), third, "picked box → today's program");
+    assert.equal(await p.locator("#locpick .tw-q button").nth(2).evaluate(b => b.classList.contains("nx")), true);
+  });
+
+  await tc("a day with no schedule still gets the next program", async ({ p }) => {
+    await p.evaluate(() => { Object.values(PROGS).forEach(P => { if (!isCardio(P)) P.days = (P.days || []).filter(d => d !== 2); }); saveProgs();
+      dayPlan = { date: TODAY, add: [], del: [] }; save("dayplan", dayPlan); renderGym(); });
+    await p.waitForTimeout(300);
+    assert.ok(await p.locator('#locpick .tw-card [data-tw="start"]').isVisible(), "Start offered on an unscheduled day");
   });
 
   await tc("place switch + Start starts that program", async ({ p }) => {
@@ -50,18 +70,6 @@ const srv = http.createServer((q, r) => {
     assert.ok(await p.locator('#locpick [data-tw="unrest"]').isVisible());
     await p.locator('#locpick [data-tw="unrest"]').click(); await p.waitForTimeout(250);
     assert.equal(await p.evaluate(() => dayMode()), null);
-  });
-
-  await tc("⇄ on Friday puts a program on Fridays", async ({ p }) => {
-    await p.locator('#locpick [data-twsw="2026-11-27"]').click();
-    await p.waitForSelector("#gen-sheet:not([hidden]) [data-twe]");
-    const k = await p.locator("#gen-sheet [data-twe]").first().getAttribute("data-twe");
-    const had = await p.evaluate(k => daysOf(k).includes(5), k);
-    await p.locator("#gen-sheet [data-twe]").first().click();
-    await p.locator("#gen-sheet [data-twsave]").click(); await p.waitForTimeout(300);
-    assert.equal(await p.evaluate(k => daysOf(k).includes(5), k), !had, "Friday toggled on the program");
-    const fri = await p.locator('#locpick [data-twopen="2026-11-27"]').innerText();
-    if (!had && await p.evaluate(k => !isCardio(PROGS[k]), k)) assert.match(fri, /next in line/, "a new training day takes the next program in the rotation");
   });
 
   await tc("all programs folds open", async ({ p }) => {
@@ -94,23 +102,6 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.locator("#locpick .tw-card .tw-ex > div").count(), n, "all exercises listed");
     await p.locator("#locpick .tw-card [data-twmore]").click(); await p.waitForTimeout(150);
     assert.equal(await p.locator("#locpick .tw-card .tw-ex > div").count(), 5, "folded back to 5");
-  });
-
-  await tc("rotation: after a break, today is the next one in line (not the weekday's program); Skip moves on", async ({ p }) => {
-    const s = await p.evaluate(() => {
-      return { names: [...document.querySelectorAll("#locpick .tw-rot span")].map(x => x.textContent.replace(" ✓", "")) };
-    });
-    assert.ok(s.names.length >= 2, "rotation strip shown");
-    // log the first program of the rotation 10 days ago, then reopen today: the card must offer the second one
-    const [first, second, third] = s.names;
-    await p.evaluate(([n]) => { const k = Object.keys(PROGS).find(q => PROGS[q].name.startsWith(n) && !isCardio(PROGS[q]));
-      logs.push({ date: "2026-11-14", prog: k, loc: locOf(PROGS[k]), ex: { x: [{ kg: 10, reps: 8 }] } }); save("gymlog", logs);
-      dayPlan = { date: TODAY, add: [], del: [] }; save("dayplan", dayPlan); renderGym(); }, [first]);
-    await p.waitForTimeout(300);
-    assert.equal((await p.locator("#locpick .tw-card .tw-ch b").innerText()).trim(), second, "today = next in line");
-    assert.match(await p.locator("#locpick .tw-rot .nx").innerText(), new RegExp(second));
-    await p.locator('#locpick [data-tw="skip"]').click(); await p.waitForTimeout(300);
-    assert.equal((await p.locator("#locpick .tw-card .tw-ch b").innerText()).trim(), third, "Skip → the one after");
   });
 
   await b.close(); srv.close();
