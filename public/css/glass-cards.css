@@ -1192,3 +1192,8 @@ html body #locpick .tw-also > .tw-line { flex: 1; padding-right: 0; grid-templat
 html body #locpick .tw-aa { display: flex; align-items: center; gap: 4px; flex: none; }
 html body #locpick .tw-aa .tw-log { background: none; border: 0; color: #fff; font: inherit; font-weight: 700; font-size: 14px; padding: 8px 4px; white-space: nowrap; }
 html body #locpick .tw-aa .tw-x { background: none; border: 0; color: rgba(255,255,255,.5); font-size: 14px; width: 32px; height: 36px; }
+/* rotation: every box shows when it was last done; white = today's, dashed = next; caption "Last … → Next …" */
+html body #locpick .tw-q button.last { opacity: 1 !important; }
+html body #locpick .tw-q button.up { border-style: dashed; border-color: rgba(255,255,255,.65); }
+html body #locpick .tw-cap { margin: -2px 0 10px !important; font-size: 13px; color: rgba(255,255,255,.65); }
+html body #locpick .tw-cap b { color: #fff; }
