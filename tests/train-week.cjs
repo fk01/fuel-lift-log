@@ -181,6 +181,12 @@ const srv = http.createServer((q, r) => {
     await row0().locator('[data-sp="s"]').click(); await p.waitForTimeout(100);
     assert.equal(await p.evaluate(k => +PROGS[k].ex[0].s, k), Math.min(10, s0 + 1), "+ sets saved");
     assert.equal(await row0().locator("[data-es]").innerText(), String(Math.min(10, s0 + 1)), "stays open, shows the new value");
+    // rest per set: same setting as ⏱ in the workout
+    const r0 = await p.evaluate(k => restFor(PROGS[k].ex[0]), k);
+    await row0().locator("[data-rsp]").click(); await row0().locator("[data-rsp]").click();
+    assert.equal(await p.evaluate(k => restCfg[PROGS[k].ex[0].id], k), Math.min(600, r0 + 30), "+ rest saved (15 s steps)");
+    assert.equal(await row0().locator("[data-rest]").innerText(), await p.evaluate(v => fmt(v), Math.min(600, r0 + 30)));
+    assert.deepEqual(await p.evaluate(() => JSON.parse(localStorage.getItem("restcfg") || "{}")), await p.evaluate(() => restCfg), "persisted");
     await row0().locator("[data-er]").fill("6-8"); await row0().locator("[data-er]").press("Enter"); await p.waitForTimeout(100);
     assert.equal(await p.evaluate(k => PROGS[k].ex[0].r, k), "6-8", "reps typed");
     await row0().locator('[data-sp="r"]').click(); await p.waitForTimeout(100);
