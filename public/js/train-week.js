@@ -82,6 +82,7 @@
       return `<div class="tw-cr${on ? " open" : ""}" data-ei="${i}"><div class="tw-cl"><button type="button" class="tw-ct" data-etog aria-expanded="${on}"><span class="tw-cn">${String(i + 1).padStart(2, "0")}</span><b>${lock ? "🔒 " : ""}${nm}</b></button>${how}<button type="button" class="tw-cx" data-etog2 aria-hidden="true" tabindex="-1">${sr} ${on ? "⌃" : "›"}</button></div>
         ${on ? `<div class="tw-cs"><div><small>${L("เซ็ต", "SETS")}</small><span class="tw-st"><button type="button" data-sm="s" aria-label="${L("ลดเซ็ต", "Fewer sets")}">−</button><b data-es>${esc(String(e.s || 3))}</b><button type="button" data-sp="s" aria-label="${L("เพิ่มเซ็ต", "More sets")}">+</button></span></div>
           <div><small>${L("ครั้ง", "REPS")}</small><span class="tw-st"><button type="button" data-sm="r" aria-label="${L("ลดครั้ง", "Fewer reps")}">−</button><input type="text" data-er value="${esc(String(e.r || "8-12"))}" aria-label="${L("ครั้ง", "Reps")}"><button type="button" data-sp="r" aria-label="${L("เพิ่มครั้ง", "More reps")}">+</button></span></div></div>
+        <div class="tw-cs tw-crest"><div><small>${L("พักต่อเซ็ต", "REST / SET")}</small><span class="tw-st"><button type="button" data-rsm aria-label="${L("ลดเวลาพัก", "Less rest")}">−</button><b data-rest>${(() => { try { return fmt(restFor(e)); } catch (_) { return "1:30"; } })()}</b><button type="button" data-rsp aria-label="${L("เพิ่มเวลาพัก", "More rest")}">+</button></span></div></div>
         <div class="tw-ca">${lock ? "" : `<button type="button" data-esw>⇄ ${L("เปลี่ยน", "Change")}</button>`}<span class="tw-cm"><button type="button" data-eup${i ? "" : " disabled"} aria-label="${L("เลื่อนขึ้น", "Move up")}">↑</button><button type="button" data-edn${i < list.length - 1 ? "" : " disabled"} aria-label="${L("เลื่อนลง", "Move down")}">↓</button><em>${L("ย้าย", "Move")}</em></span>${lock ? "" : `<button type="button" data-erm>🗑 ${L("ลบ", "Remove")}</button>`}</div>` : ""}</div>`; };
     const exHtml = () => `<div class="tw-el">${list.map(exRow).join("")}</div>
       <div class="tw-eadd"><button type="button" class="tw-eaddb" data-eadd>+ ${L("เพิ่มท่า", "Add exercise")}</button><button type="button" class="tw-efull" data-efull>${L("แก้โปรแกรมเต็ม", "Full editor")} ›</button></div>`;
@@ -112,6 +113,10 @@
         const ri = r.querySelector("[data-er]");
         ri.addEventListener("change", () => { if (!ri.value.trim()) { ri.value = e.r; return; } setR(ri.value); });
         ri.addEventListener("keydown", ev => { if (ev.key === "Enter") ri.blur(); });
+        // rest per set: the same per-exercise setting as ⏱ in the workout (restCfg, synced), 15 s steps, 0:15–10:00
+        const setRest = d => { try { restCfg[e.id] = Math.max(15, Math.min(600, restFor(e) + d)); save("restcfg", restCfg); r.querySelector("[data-rest]").textContent = fmt(restCfg[e.id]); } catch (err) { console.error(err); } };
+        r.querySelector("[data-rsm]").addEventListener("click", () => setRest(-15));
+        r.querySelector("[data-rsp]").addEventListener("click", () => setRest(15));
         const mv = d => { list.splice(i + d, 0, list.splice(i, 1)[0]); redraw(); };
         r.querySelector("[data-eup]").addEventListener("click", () => mv(-1));
         r.querySelector("[data-edn]").addEventListener("click", () => mv(1));

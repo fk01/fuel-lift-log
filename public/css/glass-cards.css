@@ -1379,3 +1379,5 @@ html body #gen-body .tw-st input[data-er] { background: none !important; border:
 html body #gen-body .tw-st input[data-er]:focus { border-bottom-color: #FFC93C !important; }
 html body #gen-body .tw-nhfig { display: flex; justify-content: center; padding: 4px 0; }
 html body #gen-body .tw-enote { color: rgba(217,218,220,.6); font-size: 12px; margin-bottom: -4px; }
+html body #gen-body .tw-crest { margin-top: 10px; }
+html body #gen-body .tw-crest .tw-st b { min-width: 48px; }
