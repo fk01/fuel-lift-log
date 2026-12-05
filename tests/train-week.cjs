@@ -225,6 +225,14 @@ const srv = http.createServer((q, r) => {
     assert.equal(Math.round(h.x), Math.round(r[0].x), "EXERCISE over the names"); assert.equal(Math.round(h.rx), Math.round(r[0].rx), "REPS over the reps");
   });
 
+  await tc("minutes estimate follows sets + rest (not exercises × 6)", async ({ p }) => {
+    const r = await p.evaluate(() => { const k = document.querySelector("#locpick [data-twcard]").dataset.twcard, P = PROGS[k];
+      P.ex = P.ex.slice(0, 5).map((e, i) => ({ ...e, s: 5, r: "5" })); [180, 180, 120, 60, 60].forEach((v, i) => { restCfg[P.ex[i].id] = v; });
+      renderGym(); return { est: estMin(P), card: document.querySelector("#locpick .tw-card").innerText }; });
+    // 5 × (5×40 s + 4 rests + 60 s): 980 + 980 + 740 + 500 + 500 = 3700 s ≈ 62 → 60
+    assert.equal(r.est, 60); assert.match(r.card, /~60 min/); assert.doesNotMatch(r.card, /~30 min/);
+  });
+
   await tc("program sheet › line chip: ▶ + sets first, numbers always 2 digits, every name starts at the same x", async ({ p }) => {
     const k = await p.evaluate(() => document.querySelector("#locpick [data-twcard]").dataset.twcard);
     await p.evaluate(k => { PROGS[k].ex[0].s = 2; PROGS[k].ex[0].r = "8-12"; PROGS[k].ex[1].s = 3; PROGS[k].ex[1].r = "10-15"; PROGS[k].ex[1].n = "Dumbbell One Arm Hammer Preacher Curl With A Very Long Name"; }, k);

@@ -13,7 +13,7 @@
     const nextK = (() => { try { return planList().find(q => PROGS[q] && !isCardio(PROGS[q])); } catch (e) { return null; } })();
     return [
       { k: "plan", t: L("ตั้งแผนของคุณ", "Set up your plan"), s: "", done: typeof PROFILE !== "undefined" && !!PROFILE, go: () => openOnboarding() },
-      { k: "wo", t: L("เล่น workout แรก", "Do your first workout"), s: nextK ? `${PROGS[nextK].name} · ~${PROGS[nextK].ex.length * 6} ${t("นาที")}` : L("ที่แท็บ Train", "on the Train tab"), done: logs.length > 0, lead: true,
+      { k: "wo", t: L("เล่น workout แรก", "Do your first workout"), s: nextK ? `${PROGS[nextK].name} · ~${estMin(PROGS[nextK])} ${t("นาที")}` : L("ที่แท็บ Train", "on the Train tab"), done: logs.length > 0, lead: true,
         go: () => { location.hash = "gym"; if (nextK) setTimeout(() => { try { startPlanItem(nextK, true); } catch (e) {} }, 80); } },
       { k: "meal", t: L("ติ๊กมื้อแรก", "Tick your first meal"), s: L("Eat → กด ✓ กินแล้ว", "Eat → tap ✓ Ate it"), done: anyMeal, go: () => { location.hash = "food"; } },
       { k: "bw", t: L("บันทึกน้ำหนัก", "Log your weight"), s: L("เพื่อดูความเปลี่ยนแปลง", "so we can track progress"), done: typeof BODY !== "undefined" && BODY.length > 0,
