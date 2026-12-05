@@ -309,6 +309,20 @@ const srv = http.createServer((q, r) => {
     await p.evaluate(() => { libF.e = "dumbbell"; renderLib(); });
     assert.equal(await p.locator("#lib-ftog i").textContent(), "1", "⚙ shows the active filter count");
     await p.evaluate(() => closeLib());
+    // no-demo cards (option D): ≈ closest catalog GIF when the name is close, else the muscle map; long-press → pick → saved as its demo
+    await p.evaluate(() => { EXLIB.push({ id: "zz1", n: "Incline Chest Press Machine", z: "🔩", g: "chest", mp: ["chest"], ms: ["delt"] }, { id: "zz2", n: "Seated Machine Press", z: "🔩", g: "chest", mp: ["chest"], ms: ["delt"] }); libQ = ""; openLib(); libGroup = "chest"; libQ = "press"; renderLib(); });
+    const nd = await p.evaluate(() => { const c = n => [...document.querySelectorAll("#lib-list .lib-row")].find(r => r.querySelector("b").textContent === n);
+      const a = c("Incline Chest Press Machine"), b = c("Seated Machine Press");
+      return { sim: !!a.querySelector(".lib-sim") && /\/ex\/\d+\.gif$/.test(a.querySelector(".lib-img img").getAttribute("src")), map: !!b.querySelector(".lib-mm .body-fig") && !b.querySelector(".lib-img img[src$='.gif']") }; });
+    assert.deepEqual(nd, { sim: true, map: true }, "close name → ≈ GIF, otherwise the muscle map");
+    const lp = await p.evaluate(() => { const r = [...document.querySelectorAll("#lib-list .lib-row")].find(r => r.querySelector("b").textContent === "Seated Machine Press"); r.scrollIntoView({ block: "center" }); const b = r.getBoundingClientRect(); return { x: b.left + 30, y: b.top + 30 }; });
+    await p.mouse.move(lp.x, lp.y); await p.mouse.down(); await p.waitForTimeout(650); await p.mouse.up(); await p.waitForTimeout(150);
+    assert.equal(await p.evaluate(() => ({ lib: !document.getElementById("lib-modal").hidden, over: document.getElementById("gen-sheet").classList.contains("over-lib"), n: document.querySelectorAll("#gen-body .gp-i").length > 3 })).then(JSON.stringify), JSON.stringify({ lib: true, over: true, n: true }), "long-press opens the demo picker over the library");
+    const want = await p.locator("#gen-body .gp-i img").first().getAttribute("src");
+    await p.locator("#gen-body .gp-i").first().click(); await p.waitForTimeout(150);
+    assert.equal(await p.evaluate(() => EXLIB.find(x => x.id === "zz2").gif), want, "picked demo saved on the exercise");
+    assert.equal(await p.evaluate(() => [...document.querySelectorAll("#lib-list .lib-row")].find(r => r.querySelector("b").textContent === "Seated Machine Press").querySelector(".lib-img img").getAttribute("src")), want, "card shows the picked demo");
+    await p.evaluate(() => { libQ = ""; closeLib(); EXLIB = EXLIB.filter(x => !/^zz/.test(x.id)); });
     // ▶ how-to on lines whose exercise has a demo → how-to sheet; closing it comes back to this sheet
     await p.waitForFunction(() => typeof CAT !== "undefined" && CAT && CAT.length);
     await p.locator('#gen-body [data-twtab="ex"]').click();
