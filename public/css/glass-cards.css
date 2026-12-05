@@ -1197,7 +1197,7 @@ html body #locpick .tw-cap b { color: #D9DADC; }
 /* Train: today's workout sheet — per-exercise SET · KG · REPS tables in two columns (same look as the share card) */
 html body #gen-body .tw-tbs { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 18px; margin-top: 6px; }
 html body #gen-body .tw-tb b { display: block; font-size: 14px; font-weight: 600; margin-bottom: 2px; overflow-wrap: anywhere; }
-html body #gen-body .tw-tb b small { font-weight: 400; color: rgba(217,218,220,.55); font-size: 12px; }
+html body #gen-body .tw-tb b small { display: block; font: 500 11px "IBM Plex Mono", ui-monospace, monospace; color: rgba(217,218,220,.55); white-space: nowrap; margin-top: 1px; }
 html body #gen-body .tw-tb table { width: 100%; border-collapse: collapse; font: 500 13px "IBM Plex Mono", ui-monospace, monospace; }
 html body #gen-body .tw-tb td { padding: 1px 0; }
 html body #gen-body .tw-tb td:first-child { color: rgba(217,218,220,.55); width: 30px; }
@@ -1383,3 +1383,30 @@ html body #gen-body .tw-nhfig { display: flex; justify-content: center; padding:
 html body #gen-body .tw-enote { color: rgba(217,218,220,.6); font-size: 12px; margin-bottom: -4px; }
 html body #gen-body .tw-crest { margin-top: 10px; }
 html body #gen-body .tw-crest .tw-st b { min-width: 48px; }
+
+/* History tab: week strip + month view (user choice 2) */
+html body #gen-body .tw-hw { display: grid; gap: 8px; margin-top: 4px; }
+html body #gen-body .tw-hwh { display: flex; justify-content: space-between; align-items: center; font-size: 12px; color: rgba(217,218,220,.6); }
+html body #gen-body .tw-hwh button { background: none; border: 0; padding: 4px 0; min-height: 36px; color: #D9DADC; font: inherit; font-size: 14px; font-weight: 700; }
+html body #gen-body .tw-ws { display: grid; grid-template-columns: 26px repeat(7, minmax(0, 1fr)) 26px; gap: 2px; align-items: center; touch-action: pan-y; }
+html body #gen-body .tw-wa { background: none; border: 0; padding: 0; min-height: 44px; color: rgba(217,218,220,.7); font-size: 20px; }
+html body #gen-body .tw-wa:disabled { opacity: .25; }
+html body #gen-body .tw-dd { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0 5px; min-height: 52px; border: 0; border-radius: 12px; background: none; color: rgba(217,218,220,.45); font: 500 10px "IBM Plex Mono", ui-monospace, monospace; }
+html body #gen-body .tw-dd b { font: 700 14px "IBM Plex Mono", ui-monospace, monospace; color: rgba(217,218,220,.5); }
+html body #gen-body .tw-dd::after { content: ""; width: 5px; height: 5px; border-radius: 50%; background: transparent; }
+html body #gen-body .tw-dd.t b, html body #gen-body .tw-dd.o b { color: #D9DADC; }
+html body #gen-body .tw-dd.t::after { background: #FFC93C; }
+html body #gen-body .tw-dd.o::after { background: rgba(217,218,220,.6); }
+html body #gen-body .tw-dd:disabled { opacity: .45; }
+html body #gen-body .tw-dd.sel { background: #FFC93C; color: #2B2D31; opacity: 1; }
+html body #gen-body .tw-dd.sel b { color: #2B2D31; }
+html body #gen-body .tw-dd.sel::after { background: #2B2D31; }
+html body #gen-body .tw-cal { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 2px; padding: 8px; border-radius: 16px; border: 1px solid rgba(217,218,220,.18); background: rgba(43,45,49,.55); }
+html body #gen-body .tw-cal .tw-dd { min-height: 40px; padding: 4px 0 3px; }
+html body #gen-body .tw-calh { grid-column: 1 / -1; display: flex; justify-content: space-between; align-items: center; font-size: 13px; }
+html body #gen-body .tw-calh button { background: none; border: 0; min-width: 40px; min-height: 36px; color: rgba(217,218,220,.75); font-size: 18px; }
+html body #gen-body .tw-calh button:disabled { opacity: .25; }
+html body #gen-body .tw-cw { text-align: center; font: 500 10px "IBM Plex Mono", ui-monospace, monospace; color: rgba(217,218,220,.45); padding: 2px 0; }
+html body #gen-body .tw-hdh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; color: rgba(217,218,220,.6); border-bottom: 1px dashed rgba(217,218,220,.18); padding: 4px 0 6px; margin-top: 2px; }
+html body #gen-body .tw-hdh b { color: #D9DADC; font-size: 14px; }
+html body #gen-body .tw-hdh > span:last-child { white-space: nowrap; }

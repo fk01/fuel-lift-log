@@ -16,7 +16,7 @@
   // numbers always 2 digits (02×08-12) so sets columns line up
 const twPad = v => String(v).replace(/\d+/g, d => d.padStart(2, "0"));
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
-  let exOpen = null, doneTab = "log";   // the exercise row opened in the sheet's Exercises tab
+  let exOpen = null, doneTab = "log", hs = null;   // hs = History tab state {k, sel, wk, cal, mo}   // the exercise row opened in the sheet's Exercises tab
   let sheetTab = (() => { try { return localStorage.getItem("tw-tab") === "hist" ? "hist" : "ex"; } catch (e) { return "ex"; } })();
   const full = new Set();   // programs whose whole exercise list is unfolded ("+n more")
   const short = n => String(n || "").replace(/\s*\(.*\)\s*$/, "") || String(n || "");      // "Push A (Chest, …)" → "Push A"
@@ -64,16 +64,16 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
      not started: every exercise with its target and the sets from the last time it was done, Close | ▶ Start */
   const fKg = (kg, u) => (+kg || 0) > 0 ? (+toDisp(+kg, u) || 0).toFixed(1).padStart(4, "0") : "BW";
   const fRp = r => /^\d+$/.test(String(r ?? "")) ? String(r).padStart(2, "0") : String(r ?? "");
-  const table = (title, sub, rows, kgLab) => `<div class="tw-tb"><b>${esc(title)}${sub ? ` <small>· ${esc(sub)}</small>` : ""}</b>${rows.length
-    ? `<table><tr class="h"><td>${L("เซ็ต", "SET")}</td><td>${kgLab}</td><td>${L("ครั้ง", "REPS")}</td></tr>${rows.map((q, i) => `<tr><td>${i + 1}</td><td>${q[0]}</td><td>${q[1]}</td></tr>`).join("")}</table>`
-    : `<small class="tw-nd">${L("ยังไม่เคยเล่น", "not done yet")}</small>`}</div>`;
+  const table = (title, sub, rows, kgLab, nd) => `<div class="tw-tb"><b>${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ""}</b>${rows.length
+    ? `<table><tr class="h"><td>${L("เซ็ต", "SET")}</td><td>${kgLab}</td><td>${L("ครั้ง", "REPS")}</td></tr>${rows.map((q, i) => `<tr><td>${twPad(i + 1)}</td><td>${q[0]}</td><td>${q[1]}</td></tr>`).join("")}</table>`
+    : `<small class="tw-nd">${nd || L("ยังไม่เคยเล่น", "not done yet")}</small>`}</div>`;
   function openSheet(k, tab) {
     const P = PROGS[k]; if (!P) return;
     if (isCardio(P)) { planItemDone(k) ? openDoneItem(k) : openPlanItem(k); return; }
     const lg = logs.find(x => x.date === DAY && x.prog === k);
     const exN2 = id => { try { return exName(id, lg); } catch (_) { return id; } };
     const list = P.ex || [];
-    if (!tab) exOpen = null;
+    if (!tab) { exOpen = null; hs = null; }
     // ---- Exercises tab (shared by "not started" and "done"): edit the program itself — never the workouts already logged ----
     const exRow = (e, i) => { const lock = (() => { try { return isLocked(k, e); } catch (_) { return false; } })(), on = exOpen === e.id, nm = esc(exN({ id: e.id, n: e.n }));
       // chip numbers always 2 digits (02×05-08) so every row lines up (user choice C)
@@ -169,6 +169,55 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
         if (!(s2 && s2.length) && nm) { const k2 = Object.keys(ex).find(q => q !== id && exNm(q) === nm); if (k2) s2 = ex[k2]; }
         if (s2 && s2.length) return s2; } return null; };
       return find(true) || find(false); };
+    /* History tab (user choice 2): a week strip like the iPhone calendar. Yellow dot = this program was logged that day,
+       silver dot = another workout that day. Tap a dot day → every exercise of this program with the sets done that day
+       (from this program first, else any program that had the same exercise). ‹ › / swipe = other weeks, "Nov 2026 ▾" = month view. */
+    const isW = l => l && l.ex && Object.keys(l.ex).length && !(PROGS[l.prog] && isCardio(PROGS[l.prog]));
+    const mine = l => l.prog === k || norm(logName(l)) === norm(P.name);
+    const mineOn = ds => logs.some(l => l.date === ds && isW(l) && mine(l));
+    const setsIn = (l, id) => { const ex = l.ex || {}; if (ex[id] && ex[id].length) return [id, ex[id]]; const nm = exNm(id);
+      if (nm) { const q = Object.keys(ex).find(z => z !== id && exNm(z) === nm); if (q && ex[q].length) return [q, ex[q]]; } return null; };
+    const rel = l => list.some(e => setsIn(l, e.id));   // another workout counts only if it has one of this program's exercises
+    const anyOn = ds => logs.some(l => l.date === ds && isW(l) && rel(l));
+    const dayLogs = ds => logs.filter(l => l.date === ds && isW(l)).sort((a, c) => mine(c) - mine(a));
+    const mon = ds => { const d = new Date(ds + "T12:00:00"); d.setDate(d.getDate() - (d.getDay() + 6) % 7); return iso(d); };
+    const dFmt = (ds, o) => new Date(ds + "T12:00:00").toLocaleDateString(LOC(), o);
+    // opens on the latest day any of these exercises was done (today in another program counts — same as LAST before)
+    if (!hs || hs.k !== k) { const sel = logs.filter(l => isW(l) && l.date <= DAY && (mine(l) || rel(l))).map(l => l.date).sort().pop() || null;
+      hs = { k, sel, wk: mon(sel || DAY), cal: false, mo: (sel || DAY).slice(0, 7) }; }
+    const dayBtn = (ds, lab) => { const fut = ds > DAY, m = mineOn(ds), o = !m && anyOn(ds), on = ds === hs.sel;
+      return `<button type="button" class="tw-dd${m ? " t" : o ? " o" : ""}${on ? " sel" : ""}" data-hday="${ds}"${fut || !(m || o) ? " disabled" : ""} aria-pressed="${on}" aria-label="${esc(dFmt(ds, { weekday: "long", day: "numeric", month: "long" }))}">${lab}<b>${twPad(+ds.slice(8))}</b></button>`; };
+    const histHtml = () => {
+      const days = [...Array(7)].map((_, i) => dayAdd(hs.wk, i)), wd = ds => esc(dFmt(ds, { weekday: "narrow" }));
+      const moLab = esc(dFmt(dayAdd(hs.wk, 3), { month: "short", year: "numeric" }));
+      const rng = `${+days[0].slice(8)}–${esc(dFmt(days[6], { day: "numeric", month: "short" }))}`;
+      let cal = "";
+      if (hs.cal) { const f = hs.mo + "-01", lead = (new Date(f + "T12:00:00").getDay() + 6) % 7, n = new Date(+hs.mo.slice(0, 4), +hs.mo.slice(5, 7), 0).getDate();
+        cal = `<div class="tw-cal"><div class="tw-calh"><button type="button" data-hmo="-1" aria-label="${L("เดือนก่อน", "Previous month")}">‹</button><b>${esc(dFmt(f, { month: "long", year: "numeric" }))}</b><button type="button" data-hmo="1"${hs.mo >= DAY.slice(0, 7) ? " disabled" : ""} aria-label="${L("เดือนถัดไป", "Next month")}">›</button></div>
+          ${[...Array(7)].map((_, i) => `<span class="tw-cw">${wd(dayAdd(mon(DAY), i))}</span>`).join("")}${"<span></span>".repeat(lead)}${[...Array(n)].map((_, i) => dayBtn(`${hs.mo}-${twPad(i + 1)}`, "")).join("")}</div>`; }
+      const strip = `<div class="tw-hw"><div class="tw-hwh"><button type="button" data-hcal aria-expanded="${hs.cal}">${moLab} ${hs.cal ? "⌃" : "▾"}</button><span>${rng}</span></div>${cal}
+        <div class="tw-ws" data-hws><button type="button" class="tw-wa" data-hwk="-1" aria-label="${L("สัปดาห์ก่อน", "Previous week")}">‹</button>${days.map(ds => dayBtn(ds, wd(ds))).join("")}<button type="button" class="tw-wa" data-hwk="1"${dayAdd(hs.wk, 7) > DAY ? " disabled" : ""} aria-label="${L("สัปดาห์ถัดไป", "Next week")}">›</button></div></div>`;
+      if (!hs.sel) return `${strip}<small class="tw-nd">${L("ยังไม่เคยเล่นท่าในโปรแกรมนี้", "No exercise of this program logged yet")}</small>`;
+      const dl = dayLogs(hs.sel), ml = dl.find(mine), ago = Math.round((new Date(DAY + "T12:00:00") - new Date(hs.sel + "T12:00:00")) / 864e5);
+      const where = (() => { try { return locName(logLoc(dl[0])); } catch (e) { return ""; } })(), others = ml ? "" : [...new Set(dl.map(l => short(logName(l))).filter(Boolean))].join(", ");
+      const head = `<div class="tw-hdh"><span><b>${esc(dFmt(hs.sel, { weekday: "short", day: "numeric", month: "short" }))}</b>${where ? ` · ${esc(where)}` : ""}${others ? ` · ${esc(others)}` : ""}</span><span>${ago === 0 ? L("วันนี้", "today") : ago === 1 ? L("เมื่อวาน", "yesterday") : `${ago} ${L("วันก่อน", "days ago")}`}</span></div>`;
+      const seen = new Set(), nd = `— ${L("ไม่ได้เล่นวันนั้น", "not done that day")}`;
+      const rows = list.map(e => { const u = uOf(e.id); let hit = null; for (const l of dl) { hit = setsIn(l, e.id); if (hit) { seen.add(hit[0]); break; } }
+        return table(exN({ id: e.id, n: e.n }), `${twPad(e.s || 3)}×${twPad(e.r || "8-12")}`, hit ? hit[1].map(q => [fKg(q.kg, u), fRp(q.reps)]) : [], (u || "kg").toUpperCase(), nd).replace('<div class="tw-tb">', `<div class="tw-tb" data-twbf="${esc(e.id)}" role="button" tabindex="0">`); });
+      if (ml) Object.keys(ml.ex).filter(id => !seen.has(id) && ml.ex[id].length).forEach(id => { const u = uOf(id); let nm = id; try { nm = exName(id, ml); } catch (e) {}
+        rows.push(table(nm, "", ml.ex[id].map(q => [fKg(q.kg, u), fRp(q.reps)]), (u || "kg").toUpperCase())); });   // done that day but no longer in the program
+      return `${strip}${head}<div class="tw-tbs">${rows.join("")}</div>`; };
+    const bindHist = b => {
+      const re = () => { const sc = [document.querySelector("#gen-sheet .sheet-in"), document.getElementById("gen-body")].filter(Boolean), y = sc.map(x => x.scrollTop); openSheet(k, "hist"); sc.forEach((x, i) => { x.scrollTop = y[i]; }); };
+      const wk = d => { const w = dayAdd(hs.wk, 7 * d); if (w > DAY) return; hs.wk = w; hs.mo = dayAdd(w, 3).slice(0, 7); re(); };
+      b.querySelectorAll("[data-hday]").forEach(x => x.addEventListener("click", () => { hs.sel = x.dataset.hday; hs.wk = mon(hs.sel); if (hs.cal) { hs.cal = false; hs.mo = hs.sel.slice(0, 7); } re(); }));
+      b.querySelectorAll("[data-hwk]").forEach(x => x.addEventListener("click", () => wk(+x.dataset.hwk)));
+      b.querySelector("[data-hcal]")?.addEventListener("click", () => { hs.cal = !hs.cal; if (hs.cal) hs.mo = dayAdd(hs.wk, 3).slice(0, 7); re(); });
+      b.querySelectorAll("[data-hmo]").forEach(x => x.addEventListener("click", () => { const d = new Date(hs.mo + "-15T12:00:00"); d.setMonth(d.getMonth() + +x.dataset.hmo); const m = iso(d).slice(0, 7); if (m > DAY.slice(0, 7)) return; hs.mo = m; re(); }));
+      const ws = b.querySelector("[data-hws]"); let x0 = null;   // swipe the strip: right = earlier week, left = later
+      ws?.addEventListener("touchstart", e => { x0 = e.touches[0].clientX; }, { passive: true });
+      ws?.addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 45) wk(dx > 0 ? -1 : 1); });
+    };
     const rs = rotState(), last = logs.reduce((d, l) => norm(logName(l)) === norm(P.name) && l.date > d ? l.date : d, "");
     const sub = [detail(P.name), nU(P.ex.length, "ท่า"), `~${P.ex.length * 6} ${t("นาที")}`, last ? `${L("ล่าสุด", "last done")} ${new Date(last + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short" })}` : ""].filter(Boolean).join(" · ");
     const isNext = rs.R[rs.next] && norm(rs.R[rs.next].name) === norm(P.name);
@@ -176,16 +225,15 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     if (tab === "ex" || tab === "hist") sheetTab = tab; lsSet("tw-tab", sheetTab);
     const hist = sheetTab === "hist";
     const tabs = tabsHtml([["ex", L("ท่า", "Exercises")], ["hist", L("ประวัติ", "History")]], sheetTab);
-    const body = hist
-      ? `<div class="tw-tbs">${list.map(e => { const u = uOf(e.id), ls = lastSets(e.id); return table(exN({ id: e.id, n: e.n }), `${e.s || 3}×${e.r || "8-12"}`, ls ? ls.map(q => [fKg(q.kg, u), fRp(q.reps)]) : [], `${L("ครั้งก่อน", "LAST")} ${(u || "kg").toUpperCase()}`).replace('<div class="tw-tb">', `<div class="tw-tb" data-twbf="${esc(e.id)}" role="button" tabindex="0">`); }).join("")}</div>
+    const body = hist ? `${histHtml()}
       <button type="button" class="tw-bfgo" data-twbf="">✎ ${L("ใส่ย้อนหลัง", "Log a missed workout")}</button>`
       : exHtml();
     openGen(`${esc(short(P.name))}${isNext ? ` · ${L("ถัดไปในคิว", "next in line")}` : ""}`, `<small class="note">${esc(sub)}</small>${tabs}${body}
       <div class="actions sheet-act"><button type="button" class="btn" data-gen-close>${L("ปิด", "Close")}</button><button type="button" class="btn primary" data-twgo>▶ ${L("เริ่ม", "Start")}</button></div>`, b => {
       b.querySelector("[data-twgo]").addEventListener("click", () => { closeGen(); startPlanItem(k, true); });
       b.querySelectorAll("[data-twtab]").forEach(x => x.addEventListener("click", () => { if (x.dataset.twtab !== sheetTab) openSheet(k, x.dataset.twtab); }));
-      b.querySelectorAll("[data-twbf]").forEach(x => x.addEventListener("click", () => openBackfill(k, x.dataset.twbf, lastSets)));
-      if (!hist) bindEx(b);
+      b.querySelectorAll("[data-twbf]").forEach(x => x.addEventListener("click", () => openBackfill(k, x.dataset.twbf, lastSets, x.dataset.twbf && hs && hs.sel && mineOn(hs.sel) ? { date: hs.sel, ex: {} } : null)));
+      if (hist) bindHist(b); else bindEx(b);
     });
   }
 
@@ -198,7 +246,8 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     const P = PROGS[k]; if (!P || isCardio(P)) return;
     const yday = dayAdd(TODAY, -1);
     const st = keep || { date: DAY < TODAY ? DAY : yday, ex: {} };
-    (P.ex || []).forEach(e => { if (st.ex[e.id]) return; const u = uOf(e.id), ls = lastSets(e.id), rp = /^\d+$/.test(String(e.r || "")) ? String(e.r) : "";
+    const dayLg = logs.find(l => l.date === st.date && l.prog === k);   // editing a logged day: start from what was logged
+    (P.ex || []).forEach(e => { if (st.ex[e.id]) return; const u = uOf(e.id), ls = (dayLg && dayLg.ex && dayLg.ex[e.id] && dayLg.ex[e.id].length ? dayLg.ex[e.id] : null) || lastSets(e.id), rp = /^\d+$/.test(String(e.r || "")) ? String(e.r) : "";
       st.ex[e.id] = ls ? { on: true, rows: ls.map(q => [+q.kg > 0 ? String(toDisp(+q.kg, u)) : "", String(q.reps ?? "")]) }
         : { on: false, rows: Array.from({ length: +e.s || 3 }, () => ["", ""]), rp }; });   // never done: empty, target reps as the hint
     const had = () => logs.some(l => l.date === st.date && l.prog === k);
