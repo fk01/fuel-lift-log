@@ -18,7 +18,7 @@ const libPick=e=>{const o={id:e.id,n:e.n,z:e.z||"🔩"};if(e.g)o.g=e.g;if(e.mp)o
 // an entry is copied into EXLIB only when picked or edited, so synced settings stay small.
 Object.assign(EN,{"กล้ามที่โดน":"Muscles worked","แตะ 1 ครั้ง = หลัก, 2 = รอง, 3 = ไม่โดน":"tap: primary → secondary → off","ทุกอุปกรณ์":"All equipment","ค้นหาท่า":"Search exercises","กำลังโหลดท่า…":"Loading exercises…","แสดง":"Showing","พิมพ์เพื่อค้นหาเพิ่ม":"type to narrow down","วิธีเล่น":"How to"});
 let CAT=null,catLoading=false,libQ="",libF={b:"",e:"",t:""},libFOpen=false;
-Object.assign(EN,{"ตัวกรอง":"Filters","หมวด":"Category","อุปกรณ์":"Equipment","กล้ามเป้าหมาย":"Target muscle","ล้างตัวกรอง":"Clear filters","ในโปรแกรม":"in program","prompt ให้ AI":"AI prompt"});
+Object.assign(EN,{"ตัวกรอง":"Filters","หมวด":"Category","อุปกรณ์":"Equipment","กล้ามเป้าหมาย":"Target muscle","ล้างตัวกรอง":"Clear filters","ในโปรแกรม":"in program","เลือกรูปท่า":"Pick demo","หมวดเดียวกัน ชื่อใกล้เคียงขึ้นก่อน":"same muscle group, closest names first","ใช้แผนที่กล้ามแทน":"Use the muscle map instead","แตะค้างการ์ดเพื่อเปลี่ยนรูป":"long-press a card to change its picture","prompt ให้ AI":"AI prompt"});
 const capW=s=>String(s).replace(/(^|[\s(\-/])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
 const fval=(x,k)=>x[k]||(catOf(x)||{})[k]||"";
 const lc=s=>(s||"").trim().toLowerCase();
@@ -28,7 +28,7 @@ function loadCat(){if(CAT||catLoading)return;catLoading=true;
     if(!document.getElementById("lib-modal").hidden)renderLib();else try{renderGym()}catch(_){}})}
 // collapsible "How to" block (GIF + steps) for an exercise; "" when it has no demo
 let CAT_BYN=null;const catByName=n=>{if(!CAT)return null;if(!CAT_BYN||CAT_BYN.src!==CAT){CAT_BYN=new Map();CAT_BYN.src=CAT;CAT.forEach(c=>{if(c.gif&&!CAT_BYN.has(lc(c.n)))CAT_BYN.set(lc(c.n),c)})}return CAT_BYN.get(lc(n))||null};
-const gifOf=x=>x.gif||((catOf(x)||{}).gif)||((catByName(x.n)||{}).gif)||"";   // own exercise named like a catalog one borrows its demo
+const gifOf=x=>x.gif||(x.nogif?"":((catOf(x)||{}).gif)||((catByName(x.n)||{}).gif))||"";   // own exercise named like a catalog one borrows its demo
 // demos: lazy GIF thumbnails in the library gallery only; everywhere else a ▶ How-to button opens them in a sheet
 const hasHow=x=>!!(gifOf(x)||safeUrl(x.link));
 function howBtn(x,label){return hasHow(x)?`<span class="how-btn${label?" lbl":""}" role="button" tabindex="0" data-how="${esc(x.id)}" data-hown="${esc(x.n||"")}" aria-label="${t("วิธีเล่น")} ${esc(x.n||"")}"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>${label?` ${t("วิธีเล่น")}`:""}</span>`:""}
@@ -60,7 +60,7 @@ function libForm(x){
   const c=document.createElement("div");c.className="ex";const used=libUsed(x.id);txBegin("lib",{onEnd:()=>{libEdit=null;renderLib()}});if(txTop().id==="lib")txTop().save=()=>libDone(x);
   const fld="width:100%;box-sizing:border-box;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-xs);padding:8px;font:inherit";
   const sel="background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-sm);padding:7px;font:inherit;min-width:0";
-  c.innerHTML=howTo(x)+`<input data-f="n" value="${esc(x.n)}" placeholder="${t("ชื่อท่า")}" aria-label="${t("ชื่อท่า")}" style="${fld}">
+  c.innerHTML=howTo(x)+`<div class="lib-gp"><span class="lib-img${gifOf(x)||simGif(x)?"":" nog"}">${gifOf(x)?`<img src="${esc(gifOf(x))}" alt="">`:simGif(x)?`<img src="${esc(simGif(x).gif)}" alt=""><span class="lib-sim">≈</span>`:libMap(x)}</span><button type="button" class="btn sm" data-gpick>${t("เลือกรูปท่า")}</button></div><input data-f="n" value="${esc(x.n)}" placeholder="${t("ชื่อท่า")}" aria-label="${t("ชื่อท่า")}" style="${fld}">
     <div class="sets" style="grid-template-columns:1fr 1fr 4.5em"><span class="h">${t("กล้ามเนื้อ")}</span><span class="h">${t("อุปกรณ์")}</span><span class="h">${t("หน่วย")}</span>
       <select data-f="g" aria-label="${t("กล้ามเนื้อ")}" style="${sel}">${GROUPS.map(([v,l])=>`<option value="${v}" ${groupOf(x)===v?"selected":""}>${t(l)}</option>`).join("")}</select>
       <select data-f="z" aria-label="${t("อุปกรณ์")}" style="${sel}">${[["🔩","🔩 "+t("เครื่อง")],["🏋️","🏋️ "+t("ดัมเบล/บาร์")],["🔗","🔗 "+t("เคเบิล")]].map(([v,l])=>`<option value="${v}" ${x.z===v?"selected":""}>${l}</option>`).join("")}</select>
@@ -73,6 +73,7 @@ function libForm(x){
     <div class="actions"><button class="btn sm ghost" data-del>${t("ลบท่า")}</button></div>`;
   const on=(s,ev,fn)=>c.querySelector(s).addEventListener(ev,fn);
   on('[data-f="n"]',"input",ev=>{const v=ev.target.value.trim();if(v||!libUsed(x.id).length)libUpdate(x.id,{n:v})});
+  on("[data-gpick]","click",()=>{loadCat();if(!CAT){toast(t("กำลังโหลดท่า…"));return}openGifPick(x,()=>{const keep=libEdit;renderLib();libEdit=keep})});
   on('[data-f="g"]',"change",ev=>libUpdate(x.id,{g:ev.target.value}));
   on('[data-f="z"]',"change",ev=>libUpdate(x.id,{z:ev.target.value}));
   on('[data-f="u"]',"change",ev=>libUpdate(x.id,{u:ev.target.value}));
@@ -87,8 +88,34 @@ function libForm(x){
   return c}
 /* Gallery (2026-12-05, option D): 2-col cards, lazy GIF on top, ▶ how-to in the image corner */
 const libEqTxt=x=>{const c=x.cat?x:catOf(x);if(c&&c.e)return capW(c.e);return eqOf(x).map(q=>t((EQ.find(e=>e[0]===q)||[0,q])[1])).join(", ")};
-function libCard(x,used){const g=gifOf(x);
-  return `<span class="lib-img${g?"":" nog"}">${g?`<img src="${esc(g)}" loading="lazy" decoding="async" alt="">`:`<span class="sx-mini">${bodySVG(...musOf(x),72)}</span>`}${howBtn(x)}</span><b>${esc(x.n)}</b><small>${esc(libEqTxt(x)||groupName(groupOf(x)))}${used?`<span class="lib-used">${t("ในโปรแกรม")}</span>`:""}</small>`}
+/* No-demo cards (2026-12-05, option D): ≈ closest catalog GIF when confident (same muscle group, idf-weighted name match ≥ 60%),
+   else a big muscle map; long-press a card or "Pick demo" in the edit form → choose one (saved as x.gif) or keep the map (x.nogif) */
+const gifNorm=s=>lc(s).replace(/machines?|leverage/g,"lever").replace(/dumbbells/g,"dumbbell").replace(/barbells/g,"barbell").split(/[^a-z]+/).filter(w=>w.length>2);
+let GIF_IX=null;
+function gifIx(){if(!CAT)return null;if(!GIF_IX||GIF_IX.src!==CAT){const df=new Map(),G=new Map();
+  CAT.forEach(c=>{new Set(gifNorm(c.n)).forEach(w=>df.set(w,(df.get(w)||0)+1));if(c.gif){const g=groupOf(c);if(!G.has(g))G.set(g,[]);G.get(g).push(c)}});GIF_IX={src:CAT,df,G,N:CAT.length,memo:new Map()}}return GIF_IX}
+function gifCands(x){const I=gifIx();if(!I)return [];const idf=w=>Math.log((I.N+1)/((I.df.get(w)||0)+1)),a=new Set(gifNorm(x.n));
+  return (I.G.get(groupOf(x))||[]).map(c=>{const b=new Set(gifNorm(c.n));let i=0,u=0;new Set([...a,...b]).forEach(w=>{const k=idf(w);u+=k;if(a.has(w)&&b.has(w))i+=k});return {c,s:u?i/u:0}}).sort((p,q)=>q.s-p.s)}
+function simGif(x){if(x.cat||x.nogif||!x.n||gifOf(x))return null;const I=gifIx();if(!I)return null;const k=x.n+"|"+groupOf(x);
+  if(!I.memo.has(k)){const b=gifCands(x)[0];I.memo.set(k,b&&b.s>=.6?b.c:null)}return I.memo.get(k)}
+function libMap(x){const [p,s]=musOf(x),nm=p.concat(s).slice(0,3).map(m=>t(MUS_NAME[m]||m)).join(" · ");
+  return `<span class="lib-mm">${bodySVG(p,s,120,m=>p.includes(m)?"#FFC93C":s.includes(m)?"#D9DADC":null)}</span>${nm?`<span class="lib-mt">${esc(nm)}</span>`:""}`}
+function libCard(x,used){const g=gifOf(x),sg=!g&&simGif(x);
+  const img=g?`<img src="${esc(g)}" loading="lazy" decoding="async" alt="">`:sg?`<img src="${esc(sg.gif)}" loading="lazy" decoding="async" alt=""><span class="lib-sim" title="${esc(sg.n)}">≈</span>`:libMap(x);
+  return `<span class="lib-img${g||sg?"":" nog"}">${img}${howBtn(x)}</span><b>${esc(x.n)}</b><small>${esc(libEqTxt(x)||groupName(groupOf(x)))}${used?`<span class="lib-used">${t("ในโปรแกรม")}</span>`:""}</small>`}
+function openGifPick(x,done){const C=gifCands(x).slice(0,9),cur=gifOf(x)||((simGif(x)||{}).gif)||"";
+  openGen(esc(x.n),`<small class="note">${t("เลือกรูปท่า")} · ${t("หมวดเดียวกัน ชื่อใกล้เคียงขึ้นก่อน")}</small><div class="gp-g">${C.map((o,i)=>`<button type="button" class="gp-i${o.c.gif===cur?" on":""}" data-gp="${i}"><span><img src="${esc(o.c.gif)}" loading="lazy" decoding="async" alt=""></span><small>${esc(o.c.n)}</small></button>`).join("")}</div>
+    <button type="button" class="btn sm ghost gp-map${!cur?" on":""}" data-gpmap>${t("ใช้แผนที่กล้ามแทน")}</button>`,body=>{
+    const fin=patch=>{libUpdate(x.id,patch);genBack();if(done)done()};
+    body.querySelectorAll("[data-gp]").forEach(b=>b.addEventListener("click",()=>fin({gif:C[+b.dataset.gp].c.gif,nogif:0})));
+    body.querySelector("[data-gpmap]").addEventListener("click",()=>fin({gif:"",nogif:1}))});
+  if(!document.getElementById("lib-modal").hidden)document.getElementById("gen-sheet").classList.add("over-lib")}
+// long-press a card (own exercises) → pick its demo; the click that ends the press is swallowed
+function libHold(b,x){let tm=0;const stop=()=>clearTimeout(tm);
+  b.addEventListener("pointerdown",ev=>{if(ev.target.closest("[data-how]"))return;stop();tm=setTimeout(()=>{b.dataset.held=1;try{navigator.vibrate&&navigator.vibrate(10)}catch(_){}openGifPick(x,()=>renderLib())},500)});
+  ["pointerup","pointerleave","pointercancel","pointermove"].forEach(e=>b.addEventListener(e,ev=>{if(e!=="pointermove"||Math.abs(ev.movementX)+Math.abs(ev.movementY)>6)stop()}));
+  b.addEventListener("contextmenu",ev=>ev.preventDefault());
+  b.addEventListener("click",ev=>{if(b.dataset.held){delete b.dataset.held;ev.stopImmediatePropagation();ev.preventDefault()}},true)}
 function libTabScroll(){const c=document.getElementById("lib-groups"),b=c&&c.querySelector('[aria-pressed="true"]');if(b&&c.clientWidth)c.scrollLeft=Math.max(0,b.offsetLeft-c.offsetLeft-(c.clientWidth-b.offsetWidth)/2)}
 function renderLib(){
   document.getElementById("lib-list").classList.add("lib-grid");
@@ -113,7 +140,7 @@ function renderLib(){
   const items=window.__libAll=all.filter(x=>x.id===libEdit||libGroup==="all"||groupOf(x)===libGroup).sort((a,b)=>order(groupOf(a))-order(groupOf(b))||rk(a)-rk(b)||(a.n||"").localeCompare(b.n||""));
   const hint=document.createElement("p");hint.className="note";
   const MAX=80,shown=items.filter(x=>!x.cat).concat(items.filter(x=>x.cat)).sort((a,b)=>rk(a)-rk(b)).slice(0,MAX).sort((a,b)=>order(groupOf(a))-order(groupOf(b))||rk(a)-rk(b)||(a.cat||0)-(b.cat||0)||(a.n||"").localeCompare(b.n||""));
-  hint.textContent=t(!all.length?"ไม่มีท่าอื่นให้เลือก สร้างท่าใหม่ได้เลย":!items.length?"ไม่มีท่าในหมวดนี้":libMode?"แตะท่าเพื่อเลือก":"แตะท่าเพื่อแก้ไข")+(like&&libMode.like.n?(lang==="th"?` · ท่าคล้าย ${libMode.like.n} ขึ้นก่อน`:` · similar to ${libMode.like.n} first`):"")
+  hint.textContent=t(!all.length?"ไม่มีท่าอื่นให้เลือก สร้างท่าใหม่ได้เลย":!items.length?"ไม่มีท่าในหมวดนี้":libMode?"แตะท่าเพื่อเลือก":"แตะท่าเพื่อแก้ไข")+(shown.some(x=>!x.cat&&!gifOf(x))?" · "+t("แตะค้างการ์ดเพื่อเปลี่ยนรูป"):"")+(like&&libMode.like.n?(lang==="th"?` · ท่าคล้าย ${libMode.like.n} ขึ้นก่อน`:` · similar to ${libMode.like.n} first`):"")
     +(items.length>MAX?` · ${t("แสดง")} ${MAX}/${items.length} — ${t("พิมพ์เพื่อค้นหาเพิ่ม")}`:"")+(catLoading?" · "+t("กำลังโหลดท่า…"):"");box.appendChild(hint);
   let lastG=null;
   shown.forEach(x=>{
@@ -123,7 +150,7 @@ function renderLib(){
       b.addEventListener("click",()=>{const y=adoptCat(x);if(libMode){const m=libMode;closeLib();m.onPick(y)}else{libEdit=y.id;renderLib()}});box.appendChild(b);return}const g=groupOf(x);if(libGroup==="all"&&g!==lastG){lastG=g;const h=document.createElement("div");h.className="pick-h";h.textContent=groupName(g);box.appendChild(h)}
     if(x.id===libEdit){box.appendChild(libForm(x));return}
     const used=libUsed(x.id);const b=document.createElement("button");b.className="prog lib-row";
-    b.innerHTML=libCard(x,used.length);
+    b.innerHTML=libCard(x,used.length);if(CAT)libHold(b,x);
     b.addEventListener("click",()=>{if(libMode){const m=libMode;closeLib();m.onPick(x)}else{libEdit=x.id;renderLib()}});box.appendChild(b)})}
 document.getElementById("lib-new").addEventListener("click",()=>{
   EXLIB=EXLIB.filter(libNamed);const x={id:"c"+Date.now().toString(36),n:"",z:"🔩"};if(libGroup!=="all")x.g=libGroup;EXLIB.push(x);libEdit=x.id;renderLib();
