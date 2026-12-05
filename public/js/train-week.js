@@ -74,12 +74,13 @@
     if (!tab) exOpen = null;
     // ---- Exercises tab (shared by "not started" and "done"): edit the program itself — never the workouts already logged ----
     const exRow = (e, i) => { const lock = (() => { try { return isLocked(k, e); } catch (_) { return false; } })(), on = exOpen === e.id, nm = esc(exN({ id: e.id, n: e.n }));
-      const sr = `${esc(String(e.s || 3))}×${esc(String(e.r || "8-12"))}`;
+      // chip numbers always 2 digits (02×05-08) so every row lines up (user choice C)
+      const p2 = v => String(v).replace(/\d+/g, d => d.padStart(2, "0")), sr = `${esc(p2(e.s || 3))}×${esc(p2(e.r || "8-12"))}`;
       // ▶ how-to (user choice A): only for exercises that have a demo (GIF / steps / link); opens the how-to sheet, ✕ comes back here
       let how = ""; try { const lc = v => String(v || "").trim().toLowerCase(), q = (typeof EXLIB !== "undefined" && EXLIB.find(z => z.id === e.id || lc(z.n) === lc(e.n))) || e; how = howBtn({ ...q, n: exN({ id: e.id, n: e.n }) }); } catch (_) {}
       // no demo: same ▶ (rows line up) → muscles worked + a YouTube search
       if (!how) how = `<button type="button" class="how-btn" data-nohow="${i}" aria-label="${L("วิธีเล่น", "How to")} ${nm}"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button>`;
-      return `<div class="tw-cr${on ? " open" : ""}" data-ei="${i}"><div class="tw-cl"><button type="button" class="tw-ct" data-etog aria-expanded="${on}"><span class="tw-cn">${String(i + 1).padStart(2, "0")}</span><b>${lock ? "🔒 " : ""}${nm}</b></button>${how}<button type="button" class="tw-cx" data-etog2 aria-hidden="true" tabindex="-1">${sr} ${on ? "⌃" : "›"}</button></div>
+      return `<div class="tw-cr${on ? " open" : ""}" data-ei="${i}"><div class="tw-cl"><span class="tw-chip">${how}<button type="button" class="tw-cx" data-etog2 aria-hidden="true" tabindex="-1">${sr}</button></span><button type="button" class="tw-ct" data-etog aria-expanded="${on}"><b>${lock ? "🔒 " : ""}${nm}</b><span class="tw-cv">${on ? "⌃" : "›"}</span></button></div>
         ${on ? `<div class="tw-cs"><div><small>${L("เซ็ต", "SETS")}</small><span class="tw-st"><button type="button" data-sm="s" aria-label="${L("ลดเซ็ต", "Fewer sets")}">−</button><b data-es>${esc(String(e.s || 3))}</b><button type="button" data-sp="s" aria-label="${L("เพิ่มเซ็ต", "More sets")}">+</button></span></div>
           <div><small>${L("ครั้ง", "REPS")}</small><span class="tw-st"><button type="button" data-sm="r" aria-label="${L("ลดครั้ง", "Fewer reps")}">−</button><input type="text" data-er value="${esc(String(e.r || "8-12"))}" aria-label="${L("ครั้ง", "Reps")}"><button type="button" data-sp="r" aria-label="${L("เพิ่มครั้ง", "More reps")}">+</button></span></div></div>
         <div class="tw-cs tw-crest"><div><small>${L("พักต่อเซ็ต", "REST / SET")}</small><span class="tw-st"><button type="button" data-rsm aria-label="${L("ลดเวลาพัก", "Less rest")}">−</button><b data-rest>${(() => { try { return fmt(restFor(e)); } catch (_) { return "1:30"; } })()}</b><button type="button" data-rsp aria-label="${L("เพิ่มเวลาพัก", "More rest")}">+</button></span></div></div>
