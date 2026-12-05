@@ -50,7 +50,7 @@ function pmExRows(box,k){const list=PROGS[k].ex;box.innerHTML="";
     q("[data-mus-ed]").addEventListener("click",()=>openMusPick(e.id,e.n,()=>pmExRows(box,k)));
     const mv=d=>{list.splice(i+d,0,list.splice(i,1)[0]);saveProgs();pmExRows(box,k);renderGym()};
     q("[data-up]").addEventListener("click",()=>mv(-1));q("[data-down]").addEventListener("click",()=>mv(1));
-    if(!lock){q("[data-swap]").addEventListener("click",()=>openLib({skip:new Set(list.map(x=>x.id)),onPick:x=>{const n={...libPick(x),s:e.s,r:e.r};if(e.main)n.main=1;list[i]=n;if(draft.ex)delete draft.ex[e.id];saveProgs();renderPM()}}));
+    if(!lock){q("[data-swap]").addEventListener("click",()=>openLib({skip:new Set(list.map(x=>x.id)),like:e,onPick:x=>{const n={...libPick(x),s:e.s,r:e.r};if(e.main)n.main=1;list[i]=n;if(draft.ex)delete draft.ex[e.id];saveProgs();renderPM()}}));
       q("[data-rm]").addEventListener("click",async()=>{if(!await cfm(`${t("ลบท่า")}?<br>${esc(e.n)}`,"",t("ลบท่า"),1))return;
         list.splice(i,1);if(draft.ex)delete draft.ex[e.id];saveProgs();pmExRows(box,k);renderGym()})}
     // iOS Safari ignores text-align in number inputs: size each box to its value and centre it with the label instead

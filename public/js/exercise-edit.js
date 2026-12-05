@@ -42,7 +42,7 @@ function editCard(box,e,i){
     });
     on(`#er-${CSS.escape(e.id)}`,"change",ev=>{e.r=ev.target.value.trim()||e.r;saveList()});
     on("[data-mus-ed]","click",()=>openMusPick(e.id,e.n));
-    on("[data-swap]","click",()=>!lock&&openLib({skip:new Set((sessionList?sessEx():list).map(q=>q.id)),onPick:x=>{
+    on("[data-swap]","click",()=>!lock&&openLib({skip:new Set((sessionList?sessEx():list).map(q=>q.id)),like:e,onPick:x=>{
       if(draft.ex)delete draft.ex[e.id];const n={...libPick(x),s:e.s,r:e.r};if(e.main)n.main=1;list[i]=n;if(editId===e.id)editId=x.id;
       if(!sessionList)saveProgs();save("gymdraft",draft);renderEx()}}));
     c.querySelector(`#em-${CSS.escape(e.id)}`)?.addEventListener("change",ev=>{if(lock){ev.target.checked=true;return}e.main=ev.target.checked?1:0;saveProgs()});

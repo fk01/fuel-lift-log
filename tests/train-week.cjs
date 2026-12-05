@@ -25,7 +25,7 @@ const srv = http.createServer((q, r) => {
     return { p, ctx, errs };
   };
   const tc = async (name, fn) => { const w = await fresh(); try { await fn(w); if (w.errs.length) throw new Error("page errors: " + w.errs.join(" | ")); console.log("ok", name); }
-    catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n").slice(0, 6).join(" ")); } finally { await w.ctx.close(); } };
+    catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n").slice(0, 14).join(" ")); } finally { await w.ctx.close(); } };
 
   await tc("rotation boxes + today's card, old list hidden", async ({ p }) => {
     const s = await p.evaluate(() => ({ boxes: document.querySelectorAll("#locpick .tw-q button").length, card: document.querySelectorAll("#locpick .tw-card").length,
@@ -287,6 +287,27 @@ const srv = http.createServer((q, r) => {
     await row0().locator("[data-etog]").click();
     await row0().locator("[data-esw]").click(); await p.waitForTimeout(200);
     assert.equal(await p.evaluate(() => document.getElementById("lib-modal").hidden), false, "Change opens the library to pick");
+    // smart preselect: the muscle tab of the exercise being swapped is already on, same-primary-muscle exercises first
+    const sw = await p.evaluate(k => { const e = PROGS[k].ex[0], on = document.querySelector('#lib-groups [aria-pressed="true"]'), cards = [...document.querySelectorAll("#lib-list .lib-row")];
+      const pm = x => (musOf(x)[0] || [])[0];
+      return { want: GROUPS.find(g => g[0] === groupOf(e))[1], on: on && on.firstChild.textContent.trim(), title: document.getElementById("lib-title").textContent,
+        first: cards[0] ? pm((window.__libAll || []).find(x => x.n === cards[0].querySelector("b").textContent) || {}) : null, pm: pm(e) }; }, k);
+    assert.equal(sw.on, await p.evaluate(w => t(w), sw.want), "Change preselects the swapped exercise's muscle tab");
+    assert.equal(sw.title, await p.evaluate(() => t("เปลี่ยนท่า")), "title says Change exercise");
+    assert.equal(sw.first, sw.pm, "first card works the same primary muscle");
+    await p.evaluate(() => closeLib());
+    await p.evaluate(() => openLib()); await p.waitForTimeout(100);
+    assert.equal(await p.evaluate(() => document.querySelector('#lib-groups [aria-pressed="true"]').firstChild.textContent.trim()), await p.evaluate(() => t("ทั้งหมด")), "plain library opens on All");
+    // gallery D: 2-col cards, lazy GIF image with ▶ in its corner, Create / AI prompt in the foot
+    await p.waitForFunction(() => document.querySelector("#lib-list .lib-img img"));
+    const gal = await p.evaluate(() => { const L = document.getElementById("lib-list"), r = [...L.querySelectorAll(".lib-row")].slice(0, 2).map(x => x.getBoundingClientRect()),
+      im = L.querySelector(".lib-img img"), how = im.closest(".lib-img").querySelector(".how-btn"), ib = im.closest(".lib-img").getBoundingClientRect(), hb = how && how.getBoundingClientRect();
+      return { cols: getComputedStyle(L).gridTemplateColumns.split(" ").length, sameRow: Math.abs(r[0].top - r[1].top) < 1, lazy: [...L.querySelectorAll('img[src$=".gif"]')].every(i => i.loading === "lazy"),
+        corner: !!hb && hb.right <= ib.right && hb.bottom <= ib.bottom && hb.right > ib.right - 20 && hb.bottom > ib.bottom - 20,
+        foot: !!document.querySelector("#lib-modal .lib-foot #lib-new") && !!document.querySelector("#lib-modal .lib-foot [data-libai]") }; });
+    assert.deepEqual(gal, { cols: 2, sameRow: true, lazy: true, corner: true, foot: true }, "gallery cards");
+    await p.evaluate(() => { libF.e = "dumbbell"; renderLib(); });
+    assert.equal(await p.locator("#lib-ftog i").textContent(), "1", "⚙ shows the active filter count");
     await p.evaluate(() => closeLib());
     // ▶ how-to on lines whose exercise has a demo → how-to sheet; closing it comes back to this sheet
     await p.waitForFunction(() => typeof CAT !== "undefined" && CAT && CAT.length);
