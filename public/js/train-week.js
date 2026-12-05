@@ -14,6 +14,8 @@
   const exN = e => { try { return exOf(e.id).n || e.n; } catch (_) { return e.n || e.id; } };
   let open = null, pickK = null, allOpen = false;
   // numbers always 2 digits (02×08-12) so sets columns line up
+// rest per set as mm.ss (01.30) for the today card's REST column
+const restMS = e => { let v = 90; try { v = restFor(e); } catch (_) {} v = Math.max(0, Math.round(+v || 0)); return `${String(Math.floor(v / 60)).padStart(2, "0")}.${String(v % 60).padStart(2, "0")}`; };
 const twPad = v => String(v).replace(/\d+/g, d => d.padStart(2, "0"));
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   let exOpen = null, doneTab = "log", hs = null;   // hs = History tab state {k, sel, wk, cal, mo}   // the exercise row opened in the sheet's Exercises tab
@@ -314,7 +316,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     const sub = k => { const P = PROGS[k]; if (!P) return ""; return isCardio(P) ? L("คาร์ดิโอ", "Cardio") : `${nU(P.ex.length, "ท่า")} · ~${P.ex.length * 6} ${t("นาที")}`; };
     const subD = k => [detail(PROGS[k] && PROGS[k].name), sub(k)].filter(Boolean).join(" · ");
     const exList = (k, max) => { const P = PROGS[k]; if (!P || isCardio(P)) return ""; const ex = P.ex || [], all = full.has(k), n = all ? ex.length : max;
-      return `<div class="tw-ex"><p class="tw-exh"><span>${L("เซ็ต", "SET")}</span><span>${L("ครั้ง", "REPS")}</span><span>${L("ท่า", "EXERCISE")}</span></p>${ex.slice(0, n).map(e => `<div><span class="tw-xs">${esc(twPad(e.s || 3))}</span><span class="tw-xs">${esc(twPad(e.r || "8-12"))}</span><span>${esc(exN(e))}</span></div>`).join("")}${ex.length > max ? `<button type="button" class="tw-more" data-twmore="${esc(k)}" aria-expanded="${all}">${all ? L("ย่อ", "Show less") + " ⌃" : `+${ex.length - max} ${L("ท่า", "more")} ⌄`}</button>` : ""}</div>`; };
+      return `<div class="tw-ex"><p class="tw-exh"><span>${L("เซ็ต", "SET")}</span><span>${L("ครั้ง", "REPS")}</span><span>${L("พัก", "REST")}</span><span>${L("ท่า", "EXERCISE")}</span></p>${ex.slice(0, n).map(e => `<div><span class="tw-xs">${esc(twPad(e.s || 3))}</span><span class="tw-xs">${esc(twPad(e.r || "8-12"))}</span><span class="tw-xs">${restMS(e)}</span><span>${esc(exN(e))}</span></div>`).join("")}${ex.length > max ? `<button type="button" class="tw-more" data-twmore="${esc(k)}" aria-expanded="${all}">${all ? L("ย่อ", "Show less") + " ⌃" : `+${ex.length - max} ${L("ท่า", "more")} ⌄`}</button>` : ""}</div>`; };
     const ipTxt = () => { const sets = Object.values((draft && draft.ex) || {}).flat(); return `${L("กำลังเล่น", "In progress")} · ${sets.filter(x => x && x.ok).length}/${sets.length} ${t("เซ็ต")}`; };
     const when = ds => { const n = Math.round((new Date(today + "T12:00:00") - new Date(ds + "T12:00:00")) / 864e5);
       return n === 0 ? L("วันนี้", "today") : n < 7 ? dayName(ds) : new Date(ds + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short" }); };
