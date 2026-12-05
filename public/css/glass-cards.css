@@ -1361,31 +1361,11 @@ html body #gen-body .tw-cl .how-btn svg { width: 11px; height: 11px; margin-left
 html body #gen-body .tw-cv { color: rgba(217,218,220,.45); font-size: 15px; text-align: right; }
 html body #gen-body .tw-ct b { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; line-height: 1.3; }
 html body #gen-body .tw-cr.open { border: 1px solid rgba(255,201,60,.55); border-radius: 16px; background: rgba(217,218,220,.07); padding: 2px 12px 12px; margin: 6px 0; }
-html body #gen-body .tw-cs { display: flex; justify-content: space-between; gap: 12px; margin: 4px 0 0 34px; }
-html body #gen-body .tw-cs small { display: block; font-size: 10px; letter-spacing: .08em; color: rgba(217,218,220,.5); margin-bottom: 4px; }
-html body #gen-body .tw-st { display: flex; align-items: center; gap: 6px; }
-html body #gen-body .tw-st button { width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(217,218,220,.3); background: none; color: #D9DADC; font-size: 18px; padding: 0; display: grid; place-items: center; }
-html body #gen-body .tw-st button:active { background: rgba(217,218,220,.12); }
-html body #gen-body .tw-st b, html body #gen-body .tw-st input { font: 700 17px "IBM Plex Mono", ui-monospace, monospace; color: #D9DADC; text-align: center; }
-html body #gen-body .tw-st b { min-width: 26px; }
-html body #gen-body .tw-st input { box-sizing: border-box; width: 52px !important; height: 36px !important; min-height: 0 !important; border: 0; border-bottom: 1.5px dashed rgba(217,218,220,.35); border-radius: 0; background: none; padding: 0; }
-html body #gen-body .tw-st input:focus { outline: none; border-bottom-color: #FFC93C; }
-html body #gen-body .tw-ca { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin: 12px 0 0 34px; }
-html body #gen-body .tw-ca > button, html body #gen-body .tw-cm button { background: none; border: 0; padding: 0; min-height: 36px; color: #D9DADC; font: inherit; font-size: 14px; }
-html body #gen-body .tw-ca > button[data-erm] { color: rgba(217,218,220,.6); }
-html body #gen-body .tw-cm { display: inline-flex; align-items: center; gap: 2px; font-size: 14px; }
-html body #gen-body .tw-cm button { width: 28px; font-size: 16px; }
-html body #gen-body .tw-cm button:disabled { opacity: .25; }
-html body #gen-body .tw-cm em { font-style: normal; margin-left: 2px; }
 html body #gen-body .tw-eadd { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
 html body #gen-body .tw-efull { background: none; border: 0; padding: 6px 0 0; min-height: 40px; color: rgba(217,218,220,.65); font: inherit; font-size: 13px; }
 html body #gen-body .tw-eaddb { text-decoration: none; }
-html body #gen-body .tw-st input[data-er] { background: none !important; border: 0 !important; border-bottom: 1.5px dashed rgba(217,218,220,.35) !important; border-radius: 0 !important; box-shadow: none !important; }
-html body #gen-body .tw-st input[data-er]:focus { border-bottom-color: #FFC93C !important; }
 html body #gen-body .tw-nhfig { display: flex; justify-content: center; padding: 4px 0; }
 html body #gen-body .tw-enote { color: rgba(217,218,220,.6); font-size: 12px; margin-bottom: -4px; }
-html body #gen-body .tw-crest { margin-top: 10px; }
-html body #gen-body .tw-crest .tw-st b { min-width: 48px; }
 
 /* History tab: week strip + month view (user choice 2) */
 html body #gen-body .tw-hw { display: grid; gap: 8px; margin-top: 4px; }
@@ -1413,3 +1393,20 @@ html body #gen-body .tw-cw { text-align: center; font: 500 10px "IBM Plex Mono",
 html body #gen-body .tw-hdh { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; font-size: 12px; color: rgba(217,218,220,.6); border-bottom: 1px dashed rgba(217,218,220,.18); padding: 4px 0 6px; margin-top: 2px; }
 html body #gen-body .tw-hdh b { color: #D9DADC; font-size: 14px; }
 html body #gen-body .tw-hdh > span:last-child { white-space: nowrap; }
+
+/* open exercise row: 3 equal tiles + 4 round buttons (user choice B) */
+html body #gen-body .tw-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 2px; }
+html body #gen-body .tw-tile { display: flex; flex-direction: column; align-items: center; border: 1px solid rgba(217,218,220,.18); border-radius: 14px; background: rgba(43,45,49,.35); overflow: hidden; min-width: 0; }
+html body #gen-body .tw-tile small { margin-top: 8px; font: 600 10px "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .12em; color: rgba(217,218,220,.5); }
+html body #gen-body .tw-tile b, html body #gen-body .tw-tile input { margin: 4px 0 8px; font: 700 20px "IBM Plex Mono", ui-monospace, monospace; color: #D9DADC; text-align: center; line-height: 32px; height: 32px; }
+html body #gen-body .tw-tile input[data-er] { font: 700 20px "IBM Plex Mono", ui-monospace, monospace !important; color: #D9DADC !important; text-align: center !important; box-sizing: border-box; width: 100% !important; min-width: 0 !important; min-height: 0 !important; height: 32px !important; padding: 0 4px; border: 0 !important; border-radius: 8px !important; background: none !important; box-shadow: none !important; }
+html body #gen-body .tw-tile input[data-er]:focus { outline: none; background: rgba(255,201,60,.1) !important; color: #FFC93C; }
+html body #gen-body .tw-pm { align-self: stretch; display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid rgba(217,218,220,.15); }
+html body #gen-body .tw-pm button { min-height: 40px; border: 0; background: none; color: #D9DADC; font-size: 18px; padding: 0; }
+html body #gen-body .tw-pm button:first-child { border-right: 1px solid rgba(217,218,220,.15); }
+html body #gen-body .tw-pm button:active { background: rgba(217,218,220,.12); }
+html body #gen-body .tw-icb { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; margin-top: 12px; }
+html body #gen-body .tw-icb button { display: flex; flex-direction: column; align-items: center; gap: 4px; background: none; border: 0; padding: 0; color: rgba(217,218,220,.75); font: inherit; font-size: 11px; }
+html body #gen-body .tw-icb i { font-style: normal; width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(217,218,220,.3); display: grid; place-items: center; font-size: 16px; color: #D9DADC; }
+html body #gen-body .tw-icb button:active i { background: rgba(217,218,220,.12); }
+html body #gen-body .tw-icb button:disabled { opacity: .3; }

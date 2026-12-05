@@ -251,7 +251,7 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.locator("#gen-body .tw-cr.open").count(), 1, "one opens");
     await row0().locator('[data-sp="s"]').click(); await p.waitForTimeout(100);
     assert.equal(await p.evaluate(k => +PROGS[k].ex[0].s, k), Math.min(10, s0 + 1), "+ sets saved");
-    assert.equal(await row0().locator("[data-es]").innerText(), String(Math.min(10, s0 + 1)), "stays open, shows the new value");
+    assert.equal(await row0().locator("[data-es]").innerText(), String(Math.min(10, s0 + 1)).padStart(2, "0"), "stays open, shows the new value");
     // rest per set: same setting as ⏱ in the workout
     const r0 = await p.evaluate(k => restFor(PROGS[k].ex[0]), k);
     await row0().locator("[data-rsp]").click(); await row0().locator("[data-rsp]").click();
@@ -262,6 +262,10 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.evaluate(k => PROGS[k].ex[0].r, k), "6-8", "reps typed");
     await row0().locator('[data-sp="r"]').click(); await p.waitForTimeout(100);
     assert.equal(await p.evaluate(k => PROGS[k].ex[0].r, k), "7-9", "+ shifts a rep range");
+    assert.equal(await row0().locator("[data-er]").inputValue(), "07-09", "reps shown 2-digit");
+    await row0().locator("[data-er]").fill("10-12"); await row0().locator("[data-er]").press("Enter"); await p.waitForTimeout(100);
+    await row0().locator("[data-er]").fill("08-10"); await row0().locator("[data-er]").press("Enter"); await p.waitForTimeout(100);
+    assert.equal(await p.evaluate(k => PROGS[k].ex[0].r, k), "8-10", "typed 08-10 saved as 8-10");
     await row0().locator("[data-edn]").click(); await p.waitForTimeout(150);
     assert.deepEqual(await p.evaluate(k => PROGS[k].ex.slice(0, 2).map(e => e.id), k), [id1, id0], "moved down");
     assert.equal(await p.locator("#gen-body .tw-cr").nth(1).getAttribute("class"), "tw-cr open", "the moved one stays open");
