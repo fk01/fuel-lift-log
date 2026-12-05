@@ -222,7 +222,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       ws?.addEventListener("touchend", e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 45) wk(dx > 0 ? -1 : 1); });
     };
     const rs = rotState(), last = logs.reduce((d, l) => norm(logName(l)) === norm(P.name) && l.date > d ? l.date : d, "");
-    const sub = [detail(P.name), nU(P.ex.length, "ท่า"), `~${P.ex.length * 6} ${t("นาที")}`, last ? `${L("ล่าสุด", "last done")} ${new Date(last + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short" })}` : ""].filter(Boolean).join(" · ");
+    const sub = [detail(P.name), nU(P.ex.length, "ท่า"), `~${estMin(P)} ${t("นาที")}`, last ? `${L("ล่าสุด", "last done")} ${new Date(last + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short" })}` : ""].filter(Boolean).join(" · ");
     const isNext = rs.R[rs.next] && norm(rs.R[rs.next].name) === norm(P.name);
     // two tabs (user request): Exercises = edit the program right here · History = last time per exercise
     if (tab === "ex" || tab === "hist") sheetTab = tab; lsSet("tw-tab", sheetTab);
@@ -313,7 +313,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     const resting = dayMode() === "rest", busy = tKs.find(inProg);
     const st = rotState(), R = st.R, rn = q => R.findIndex(r => PROGS[q] && r.name === PROGS[q].name);
     const nm = k => esc(short((PROGS[k] && PROGS[k].name) || k));
-    const sub = k => { const P = PROGS[k]; if (!P) return ""; return isCardio(P) ? L("คาร์ดิโอ", "Cardio") : `${nU(P.ex.length, "ท่า")} · ~${P.ex.length * 6} ${t("นาที")}`; };
+    const sub = k => { const P = PROGS[k]; if (!P) return ""; return isCardio(P) ? L("คาร์ดิโอ", "Cardio") : `${nU(P.ex.length, "ท่า")} · ~${estMin(P)} ${t("นาที")}`; };
     const subD = k => [detail(PROGS[k] && PROGS[k].name), sub(k)].filter(Boolean).join(" · ");
     const exList = (k, max) => { const P = PROGS[k]; if (!P || isCardio(P)) return ""; const ex = P.ex || [], all = full.has(k), n = all ? ex.length : max;
       return `<div class="tw-ex"><p class="tw-exh"><span>${L("เซ็ต", "SET")}</span><span>${L("ครั้ง", "REPS")}</span><span>${L("พัก", "REST")}</span><span>${L("ท่า", "EXERCISE")}</span></p>${ex.slice(0, n).map(e => `<div><span class="tw-xs">${esc(twPad(e.s || 3))}</span><span class="tw-xs">${esc(twPad(e.r || "8-12"))}</span><span class="tw-xs">${restMS(e)}</span><span>${esc(exN(e))}</span></div>`).join("")}${ex.length > max ? `<button type="button" class="tw-more" data-twmore="${esc(k)}" aria-expanded="${all}">${all ? L("ย่อ", "Show less") + " ⌃" : `+${ex.length - max} ${L("ท่า", "more")} ⌄`}</button>` : ""}</div>`; };

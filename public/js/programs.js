@@ -96,9 +96,10 @@ function renderProgs(){
 
 /* ---------- program sheet: tap a card → slide-up sheet with its exercises, Start and Edit (cards never move) ---------- */
 let sheetK=null;
-// sets per muscle group (biggest first) and a rough duration: each set ≈ 40 s of work + its rest
+// sets per muscle group (biggest first) and a duration estimate
 function groupSets(p){const m={};p.ex.forEach(e=>{const g=groupOf(e);m[g]=(m[g]||0)+e.s});return Object.entries(m).sort((a,b)=>b[1]-a[1])}
-function estMin(p){return Math.round(p.ex.reduce((a,e)=>a+e.s*(40+restFor(e)),0)/60/5)*5}
+// duration: per exercise, each set ≈ 40 s of work, the rest between sets (none after the last), ~1 min to set up / move on; nearest 5 min
+function estMin(p){const sec=((p&&p.ex)||[]).reduce((a,e)=>{const s=Math.max(1,+e.s||3);let r=90;try{r=+restFor(e)||0}catch(_){}return a+s*40+(s-1)*r+60},0);return sec?Math.max(5,Math.round(sec/60/5)*5):0}
 function openSheet(k){const p=PROGS[k];if(!p)return;sheetK=k;const last=[...logs].reverse().find(l=>l.prog===k);
   document.getElementById("sheet-body").innerHTML=`<div class="sheet-h"><b>${esc(p.name)}</b><small>${esc(t(p.sub||""))}</small>
     <small>${nU(p.ex.length,"ท่า")} · ~${estMin(p)} ${t("นาที")} · ${last?t("ล่าสุด")+" "+thDate(last.date,{day:"numeric",month:"short"}):t("ยังไม่เคยเล่น")}</small></div>
