@@ -25,7 +25,7 @@ const srv = http.createServer((q, r) => {
     return { p, ctx, errs };
   };
   const tc = async (name, fn) => { const w = await fresh(); try { await fn(w); if (w.errs.length) throw new Error("page errors: " + w.errs.join(" | ")); console.log("ok", name); }
-    catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n")[0]); } finally { await w.ctx.close(); } };
+    catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n").slice(0, 6).join(" ")); } finally { await w.ctx.close(); } };
 
   await tc("rotation boxes + today's card, old list hidden", async ({ p }) => {
     const s = await p.evaluate(() => ({ boxes: document.querySelectorAll("#locpick .tw-q button").length, card: document.querySelectorAll("#locpick .tw-card").length,
@@ -210,16 +210,18 @@ const srv = http.createServer((q, r) => {
     assert.equal(r.b.length, 1, "only rows with reps are saved"); assert.deepEqual(r.b[0], { kg: 30, reps: 10 });
   });
 
-  await tc("today card: SET | REPS | EXERCISE header + columns (2-digit), all lined up", async ({ p }) => {
+  await tc("today card: SET | REPS | REST | EXERCISE header + columns (2-digit), all lined up", async ({ p }) => {
     const k = await p.evaluate(() => document.querySelector("#locpick [data-twcard]").dataset.twcard);
     await p.evaluate(k => { PROGS[k].ex[0].s = 2; PROGS[k].ex[0].r = "8-12"; PROGS[k].ex[1].s = 3; PROGS[k].ex[1].r = "10-15"; renderGym(); }, k);
     await p.waitForTimeout(200);
     const r = await p.evaluate(() => [...document.querySelectorAll("#locpick .tw-card .tw-ex > div")].map(d => ({ t: [...d.querySelectorAll(".tw-xs")].map(x => x.textContent).join("|"), x: d.lastElementChild.getBoundingClientRect().left, rx: d.children[1].getBoundingClientRect().left })));
-    assert.equal(r[0].t, "02|08-12"); assert.equal(r[1].t, "03|10-15");
+    assert.match(r[0].t, /^02\|08-12\|\d\d\.\d\d$/); assert.match(r[1].t, /^03\|10-15\|\d\d\.\d\d$/);
     assert.equal(new Set(r.map(x => Math.round(x.x))).size, 1, "names line up");
     // header SET | REPS | EXERCISE sits on the same columns
     const h = await p.evaluate(() => { const e = document.querySelector("#locpick .tw-card .tw-exh"); return e ? { t: e.innerText.replace(/\s+/g, " ").trim(), x: e.lastElementChild.getBoundingClientRect().left, rx: e.children[1].getBoundingClientRect().left } : null; });
-    assert.ok(h, "column header"); assert.match(h.t, /SET REPS EXERCISE/i);
+    assert.ok(h, "column header"); assert.match(h.t, /SET REPS REST EXERCISE/i);
+    const rest = await p.evaluate(k => { const d = document.querySelector("#locpick .tw-card .tw-ex > div"); return { t: d.children[2].textContent, want: (() => { const v = restFor(PROGS[k].ex[0]); return String(Math.floor(v / 60)).padStart(2, "0") + "." + String(v % 60).padStart(2, "0"); })() }; }, k);
+    assert.match(rest.t, /^\d\d\.\d\d$/, "rest as mm.ss"); assert.equal(rest.t, rest.want);
     assert.equal(Math.round(h.x), Math.round(r[0].x), "EXERCISE over the names"); assert.equal(Math.round(h.rx), Math.round(r[0].rx), "REPS over the reps");
   });
 
