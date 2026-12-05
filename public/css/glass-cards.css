@@ -1347,14 +1347,16 @@ html body #gen-body .tw-tabs button[aria-selected="true"] { color: #D9DADC; font
 /* Exercises tab, option C: one line per exercise; the tapped one opens with steppers + actions */
 html body #gen-body .tw-el { display: grid; }
 html body #gen-body .tw-cr { border-bottom: 1px solid rgba(217,218,220,.1); }
-html body #gen-body .tw-cl { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; align-items: center; }
-html body #gen-body .tw-ct { width: 100%; display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 8px; align-items: center; min-height: 50px; padding: 0; border: 0; background: none; color: #D9DADC; font: inherit; text-align: left; }
-html body #gen-body .tw-cx { min-height: 50px; padding: 0 0 0 6px; border: 0; background: none; font: 500 13px "IBM Plex Mono", ui-monospace, monospace; color: rgba(217,218,220,.6); white-space: nowrap; }
-html body #gen-body .tw-cr.open .tw-cx { color: #FFC93C; }
-html body #gen-body .tw-cl .how-btn { width: 32px; height: 32px; min-width: 32px; border-radius: 50%; border: 1px solid rgba(217,218,220,.35); background: none !important; color: #FFC93C; display: grid; place-items: center; padding: 0; margin: 0; box-shadow: none !important; cursor: pointer; }
-html body #gen-body .tw-cl .how-btn svg { width: 12px; height: 12px; margin-left: 2px; }
-html body #gen-body .tw-cn { font: 500 13px "IBM Plex Mono", ui-monospace, monospace; color: rgba(217,218,220,.45); }
-html body #gen-body .tw-ct b { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
+html body #gen-body .tw-cl { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 12px; align-items: center; min-height: 54px; }
+html body #gen-body .tw-chip { display: grid; grid-template-columns: 32px minmax(0, 1fr); height: 32px; border-radius: 999px; border: 1px solid rgba(217,218,220,.24); background: rgba(217,218,220,.07); overflow: hidden; box-sizing: border-box; }
+html body #gen-body .tw-ct { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 14px; gap: 8px; align-items: center; min-height: 54px; padding: 0; border: 0; background: none; color: #D9DADC; font: inherit; text-align: left; }
+html body #gen-body .tw-cx { height: 100%; min-width: 0; padding: 0 4px; border: 0; background: none; font: 500 13px "IBM Plex Mono", ui-monospace, monospace; color: rgba(217,218,220,.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-align: center; }
+html body #gen-body .tw-cr.open .tw-cx, html body #gen-body .tw-cr.open .tw-cv { color: #FFC93C; }
+html body #gen-body .tw-cr.open .tw-chip { border-color: rgba(255,201,60,.55); }
+html body #gen-body .tw-cl .how-btn { width: 32px; height: 100%; min-width: 32px; border-radius: 0; border: 0; border-right: 1px solid rgba(217,218,220,.24); background: none !important; color: #FFC93C; display: grid; place-items: center; padding: 0; margin: 0; box-shadow: none !important; cursor: pointer; box-sizing: border-box; }
+html body #gen-body .tw-cl .how-btn svg { width: 11px; height: 11px; margin-left: 2px; }
+html body #gen-body .tw-cv { color: rgba(217,218,220,.45); font-size: 15px; text-align: right; }
+html body #gen-body .tw-ct b { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; line-height: 1.3; }
 html body #gen-body .tw-cr.open { border: 1px solid rgba(255,201,60,.55); border-radius: 16px; background: rgba(217,218,220,.07); padding: 2px 12px 12px; margin: 6px 0; }
 html body #gen-body .tw-cs { display: flex; justify-content: space-between; gap: 12px; margin: 4px 0 0 34px; }
 html body #gen-body .tw-cs small { display: block; font-size: 10px; letter-spacing: .08em; color: rgba(217,218,220,.5); margin-bottom: 4px; }

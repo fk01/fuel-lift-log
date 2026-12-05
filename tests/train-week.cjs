@@ -165,6 +165,19 @@ const srv = http.createServer((q, r) => {
     assert.equal(r.b.length, 1, "only rows with reps are saved"); assert.deepEqual(r.b[0], { kg: 30, reps: 10 });
   });
 
+  await tc("program sheet › line chip: ▶ + sets first, numbers always 2 digits, every name starts at the same x", async ({ p }) => {
+    const k = await p.evaluate(() => document.querySelector("#locpick [data-twcard]").dataset.twcard);
+    await p.evaluate(k => { PROGS[k].ex[0].s = 2; PROGS[k].ex[0].r = "8-12"; PROGS[k].ex[1].s = 3; PROGS[k].ex[1].r = "10-15"; PROGS[k].ex[1].n = "Dumbbell One Arm Hammer Preacher Curl With A Very Long Name"; }, k);
+    await p.locator("#locpick .tw-card .tw-s").first().click();
+    await p.waitForSelector("#gen-sheet:not([hidden]) .tw-cr");
+    const r = await p.evaluate(() => [...document.querySelectorAll("#gen-body .tw-cr")].map(c => ({ t: c.querySelector(".tw-cx").textContent.trim(), how: c.querySelector(".tw-chip .how-btn") ? c.querySelector(".tw-chip .how-btn").getBoundingClientRect().left : null,
+      nx: c.querySelector(".tw-ct b").getBoundingClientRect().left, cw: c.querySelector(".tw-chip").getBoundingClientRect().width, ov: c.querySelector(".tw-cx").scrollWidth > c.querySelector(".tw-cx").clientWidth })));
+    assert.equal(r[0].t, "02×08-12"); assert.equal(r[1].t, "03×10-15");
+    r.forEach(x => { assert.match(x.t, /^\d\d×\d\d(-\d\d)?$/, "two digits: " + x.t); assert.ok(!x.ov, "chip text fits: " + x.t); assert.ok(x.how !== null, "▶ in the chip"); });
+    assert.equal(new Set(r.map(x => Math.round(x.nx))).size, 1, "names line up"); assert.equal(new Set(r.map(x => Math.round(x.cw))).size, 1, "chips same width");
+    assert.equal(new Set(r.map(x => Math.round(x.how))).size, 1, "▶ lines up");
+  });
+
   await tc("program sheet › Exercises tab (option C): tap a line to open it — steppers, move, change, remove, add — saved to the program", async ({ p }) => {
     const k = await p.evaluate(() => document.querySelector("#locpick [data-twcard]").dataset.twcard);
     await p.locator("#locpick .tw-card .tw-s").first().click();
