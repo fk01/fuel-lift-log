@@ -13,7 +13,9 @@
   const placeOf = k => { try { const P = PROGS[k], l = locById(locOf(P) === "*" ? P.lastLoc : locOf(P)); return l ? t(l.name) : ""; } catch (e) { return ""; } };
   const exN = e => { try { return exOf(e.id).n || e.n; } catch (_) { return e.n || e.id; } };
   let open = null, pickK = null, allOpen = false;
-  const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
+  // numbers always 2 digits (02×08-12) so sets columns line up
+const twPad = v => String(v).replace(/\d+/g, d => d.padStart(2, "0"));
+const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   let exOpen = null, doneTab = "log";   // the exercise row opened in the sheet's Exercises tab
   let sheetTab = (() => { try { return localStorage.getItem("tw-tab") === "hist" ? "hist" : "ex"; } catch (e) { return "ex"; } })();
   const full = new Set();   // programs whose whole exercise list is unfolded ("+n more")
@@ -75,7 +77,7 @@
     // ---- Exercises tab (shared by "not started" and "done"): edit the program itself — never the workouts already logged ----
     const exRow = (e, i) => { const lock = (() => { try { return isLocked(k, e); } catch (_) { return false; } })(), on = exOpen === e.id, nm = esc(exN({ id: e.id, n: e.n }));
       // chip numbers always 2 digits (02×05-08) so every row lines up (user choice C)
-      const p2 = v => String(v).replace(/\d+/g, d => d.padStart(2, "0")), sr = `${esc(p2(e.s || 3))}×${esc(p2(e.r || "8-12"))}`;
+      const sr = `${esc(twPad(e.s || 3))}×${esc(twPad(e.r || "8-12"))}`;
       // ▶ how-to (user choice A): only for exercises that have a demo (GIF / steps / link); opens the how-to sheet, ✕ comes back here
       let how = ""; try { const lc = v => String(v || "").trim().toLowerCase(), q = (typeof EXLIB !== "undefined" && EXLIB.find(z => z.id === e.id || lc(z.n) === lc(e.n))) || e; how = howBtn({ ...q, n: exN({ id: e.id, n: e.n }) }); } catch (_) {}
       // no demo: same ▶ (rows line up) → muscles worked + a YouTube search
@@ -262,7 +264,7 @@
     const sub = k => { const P = PROGS[k]; if (!P) return ""; return isCardio(P) ? L("คาร์ดิโอ", "Cardio") : `${nU(P.ex.length, "ท่า")} · ~${P.ex.length * 6} ${t("นาที")}`; };
     const subD = k => [detail(PROGS[k] && PROGS[k].name), sub(k)].filter(Boolean).join(" · ");
     const exList = (k, max) => { const P = PROGS[k]; if (!P || isCardio(P)) return ""; const ex = P.ex || [], all = full.has(k), n = all ? ex.length : max;
-      return `<div class="tw-ex">${ex.slice(0, n).map(e => `<div><span>${esc(exN(e))}</span><span>${e.s || 3}×${esc(String(e.r || "8-12"))}</span></div>`).join("")}${ex.length > max ? `<button type="button" class="tw-more" data-twmore="${esc(k)}" aria-expanded="${all}">${all ? L("ย่อ", "Show less") + " ⌃" : `+${ex.length - max} ${L("ท่า", "more")} ⌄`}</button>` : ""}</div>`; };
+      return `<div class="tw-ex">${ex.slice(0, n).map(e => `<div><span class="tw-xs">${esc(twPad(e.s || 3))}×${esc(twPad(e.r || "8-12"))}</span><span>${esc(exN(e))}</span></div>`).join("")}${ex.length > max ? `<button type="button" class="tw-more" data-twmore="${esc(k)}" aria-expanded="${all}">${all ? L("ย่อ", "Show less") + " ⌃" : `+${ex.length - max} ${L("ท่า", "more")} ⌄`}</button>` : ""}</div>`; };
     const ipTxt = () => { const sets = Object.values((draft && draft.ex) || {}).flat(); return `${L("กำลังเล่น", "In progress")} · ${sets.filter(x => x && x.ok).length}/${sets.length} ${t("เซ็ต")}`; };
     const when = ds => { const n = Math.round((new Date(today + "T12:00:00") - new Date(ds + "T12:00:00")) / 864e5);
       return n === 0 ? L("วันนี้", "today") : n < 7 ? dayName(ds) : new Date(ds + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short" }); };
