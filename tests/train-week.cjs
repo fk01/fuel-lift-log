@@ -136,6 +136,51 @@ const srv = http.createServer((q, r) => {
     assert.match(await p.locator("#gen-body .tw-tb table").first().innerText(), /20\.0\s+05/);
   });
 
+  await tc("History tab: week strip — dots on logged days, tap a day for its sets, ‹ › weeks, month view, edit that day", async ({ p }) => {
+    const k = await p.evaluate(() => { const k = document.querySelector("#locpick [data-twcard]").dataset.twcard, P = PROGS[k], a = P.ex[0].id, b2 = P.ex[1].id, L0 = locOf(P);
+      const d = n => { const x = new Date(TODAY + "T12:00:00"); x.setDate(x.getDate() - n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+      window.__d = { w1: d(7), w2: d(14), o: d(3) };
+      logs.push({ date: __d.w2, prog: k, loc: L0, ex: { [a]: [{ kg: 12, reps: 8 }] } }, { date: __d.w1, prog: k, loc: L0, ex: { [a]: [{ kg: 14, reps: 8 }, { kg: 16, reps: 5 }] } },
+        { date: __d.o, prog: "zz-other", pn: "Pull A", loc: L0, ex: { [b2]: [{ kg: 45, reps: 8 }] } }, { date: __d.o, prog: "zz-legs", pn: "Legs", loc: L0, ex: { "zz-none": [{ kg: 50, reps: 5 }] } });
+      logs.sort((x, y) => x.date.localeCompare(y.date)); save("gymlog", logs); renderGym(); return k; });
+    const D = await p.evaluate(() => __d);
+    await p.waitForTimeout(250);
+    await p.locator("#locpick .tw-card .tw-s").first().click();
+    await p.locator('#gen-body [data-twtab="hist"]').click();
+    await p.waitForSelector("#gen-body .tw-ws");
+    // opens on the latest day any of these exercises was done: Pull A, 3 days ago (silver dot) — 2nd exercise has sets, 1st "not done that day"
+    const s1 = await p.evaluate(() => ({ sel: document.querySelector("#gen-body .tw-dd.sel")?.dataset.hday, head: document.querySelector("#gen-body .tw-hdh").innerText,
+      t: [...document.querySelectorAll("#gen-body .tw-tbs .tw-tb")].slice(0, 2).map(x => x.innerText) }));
+    assert.equal(s1.sel, D.o); assert.match(s1.head, /Pull A/); assert.match(s1.t[0], /not done that day/); assert.match(s1.t[1], /45\.0\s+08/);
+    assert.equal(await p.locator(`#gen-body .tw-dd.o[data-hday="${D.o}"]`).count() + await p.locator(`#gen-body .tw-dd.sel[data-hday="${D.o}"]`).count() >= 1, true);
+    // 7 day buttons; › disabled on this week; days without a workout (or only unrelated ones) can't be tapped
+    assert.equal(await p.locator("#gen-body .tw-ws .tw-dd").count(), 7);
+    const thisWk = await p.evaluate(D => { const m = s => { const x = new Date(s + "T12:00:00"); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x.toDateString(); }; return m(D.o) === m(TODAY); }, D);
+    assert.equal(await p.locator('#gen-body [data-hwk="1"]').isDisabled(), thisWk, "› only goes up to this week");
+    // the week with w1 (same weekday last week): yellow dot, tap → this program's sets
+    const sameWk = await p.evaluate(D => { const m = s => { const x = new Date(s + "T12:00:00"); x.setDate(x.getDate() - (x.getDay() + 6) % 7); return x.toDateString(); }; return m(D.w1) === m(D.o); }, D);
+    if (!sameWk) await p.locator('#gen-body [data-hwk="-1"]').click();
+    await p.locator(`#gen-body .tw-dd.t[data-hday="${D.w1}"]`).click();
+    await p.waitForTimeout(100);
+    assert.match(await p.locator("#gen-body .tw-tbs .tw-tb").first().innerText(), /14\.0\s+08[\s\S]*16\.0\s+05/);
+    assert.match(await p.locator("#gen-body .tw-tbs .tw-tb").first().locator("b small").innerText(), /^\d\d×\d\d/, "target in 2-digit form, own line");
+    // month view: dots on both logged days; tap w2 → strip jumps to that week
+    await p.locator("#gen-body [data-hcal]").click();
+    await p.waitForSelector("#gen-body .tw-cal");
+    if (!(await p.locator(`#gen-body .tw-cal [data-hday="${D.w2}"]`).count())) await p.locator('#gen-body [data-hmo="-1"]').click();
+    assert.ok(await p.locator(`#gen-body .tw-cal .tw-dd.t[data-hday="${D.w2}"]`).isEnabled());
+    await p.locator(`#gen-body .tw-cal [data-hday="${D.w2}"]`).click();
+    await p.waitForTimeout(100);
+    assert.equal(await p.locator("#gen-body .tw-cal").count(), 0, "month view folds after picking");
+    assert.equal(await p.locator(`#gen-body .tw-ws .tw-dd.sel[data-hday="${D.w2}"]`).count(), 1, "strip shows that week, day picked");
+    assert.match(await p.locator("#gen-body .tw-tbs .tw-tb").first().innerText(), /12\.0\s+08/);
+    // tap that table → Log a missed workout for that day, starting from what was logged then
+    await p.locator("#gen-body .tw-tbs .tw-tb").first().click();
+    await p.waitForSelector("#gen-body .tw-bfe");
+    assert.equal(await p.locator("#gen-body [data-bfdate]").inputValue(), D.w2);
+    assert.equal(await p.locator("#gen-body .tw-bfe").first().locator("[data-bfkg]").first().inputValue(), "12");
+  });
+
   await tc("forgot to log: ✎ Log a missed workout saves a past day, exercise by exercise", async ({ p }) => {
     const k = await p.evaluate(() => { const k = document.querySelector("#locpick [data-twcard]").dataset.twcard;
       logs.push({ date: "2026-11-20", prog: k, loc: locOf(PROGS[k]), ex: { [PROGS[k].ex[0].id]: [{ kg: 15, reps: 8 }, { kg: 17.5, reps: 8 }] } }); save("gymlog", logs); renderGym(); return k; });
@@ -237,7 +282,7 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.locator("#gen-body .sheet-h b").innerText(), title, "back to the program sheet");
     assert.ok(await p.locator("#gen-body .tw-cr").count() >= 1);
     await p.locator('#gen-body [data-twtab="hist"]').click();
-    assert.ok(await p.locator("#gen-body .tw-tb").count() >= 1, "History tab shows last-time tables");
+    assert.ok(await p.locator("#gen-body .tw-ws").count() === 1, "History tab shows the week strip");
   });
 
   await tc("▶ on every line — an exercise with no demo opens muscles + a YouTube search, then back", async ({ p }) => {
