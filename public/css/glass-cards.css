@@ -1095,8 +1095,11 @@ html body #locpick .tw-tabs button { background: none; border: 0; padding: 2px 0
 html body #locpick .tw-tabs button[aria-pressed="true"] { color: #D9DADC; font-weight: 700; text-decoration: underline; text-underline-offset: 5px; }
 html body #locpick .tw-s { font-size: 12px; color: rgba(217,218,220,.6); }
 html body #locpick .tw-ex { display: grid; gap: 3px; margin-top: 4px; }
-html body #locpick .tw-ex > div { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 14px; }
-html body #locpick .tw-ex > div .tw-xs { width: 8ch; font: 600 12px "IBM Plex Mono", ui-monospace, monospace; color: rgba(217,218,220,.65); white-space: nowrap; }
+/* today card list: SET | REPS | EXERCISE columns with a header (user choice B) */
+html body #locpick .tw-ex > div, html body #locpick .tw-exh { display: grid; grid-template-columns: 28px 52px minmax(0, 1fr); gap: 10px; align-items: baseline; font-size: 14px; }
+html body #locpick .tw-ex > div .tw-xs { text-align: center; font: 600 12px "IBM Plex Mono", ui-monospace, monospace; color: rgba(217,218,220,.65); white-space: nowrap; }
+html body #locpick .tw-exh { margin: 0 0 2px; padding-bottom: 4px; border-bottom: 1px solid rgba(217,218,220,.15); font: 700 10px "IBM Plex Mono", ui-monospace, monospace; letter-spacing: .1em; color: rgba(217,218,220,.45); text-transform: uppercase; }
+html body #locpick .tw-exh span:not(:last-child) { text-align: center; }
 html body #locpick .tw-more { color: rgba(217,218,220,.55); font-size: 13px !important; }
 html body #locpick .tw-act { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(217,218,220,.12); }
 html body #locpick .tw-l2 { display: flex; gap: 16px; }
