@@ -18,7 +18,7 @@ const libPick=e=>{const o={id:e.id,n:e.n,z:e.z||"🔩"};if(e.g)o.g=e.g;if(e.mp)o
 // an entry is copied into EXLIB only when picked or edited, so synced settings stay small.
 Object.assign(EN,{"กล้ามที่โดน":"Muscles worked","แตะ 1 ครั้ง = หลัก, 2 = รอง, 3 = ไม่โดน":"tap: primary → secondary → off","ทุกอุปกรณ์":"All equipment","ค้นหาท่า":"Search exercises","กำลังโหลดท่า…":"Loading exercises…","แสดง":"Showing","พิมพ์เพื่อค้นหาเพิ่ม":"type to narrow down","วิธีเล่น":"How to"});
 let CAT=null,catLoading=false,libQ="",libF={b:"",e:"",t:""},libFOpen=false;
-Object.assign(EN,{"ตัวกรอง":"Filters","หมวด":"Category","อุปกรณ์":"Equipment","กล้ามเป้าหมาย":"Target muscle","ล้างตัวกรอง":"Clear filters"});
+Object.assign(EN,{"ตัวกรอง":"Filters","หมวด":"Category","อุปกรณ์":"Equipment","กล้ามเป้าหมาย":"Target muscle","ล้างตัวกรอง":"Clear filters","ในโปรแกรม":"in program","prompt ให้ AI":"AI prompt"});
 const capW=s=>String(s).replace(/(^|[\s(\-/])([a-z])/g,(m,a,b)=>a+b.toUpperCase());
 const fval=(x,k)=>x[k]||(catOf(x)||{})[k]||"";
 const lc=s=>(s||"").trim().toLowerCase();
@@ -27,8 +27,9 @@ function loadCat(){if(CAT||catLoading)return;catLoading=true;
   fetch("/data/ex101.json").then(r=>r.ok?r.json():[]).catch(()=>[]).then(d=>{CAT=Array.isArray(d)?d:[];catLoading=false;
     if(!document.getElementById("lib-modal").hidden)renderLib();else try{renderGym()}catch(_){}})}
 // collapsible "How to" block (GIF + steps) for an exercise; "" when it has no demo
-const gifOf=x=>x.gif||((catOf(x)||{}).gif)||"";
-// exercise demos are never shown inline: a ▶ How-to button opens them in a sheet
+let CAT_BYN=null;const catByName=n=>{if(!CAT)return null;if(!CAT_BYN||CAT_BYN.src!==CAT){CAT_BYN=new Map();CAT_BYN.src=CAT;CAT.forEach(c=>{if(c.gif&&!CAT_BYN.has(lc(c.n)))CAT_BYN.set(lc(c.n),c)})}return CAT_BYN.get(lc(n))||null};
+const gifOf=x=>x.gif||((catOf(x)||{}).gif)||((catByName(x.n)||{}).gif)||"";   // own exercise named like a catalog one borrows its demo
+// demos: lazy GIF thumbnails in the library gallery only; everywhere else a ▶ How-to button opens them in a sheet
 const hasHow=x=>!!(gifOf(x)||safeUrl(x.link));
 function howBtn(x,label){return hasHow(x)?`<span class="how-btn${label?" lbl":""}" role="button" tabindex="0" data-how="${esc(x.id)}" data-hown="${esc(x.n||"")}" aria-label="${t("วิธีเล่น")} ${esc(x.n||"")}"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>${label?` ${t("วิธีเล่น")}`:""}</span>`:""}
 function howTo(x){return howBtn(x,true)}
@@ -48,7 +49,7 @@ function libUpdate(id,patch){const x=EXLIB.find(q=>q.id===id);if(x)Object.assign
 
 let libMode=null,libEdit=null,libGroup="all",libEq="all";         // libMode: null = manage, {skip:Set,onPick:fn} = pick for a program
 const libNamed=x=>!!(x.n&&x.n.trim());
-function openLib(mode){libMode=mode||null;document.getElementById("lib-modal").classList.toggle("adding",!!(mode&&mode.add||mode&&mode.onPick));try{document.getElementById("lib-title").textContent=mode&&mode.onPick?t("เลือกท่าที่จะเพิ่ม"):t("คลังท่า")}catch(e){}libEdit=null;libGroup="all";libQ="";libF={b:"",e:"",t:""};libFOpen=false;libEq="all";const q=document.getElementById("lib-q");if(q){q.value="";q.placeholder=t("ค้นหาท่า")}loadCat();renderLib();document.getElementById("lib-modal").hidden=false}
+function openLib(mode){libMode=mode||null;document.getElementById("lib-modal").classList.toggle("adding",!!(mode&&mode.add||mode&&mode.onPick));try{document.getElementById("lib-title").textContent=mode&&mode.onPick?t("เลือกท่าที่จะเพิ่ม"):t("คลังท่า")}catch(e){}libEdit=null;libGroup=mode&&mode.like?groupOf(mode.like):"all";libQ="";libF={b:"",e:"",t:""};libFOpen=false;libEq="all";const q=document.getElementById("lib-q");if(q){q.value="";q.placeholder=t("ค้นหาท่า")}loadCat();renderLib();document.getElementById("lib-modal").hidden=false;libTabScroll()}
 function closeLib(){const n=EXLIB.length;EXLIB=EXLIB.filter(libNamed);if(EXLIB.length!==n)save("exlib",EXLIB);
   libEdit=null;libMode=null;document.getElementById("lib-modal").hidden=true;renderGym()}
 function libDone(x){
@@ -84,11 +85,14 @@ function libForm(x){
     if(libNamed(x)&&!b.dataset.sure){b.dataset.sure=1;b.textContent=t("กดอีกครั้งเพื่อยืนยัน");return}
     EXLIB=EXLIB.filter(q=>q!==x);save("exlib",EXLIB);txSave();if(libNamed(x))toast(t("ลบท่าแล้ว"))});
   return c}
-let libView="list";   /* view toggle removed — list only */
-document.querySelectorAll("[data-lv]").forEach(b=>b.addEventListener("click",()=>{libView=b.dataset.lv;try{localStorage.setItem("libView",libView)}catch(e){}renderLib()}));
-function renderLib(){const G=libView==="grid",FS=G?96:40;document.querySelectorAll("[data-lv]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.lv===libView));
-  document.getElementById("lib-list").classList.toggle("lib-grid",G);
-  document.getElementById("lib-title").textContent=t(libMode?"เลือกท่า":"คลังท่า");
+/* Gallery (2026-12-05, option D): 2-col cards, lazy GIF on top, ▶ how-to in the image corner */
+const libEqTxt=x=>{const c=x.cat?x:catOf(x);if(c&&c.e)return capW(c.e);return eqOf(x).map(q=>t((EQ.find(e=>e[0]===q)||[0,q])[1])).join(", ")};
+function libCard(x,used){const g=gifOf(x);
+  return `<span class="lib-img${g?"":" nog"}">${g?`<img src="${esc(g)}" loading="lazy" decoding="async" alt="">`:`<span class="sx-mini">${bodySVG(...musOf(x),72)}</span>`}${howBtn(x)}</span><b>${esc(x.n)}</b><small>${esc(libEqTxt(x)||groupName(groupOf(x)))}${used?`<span class="lib-used">${t("ในโปรแกรม")}</span>`:""}</small>`}
+function libTabScroll(){const c=document.getElementById("lib-groups"),b=c&&c.querySelector('[aria-pressed="true"]');if(b&&c.clientWidth)c.scrollLeft=Math.max(0,b.offsetLeft-c.offsetLeft-(c.clientWidth-b.offsetWidth)/2)}
+function renderLib(){
+  document.getElementById("lib-list").classList.add("lib-grid");
+  document.getElementById("lib-title").textContent=t(libMode&&libMode.like?"เปลี่ยนท่า":libMode?"เลือกท่า":"คลังท่า");
   const box=document.getElementById("lib-list");box.innerHTML="";
   const mine=EXLIB.filter(x=>x.id===libEdit||!libMode||!libMode.skip.has(x.id));
   const haveId=new Set(EXLIB.map(x=>x.id)),haveN=new Set(EXLIB.map(x=>(x.n||"").trim().toLowerCase()));
@@ -98,32 +102,35 @@ function renderLib(){const G=libView==="grid",FS=G?96:40;document.querySelectorA
   const count={};all.forEach(x=>{const g=groupOf(x);count[g]=(count[g]||0)+1});
   const chips=document.getElementById("lib-groups");chips.innerHTML="";
   [["all","ทั้งหมด"],...GROUPS].forEach(([g,l])=>{if(g!=="all"&&!count[g])return;const b=document.createElement("button");b.className="chip";b.setAttribute("aria-pressed",libGroup===g);
-    b.textContent=`${t(l)} ${g==="all"?all.length:count[g]}`;b.addEventListener("click",()=>{libGroup=g;renderLib()});chips.appendChild(b)});
+    b.innerHTML=`${esc(t(l))} <small>${g==="all"?all.length:count[g]}</small>`;b.addEventListener("click",()=>{libGroup=g;renderLib()});chips.appendChild(b)});
+  const qi=document.getElementById("lib-q");if(qi)qi.placeholder=lang==="th"?`ค้นหา ${(mine.length+extra.length).toLocaleString()} ท่า`:`Search ${(mine.length+extra.length).toLocaleString()} exercises`;libTabScroll();
   const eq=document.getElementById("lib-eq");if(eq){eq.innerHTML="";[...(hereLoc().eq.length<EQ_ALL.length?[["here",`${hereLoc().icon||"📍"} ${t(hereLoc().name)}`]]:[]),["all","ทุกอุปกรณ์"],["🔩","🔩 "+t("เครื่อง")],["🏋️","🏋️ "+t("ดัมเบล/บาร์")],["🔗","🔗 "+t("เคเบิล")]].forEach(([k,l])=>{const b=document.createElement("button");b.className="chip";b.setAttribute("aria-pressed",libEq===k);b.textContent=t(l);b.addEventListener("click",()=>{libEq=k;renderLib()});eq.appendChild(b)})}
   renderFilt();
   const order=g=>GROUPS.findIndex(q=>q[0]===g);
-  const items=window.__libAll=all.filter(x=>x.id===libEdit||libGroup==="all"||groupOf(x)===libGroup).sort((a,b)=>order(groupOf(a))-order(groupOf(b))||(a.n||"").localeCompare(b.n||""));
+  const pm=x=>(musOf(x)[0]||[])[0],like=libMode&&libMode.like?pm(libMode.like):null,L0=libMode&&libMode.like,lw=(L0?(L0.n||"").toLowerCase().split(/[^a-z]+/).filter(w=>w.length>2):[]).map(w=>[w,Math.log((all.length+1)/(all.filter(x=>(x.n||"").toLowerCase().includes(w)).length+1))]),le=L0?libEqTxt(L0):"",RK=new Map(),
+    rk=x=>{if(!like)return 0;let v=RK.get(x);if(v!==undefined)return v;const n=(x.n||"").toLowerCase();   // swap: same primary muscle, then shared name words + same equipment, stretches last
+      v=(pm(x)===like?0:100)+(/stretch/.test(n)?50:0)-lw.reduce((a,[w,k])=>a+(n.includes(w)?k*3:0),0)-(le&&libEqTxt(x)===le?2:0);RK.set(x,v);return v};
+  const items=window.__libAll=all.filter(x=>x.id===libEdit||libGroup==="all"||groupOf(x)===libGroup).sort((a,b)=>order(groupOf(a))-order(groupOf(b))||rk(a)-rk(b)||(a.n||"").localeCompare(b.n||""));
   const hint=document.createElement("p");hint.className="note";
-  const MAX=80,shown=items.filter(x=>!x.cat).concat(items.filter(x=>x.cat)).slice(0,MAX).sort((a,b)=>order(groupOf(a))-order(groupOf(b))||(a.cat||0)-(b.cat||0)||(a.n||"").localeCompare(b.n||""));
-  hint.textContent=t(!all.length?"ไม่มีท่าอื่นให้เลือก สร้างท่าใหม่ได้เลย":!items.length?"ไม่มีท่าในหมวดนี้":libMode?"แตะท่าเพื่อเลือก":"แตะท่าเพื่อแก้ไข")
+  const MAX=80,shown=items.filter(x=>!x.cat).concat(items.filter(x=>x.cat)).sort((a,b)=>rk(a)-rk(b)).slice(0,MAX).sort((a,b)=>order(groupOf(a))-order(groupOf(b))||rk(a)-rk(b)||(a.cat||0)-(b.cat||0)||(a.n||"").localeCompare(b.n||""));
+  hint.textContent=t(!all.length?"ไม่มีท่าอื่นให้เลือก สร้างท่าใหม่ได้เลย":!items.length?"ไม่มีท่าในหมวดนี้":libMode?"แตะท่าเพื่อเลือก":"แตะท่าเพื่อแก้ไข")+(like&&libMode.like.n?(lang==="th"?` · ท่าคล้าย ${libMode.like.n} ขึ้นก่อน`:` · similar to ${libMode.like.n} first`):"")
     +(items.length>MAX?` · ${t("แสดง")} ${MAX}/${items.length} — ${t("พิมพ์เพื่อค้นหาเพิ่ม")}`:"")+(catLoading?" · "+t("กำลังโหลดท่า…"):"");box.appendChild(hint);
   let lastG=null;
   shown.forEach(x=>{
     if(x.cat){const g=groupOf(x);if(libGroup==="all"&&g!==lastG){lastG=g;const h=document.createElement("div");h.className="pick-h";h.textContent=groupName(g);box.appendChild(h)}
-      const b=document.createElement("button");b.className="prog lib-row";b.style.cssText="display:flex;gap:10px;align-items:center;text-align:left";
-      b.innerHTML=`<span class="sx-mini">${bodySVG(...musOf(x),FS)}</span><span style="flex:1;min-width:0"><b>${G?"":x.z+" "}${esc(x.n)}</b><small style="display:block">${groupName(g)} · ${G?"":esc(x.t)+" · "}${esc(x.e)}</small></span>${howBtn(x)}`;
+      const b=document.createElement("button");b.className="prog lib-row";
+      b.innerHTML=libCard(x,0);
       b.addEventListener("click",()=>{const y=adoptCat(x);if(libMode){const m=libMode;closeLib();m.onPick(y)}else{libEdit=y.id;renderLib()}});box.appendChild(b);return}const g=groupOf(x);if(libGroup==="all"&&g!==lastG){lastG=g;const h=document.createElement("div");h.className="pick-h";h.textContent=groupName(g);box.appendChild(h)}
     if(x.id===libEdit){box.appendChild(libForm(x));return}
     const used=libUsed(x.id);const b=document.createElement("button");b.className="prog lib-row";
-    const th="";b.style.cssText="display:flex;gap:10px;align-items:center;text-align:left";
-    b.innerHTML=G?`<span class="sx-mini">${bodySVG(...musOf(x),FS)}</span><span style="display:grid;gap:2px;min-width:0"><b>${esc(x.n)}</b><small>${groupName(groupOf(x))} · ${esc(eqOf(x).map(q=>t((EQ.find(e=>e[0]===q)||[0,q])[1])).join(", "))}</small>${used.length?`<small class="lib-used">${t("ใช้ใน")} ${used.length}</small>`:""}</span>${howBtn(x)}`:`<span class="sx-mini">${bodySVG(...musOf(x),40)}</span><span style="display:grid;gap:2px;min-width:0;flex:1"><b>${x.z||"🔩"} ${esc(x.n)}</b><small>${groupName(groupOf(x))} · ${(x.u||"kg")} · ${used.length?esc(used.join(", ")):t("ยังไม่ได้ใช้ในโปรแกรม")}</small></span>${howBtn(x)}`;
+    b.innerHTML=libCard(x,used.length);
     b.addEventListener("click",()=>{if(libMode){const m=libMode;closeLib();m.onPick(x)}else{libEdit=x.id;renderLib()}});box.appendChild(b)})}
 document.getElementById("lib-new").addEventListener("click",()=>{
   EXLIB=EXLIB.filter(libNamed);const x={id:"c"+Date.now().toString(36),n:"",z:"🔩"};if(libGroup!=="all")x.g=libGroup;EXLIB.push(x);libEdit=x.id;renderLib();
   const inp=document.querySelector('#lib-list [data-f="n"]');if(inp){inp.scrollIntoView({block:"center"});inp.focus()}});
 document.getElementById("lib-close").addEventListener("click",()=>txLeave(closeLib));
 function renderFilt(){const tog=document.getElementById("lib-ftog"),box=document.getElementById("lib-filt");if(!tog)return;
-  const n=Object.values(libF).filter(Boolean).length;tog.textContent=`⚙ ${t("ตัวกรอง")}${n?` (${n})`:""} ${libFOpen?"▴":"▾"}`;tog.setAttribute("aria-expanded",libFOpen);tog.setAttribute("aria-pressed",!!n);
+  const n=Object.values(libF).filter(Boolean).length;tog.innerHTML=`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>${n?`<i>${n}</i>`:""}`;tog.setAttribute("aria-label",t("ตัวกรอง"));tog.setAttribute("aria-expanded",libFOpen);tog.setAttribute("aria-pressed",!!n);
   box.hidden=!libFOpen;if(!libFOpen)return;box.innerHTML="";
   [["b","หมวด"],["e","อุปกรณ์"],["t","กล้ามเป้าหมาย"]].forEach(([k,l])=>{const vals=k==="t"?MUS_KEYS.slice():[...new Set((CAT||[]).map(c=>c[k]).filter(Boolean))].sort();if(!vals.length)return;
     const sec=document.createElement("div");sec.innerHTML=`<h4>${t(l)}</h4><div class="chips"></div>`;const row=sec.lastChild;

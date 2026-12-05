@@ -230,13 +230,13 @@
 </div>
 <div class="modal" id="lib-modal" hidden role="dialog" aria-modal="true" aria-label="Exercise library">
   <div class="modal-in" style="align-self:start">
-    <div class="row-head" style="align-items:center"><div class="label" style="margin:0" id="lib-title">คลังท่า</div><button class="btn sm" id="lib-close" data-i="ปิด">ปิด</button></div>
-    <button class="btn primary" id="lib-new" data-i="สร้างท่าใหม่" data-pre="+ ">+ สร้างท่าใหม่</button>
-    <input id="lib-q" type="search" placeholder="ค้นหาท่า" aria-label="Search exercises" style="width:100%;box-sizing:border-box;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-sm);padding:8px;font:inherit;margin-top:8px">
+    <div class="row-head" style="align-items:center"><div class="label" style="margin:0" id="lib-title">คลังท่า</div><button class="btn sm lib-x" id="lib-close" aria-label="ปิด">✕</button></div>
+    <div class="lib-sr"><input id="lib-q" type="search" placeholder="ค้นหาท่า" aria-label="Search exercises"><button class="lib-ftog" id="lib-ftog" aria-expanded="false" aria-label="Filters"></button></div>
+    <div class="lib-filt" id="lib-filt" hidden></div>
     <div class="chips" id="lib-groups"></div>
-    <button class="chip lib-ftog" id="lib-ftog" aria-expanded="false"></button><div class="lib-filt" id="lib-filt" hidden></div><button class="btn st-ai lib-ai" data-libai><span aria-hidden="true">✦</span> <span data-i="คัดลอก prompt ให้ AI จัดโปรแกรม">คัดลอก prompt ให้ AI จัดโปรแกรม</span><small data-i="จากท่าที่กรองไว้ แยกตามกล้ามเป้าหมาย">จากท่าที่กรองไว้ แยกตามกล้ามเป้าหมาย</small></button>
     <div class="lib-tools"><div class="chips" id="lib-eq"></div><div class="segc lib-view" role="group" aria-label="view"><button class="chip" data-lv="list" aria-label="รายการ">☰</button><button class="chip" data-lv="grid" aria-label="ตาราง">▦</button></div></div>
     <div class="stack" id="lib-list"></div>
+    <div class="lib-foot"><button class="btn primary" id="lib-new" data-i="สร้างท่าใหม่" data-pre="+ ">+ สร้างท่าใหม่</button><button class="btn st-ai lib-ai" data-libai><span aria-hidden="true">✦</span> <span data-i="prompt ให้ AI">prompt ให้ AI</span></button></div>
   </div>
 </div>
 <div class="modal sheet" id="day-sheet" hidden role="dialog" aria-modal="true" aria-label="Day">
@@ -289,23 +289,23 @@
 <script src="/js/core.js?v=2806"></script>
 <script src="/js/food.js?v=138773"></script>
 <script src="/js/locations.js?v=138725"></script>
-<script src="/js/train-week.js?v=25"></script>
+<script src="/js/train-week.js?v=26"></script>
 <script src="/js/programs.js?v=138724"></script>
 <script src="/js/run.js?v=138720"></script>
 <script src="/js/workout.js?v=138743"></script>
 <script src="/js/workout-pager-fix.js?v=2830"></script>
 <script src="/js/workout-list.js?v=8"></script>
-<script src="/js/exercise-edit.js?v=138713"></script>
+<script src="/js/exercise-edit.js?v=138714"></script>
 <script src="/js/edit-tx.js?v=138714"></script>
-<script src="/js/exercise-library.js?v=138711"></script>
-<script src="/js/program-manager.js?v=138726"></script>
+<script src="/js/exercise-library.js?v=138712"></script>
+<script src="/js/program-manager.js?v=138727"></script>
 <script src="/js/pm-drag.js?v=1"></script>
 <script src="/js/hero.js?v=138711"></script>
 <script src="/js/rest-timer.js?v=138715"></script>
 <script src="/js/rest-ui.js?v=1"></script>
 <script src="/js/auth.js?v=138711"></script>
 <script src="/js/push.js?v=138711"></script>
-<script src="/js/data-io.js?v=138756"></script>
+<script src="/js/data-io.js?v=138757"></script>
 <script src="/js/sync.js?v=138711"></script>
 <script src="/js/muscle-map.js?v=138712"></script>
 <script src="/js/progress.js?v=138711"></script>

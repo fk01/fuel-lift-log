@@ -100,7 +100,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       const redraw = () => { const el = sc(), y = el.map(x => x.scrollTop); saveProgs(); try { renderGym(); } catch (e) {} openSheet(k, "ex"); el.forEach((x, i) => { x.scrollTop = y[i]; }); };
       const mine = () => typeof draft !== "undefined" && draft && draft.ex && (draft.prog || (typeof cur !== "undefined" ? cur : "")) === k;   // only this program's workout in progress
       const drop = id => { if (mine()) delete draft.ex[id]; };
-      const pick = onPick => openLib({ skip: new Set(list.map(x => x.id)), onPick: x => { onPick(x); redraw(); } });
+      const pick = (onPick, like) => openLib({ skip: new Set(list.map(x => x.id)), like, onPick: x => { onPick(x); redraw(); } });   // like: exercise being swapped → its muscle tab preselected
       const stepR = (r, d) => { const v = String(r || "").trim(), m = v.match(/^(\d+)\s*-\s*(\d+)$/);
         if (/^\d+$/.test(v)) return String(Math.max(1, Math.min(50, +v + d)));
         if (m) { const lo = Math.max(1, +m[1] + d), hi = Math.max(lo, +m[2] + d); return `${lo}-${hi}`; } return v; };
@@ -126,7 +126,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
         const mv = d => { list.splice(i + d, 0, list.splice(i, 1)[0]); redraw(); };
         r.querySelector("[data-eup]").addEventListener("click", () => mv(-1));
         r.querySelector("[data-edn]").addEventListener("click", () => mv(1));
-        r.querySelector("[data-esw]")?.addEventListener("click", () => pick(x => { keepNames(e.id, e.n); const n = { ...libPick(x), s: e.s, r: e.r }; if (e.main) n.main = 1; list[i] = n; drop(e.id); exOpen = n.id; }));
+        r.querySelector("[data-esw]")?.addEventListener("click", () => pick(x => { keepNames(e.id, e.n); const n = { ...libPick(x), s: e.s, r: e.r }; if (e.main) n.main = 1; list[i] = n; drop(e.id); exOpen = n.id; }, e));
         r.querySelector("[data-erm]")?.addEventListener("click", async () => {
           if (list.length < 2) { toast(L("โปรแกรมต้องมีอย่างน้อย 1 ท่า", "A program needs at least 1 exercise")); return; }
           if (!await cfm(`${L("ลบท่า", "Remove")}?<br>${esc(exN({ id: e.id, n: e.n }))}`, "", L("ลบท่า", "Remove"), 1)) return;
