@@ -165,6 +165,15 @@ const srv = http.createServer((q, r) => {
     assert.equal(r.b.length, 1, "only rows with reps are saved"); assert.deepEqual(r.b[0], { kg: 30, reps: 10 });
   });
 
+  await tc("today card: sets first in 2-digit mono (02×08-12), names after, all lined up", async ({ p }) => {
+    const k = await p.evaluate(() => document.querySelector("#locpick [data-twcard]").dataset.twcard);
+    await p.evaluate(k => { PROGS[k].ex[0].s = 2; PROGS[k].ex[0].r = "8-12"; PROGS[k].ex[1].s = 3; PROGS[k].ex[1].r = "10-15"; renderGym(); }, k);
+    await p.waitForTimeout(200);
+    const r = await p.evaluate(() => [...document.querySelectorAll("#locpick .tw-card .tw-ex > div")].map(d => ({ t: d.querySelector(".tw-xs").textContent, x: d.lastElementChild.getBoundingClientRect().left })));
+    assert.equal(r[0].t, "02×08-12"); assert.equal(r[1].t, "03×10-15");
+    assert.equal(new Set(r.map(x => Math.round(x.x))).size, 1, "names line up");
+  });
+
   await tc("program sheet › line chip: ▶ + sets first, numbers always 2 digits, every name starts at the same x", async ({ p }) => {
     const k = await p.evaluate(() => document.querySelector("#locpick [data-twcard]").dataset.twcard);
     await p.evaluate(k => { PROGS[k].ex[0].s = 2; PROGS[k].ex[0].r = "8-12"; PROGS[k].ex[1].s = 3; PROGS[k].ex[1].r = "10-15"; PROGS[k].ex[1].n = "Dumbbell One Arm Hammer Preacher Curl With A Very Long Name"; }, k);
