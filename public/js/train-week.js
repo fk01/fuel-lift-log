@@ -20,7 +20,6 @@ const twPad = v => String(v).replace(/\d+/g, d => d.padStart(2, "0"));
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   let exOpen = null, doneTab = "log", hs = null;   // hs = History tab state {k, sel, wk, cal, mo}   // the exercise row opened in the sheet's Exercises tab
   let sheetTab = (() => { try { return localStorage.getItem("tw-tab") === "hist" ? "hist" : "ex"; } catch (e) { return "ex"; } })();
-  const full = new Set();   // programs whose whole exercise list is unfolded ("+n more")
   const short = n => String(n || "").replace(/\s*\(.*\)\s*$/, "") || String(n || "");      // "Push A (Chest, …)" → "Push A"
   const detail = n => (String(n || "").match(/\(([^)]*)\)\s*$/) || [])[1] || "";
 
@@ -315,8 +314,8 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     const nm = k => esc(short((PROGS[k] && PROGS[k].name) || k));
     const sub = k => { const P = PROGS[k]; if (!P) return ""; return isCardio(P) ? L("คาร์ดิโอ", "Cardio") : `${nU(P.ex.length, "ท่า")} · ~${estMin(P)} ${t("นาที")}`; };
     const subD = k => [detail(PROGS[k] && PROGS[k].name), sub(k)].filter(Boolean).join(" · ");
-    const exList = (k, max) => { const P = PROGS[k]; if (!P || isCardio(P)) return ""; const ex = P.ex || [], all = full.has(k), n = all ? ex.length : max;
-      return `<div class="tw-ex"><p class="tw-exh"><span>${L("เซ็ต", "SET")}</span><span>${L("ครั้ง", "REPS")}</span><span>${L("พัก", "REST")}</span><span>${L("ท่า", "EXERCISE")}</span></p>${ex.slice(0, n).map(e => `<div><span class="tw-xs">${esc(twPad(e.s || 3))}</span><span class="tw-xs">${esc(twPad(e.r || "8-12"))}</span><span class="tw-xs">${restMS(e)}</span><span>${esc(exN(e))}</span></div>`).join("")}${ex.length > max ? `<button type="button" class="tw-more" data-twmore="${esc(k)}" aria-expanded="${all}">${all ? L("ย่อ", "Show less") + " ⌃" : `+${ex.length - max} ${L("ท่า", "more")} ⌄`}</button>` : ""}</div>`; };
+    const exList = k => { const P = PROGS[k]; if (!P || isCardio(P)) return ""; const ex = P.ex || [];   // always the whole list (no fold button, 2026-12-06)
+      return `<div class="tw-ex"><p class="tw-exh"><span>${L("เซ็ต", "SET")}</span><span>${L("ครั้ง", "REPS")}</span><span>${L("พัก", "REST")}</span><span>${L("ท่า", "EXERCISE")}</span></p>${ex.map(e => `<div><span class="tw-xs">${esc(twPad(e.s || 3))}</span><span class="tw-xs">${esc(twPad(e.r || "8-12"))}</span><span class="tw-xs">${restMS(e)}</span><span>${esc(exN(e))}</span></div>`).join("")}</div>`; };
     const ipTxt = () => { const sets = Object.values((draft && draft.ex) || {}).flat(); return `${L("กำลังเล่น", "In progress")} · ${sets.filter(x => x && x.ok).length}/${sets.length} ${t("เซ็ต")}`; };
     const when = ds => { const n = Math.round((new Date(today + "T12:00:00") - new Date(ds + "T12:00:00")) / 864e5);
       return n === 0 ? L("วันนี้", "today") : n < 7 ? dayName(ds) : new Date(ds + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short" }); };
@@ -348,7 +347,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       const lastTxt = st.last >= 0 && st.last !== curIdx ? `${L("ล่าสุด", "Last")} ${esc(short(R[st.last].name))} · ${when(st.lastDate)}` : "";
       return `<div class="tw-card" data-twcard="${esc(k)}"><span class="tw-tag">${L("วันนี้", "Today")} · ${rn(k) >= 0 && rn(k) === st.next ? L("ถัดไปในคิว", "next in line") : L("เลือกเอง", "your pick")}</span>
         <div class="tw-ch"><b data-tw="sheet" data-k="${esc(k)}">${nm(k)}</b>${placeOf(k) ? `<span class="tw-pl">· ${esc(placeOf(k))}</span>` : ""}</div>${tabs}
-        <small class="tw-s">${v ? esc(planSummary(k, v)) : ip ? ipTxt() : esc(subD(k))}</small>${lastTxt && !v && !ip ? `<small class="tw-s">${lastTxt}</small>` : ""}${v ? "" : exList(k, 5)}
+        <small class="tw-s">${v ? esc(planSummary(k, v)) : ip ? ipTxt() : esc(subD(k))}</small>${lastTxt && !v && !ip ? `<small class="tw-s">${lastTxt}</small>` : ""}${v ? "" : exList(k)}
         <div class="tw-act"><span class="tw-l2">${ip
           ? `<button type="button" class="tw-lnk" data-tw="discard" data-k="${esc(k)}">${L("ยกเลิกทั้งหมด", "Discard workout")}</button>`
           : `<button type="button" class="tw-lnk" data-tw="rest">${L("พักวันนี้", "Rest today")}</button><button type="button" class="tw-lnk" data-tw="add">${L("เลือกอย่างอื่น", "Pick another")}</button>`}</span>${go}</div></div>`;
@@ -370,7 +369,6 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     box.classList.remove("tw-allopen");
 
     const again = () => { try { renderGym(); } catch (e) { week(box); } };
-    sec.querySelectorAll("[data-twmore]").forEach(b => b.addEventListener("click", e => { e.stopPropagation(); const k = b.dataset.twmore; full.has(k) ? full.delete(k) : full.add(k); week(box); }));
     sec.querySelectorAll("[data-twk]").forEach(b => b.addEventListener("click", () => { pickK = b.dataset.twk; week(box); }));
     // tap a box: that program becomes today's weights (any place copies)
     sec.querySelectorAll("[data-twpick]").forEach(b => b.addEventListener("click", () => { if (busy) return; const r = R[+b.dataset.twpick]; if (!r) return;
