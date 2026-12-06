@@ -100,14 +100,11 @@ const srv = http.createServer((q, r) => {
     assert.ok(await p.locator('#locpick [data-tw="start"]').isVisible(), "back to Start");
   });
 
-  await tc("+n more unfolds every exercise, then folds back", async ({ p }) => {
-    const more = p.locator("#locpick .tw-card [data-twmore]");
-    assert.ok(await more.count() > 0, "program has more than 5 exercises");
-    const k = await more.getAttribute("data-twmore"), n = await p.evaluate(k => PROGS[k].ex.length, k);
-    await more.click(); await p.waitForTimeout(150);
+  await tc("Today card lists every exercise — no fold button", async ({ p }) => {
+    const k = await p.evaluate(() => document.querySelector("#locpick [data-twcard]").dataset.twcard), n = await p.evaluate(k => PROGS[k].ex.length, k);
+    assert.ok(n > 5, "program has more than 5 exercises");
     assert.equal(await p.locator("#locpick .tw-card .tw-ex > div").count(), n, "all exercises listed");
-    await p.locator("#locpick .tw-card [data-twmore]").click(); await p.waitForTimeout(150);
-    assert.equal(await p.locator("#locpick .tw-card .tw-ex > div").count(), 5, "folded back to 5");
+    assert.equal(await p.locator("#locpick [data-twmore], #locpick .tw-more").count(), 0, "no Show more / Show less");
   });
 
   await tc("tap the card: not started → targets + last time, Start; done → set tables + Share", async ({ p }) => {
