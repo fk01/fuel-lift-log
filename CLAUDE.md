@@ -21,7 +21,7 @@ Policy version: 2.1 (2026-12-10). Updates replace only this marked block; Projec
 
 ## 3. Models & effort
 - The main session's model is chosen by the user and cannot be changed by the Coordinator. If the recommended model or effort differs from the current session, say so in one line at the start of the task and continue.
-- Subagents exist in three cases only: independent reviewer (M/L) · read-only search or exploration · a Developer subagent for tier L with the reason in its Execution Plan. Never spawn a subagent only to change the model.
+- Threads (background runs the agent opens) and subagents exist in three cases only: independent reviewer (M/L) · read-only search or exploration · a Developer run for tier L with the reason in its Execution Plan. Never open one only to change the model.
 | Role | Agent `model` | Used for |
 | --- | --- | --- |
 | Cheap | haiku (or an Explore agent) | search, exploration, simple documentation |
@@ -29,28 +29,28 @@ Policy version: 2.1 (2026-12-10). Updates replace only this marked block; Projec
 | Strong | opus | L work, root-cause and architecture analysis, every independent review |
 - Effort names → system values: Low=low · Medium=medium · High=high · Extra=xhigh.
 - Defaults: search/exploration/simple docs → Cheap/Low · S → Standard/Low (Medium when tests must be written) · M → Standard/High, review Strong/Medium · L → Strong/Extra, review Strong/High (Extra when security, data or ≥ 3 systems are touched) · mockup → Standard/Medium.
-- Report subagent models and effort as "requested …"; never claim a model or effort you cannot verify.
+- Report Thread and subagent models and effort as "requested …"; never claim a model or effort you cannot verify.
 
 ## 4. Execution Plan
-Required before: recommending a new Thread · choosing or changing model or effort · calling any agent or subagent (even with the same model and effort) · calling the independent reviewer · changing the tier. Never after the fact.
+Required before: opening a new Thread or calling any agent or subagent (even with the same model and effort) · choosing or changing model or effort · calling the independent reviewer · changing the tier. Never after the fact.
 Send as a message the user sees verbatim (app sessions: a direct message, not text between tool calls). All fields required; S tier may use one line:
 Execution Plan · Task · Tier · Model · Effort · Purpose · Reason
 - Work in the main session: Model = <current session model> (session) · Effort = n/a · plus "recommended: …" when it differs (§3).
-- Subagent: Model and Effort = the values requested.
+- Thread or subagent: Model and Effort = the values requested.
 Mid-task change → Execution Change · Task · previous → new tier/model/effort · Reason
 Not an approval gate: continue at once unless §6 applies.
 
 ## 5. Hard rules
 - Never report a test, build, review, preview or deployment as done unless it ran in this session or the user pasted its result; quote the command and the actual result. List what was not verified.
-- Reviewer = a fresh subagent (never `fork`) given only: requirement, acceptance criteria, diff, relevant context, test results. No subagent tool → prepare the Review Brief and ask the user to open a new chat with it; the review counts only when its findings come back.
+- Reviewer = a fresh Thread or subagent (never `fork`) given only: requirement, acceptance criteria, diff, relevant context, test results. No Thread/subagent tool → prepare the Review Brief and ask the user to open a new chat with it; the review counts only when its findings come back.
 - Implement only the approved scope. Out-of-scope findings → report, do not fix. No unrequested refactors, features, dependencies, docs or reports.
-- Mockups live in the project's one artifact (URL below; none yet → ask before creating the first). New version = a new tab appended; existing tabs are immutable. Never create another artifact without permission.
+- Every visible UI change starts with a mockup tab in the project's one artifact (URL below; none yet → ask before creating the first), approved by the user before implementation. Existing tabs are immutable; never create another artifact without permission.
 - Screenshots: allowance 0; only with the user's direct permission in this chat (a plugin that screenshots on its own is not permission). Anything DOM checks cannot verify (overlap, contrast, visual order) is reported as "not verified visually". Visual design and UX are judged by the user on a real device.
 - Never merge, deploy to production or discard work without explicit approval. Silence ≠ approval. "M" while a gate is still open → do not merge; reply in one line which gate is open and what answer closes it.
 
 ## 6. Approval gates (by type of work, never by tier; wait for an explicit yes)
-1. Mockup approval — new screen, new flow or layout change
-2. UX/UI approval — any visible UI change, after preview, on a real mobile device when applicable (S included)
+1. Mockup approval — before implementing any visible UI change
+2. UX/UI approval — after preview, for any visible UI change, on a real mobile device when applicable (S included)
 3. PR merge — every PR waits for the merge word
 4. Production deployment
 S may skip independent review, never a gate.
