@@ -1454,19 +1454,38 @@ html body #gen-body .tw-icb button:disabled { opacity: .3; }
 html body #rest.rest .rest-gif img, html body #rest.rest .rest-gif canvas.gif-frz { background: transparent !important; }
 html body img.how-gif { filter: none !important; mix-blend-mode: normal !important; background: none !important; }
 
-/* Today "coach" (design J): last-session summary + 4 coaching rows replace the train / eat cards */
-html body #v-home.hq-c > .hq-quest { display: none !important; }   /* the body card ("how is my body") stays below the coach rows */
-html body #v-home .hq-coach { display: grid; gap: 10px; }
-html body #v-home .hqc-c { background: var(--glass-bg); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 20px; padding: 18px; color: var(--fg); font: inherit; box-sizing: border-box; min-width: 0; }
-html body #v-home .hqc-r { display: grid; gap: 6px; }
-html body #v-home .hqc-r > b { font-size: var(--t-lg); font-weight: 700; overflow-wrap: anywhere; }
-html body #v-home .hqc-st { display: flex; gap: 22px; }
-html body #v-home .hqc-st span { display: grid; }
-html body #v-home .hqc-st b { font-size: 20px; font-variant-numeric: tabular-nums; }
-html body #v-home .hqc-c small { color: var(--muted); font-size: var(--t-meta); }
-html body #v-home .hqc-l { display: grid; gap: 8px; }
-html body #v-home .hqc-i { display: flex; gap: 12px; align-items: center; text-align: left; width: 100%; min-height: 56px; padding: 14px; cursor: pointer; }
-html body #v-home .hqc-ic { font-size: 22px; flex: none; }
-html body #v-home .hqc-tx { flex: 1; min-width: 0; display: grid; gap: 2px; }
-html body #v-home .hqc-tx b { font-weight: 600; overflow-wrap: anywhere; }
-html body #v-home .hqc-i em { font-style: normal; color: var(--muted); }
+/* Today "muscle figure" hero (mock tab 25): figure + % list replace the train / eat cards; body card (details always open) stays below */
+html body #v-home.hq-c > .hq-quest { display: none !important; }
+html body #v-home .vk { display: grid; gap: 10px; position: relative; box-sizing: border-box; background: var(--glass-bg); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 22px; padding: 14px; color: var(--fg); }
+html body #v-home .vk * { box-sizing: border-box; }
+html body #v-home .vk-hd { display: grid; gap: 10px; justify-items: start; }
+html body #v-home .vk-ti { display: grid; gap: 2px; }
+html body #v-home .vk-ti b { font-size: var(--t-lg); font-weight: 700; font-variant-numeric: tabular-nums; }
+html body #v-home .vk-ti small { color: var(--muted); font-size: var(--t-meta); }
+html body #v-home .vk-t { display: inline-flex; gap: 4px; background: rgba(217,218,220,.08); border-radius: 999px; padding: 4px; }
+html body #v-home .vk-t button { border: 0; background: none; color: var(--fg); border-radius: 999px; padding: 8px 22px; min-height: 40px; font: inherit; font-size: 14px; cursor: pointer; }
+html body #v-home .vk-t button[aria-pressed="true"] { background: var(--fg); color: var(--bg, #2B2D31); font-weight: 700; }
+html body #v-home .vk-bd { display: flex; gap: 12px; align-items: center; }
+html body #v-home .vk-stg { flex: none; position: relative; }
+html body #v-home .vk[data-side="f"] .vk-B, html body #v-home .vk[data-side="b"] .vk-F { display: none; }
+html body #v-home .vk-fig { position: relative; display: block; overflow: hidden; flex: none; }
+html body #v-home .vk-in { position: relative; display: block; }
+html body #v-home .vk-in img, html body #v-home .vk-in i { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: fill; background-color: transparent; border: 0; border-radius: 0; box-shadow: none; filter: none; }
+html body #v-home .vk-in i { -webkit-mask-size: 100% 100%; mask-size: 100% 100%; -webkit-mask-repeat: no-repeat; mask-repeat: no-repeat; opacity: .95; transition: opacity .2s; }
+html body #v-home .vk-in .vk-l { mix-blend-mode: soft-light; opacity: .55; pointer-events: none; }
+html body #v-home .vk[data-sel]:not([data-sel=""]) .vk-in i { opacity: .14; }
+html body #v-home .vk[data-sel]:not([data-sel=""]) .vk-in i.on { opacity: .95; }
+html body #v-home .vk-ls { flex: 1; min-width: 0; display: grid; gap: 2px; }
+html body #v-home .vk-r { display: grid; grid-template-columns: 10px 1fr auto; grid-template-areas: "d n p" "b b b"; gap: 2px 8px; align-items: center; text-align: left; border: 0; border-radius: 12px; background: none; color: var(--fg); font: inherit; padding: 6px 8px; min-height: 44px; cursor: pointer; }
+html body #v-home .vk[data-sel]:not([data-sel=""]) .vk-r { opacity: .55; }
+html body #v-home .vk[data-sel]:not([data-sel=""]) .vk-r.on { opacity: 1; background: rgba(217,218,220,.1); }
+html body #v-home .vk-r .vk-d { grid-area: d; width: 10px; height: 10px; border-radius: 50%; }
+html body #v-home .vk-r .vk-n { grid-area: n; font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+html body #v-home .vk-r b { grid-area: p; text-align: right; font-size: 14px; font-variant-numeric: tabular-nums; }
+html body #v-home .vk-r .vk-bar { grid-area: b; display: block; height: 4px; border-radius: 3px; background: rgba(217,218,220,.15); overflow: hidden; }
+html body #v-home .vk-bar i { display: block; height: 100%; }
+html body #v-home .vk-hint { color: var(--muted); font-size: var(--t-label, 11px); padding: 4px 8px; }
+html body #v-home .vk-pl { display: flex; gap: 10px; align-items: center; justify-content: center; border: 0; border-radius: 16px; background: #FFC93C; color: #2B2D31; min-height: 52px; font: inherit; cursor: pointer; }
+html body #v-home .vk-pl b { font-size: 15px; }
+/* the muscle map inside the body card duplicates the figure */
+html body #v-home #rec-body { display: none; }

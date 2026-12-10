@@ -1,4 +1,4 @@
-// Workout hint "↑ try +2.5 kg": shown when every recorded set of the last session reached 8 reps (same rule as the Today coach).
+// Workout hint "↑ try +2.5 kg": shown when every recorded set of the last session reached 8 reps.
 // Run: node tests/workout-up.cjs
 const { chromium } = require("playwright");
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
@@ -34,9 +34,9 @@ const srv = http.createServer((q, r) => {
   const tc = async (name, fn) => { try { await fn(); console.log("ok", name); } catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n")[0]); } };
   await tc("all recorded sets >= 8 reps -> hint +2.5 kg (even for a 5-rep target)", async () => assert.match(await hint([8, 8, 9], "5"), /2\.5 kg/));
   await tc("one set under 8 -> no hint", async () => assert.equal(await hint([8, 7, 9], "5"), ""));
-  await tc("fewer sets than planned still counts when all recorded reached 8 (Today coach does the same)", async () => assert.match(await hint([8, 8], "5", 3), /2\.5 kg/));
+  await tc("fewer sets than planned still counts when all recorded reached 8", async () => assert.match(await hint([8, 8], "5", 3), /2\.5 kg/));
   await tc("rep range top no longer decides: 12 target with 8 reps still hints", async () => assert.match(await hint([8, 8, 8], "8-12"), /2\.5 kg/));
-  await tc("a blank-reps or failed row does not block the hint (same sets as the Today coach)", async () => assert.match(await hint([8, 8, { kg: 40, reps: null }, { kg: 40, reps: 3, ok: false }], "5"), /2\.5 kg/));
+  await tc("a blank-reps or failed row does not block the hint", async () => assert.match(await hint([8, 8, { kg: 40, reps: null }, { kg: 40, reps: 3, ok: false }], "5"), /2\.5 kg/));
   await tc("bodyweight lift (kg 0) gets no +2.5 hint", async () => assert.equal(await hint([{ kg: 0, reps: 12 }, { kg: 0, reps: 12 }], "10"), ""));
   await b.close(); srv.close();
   if (fails.length) { console.log(fails.length + " failing"); process.exit(1); }

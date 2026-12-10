@@ -5,7 +5,7 @@ const { execFileSync } = require("node:child_process");
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
 (async () => {
 if (process.argv.length === 2) {
-  for (const suite of ["workout-blank-kg.cjs", "workout-weight-controls.cjs", "workout-replace.cjs", "pm-reorder.cjs", "home-quest.cjs", "home-coach.cjs", "workout-up.cjs", "eat-next.cjs", "bg-picker.cjs", "train-week.cjs", "new-user.cjs", "ai-json.cjs"]) {
+  for (const suite of ["workout-blank-kg.cjs", "workout-weight-controls.cjs", "workout-replace.cjs", "pm-reorder.cjs", "home-quest.cjs", "home-figure.cjs", "workout-up.cjs", "eat-next.cjs", "bg-picker.cjs", "train-week.cjs", "new-user.cjs", "ai-json.cjs"]) {
     execFileSync(process.execPath, [path.join(__dirname, suite)], { stdio: "inherit" });
   }
 }
@@ -231,9 +231,9 @@ const steps = [
     document.getElementById("run-close").click(); if (document.getElementById("locpick").hidden) throw new Error("closing the cardio log must leave the plan screen up"); }],
   ["home-recovery-stays", () => { location.hash = ""; renderHome(); renderHome(); const w = document.getElementById("rec-wrap");
     if (!w || !document.getElementById("v-home").contains(w) || w.hidden) throw new Error("muscle recovery must survive a re-render of Today"); }],
-  ["home-rec-cfg-button", () => { location.hash = ""; recOpen = true; renderHome(); document.getElementById("rec-cfg").click();
+  ["home-rec-cfg-button", () => { location.hash = ""; renderHome(); document.getElementById("rec-cfg").click();
     if (document.getElementById("gen-sheet").hidden) throw new Error("Recovery times button must open its sheet"); closeGen(); }],
-  ["home-body-log-button", () => { location.hash = ""; recOpen = true; BODY = BODY.filter(x => x.d !== TODAY).concat([{ d: TODAY, kg: 70 }]); renderHome();
+  ["home-body-log-button", () => { location.hash = ""; BODY = BODY.filter(x => x.d !== TODAY).concat([{ d: TODAY, kg: 70 }]); renderHome();
     const b = document.querySelector("[data-weigh]"); if (!b) throw new Error("body log button must stay after logging today"); b.click();
     if (document.getElementById("gen-sheet").hidden) throw new Error("body log button must open the sheet"); closeGen(); }],
   ["home-done-states", () => { location.hash = ""; const keep = JSON.stringify(dayPlan); dayPlan = {}; const k = Object.keys(PROGS).find(q => !isCardio(PROGS[q])); planAdd(k); planList().filter(q => q !== k).forEach(q => { try { planDel && planDel(q) } catch (e) {} }); logs.push({ date: TODAY, at: Date.now(), prog: k, ex: {} });
@@ -249,9 +249,9 @@ const steps = [
     logs = logs.filter(l => !(l.date === TODAY && !Object.keys(l.ex).length)); dayPlan = JSON.parse(keep); renderHome(); }],
   ["home-all-meal-chips", () => { location.hash = ""; mealsOpen = false; renderHome(); if (!document.querySelector("#v-home [data-moremeals]") && mealList().length > 1) throw new Error("folded meals need a +N chip"); document.querySelector("#v-home [data-moremeals]")?.click(); const n = document.querySelectorAll("#v-home [data-meal]").length; mealsOpen = false;
     if (n !== mealList().length) throw new Error("Today must show a chip for every meal in the plan: " + n + " vs " + mealList().length); }],
-  ["home-details-toggle", () => { location.hash = ""; renderHome(); const r = () => document.getElementById("hq-rec"), was = r().hidden;
-    document.querySelector("[data-det]").click(); if (r().hidden === was) throw new Error("Details must show/hide the muscle map");
-    document.querySelector("[data-det]").click(); if (r().hidden !== was) throw new Error("Details must toggle back"); }],
+  ["home-details-always-open", () => { location.hash = ""; renderHome(); const r = document.getElementById("hq-rec");
+    if (!r || r.hidden) throw new Error("body details must always be visible");
+    if (document.querySelector("[data-det]")) throw new Error("no details toggle on Today"); }],
   ["home-lists-every-plan-item", () => { location.hash = ""; renderHome(); const n = planList().length;
     if (n > 1 && document.querySelectorAll(".hq-plist .hq-pi").length !== n) throw new Error("Today must list every plan item: " + n); }],
   ["home-one-row-per-plan-item", () => { location.hash = ""; renderHome(); if (document.querySelector("#v-home [data-pick]")) throw new Error("no place picker — one row per plan item like Train");
