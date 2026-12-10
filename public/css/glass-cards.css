@@ -1449,3 +1449,7 @@ html body #gen-body .tw-icb button { display: flex; flex-direction: column; alig
 html body #gen-body .tw-icb i { font-style: normal; width: 42px; height: 42px; border-radius: 50%; border: 1px solid rgba(217,218,220,.3); display: grid; place-items: center; font-size: 16px; color: #D9DADC; }
 html body #gen-body .tw-icb button:active i { background: rgba(217,218,220,.12); }
 html body #gen-body .tw-icb button:disabled { opacity: .3; }
+
+/* demo images: no yellow plate behind the rest GIF; how-to shows the GIF in its own colours (no invert/black) */
+html body #rest.rest .rest-gif img, html body #rest.rest .rest-gif canvas.gif-frz { background: transparent !important; }
+html body img.how-gif { filter: none !important; mix-blend-mode: normal !important; background: none !important; }
