@@ -6,7 +6,7 @@
 (() => {
   if (typeof renderHome !== "function") return;
   const L = (th, en) => (typeof lang !== "undefined" && lang === "th" ? th : en);
-  const NEED = 8, STEP = 2.5;
+  const NEED = typeof UP_REPS === "number" ? UP_REPS : 8, STEP = 2.5;   // UP_REPS lives in workout.js (shared with the workout hint)
   const r1 = v => Math.round(v * 10) / 10;
 
   // Pick the lift to show from the last session: the first one that earns +STEP, else the first one with a weight (repeat it).

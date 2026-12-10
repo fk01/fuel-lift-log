@@ -1,4 +1,5 @@
 // workout.js — set logging, session history, saving a workout
+const UP_REPS=8;   // reps every recorded set must reach before we suggest more weight (workout hint + Today coach)
 // Classic script: shares globals with the other files in /js (load order is set in index.html).
 // History owns its exercise list. A new workout starts with the current program.
 // today-only replacements: draft.swap={prog, map:{originalId: exercise}} (the program itself is untouched)
@@ -21,7 +22,7 @@ function renderEx(){
     // Imported History rows can retain null or omitted kg. The keypad writes "" when cleared.
     const needsWeight=kg=>draft.fromHist?kg==="":!allowsBlank&&isBlankWorkoutWeight(kg);
     const rows=draft.ex[e.id]||(draft.ex[e.id]=Array.from({length:e.s},(_,i)=>({kg:last?.sets[i]?.kg??"",reps:"",ok:false})));
-    const hitAll=last&&last.sets.length>=e.s&&last.sets.every(s=>+s.reps>=+(e.r.split("-")[1]||e.r));
+    const hitAll=last&&last.sets.length>0&&last.sets.every(s=>+s.reps>=UP_REPS);   // user rule (same as Today coach): every recorded set reached UP_REPS → add weight
     const card=document.createElement("div");card.className="ex";
     let lastTxt=last?`${t("ล่าสุด")} ${thDate(last.date,{day:"numeric",month:"short"})}: ${last.sets.map(s=>`${toDisp(s.kg,u)}×${s.reps}`).join(" · ")} ${u}`:t("ครั้งแรก — เลือกน้ำหนักที่ยกได้ประมาณ 12 ครั้งสบายๆ");
     if(hitAll)lastTxt+=` <span class="up">↑ ${t("ลอง")} ${u==="kg"?"+2.5 kg":"+5 lb"}</span>`;
