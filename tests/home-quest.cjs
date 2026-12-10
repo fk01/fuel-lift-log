@@ -1,5 +1,5 @@
 // Today, option P4: TRAIN group + EAT timeline + My body (no game bars). Ticking a meal counts it; Start opens the workout.
-// Since design J (home-coach.js) these cards are hidden on Today but stay in the DOM, so their handlers are driven with dispatchEvent.
+// Since the Today figure (home-figure.js) these cards are hidden on Today but stay in the DOM, so their handlers are driven with dispatchEvent.
 // Run: node tests/home-quest.cjs
 const { chromium } = require("playwright");
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
@@ -39,7 +39,7 @@ const srv = http.createServer((q, r) => {
     assert.ok(s.meals <= s.all && s.meals >= s.n, "one row per meal");
     assert.equal(s.train, s.plan, "every planned workout is in Train");
     assert.equal(s.oldEat, "none", "old Eat card hidden");
-    assert.notEqual(s.body, "none", "body card stays under the coach rows (J v2)");
+    assert.notEqual(s.body, "none", "body card stays under the figure");
     assert.ok(s.now, "NOW marker today");
   });
 

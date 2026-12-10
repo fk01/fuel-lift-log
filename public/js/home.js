@@ -5,7 +5,6 @@
 const homePick={};
 let homeSeg="plan";   // Today: "today's plan" | "this week"
 let mealsOpen=false,planOpen=false;   // Today shows the next + ticked meals; the rest fold behind "+N"
-let recOpen=(()=>{try{return localStorage.getItem("homeRecOpen")==="1"}catch(e){return false}})();
 function renderHome(){const box=document.getElementById("v-home");if(!box)return;
   const R=recPct(),st=m=>recState(R[m]),ready=REC_ORDER.filter(m=>[0,3,4].includes(st(m))),fresh=REC_ORDER.filter(m=>st(m)===1);
   const bw=(typeof BODY!=="undefined"&&BODY.length)?BODY.slice().sort((a,b)=>a.d.localeCompare(b.d)).slice(-1)[0]:null;
@@ -68,9 +67,9 @@ function renderHome(){const box=document.getElementById("v-home");if(!box)return
     <section class="hq-card"><span class="hq-h"><span class="hq-q">${licon("bowl")} ${t("วันนี้กินอะไร")}</span><button class="hq-l" data-go="food">${t("ดูมื้ออาหาร")} ›</button></span>
       <b class="hq-a">${foodAns}</b><span class="hq-prog"><small class="hq-s"><span class="hq-num">${k.toLocaleString()}</span> / ${K_GOAL.toLocaleString()} kcal${bar(k,K_GOAL)}</small><small class="hq-s">${t("โปรตีน")} <span class="hq-num">${p}</span> / ${P_TARGET} g${bar(p,P_TARGET,1)}</small>${(()=>{const dn=(d.done||{}),ms=mealList(),sum=(k,all)=>ms.filter(m=>all||dn[m.id]).reduce((a,m)=>a+(+m[k]||0),0),ct=+(MP&&MP.c)||sum("c",1),ft=+(MP&&MP.f)||sum("f",1),c=sum("c"),f=sum("f");return `<small class="hq-s">${t("คาร์บ")} <span class="hq-num">${c}</span> / ${ct} g${bar(c,ct,1)}</small><small class="hq-s">${t("ไขมัน")} <span class="hq-num">${f}</span> / ${ft} g${bar(f,ft,1)}</small>`})()}</span>
       <span class="hq-meals" role="group" aria-label="${t("ติ๊กมื้อที่กินแล้ว")}">${meals.filter(m=>mealsOpen||(d.done||{})[m.id]||(nx&&m.id===nx.id)).map(m=>{const on=!!(d.done||{})[m.id];return `<button class="hq-mc${on?" on":""}${nx&&m.id===nx.id?" next":""}${m.k>0?"":" mini"}" data-meal="${esc(m.id)}" aria-pressed="${on}" aria-label="${esc(t(m.name))}">${on?licon("checkc"):""}<span class="hq-mt"><small>${esc(t(m.time))}</small>${esc(t(m.name).split(/[(/]/)[0].trim())}</span></button>`}).join("")}${(()=>{const hid=meals.filter(m=>!((d.done||{})[m.id]||(nx&&m.id===nx.id))).length;return hid?`<button class="hq-mc hq-more-m" data-moremeals aria-expanded="${mealsOpen}">${mealsOpen?t("ย่อ"):`+${hid} ${t("มื้ออื่น")}`}</button>`:""})()}</span><button class="hq-l hq-other" data-other>+ ${t("กินอย่างอื่น")}</button></section>
-    <section class="hq-card hq-body"><span class="hq-h"><span class="hq-q">${licon("body")} ${t("ร่างกายฉันเป็นยังไง")}</span><button class="hq-l hq-det" data-det aria-expanded="${recOpen}" aria-controls="hq-rec">${t(recOpen?"ซ่อนรายละเอียด":"ดูรายละเอียด")} <span class="hq-chev" aria-hidden="true">›</span></button></span>
+    <section class="hq-card hq-body"><span class="hq-h"><span class="hq-q">${licon("body")} ${t("ร่างกายฉันเป็นยังไง")}</span></span>
       <small class="hq-s">${recSum}</small>${bwRow}
-      <div class="hq-rec" id="hq-rec"${recOpen?"":" hidden"}><span class="hq-acts"><button class="btn hq-weigh" data-weigh>+ ${bwL&&bwL.d===DAY?t("แก้บันทึกวันนี้"):t("บันทึกร่างกาย")}</button><span class="hq-cfg-slot"></span></span></div></section>`;
+      <div class="hq-rec" id="hq-rec"><span class="hq-acts"><button class="btn hq-weigh" data-weigh>+ ${bwL&&bwL.d===DAY?t("แก้บันทึกวันนี้"):t("บันทึกร่างกาย")}</button><span class="hq-cfg-slot"></span></span></div></section>`;
   // looking at another day: say which day, show what happened instead of what to do next
   const past=DAY!==TODAY;
   document.body.classList.toggle("on-home",!box.hidden);
@@ -88,7 +87,6 @@ function renderHome(){const box=document.getElementById("v-home");if(!box)return
   box.querySelectorAll("[data-weigh]").forEach(w=>w.addEventListener("click",e=>{e.preventDefault();e.stopPropagation();try{renderBody();openBodyLog&&openBodyLog(DAY,true);window._sheetFrom=e.currentTarget;setTimeout(()=>(document.querySelector("#gen-sheet input:not([type=date])")||document.querySelector("#gen-sheet .bst"))?.focus(),50)}catch(err){console.error(err);toast(t("เปิดไม่สำเร็จ"))}}));
   box.querySelectorAll("[data-start]").forEach(b=>b.addEventListener("click",()=>{location.hash="gym";try{startPlanItem(b.dataset.start,true)}catch(e){console.error(e);toast(t("เปิดโปรแกรมไม่สำเร็จ — เลือกจากแท็บออกกำลัง"))}}));
   box.querySelector("[data-anyway]")?.addEventListener("click",()=>{try{setDayMode("train")}catch(e){}location.hash="gym"});
-  box.querySelector("[data-det]")?.addEventListener("click",()=>{recOpen=!recOpen;try{localStorage.setItem("homeRecOpen",recOpen?"1":"0")}catch(e){}renderHome();box.querySelector("[data-det]")?.focus()});
   box.querySelectorAll("[data-pick]").forEach(b=>b.addEventListener("click",()=>{homePick[PROGS[b.dataset.pick].name]=b.dataset.pick;renderHome();box.querySelector(`[data-pick="${b.dataset.pick}"]`)?.focus()}));
   box.querySelector("[data-moreplan]")?.addEventListener("click",()=>{planOpen=!planOpen;renderHome();box.querySelector("[data-moreplan]")?.focus()});
   box.querySelector("[data-moremeals]")?.addEventListener("click",()=>{mealsOpen=!mealsOpen;renderHome();box.querySelector("[data-moremeals]")?.focus()});
