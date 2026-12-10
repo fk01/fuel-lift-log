@@ -1,4 +1,5 @@
 // Today, option P4: TRAIN group + EAT timeline + My body (no game bars). Ticking a meal counts it; Start opens the workout.
+// Since design J (home-coach.js) these cards are hidden on Today but stay in the DOM, so their handlers are driven with dispatchEvent.
 // Run: node tests/home-quest.cjs
 const { chromium } = require("playwright");
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
@@ -38,18 +39,18 @@ const srv = http.createServer((q, r) => {
     assert.ok(s.meals <= s.all && s.meals >= s.n, "one row per meal");
     assert.equal(s.train, s.plan, "every planned workout is in Train");
     assert.equal(s.oldEat, "none", "old Eat card hidden");
-    assert.notEqual(s.body, "none", "My body stays");
+    assert.notEqual(s.body, "none", "body card stays under the coach rows (J v2)");
     assert.ok(s.now, "NOW marker today");
   });
 
   await tc("ticking a meal counts it, adds kcal and ticks its vitamins", async ({ p }) => {
     const ids = await p.evaluate(() => document.querySelector("#v-home .hqq-ck").dataset.hqm.split(","));
     const k = await p.evaluate(id => +mealList().find(m => m.id === id).k, ids[0]);
-    await p.locator("#v-home .hqq-ck").first().click();
+    await p.locator("#v-home .hqq-ck").first().dispatchEvent("click");
     await p.waitForTimeout(200);
     assert.equal(await p.locator("#v-home .hqq-ck").first().getAttribute("aria-pressed"), "true");
-    assert.match(await p.locator("#v-home .hqq-h").nth(1).innerText(), /·\s*1\/\d+/);
-    assert.ok((await p.locator("#v-home .hqq-kc").innerText()).startsWith(k.toLocaleString()), "kcal total");
+    assert.match(await p.locator("#v-home .hqq-h").nth(1).textContent(), /·\s*1\/\d+/);
+    assert.ok((await p.locator("#v-home .hqq-kc").textContent()).startsWith(k.toLocaleString()), "kcal total");
     const saved = await p.evaluate(() => JSON.parse(localStorage.getItem("mealcheck"))["2026-11-26"].done);
     ids.forEach(id => assert.ok(saved[id], "saved " + id));
   });
@@ -57,7 +58,7 @@ const srv = http.createServer((q, r) => {
   await tc("Start opens the workout on Train", async ({ p }) => {
     const go = p.locator("#v-home .hqq-go[data-hqs]").first();
     if (!await go.count()) { console.log("  (no workout planned today — skipped)"); return; }
-    await go.click(); await p.waitForTimeout(500);
+    await go.dispatchEvent("click"); await p.waitForTimeout(500);
     assert.equal(await p.evaluate(() => location.hash), "#gym");
   });
 
