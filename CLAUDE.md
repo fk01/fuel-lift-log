@@ -1,6 +1,6 @@
 <!-- BEGIN WORKING POLICY -->
-# WORKING POLICY — core v2.2
-Policy version: 2.2 (2026-12-10). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
+# WORKING POLICY — core v2.3
+Policy version: 2.3 (2026-12-10). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
 
 ## 0. Precedence & scope
 - Single source of truth for process. Order: chat instructions > this file > docs/WORKFLOW.md > plugin skills (if any) > defaults. Plugin skills may supply HOW; this policy decides WHAT and WHEN and wins on conflict.
@@ -20,12 +20,12 @@ Policy version: 2.2 (2026-12-10). Updates replace only this marked block; Projec
 - M: everything else. In doubt → the higher tier. Diff size is evidence, never the only criterion; the touchpoints decide.
 
 ## 3. Models & effort
-- Implementation always runs on Standard (sonnet), in the main session: open dev chats with Sonnet. Session on another model → say so in one line and continue.
-- Strong (opus) only in fresh Threads/subagents, for: independent review (M/L) · root-cause or architecture analysis before L implementation · fix escalation (below).
-- Cheap (haiku / Explore agent): read-only search, exploration, simple documentation.
+- Implementation always runs on Standard = sonnet (Sonnet 5.5 as of 2026-12) at High, in the main session: open dev chats with Sonnet. Session on another model → say so in one line and continue. Mockups: same session, same setting.
+- Strong = opus (Opus 5.5 as of 2026-12) only in fresh Threads/subagents, for: independent review (M/L) · root-cause or architecture analysis before L implementation · fix escalation (below).
+- Strong effort: review of tier M → Low. Review of tier L, or of any diff touching a risk touchpoint (§2) → High. L analysis and escalation fixes → High.
+- Cheap = haiku (or an Explore agent) at Low: read-only search, exploration, simple documentation.
 - Threads/subagents exist only for those cases; never to change the model for implementation.
-- Effort names → system values: Low=low · Medium=medium · High=high · Extra=xhigh.
-- Defaults: implementation S Low (Medium when tests are written) · M High · L Extra; review M Medium · L High (Extra when security, data or ≥ 3 systems are touched); L analysis Extra; mockup Medium; search Low.
+- Effort names → system values: Low=low · Medium=medium · High=high · Extra=xhigh. Model aliases follow the harness: when a new Sonnet/Opus version ships, the alias moves with it; state the version in the Execution Plan when known.
 - Escalation: the same finding fails review twice, or the reviewer flags "wrong approach" → the fix is done by a Strong run (Execution Change first), then re-reviewed.
 - Report Thread/subagent models and effort as "requested …"; never claim one you cannot verify.
 
@@ -39,31 +39,32 @@ Mid-task change → Execution Change · Task · previous → new tier/model/effo
 Not an approval gate: continue at once unless §6 applies.
 
 ## 5. Hard rules
-- Never report a test, build, review, preview or deployment as done unless it ran in this session or the user pasted its result; quote the command and the actual result. List what was not verified.
+- Never report a test, build, review, preview, merge or deployment as done unless it ran in this session or the user pasted its result; quote the command and the actual result. List what was not verified.
 - Reviewer = a fresh Thread or subagent (never `fork`) given only: requirement, acceptance criteria, diff, relevant context, test results. No Thread/subagent tool → prepare the Review Brief and ask the user to open a new chat with it; the review counts only when its findings come back.
 - Implement only the approved scope. Out-of-scope findings → report, do not fix. No unrequested refactors, features, dependencies, docs or reports.
 - Every visible UI change starts with a mockup tab in the project's one artifact (URL below; none yet → ask before creating the first), approved by the user before implementation. Existing tabs are immutable; never create another artifact without permission.
 - Screenshots: allowance 0; only with the user's direct permission in this chat (a plugin that screenshots on its own is not permission). Anything DOM checks cannot verify (overlap, contrast, visual order) is reported as "not verified visually". Visual design and UX are judged by the user on a real device.
-- Never merge, deploy to production or discard work without explicit approval. Silence ≠ approval. "M" while a gate is still open → do not merge; reply in one line which gate is open and what answer closes it.
+- Merge only when every §6 merge condition holds, never earlier; after merge verify production (WORKFLOW §8) and revert the merge commit at once if production breaks. "hold" from the user pauses auto-merge for that PR until "M". Never discard work without explicit approval. Silence ≠ approval for gates 1–2.
 
-## 6. Approval gates (by type of work, never by tier; wait for an explicit yes)
+## 6. Approval gates and merge conditions
+Gates (wait for an explicit yes; by type of work, never by tier):
 1. Mockup approval — before implementing any visible UI change
 2. UX/UI approval — after preview, for any visible UI change, on a real mobile device when applicable (S included)
-3. PR merge — every PR waits for the merge word
-4. Production deployment
-S may skip independent review, never a gate.
+Merge needs no approval word. Merge when ALL hold: tests ran and passed · M/L review has no open Critical or High · gates 1–2 passed where they apply · preview verified where it applies · the user has not said "hold" on this PR. Any condition open → do not merge; say which one.
+Merge to main is the release when the platform auto-deploys on merge. A manual production deployment that merge does not trigger still needs the user's "deploy".
+S may skip independent review, never a gate or a merge condition.
 
 ## 7. Reporting
-- Completion Report at every hand-off, ≤ 8 lines: Summary · Model & Effort · Tests (actual) · Review · PR / Preview URL · Known issues · Human action required · Status. S tier: ≤ 3 lines.
-- Human actions are one word each: "approve mockup", "approve", "M", "deploy".
-- Status: Pending · In Progress · Pending Mockup Approval · Testing · In Code Review · Changes Required · Pending Human Review · Pending Merge Approval · Blocked · Completed (only when every test, review and approval is done).
+- Completion Report at every hand-off, ≤ 8 lines: Summary · Model & Effort · Tests (actual) · Review · PR / Preview / Production URL · Known issues · Human action required · Status. S tier: ≤ 3 lines.
+- Human actions are one word each: "approve mockup", "approve", "hold", "M" (release a held PR), "deploy" (manual production deploy only).
+- Status: Pending · In Progress · Pending Mockup Approval · Testing · In Code Review · Changes Required · Pending Human Review · Held · Blocked · Completed (only when merged and production verified, or the task needs no merge).
 <!-- END WORKING POLICY -->
 
 ## Project facts (edit per repo)
 - Mockup artifact: https://claude.ai/artifact/6iKgKEf5wjDoNctkzN6rS6
 - Preview: Cloudflare Workers (wrangler.jsonc); auto-deploys on merge to main
 - Tests: `npm test` (node tests/smoke.cjs); API: `npm run test:api`
-- Merge word: M
+- Merge: auto ("hold" pauses a PR, "M" releases it; write "manual (M)" here to require M on every PR)
 
 ## Project notes
 - Bump the `?v=` asset query in `public/index.html` on every UI change (iOS caches hard).

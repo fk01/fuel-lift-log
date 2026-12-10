@@ -1,31 +1,31 @@
-# WORKFLOW v2.2 — read before any task that changes code, UI, config or docs
+# WORKFLOW v2.3 — read before any task that changes code, UI, config or docs
 
 ## 1. Session capability check (first step; result in one line of the Execution Plan)
-Check: repo + shell (edit files, run commands) · Thread/subagent tool · artifact tool (mockups) · browser or Playwright (UI checks) · preview access (PR preview URL) · git push and PR creation.
+Check: repo + shell (edit files, run commands) · Thread/subagent tool · artifact tool (mockups) · browser or Playwright (UI checks) · preview access (PR preview URL) · git push, PR creation and merge.
 - Automated tests (M/L; S when tests exist) — mandatory. No shell → Blocked at that step; fallback: the user runs the Tests command and pastes the output, which counts as the run.
 - Independent review (M/L) — mandatory. No Thread/subagent tool → fallback: the user opens a review chat with the Review Brief (§7); it counts when the findings come back.
 - Mockup artifact (any visible UI change) — mandatory. No artifact tool → Blocked at gate 1; the mockup must be made in an app session.
 - Preview (visible UI change) — mandatory. No preview possible → Blocked at gate 2; fallback: the user tests the branch build on their device and answers "approve".
 - Browser/Playwright checks — optional. Missing → report "not verified" per skipped check.
-- Git push / PR — mandatory for hand-off. Missing → Blocked at "Open PR" with the commits ready.
+- Git push / PR / merge — mandatory for hand-off. Missing → Blocked at that step with the commits ready.
 Missing optional capability → continue and report the limitation. Missing mandatory capability → status Blocked when that step is reached. Never skip mandatory testing, review or human approval because the tool is missing; a manual fallback must meet the same conditions as the original step; never simulate output.
 
 ## 2. Topology
-- Main session = Coordinator + Developer, always on Standard (sonnet). All implementation happens here.
+- Main session = Coordinator + Developer, always on Standard (sonnet) at High. All implementation happens here.
 - Thread = a background run the agent opens (the app's Threads); same rules as a subagent: Execution Plan first, model and effort reported as requested, never `fork` for a review. Threads/subagents only for review, L analysis, escalation and search (core §3).
 - Reviewer = fresh Strong Thread or subagent. Without that tool: Review Brief (§7) + the user opens a new chat with it.
 - Search and exploration = Cheap run or inline; never a Strong model.
 
 ## 3. Workflow by tier
-Standard order for every tier: mockup tab → gate 1 (visible UI change) → implement → self-validation → automated tests → independent review (M/L) → resolve blocking findings → commit & push → open PR → deploy & verify preview → UX/UI approval (visible UI change) → wait for M → merge → Completed.
+Standard order for every tier: mockup tab → gate 1 (visible UI change) → implement → self-validation → automated tests → independent review (M/L) → resolve blocking findings → commit & push → open PR → deploy & verify preview → UX/UI approval (visible UI change) → merge (core §6 conditions) → verify production → Completed.
 
 ### S
 1. Execution Plan in one line, all fields.
 2. Visible UI change → mockup tab (§5) → gate 1.
 3. Implement; reuse existing components, functions and patterns; follow project conventions.
 4. Run the relevant tests, lint and typecheck (no shell → §1 fallback).
-5. Commit, push, open PR; Completion Report ≤ 3 lines.
-6. Visible UI change → verify preview → gate 2. Then wait for M. No independent review.
+5. Commit, push, open PR.
+6. Visible UI change → verify preview → gate 2. Merge (core §6) → verify production → Completion Report ≤ 3 lines. No independent review.
 
 ### M
 1. Execution Plan.
@@ -33,16 +33,16 @@ Standard order for every tier: mockup tab → gate 1 (visible UI change) → imp
 3. Plan inline in ≤ 10 lines (files, steps, tests). No plan file.
 4. Implement. Add or update tests for the changed behaviour; write the failing test first when a test harness exists.
 5. Self-validation: relevant unit/integration tests, build, lint, typecheck; UI → §6 technical checks.
-6. Execution Plan for the reviewer → independent review (§7) at Strong/Medium.
+6. Execution Plan for the reviewer → independent review (§7) at Strong/Low; Strong/High when the diff touches a risk touchpoint (core §2).
 7. Fix Critical and High findings; re-run affected tests; the reviewer re-checks only the fixed findings and related regression risk. Same finding fails twice, or "wrong approach" → escalation (core §3).
 8. Commit, push, open PR.
 9. Visible UI change → verify preview → gate 2.
-10. Completion Report → wait for M → merge → Completed.
+10. Merge (core §6) → verify production → Completion Report → Completed.
 
 ### L
 As M, plus:
-- Before implementing: a Strong Thread does root-cause (bug) or architecture (feature) analysis, ≤ 15 lines + plan; implementation then follows that plan on Standard/Extra. A plan file (docs/plans/<YYYY-MM-DD>-<name>.md) only when the user asks or the work spans more than one session.
-- Full relevant test suite before review. Review at Strong/High; Strong/Extra when security, data or ≥ 3 systems are touched.
+- Before implementing: a Strong Thread at High does root-cause (bug) or architecture (feature) analysis, ≤ 15 lines + plan; implementation then follows that plan on Standard/High. A plan file (docs/plans/<YYYY-MM-DD>-<name>.md) only when the user asks or the work spans more than one session.
+- Full relevant test suite before review. Review at Strong/High.
 - Preview and human validation for every user-facing change.
 
 ## 4. Scope & implementation
@@ -69,17 +69,18 @@ As M, plus:
 - Package = requirement, acceptance criteria, diff (base..head SHAs or the PR link), relevant architecture context, test results. Never the session history.
 - Scope: requirement compliance, acceptance criteria, correctness, business logic, security, data integrity, regression risk, error handling, performance, maintainability, test coverage. Outside the diff only for regression risk.
 - The reviewer does not rewrite the implementation, add requirements, change design, judge aesthetics or take screenshots. When the design rather than the code is the problem, the reviewer states "wrong approach" explicitly (this triggers escalation, core §3).
-- Severity: Critical (security, data loss, system failure) · High (requirement, business logic, significant regression) · Medium (quality, maintainability) · Low (suggestion). Critical and High block the PR; Low is reported, never a reason to widen scope.
+- Severity: Critical (security, data loss, system failure) · High (requirement, business logic, significant regression) · Medium (quality, maintainability) · Low (suggestion). Critical and High block the merge; Low is reported, never a reason to widen scope.
 - Review Brief (for a user-opened review chat): the package above + "Review only. Report findings by severity with file:line; say 'wrong approach' if the design is the problem. Do not implement."
 
-## 8. PR, preview & deployment
-- Order: commit & push → open PR → the platform builds the preview (e.g. Cloudflare Workers, Railway) → open the preview URL and confirm it responds → report it. No preview possible → say so and why; §1 fallback.
-- Merge only after every relevant gate has passed and the merge word was given. Production deployment only after gate 4; never report a deployment as done without checking it.
-- Corporate or proxy-restricted environments: report the limitation; do not work around it.
+## 8. PR, merge & deployment
+- Order: commit & push → open PR → the platform builds the preview (e.g. Cloudflare Workers, Railway) → open the preview URL and confirm it responds → gate 2 if a visible UI changed → merge when every core §6 condition holds → confirm the production deploy succeeded (platform build status or the production URL responds) → Completion Report.
+- No preview possible → say so and why; §1 fallback. Never report a merge or a deployment as done without checking it.
+- Production breaks after merge, or the user reports breakage → revert the merge commit immediately, push, report, status Changes Required.
+- A manual production deployment that merge does not trigger → only after the user's "deploy". Corporate or proxy-restricted environments: report the limitation; do not work around it.
 
 ## 9. Hand-off
-- Completion Report (core §7). Status stays Pending Human Review or Pending Merge Approval until the user answers.
-- Each human action is one word: "approve mockup", "approve", "M", "deploy".
+- Completion Report (core §7). Status stays Pending Human Review until the user answers, Held until "M"; Completed only after production is verified.
+- Each human action is one word: "approve mockup", "approve", "hold", "M", "deploy".
 
 ## 10. Policy updates
 - A new version replaces only the block between `<!-- BEGIN WORKING POLICY -->` and `<!-- END WORKING POLICY -->` in CLAUDE.md and replaces this file whole. Project facts and Project notes are kept; old policy text is never kept; a repeated install must not duplicate anything. The PR description lists every rule changed.
