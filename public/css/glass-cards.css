@@ -1457,7 +1457,7 @@ html body img.how-gif { filter: none !important; mix-blend-mode: normal !importa
 /* Today "coach" (design J): last-session summary + 4 coaching rows replace the train / eat cards */
 html body #v-home.hq-c > .hq-quest { display: none !important; }   /* the body card ("how is my body") stays below the coach rows */
 html body #v-home .hq-coach { display: grid; gap: 10px; }
-html body #v-home .hqc-c { background: #2B2D31; border: 0; border-radius: 20px; padding: 18px; color: var(--fg); font: inherit; box-sizing: border-box; min-width: 0; }
+html body #v-home .hqc-c { background: var(--glass-bg); border: 1px solid var(--glass-line); box-shadow: var(--glass-shadow); -webkit-backdrop-filter: none; backdrop-filter: none; border-radius: 20px; padding: 18px; color: var(--fg); font: inherit; box-sizing: border-box; min-width: 0; }
 html body #v-home .hqc-r { display: grid; gap: 6px; }
 html body #v-home .hqc-r > b { font-size: var(--t-lg); font-weight: 700; overflow-wrap: anywhere; }
 html body #v-home .hqc-st { display: flex; gap: 22px; }
