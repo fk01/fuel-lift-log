@@ -45,11 +45,11 @@ const S = (kg, ...reps) => reps.map(r => ({ kg, reps: r }));
     assert.equal(r.mixedKg.kg, 52.5, "uses the heaviest set");
   });
 
-  await tc("with history: summary + 4 rows, old cards hidden, +2.5 shown", { lang: "th", gymlog: [log("2026-11-24", { "lat-pulldown": S(50, 8, 8, 9), squat: S(60, 5, 5, 5) }, 3000)] }, async ({ p }) => {
+  await tc("with history: summary + 4 rows, train/eat cards hidden, body card kept, +2.5 shown", { lang: "th", gymlog: [log("2026-11-24", { "lat-pulldown": S(50, 8, 8, 9), squat: S(60, 5, 5, 5) }, 3000)] }, async ({ p }) => {
     const s = await p.evaluate(() => { const q = sel => document.querySelector(sel), d = e => e && getComputedStyle(e).display;
       return { rows: document.querySelectorAll("#v-home .hqc-i").length, text: q("#v-home .hq-coach").textContent, quest: d(q("#v-home .hq-quest")), body: d(q("#v-home .hq-body")), coach: d(q("#v-home .hq-coach")),
         main: d(q("#v-home .hq-main")), cal: !!q("#v-home #home-cal"), order: [...document.querySelector("#v-home").children].map(c => c.id || c.className.split(" ")[0]).slice(0, 3) }; });
-    assert.equal(s.rows, 4); assert.equal(s.quest, "none"); assert.equal(s.body, "none"); assert.notEqual(s.coach, "none"); assert.equal(s.main, "none");
+    assert.equal(s.rows, 4); assert.equal(s.quest, "none"); assert.notEqual(s.body, "none", "body card stays (J v2)"); assert.notEqual(s.coach, "none"); assert.equal(s.main, "none");
     assert.match(s.text, /2 วันที่แล้ว/); assert.match(s.text, /Pull A/); assert.match(s.text, /ลอง .*Lat Pulldown 52\.5 kg/); assert.match(s.text, /ทำได้ 8 ครั้งขึ้นไปทุกเซ็ต/);
     assert.match(s.text, /โปรตีนเหลือ/); assert.match(s.text, /ยังไม่ได้ชั่งวันนี้/);
     const sum = await p.locator("#v-home .hqc-st").textContent();
@@ -118,6 +118,15 @@ const S = (kg, ...reps) => reps.map(r => ({ kg, reps: r }));
 
   await tc("a 1.25 kg plate is not rounded away", { lang: "th", gymlog: [log("2026-11-24", { "lat-pulldown": S(61.25, 8, 8, 8) })] }, async ({ p }) => {
     assert.match(await p.locator("#v-home .hq-coach").textContent(), /63\.75 kg/);
+  });
+
+  await tc("body card shows below the coach rows and the Stats tab has no body link (J v2)", { gymlog: [log("2026-11-24", { "lat-pulldown": S(50, 8, 8, 8) })] }, async ({ p }) => {
+    const o = await p.evaluate(() => { const h = document.getElementById("v-home"), c = h.querySelector(".hq-coach"), b = h.querySelector(".hq-body"), r = b.getBoundingClientRect();
+      return { after: !!(c.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING), h: r.height, below: r.top >= c.getBoundingClientRect().bottom - 1, bmi: /BMI/.test(b.textContent) }; });
+    assert.ok(o.after && o.below && o.h > 0 && o.bmi, "body card visible under the coach: " + JSON.stringify(o));
+    await p.evaluate(() => { location.hash = "stats"; }); await p.waitForTimeout(500);
+    assert.equal(await p.evaluate(() => !!document.getElementById("st-bodylink")), false, "Stats no longer links to Today's body card");
+    assert.ok(await p.evaluate(() => !!document.querySelector("#v-stats .stats-tools")), "stats tools still there");
   });
 
   await tc("past day and 'this week' segment show the normal cards, not the coach", { gymlog: [log("2026-11-24", { "lat-pulldown": S(50, 8, 8, 8) })] }, async ({ p }) => {

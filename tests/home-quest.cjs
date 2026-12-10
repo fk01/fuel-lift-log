@@ -28,7 +28,7 @@ const srv = http.createServer((q, r) => {
   const tc = async (name, fn) => { const w = await fresh(); try { await fn(w); if (w.errs.length) throw new Error("page errors: " + w.errs.join(" | ")); console.log("ok", name); }
     catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n")[0]); } finally { await w.ctx.close(); } };
 
-  await tc("train group + one row per meal (vitamins folded), old cards hidden, body hidden", async ({ p }) => {
+  await tc("train group + one row per meal (vitamins folded), old cards hidden, body kept", async ({ p }) => {
     const s = await p.evaluate(() => ({ bars: document.querySelectorAll("#v-home .hqq-b").length,
       meals: document.querySelectorAll("#v-home .hqq-r.q-meal").length, n: mealList().filter(m => !m.vit).length, all: mealList().length,
       train: document.querySelectorAll("#v-home .hqq-tr [data-hqp]").length, plan: planList().filter(q => PROGS[q]).length,
@@ -39,7 +39,7 @@ const srv = http.createServer((q, r) => {
     assert.ok(s.meals <= s.all && s.meals >= s.n, "one row per meal");
     assert.equal(s.train, s.plan, "every planned workout is in Train");
     assert.equal(s.oldEat, "none", "old Eat card hidden");
-    assert.equal(s.body, "none", "body card hidden: the coach card replaces it (design J)");
+    assert.notEqual(s.body, "none", "body card stays under the coach rows (J v2)");
     assert.ok(s.now, "NOW marker today");
   });
 
