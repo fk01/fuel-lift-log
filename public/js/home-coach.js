@@ -34,36 +34,36 @@
     box.querySelectorAll(".hq-coach").forEach(e => e.remove());
     const week = typeof homeSeg !== "undefined" && homeSeg === "week";
     const on = !week && DAY === TODAY;
-    box.classList.toggle("hq-c", on);
-    if (!on) return;
+    if (!on) { box.classList.remove("hq-c"); return; }
 
     // ---- data ----
     const R = recPct(), hist = REC_ORDER.filter(m => R[m]);
-    const rec = hist.filter(m => [1, 2].includes(recState(R[m]))).sort((a, b) => R[a].ready - R[b].ready);
+    const rec = hist.filter(m => [1, 2].includes(recState(R[m])) && R[m].ready > Date.now()).sort((a, b) => R[a].ready - R[b].ready);
     const hrs = m => Math.max(1, Math.round((R[m].ready - Date.now()) / 36e5));
     let nxQ = null; try { nxQ = planList().filter(q => PROGS[q] && !planItemDone(q))[0] || null; } catch (e) {}
     const ml = mealList(), dn = ((food[DAY] || {}).done) || {}, x = logSum(DAY); let p = x.p; ml.forEach(m => { if (dn[m.id]) p += +m.p || 0; });
-    const left = Math.max(0, P_TARGET - p);
-    const BL = (typeof BODY !== "undefined" ? BODY : []).filter(b => b.kg > 0).sort((a, b) => a.d.localeCompare(b.d)), z = BL[BL.length - 1];
+    p = Math.round(p); const left = Math.max(0, Math.round(P_TARGET - p));
+    const BL = (typeof BODY !== "undefined" ? BODY : []).filter(b => b.kg > 0).sort((a, b) => String(a.d || "").localeCompare(String(b.d || ""))), z = BL[BL.length - 1];
     const wk = z && BL.filter(b => (ds2d(z.d) - ds2d(b.d)) / 864e5 >= 6).slice(-1)[0];
     const dkg = z && wk ? r1(z.kg - wk.kg) : null, weighed = !!(z && z.d === DAY);
-    const last = logs.slice().sort((a, b) => b.date.localeCompare(a.date)).find(l => l.date <= TODAY);
+    let last = null; logs.forEach(l => { if (l && l.date && l.date <= TODAY && (!last || l.date >= last.date)) last = l; });   // latest day; a later log the same day wins
 
     // ---- last session summary ----
     let sets = 0, vol = 0;
     if (last) Object.values(last.ex || {}).forEach(s => (s || []).forEach(v => { if (v.ok !== false && +v.reps > 0) { sets++; vol += (+v.kg || 0) * (+v.reps || 0); } }));
-    const ago = last ? Math.round((ds2d(TODAY) - ds2d(last.date)) / 864e5) : 0;
+    const ago = last ? Math.max(0, Math.round((ds2d(TODAY) - ds2d(last.date)) / 864e5) || 0) : 0;
     const sum = `<div class="hqc-c hqc-r"><small>${L("ครั้งก่อน", "Last time")} · ${ago ? `${ago} ${L("วันที่แล้ว", "days ago")}` : L("วันนี้", "today")}</small>${last
-      ? `<b>${esc(progName(last.prog))}</b><div class="hqc-st"><span><b>${sets}</b><small>${L("เซ็ต", "sets")}</small></span><span><b>${Math.round(vol).toLocaleString()}</b><small>kg</small></span>${last.dur ? `<span><b>${Math.round(last.dur / 60)}</b><small>${L("นาที", "min")}</small></span>` : ""}</div>`
+      ? `<b>${esc(progName(last.prog))}</b><div class="hqc-st"><span><b>${sets}</b><small>${L("เซ็ต", "sets")}</small></span><span><b>${Math.round(vol).toLocaleString()}</b><small>kg</small></span>${+last.dur > 0 ? `<span><b>${Math.round(last.dur / 60)}</b><small>${L("นาที", "min")}</small></span>` : ""}</div>`
       : `<b>${L("ยังไม่มีประวัติ", "No history yet")}</b>`}</div>`;
 
     // ---- coaching rows ----
     const row = (ic, h, s, a) => `<button type="button" class="hqc-c hqc-i" ${a}><span class="hqc-ic">${ic}</span><span class="hqc-tx"><b>${h}</b><small>${s}</small></span><em>›</em></button>`;
     const pk = coachPick(last);
-    let nm = ""; if (pk) { try { nm = exOf(pk.id, last).n || pk.id; } catch (e) { nm = pk.id; } }
+    let nm = "", u = "kg"; if (pk) { try { nm = exOf(pk.id, last).n || pk.id; } catch (e) { nm = pk.id; } try { u = uOf(pk.id) === "lb" ? "lb" : "kg"; } catch (e) {} }
+    const dFrom = pk ? toDisp(pk.kg, u) : 0, dStep = u === "lb" ? 5 : STEP, dTo = r1(dFrom + dStep);   // lifts kept in lb step by 5 lb, like the workout screen
     const rows = [
-      pk ? (pk.up ? row("📈", `${L("วันนี้ลอง", "Try")} ${esc(nm)} ${pk.to} kg`, `${L("ครั้งก่อน", "Last")} ${pk.kg} kg · ${L(`ทำได้ ${NEED} ครั้งขึ้นไปทุกเซ็ต เพิ่ม ${STEP} kg`, `${NEED}+ reps every set, add ${STEP} kg`)}`, 'data-hqc-go="gym"')
-        : row("📈", `${esc(nm)} ${pk.kg} kg ${L("ซ้ำน้ำหนักเดิม", "— repeat")}`, `${L("ครั้งก่อนเซ็ตต่ำสุด", "Last, lowest set")} ${pk.min} ${L("ครั้ง ถึง", "reps · reach")} ${NEED} ${L("ทุกเซ็ตค่อยเพิ่ม", "every set to add weight")}`, 'data-hqc-go="gym"')) : "",
+      pk ? (pk.up ? row("📈", `${ago ? L("วันนี้ลอง", "Try") : L("ครั้งหน้าลอง", "Next time try")} ${esc(nm)} ${dTo} ${u}`, `${ago ? L("ครั้งก่อน", "Last") : L("วันนี้", "Today")} ${dFrom} ${u} · ${L(`ทำได้ ${NEED} ครั้งขึ้นไปทุกเซ็ต เพิ่ม ${dStep} ${u}`, `${NEED}+ reps every set, add ${dStep} ${u}`)}`, 'data-hqc-go="gym"')
+        : row("📈", `${esc(nm)} ${dFrom} ${u} ${L("ซ้ำน้ำหนักเดิม", "— repeat")}`, `${L("ครั้งก่อนเซ็ตต่ำสุด", "Last, lowest set")} ${pk.min} ${L("ครั้ง ถึง", "reps · reach")} ${NEED} ${L("ทุกเซ็ตค่อยเพิ่ม", "every set to add weight")}`, 'data-hqc-go="gym"')) : "",
       row("🥩", left ? `${L("โปรตีนเหลือ", "Protein left")} ${left} g` : L("โปรตีนครบแล้ว", "Protein done"), `${L("กินแล้ว", "Eaten")} ${p} / ${P_TARGET} g`, 'data-hqc-go="food"'),
       row("⚖️", weighed ? `${L("ชั่งแล้ว", "Weighed")} ${z.kg} kg` : L("ยังไม่ได้ชั่งวันนี้", "Not weighed today"), dkg !== null ? `${dkg > 0 ? "+" : ""}${dkg} kg ${L("ใน 7 วัน", "in 7 days")}` : L("ชั่งเพื่อดูแนวโน้ม", "Weigh in to see the trend"), 'data-hqc-weigh="1"'),
       rec.length ? row("💤", `${t(MUS_NAME[rec[0]])} ${L("ยังฟื้น", "still recovering")} ~${hrs(rec[0])} ${L("ชม.", "h")}`, nxQ ? `${L("แผนวันนี้", "Today's plan")} ${esc(PROGS[nxQ].name)}` : L("พักได้", "Rest is fine"), 'data-hqc-go="gym"')
@@ -73,6 +73,7 @@
     const sec = document.createElement("section"); sec.className = "hq-coach";
     sec.innerHTML = sum + `<div class="hqc-l">${rows.join("")}</div>`;
     (box.querySelector("#home-cal") || box.firstElementChild).after(sec);
+    box.classList.add("hq-c");   // hide the old cards only once the coach card is in (a throw above must never leave Today blank)
     sec.addEventListener("click", e => {
       const g = e.target.closest("[data-hqc-go]"), w = e.target.closest("[data-hqc-weigh]");
       if (g) location.hash = g.dataset.hqcGo;

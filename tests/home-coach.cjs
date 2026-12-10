@@ -88,6 +88,27 @@ const S = (kg, ...reps) => reps.map(r => ({ kg, reps: r }));
     assert.ok(o.sw <= o.cw + 1 && o.right <= o.vw + 0.5 && o.kids, "coach fits the screen: " + JSON.stringify(o));
   });
 
+  await tc("a log without a date does not break Today", { lang: "th", gymlog: [{ prog: "pull", ex: { "lat-pulldown": S(50, 9, 9, 9) } }, log("2026-11-24", { "lat-pulldown": S(50, 8, 8, 8) })] }, async ({ p }) => {
+    assert.equal(await p.locator("#v-home .hq-coach").count(), 1); assert.match(await p.locator("#v-home .hq-coach").textContent(), /2 วันที่แล้ว/);
+    assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector("#v-home .hq-quest")).display), "none");
+  });
+
+  await tc("today's own log says 'next time'; the later log of the same day wins", { lang: "th", gymlog: [log("2026-11-26", { "lat-pulldown": S(50, 8, 8, 8) }), { ...log("2026-11-26", { "incline-db": S(20, 8, 8, 8) }), prog: "push" }] }, async ({ p }) => {
+    const t = await p.locator("#v-home .hq-coach").textContent();
+    assert.match(t, /วันนี้/); assert.match(t, /Push A/); assert.match(t, /ครั้งหน้าลอง .*22\.5 kg/); assert.doesNotMatch(t, /Pull A/);
+  });
+
+  await tc("a lift kept in lb steps by 5 lb", { lang: "th", gymlog: [log("2026-11-24", { "lat-pulldown": S(50, 8, 8, 8) })] }, async ({ p }) => {
+    await p.evaluate(() => { Object.values(PROGS).forEach(P => P.ex.forEach(e => { if (e.id === "lat-pulldown") e.u = "lb"; })); renderHome(); });
+    const t = await p.locator("#v-home .hq-coach").textContent();
+    assert.match(t, /Lat Pulldown 115 lb/); assert.match(t, /เพิ่ม 5 lb/); assert.doesNotMatch(t, /52\.5/);
+  });
+
+  await tc("a muscle whose recovery time passed is not listed as recovering", { lang: "th", gymlog: [log("2026-11-24", { "lat-pulldown": S(50, 8, 8, 8) })] }, async ({ p }) => {
+    const t = await p.locator("#v-home .hq-coach").textContent();
+    assert.doesNotMatch(t, /ยังฟื้น ~0|NaN|undefined/);
+  });
+
   await tc("past day and 'this week' segment show the normal cards, not the coach", { gymlog: [log("2026-11-24", { "lat-pulldown": S(50, 8, 8, 8) })] }, async ({ p }) => {
     await p.evaluate(() => { DAY = "2026-11-25"; food[DAY] = food[DAY] || { done: {}, tags: {} }; renderHome(); });
     assert.equal(await p.locator("#v-home .hq-coach").count(), 0);
