@@ -23,7 +23,7 @@ const srv = http.createServer((q, r) => {
     const txt = await p.evaluate(([sets, range, count]) => {
       document.getElementById("login").hidden = true; location.hash = "gym"; cancelProg(); setDayMode("train"); pickLoc("gym");
       PROGS.upt = { name: "Up test", loc: "gym", ex: [{ id: "chest-press", n: "Chest Press", z: "🔩", s: count, r: range }] };
-      logs.push({ date: "2026-11-18", prog: "upt", loc: "gym", ex: { "chest-press": sets.map(r => ({ kg: 40, reps: r })) } });
+      logs.push({ date: "2026-11-18", prog: "upt", loc: "gym", ex: { "chest-press": sets.map(r => (typeof r === "object" ? r : { kg: 40, reps: r })) } });
       startPlanItem("upt", true);
       const c = document.querySelector("#v-gym .ex .up"); return c ? c.textContent : "";
     }, [sets, range, count]);
@@ -36,6 +36,8 @@ const srv = http.createServer((q, r) => {
   await tc("one set under 8 -> no hint", async () => assert.equal(await hint([8, 7, 9], "5"), ""));
   await tc("fewer sets than planned still counts when all recorded reached 8 (Today coach does the same)", async () => assert.match(await hint([8, 8], "5", 3), /2\.5 kg/));
   await tc("rep range top no longer decides: 12 target with 8 reps still hints", async () => assert.match(await hint([8, 8, 8], "8-12"), /2\.5 kg/));
+  await tc("a blank-reps or failed row does not block the hint (same sets as the Today coach)", async () => assert.match(await hint([8, 8, { kg: 40, reps: null }, { kg: 40, reps: 3, ok: false }], "5"), /2\.5 kg/));
+  await tc("bodyweight lift (kg 0) gets no +2.5 hint", async () => assert.equal(await hint([{ kg: 0, reps: 12 }, { kg: 0, reps: 12 }], "10"), ""));
   await b.close(); srv.close();
   if (fails.length) { console.log(fails.length + " failing"); process.exit(1); }
 })();

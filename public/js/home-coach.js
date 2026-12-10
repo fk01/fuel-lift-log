@@ -1,7 +1,7 @@
 /* home-coach.js — Today, design J "โค้ชสรุป" (user choice, mock tab 20).
    Last session summary + 4 short coaching rows: lift to add weight to, protein left, weigh-in, recovering muscle.
-   Loads after home-quest.js and wraps renderHome(). The train / eat / body cards stay in the DOM (hidden by CSS)
-   so their handlers keep working (e.g. the weigh-in button). Only shown for today's day view, not "this week" / past days.
+   Loads after home-quest.js and wraps renderHome(). The train / eat cards stay in the DOM (hidden by CSS)
+   so their handlers keep working; the body card stays visible under the rows. Only shown for today's day view, not "this week" / past days.
    Weight rule (user, 2026-12-10): every recorded set of a lift reached 8 reps → add 2.5 kg next time; otherwise repeat the weight. */
 (() => {
   if (typeof renderHome !== "function") return;
