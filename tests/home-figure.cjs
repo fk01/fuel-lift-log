@@ -67,6 +67,13 @@ const S = (kg, ...reps) => reps.map(r => ({ kg, reps: r }));
     assert.equal(await p.evaluate(() => document.querySelector("#v-home .vk").dataset.sel), m);
   });
 
+  await tc("a selected muscle that leaves the top 8 is deselected", H1, async ({ p }) => {
+    await p.locator("#v-home .vk-r").first().click();
+    await p.evaluate(() => { logs.length = 0; renderHome(); }); await p.waitForTimeout(100);
+    const s = await p.evaluate(() => { const v = document.querySelector("#v-home .vk"), sel = v.dataset.sel; return { sel, ok: !sel || !!v.querySelector('.vk-r[data-m="' + sel + '"]') }; });
+    assert.ok(s.ok, "no dangling selection: " + JSON.stringify(s));
+  });
+
   await tc("body card: details always open, no toggle, map hidden, weigh button + stats kept", H1, async ({ p }) => {
     const s = await p.evaluate(() => { const r = document.getElementById("hq-rec"), d = e => e && getComputedStyle(e).display; return { hidden: r.hidden, det: !!document.querySelector("[data-det]"), map: d(document.getElementById("rec-body")), weigh: !!document.querySelector("#v-home [data-weigh]"), bmi: !!document.querySelector("#v-home .hq-bmi") }; });
     assert.equal(s.hidden, false); assert.equal(s.det, false); assert.equal(s.map, "none"); assert.ok(s.weigh && s.bmi);

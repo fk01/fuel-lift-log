@@ -27,7 +27,7 @@
     const pc = m => (!R[m] || st(m) === 4) ? 100 : R[m].pct;   // never trained / neglected = fully rested
     const col = m => REC_C[R[m] ? st(m) : 3];                  // read live: the palette is a setting
     const nRec = hist.filter(m => [1, 2].includes(st(m))).length, nRdy = REC_ORDER.length - nRec;
-    const sc = hist.length ? Math.round(hist.reduce((a, m) => a + Math.min(100, R[m].pct), 0) / hist.length) : 100;
+    const sc = hist.length ? Math.round(hist.reduce((a, m) => a + pc(m), 0) / hist.length) : 100;
     let nxQ = null; try { nxQ = planList().filter(q => PROGS[q] && !planItemDone(q))[0] || null; } catch (e) {}
 
     const fig = side => {
@@ -35,6 +35,7 @@
       return `<span class="vk-fig" style="width:${HW}px;height:${H}px"><span class="vk-in" style="width:${w}px;height:${H}px;margin-left:${side === "b" ? -HW : 0}px"><img src="/img/mus-base.png" alt="">${MUS_KEYS.map(m => `<i data-m="${m}" style="background:${col(m)};-webkit-mask-image:url(/img/mus/${m}.png);mask-image:url(/img/mus/${m}.png)"></i>`).join("")}<img class="vk-l" src="/img/mus-base.png" alt=""></span></span>`;
     };
     const order = REC_ORDER.slice().sort((a, b) => pc(a) - pc(b) || REC_ORDER.indexOf(a) - REC_ORDER.indexOf(b)).slice(0, LIST_N);
+    if (view.sel && !order.includes(view.sel)) view.sel = "";   // the selected muscle left the list: nothing to clear it with, so drop it
     const rows = order.map(m => `<button type="button" class="vk-r" data-m="${m}"><i class="vk-d" style="background:${col(m)}"></i><span class="vk-n">${esc(t(MUS_NAME[m]))}</span><b>${pc(m)}%</b><span class="vk-bar"><i style="width:${pc(m)}%;background:${col(m)}"></i></span></button>`).join("");
     const seg = (s, lbl) => `<button type="button" data-side="${s}">${lbl}</button>`;
 
