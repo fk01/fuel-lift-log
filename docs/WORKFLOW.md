@@ -1,4 +1,4 @@
-# WORKFLOW v2.1 — read before any task that changes code, UI, config or docs
+# WORKFLOW v2.2 — read before any task that changes code, UI, config or docs
 
 ## 1. Session capability check (first step; result in one line of the Execution Plan)
 Check: repo + shell (edit files, run commands) · Thread/subagent tool · artifact tool (mockups) · browser or Playwright (UI checks) · preview access (PR preview URL) · git push and PR creation.
@@ -11,8 +11,8 @@ Check: repo + shell (edit files, run commands) · Thread/subagent tool · artifa
 Missing optional capability → continue and report the limitation. Missing mandatory capability → status Blocked when that step is reached. Never skip mandatory testing, review or human approval because the tool is missing; a manual fallback must meet the same conditions as the original step; never simulate output.
 
 ## 2. Topology
-- Main session = Coordinator + Developer. Threads and subagents only in the three cases of core §3.
-- Thread = a background run the agent opens (the app's Threads); same rules as a subagent: Execution Plan first, model and effort reported as requested, never `fork` for a review.
+- Main session = Coordinator + Developer, always on Standard (sonnet). All implementation happens here.
+- Thread = a background run the agent opens (the app's Threads); same rules as a subagent: Execution Plan first, model and effort reported as requested, never `fork` for a review. Threads/subagents only for review, L analysis, escalation and search (core §3).
 - Reviewer = fresh Strong Thread or subagent. Without that tool: Review Brief (§7) + the user opens a new chat with it.
 - Search and exploration = Cheap run or inline; never a Strong model.
 
@@ -34,15 +34,14 @@ Standard order for every tier: mockup tab → gate 1 (visible UI change) → imp
 4. Implement. Add or update tests for the changed behaviour; write the failing test first when a test harness exists.
 5. Self-validation: relevant unit/integration tests, build, lint, typecheck; UI → §6 technical checks.
 6. Execution Plan for the reviewer → independent review (§7) at Strong/Medium.
-7. Fix Critical and High findings; re-run affected tests; the reviewer re-checks only the fixed findings and related regression risk.
+7. Fix Critical and High findings; re-run affected tests; the reviewer re-checks only the fixed findings and related regression risk. Same finding fails twice, or "wrong approach" → escalation (core §3).
 8. Commit, push, open PR.
 9. Visible UI change → verify preview → gate 2.
 10. Completion Report → wait for M → merge → Completed.
 
 ### L
 As M, plus:
-- Before implementing: root-cause analysis (bug) or architecture analysis (feature) at Strong/Extra, summarised in ≤ 15 lines. A plan file (docs/plans/<YYYY-MM-DD>-<name>.md) only when the user asks or the work spans more than one session.
-- Developer runs per task are allowed; every one gets its own Execution Plan.
+- Before implementing: a Strong Thread does root-cause (bug) or architecture (feature) analysis, ≤ 15 lines + plan; implementation then follows that plan on Standard/Extra. A plan file (docs/plans/<YYYY-MM-DD>-<name>.md) only when the user asks or the work spans more than one session.
 - Full relevant test suite before review. Review at Strong/High; Strong/Extra when security, data or ≥ 3 systems are touched.
 - Preview and human validation for every user-facing change.
 
@@ -69,9 +68,9 @@ As M, plus:
 ## 7. Independent review
 - Package = requirement, acceptance criteria, diff (base..head SHAs or the PR link), relevant architecture context, test results. Never the session history.
 - Scope: requirement compliance, acceptance criteria, correctness, business logic, security, data integrity, regression risk, error handling, performance, maintainability, test coverage. Outside the diff only for regression risk.
-- The reviewer does not rewrite the implementation, add requirements, change design, judge aesthetics or take screenshots.
+- The reviewer does not rewrite the implementation, add requirements, change design, judge aesthetics or take screenshots. When the design rather than the code is the problem, the reviewer states "wrong approach" explicitly (this triggers escalation, core §3).
 - Severity: Critical (security, data loss, system failure) · High (requirement, business logic, significant regression) · Medium (quality, maintainability) · Low (suggestion). Critical and High block the PR; Low is reported, never a reason to widen scope.
-- Review Brief (for a user-opened review chat): the package above + "Review only. Report findings by severity with file:line. Do not implement."
+- Review Brief (for a user-opened review chat): the package above + "Review only. Report findings by severity with file:line; say 'wrong approach' if the design is the problem. Do not implement."
 
 ## 8. PR, preview & deployment
 - Order: commit & push → open PR → the platform builds the preview (e.g. Cloudflare Workers, Railway) → open the preview URL and confirm it responds → report it. No preview possible → say so and why; §1 fallback.

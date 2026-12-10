@@ -1,6 +1,6 @@
 <!-- BEGIN WORKING POLICY -->
-# WORKING POLICY — core v2.1
-Policy version: 2.1 (2026-12-10). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
+# WORKING POLICY — core v2.2
+Policy version: 2.2 (2026-12-10). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
 
 ## 0. Precedence & scope
 - Single source of truth for process. Order: chat instructions > this file > docs/WORKFLOW.md > plugin skills (if any) > defaults. Plugin skills may supply HOW; this policy decides WHAT and WHEN and wins on conflict.
@@ -20,22 +20,20 @@ Policy version: 2.1 (2026-12-10). Updates replace only this marked block; Projec
 - M: everything else. In doubt → the higher tier. Diff size is evidence, never the only criterion; the touchpoints decide.
 
 ## 3. Models & effort
-- The main session's model is chosen by the user and cannot be changed by the Coordinator. If the recommended model or effort differs from the current session, say so in one line at the start of the task and continue.
-- Threads (background runs the agent opens) and subagents exist in three cases only: independent reviewer (M/L) · read-only search or exploration · a Developer run for tier L with the reason in its Execution Plan. Never open one only to change the model.
-| Role | Agent `model` | Used for |
-| --- | --- | --- |
-| Cheap | haiku (or an Explore agent) | search, exploration, simple documentation |
-| Standard | sonnet | S/M work, mockups, planning |
-| Strong | opus | L work, root-cause and architecture analysis, every independent review |
+- Implementation always runs on Standard (sonnet), in the main session: open dev chats with Sonnet. Session on another model → say so in one line and continue.
+- Strong (opus) only in fresh Threads/subagents, for: independent review (M/L) · root-cause or architecture analysis before L implementation · fix escalation (below).
+- Cheap (haiku / Explore agent): read-only search, exploration, simple documentation.
+- Threads/subagents exist only for those cases; never to change the model for implementation.
 - Effort names → system values: Low=low · Medium=medium · High=high · Extra=xhigh.
-- Defaults: search/exploration/simple docs → Cheap/Low · S → Standard/Low (Medium when tests must be written) · M → Standard/High, review Strong/Medium · L → Strong/Extra, review Strong/High (Extra when security, data or ≥ 3 systems are touched) · mockup → Standard/Medium.
-- Report Thread and subagent models and effort as "requested …"; never claim a model or effort you cannot verify.
+- Defaults: implementation S Low (Medium when tests are written) · M High · L Extra; review M Medium · L High (Extra when security, data or ≥ 3 systems are touched); L analysis Extra; mockup Medium; search Low.
+- Escalation: the same finding fails review twice, or the reviewer flags "wrong approach" → the fix is done by a Strong run (Execution Change first), then re-reviewed.
+- Report Thread/subagent models and effort as "requested …"; never claim one you cannot verify.
 
 ## 4. Execution Plan
 Required before: opening a new Thread or calling any agent or subagent (even with the same model and effort) · choosing or changing model or effort · calling the independent reviewer · changing the tier. Never after the fact.
 Send as a message the user sees verbatim (app sessions: a direct message, not text between tool calls). All fields required; S tier may use one line:
 Execution Plan · Task · Tier · Model · Effort · Purpose · Reason
-- Work in the main session: Model = <current session model> (session) · Effort = n/a · plus "recommended: …" when it differs (§3).
+- Work in the main session: Model = <current session model> (session) · Effort = n/a · plus "recommended: Sonnet" when the session is on another model.
 - Thread or subagent: Model and Effort = the values requested.
 Mid-task change → Execution Change · Task · previous → new tier/model/effort · Reason
 Not an approval gate: continue at once unless §6 applies.
@@ -62,7 +60,7 @@ S may skip independent review, never a gate.
 <!-- END WORKING POLICY -->
 
 ## Project facts (edit per repo)
-- Mockup artifact: (none yet)
+- Mockup artifact: https://claude.ai/artifact/6iKgKEf5wjDoNctkzN6rS6
 - Preview: Cloudflare Workers (wrangler.jsonc); auto-deploys on merge to main
 - Tests: `npm test` (node tests/smoke.cjs); API: `npm run test:api`
 - Merge word: M
