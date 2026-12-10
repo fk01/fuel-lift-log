@@ -109,6 +109,17 @@ const S = (kg, ...reps) => reps.map(r => ({ kg, reps: r }));
     assert.doesNotMatch(t, /ยังฟื้น ~0|NaN|undefined/);
   });
 
+  await tc("if the coach card throws on a later render, the old cards come back (Today is never blank)", { gymlog: [log("2026-11-24", { "lat-pulldown": S(50, 8, 8, 8) })] }, async ({ p }) => {
+    assert.equal(await p.evaluate(() => getComputedStyle(document.querySelector("#v-home .hq-quest")).display), "none");
+    await p.evaluate(() => { logs.push({ date: "2026-11-25", prog: "pull", get ex() { if ((new Error().stack.split("\n")[2] || "").includes("home-coach")) throw new Error("boom"); return {}; } }); renderHome(); });   // throws only for reads made by home-coach.js
+    assert.equal(await p.locator("#v-home .hq-coach").count(), 0);
+    assert.notEqual(await p.evaluate(() => getComputedStyle(document.querySelector("#v-home .hq-quest")).display), "none", "old Eat/Train cards visible again");
+  });
+
+  await tc("a 1.25 kg plate is not rounded away", { lang: "th", gymlog: [log("2026-11-24", { "lat-pulldown": S(61.25, 8, 8, 8) })] }, async ({ p }) => {
+    assert.match(await p.locator("#v-home .hq-coach").textContent(), /63\.75 kg/);
+  });
+
   await tc("past day and 'this week' segment show the normal cards, not the coach", { gymlog: [log("2026-11-24", { "lat-pulldown": S(50, 8, 8, 8) })] }, async ({ p }) => {
     await p.evaluate(() => { DAY = "2026-11-25"; food[DAY] = food[DAY] || { done: {}, tags: {} }; renderHome(); });
     assert.equal(await p.locator("#v-home .hq-coach").count(), 0);

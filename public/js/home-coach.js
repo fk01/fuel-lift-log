@@ -32,9 +32,10 @@
   function coach() {
     const box = document.getElementById("v-home"); if (!box) return;
     box.querySelectorAll(".hq-coach").forEach(e => e.remove());
+    box.classList.remove("hq-c");   // every render starts with the old cards visible; the class returns only once the coach card is in
     const week = typeof homeSeg !== "undefined" && homeSeg === "week";
     const on = !week && DAY === TODAY;
-    if (!on) { box.classList.remove("hq-c"); return; }
+    if (!on) return;
 
     // ---- data ----
     const R = recPct(), hist = REC_ORDER.filter(m => R[m]);
@@ -60,7 +61,7 @@
     const row = (ic, h, s, a) => `<button type="button" class="hqc-c hqc-i" ${a}><span class="hqc-ic">${ic}</span><span class="hqc-tx"><b>${h}</b><small>${s}</small></span><em>›</em></button>`;
     const pk = coachPick(last);
     let nm = "", u = "kg"; if (pk) { try { nm = exOf(pk.id, last).n || pk.id; } catch (e) { nm = pk.id; } try { u = uOf(pk.id) === "lb" ? "lb" : "kg"; } catch (e) {} }
-    const dFrom = pk ? toDisp(pk.kg, u) : 0, dStep = u === "lb" ? 5 : STEP, dTo = r1(dFrom + dStep);   // lifts kept in lb step by 5 lb, like the workout screen
+    const dFrom = pk ? toDisp(pk.kg, u) : 0, dStep = u === "lb" ? 5 : STEP, dTo = Math.round((dFrom + dStep) * 100) / 100;   // lifts kept in lb step by 5 lb, like the workout screen
     const rows = [
       pk ? (pk.up ? row("📈", `${ago ? L("วันนี้ลอง", "Try") : L("ครั้งหน้าลอง", "Next time try")} ${esc(nm)} ${dTo} ${u}`, `${ago ? L("ครั้งก่อน", "Last") : L("วันนี้", "Today")} ${dFrom} ${u} · ${L(`ทำได้ ${NEED} ครั้งขึ้นไปทุกเซ็ต เพิ่ม ${dStep} ${u}`, `${NEED}+ reps every set, add ${dStep} ${u}`)}`, 'data-hqc-go="gym"')
         : row("📈", `${esc(nm)} ${dFrom} ${u} ${L("ซ้ำน้ำหนักเดิม", "— repeat")}`, `${L("ครั้งก่อนเซ็ตต่ำสุด", "Last, lowest set")} ${pk.min} ${L("ครั้ง ถึง", "reps · reach")} ${NEED} ${L("ทุกเซ็ตค่อยเพิ่ม", "every set to add weight")}`, 'data-hqc-go="gym"')) : "",
