@@ -21,7 +21,7 @@ document.getElementById("export").addEventListener("click",async()=>{
     ["/css/comic-page-bg.css?v=5", "data-comic-page-bg"],
     ["/css/modal-theme.css?v=3", "data-modal-theme"],
     ["/css/clean-controls.css?v=4", "data-clean-controls"],
-    ["/css/glass-cards.css?v=135", "data-glass-cards"]
+    ["/css/glass-cards.css?v=136", "data-glass-cards"]
   ];
   files.forEach(([href, attr]) => {
     if (document.querySelector(`link[${attr}]`)) return;
