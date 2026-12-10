@@ -1,4 +1,4 @@
-# WORKFLOW v2.3 — read before any task that changes code, UI, config or docs
+# WORKFLOW v2.3.1 — read before any task that changes code, UI, config or docs
 
 ## 1. Session capability check (first step; result in one line of the Execution Plan)
 Check: repo + shell (edit files, run commands) · Thread/subagent tool · artifact tool (mockups) · browser or Playwright (UI checks) · preview access (PR preview URL) · git push, PR creation and merge.
@@ -11,10 +11,9 @@ Check: repo + shell (edit files, run commands) · Thread/subagent tool · artifa
 Missing optional capability → continue and report the limitation. Missing mandatory capability → status Blocked when that step is reached. Never skip mandatory testing, review or human approval because the tool is missing; a manual fallback must meet the same conditions as the original step; never simulate output.
 
 ## 2. Topology
-- Main session = Coordinator + Developer, always on Standard (sonnet) at High. All implementation happens here.
-- Thread = a background run the agent opens (the app's Threads); same rules as a subagent: Execution Plan first, model and effort reported as requested, never `fork` for a review. Threads/subagents only for review, L analysis, escalation and search (core §3).
-- Reviewer = fresh Strong Thread or subagent. Without that tool: Review Brief (§7) + the user opens a new chat with it.
-- Search and exploration = Cheap run or inline; never a Strong model.
+- Main session = Coordinator + Developer. All implementation, search and exploration happen here.
+- Thread = a background run the agent opens (the app's Threads); same rules as a subagent: Execution Plan first, never `fork` for a review; model and effort per the app's Models settings. Threads/subagents only for review, L analysis and escalation (core §3).
+- Reviewer = a fresh Thread or subagent. Without that tool: Review Brief (§7) + the user opens a new chat with it.
 
 ## 3. Workflow by tier
 Standard order for every tier: mockup tab → gate 1 (visible UI change) → implement → self-validation → automated tests → independent review (M/L) → resolve blocking findings → commit & push → open PR → deploy & verify preview → UX/UI approval (visible UI change) → merge (core §6 conditions) → verify production → Completed.
@@ -33,7 +32,7 @@ Standard order for every tier: mockup tab → gate 1 (visible UI change) → imp
 3. Plan inline in ≤ 10 lines (files, steps, tests). No plan file.
 4. Implement. Add or update tests for the changed behaviour; write the failing test first when a test harness exists.
 5. Self-validation: relevant unit/integration tests, build, lint, typecheck; UI → §6 technical checks.
-6. Execution Plan for the reviewer → independent review (§7) at Strong/Low; Strong/High when the diff touches a risk touchpoint (core §2).
+6. Execution Plan for the reviewer → independent review (§7) in a fresh Thread.
 7. Fix Critical and High findings; re-run affected tests; the reviewer re-checks only the fixed findings and related regression risk. Same finding fails twice, or "wrong approach" → escalation (core §3).
 8. Commit, push, open PR.
 9. Visible UI change → verify preview → gate 2.
@@ -41,8 +40,8 @@ Standard order for every tier: mockup tab → gate 1 (visible UI change) → imp
 
 ### L
 As M, plus:
-- Before implementing: a Strong Thread at High does root-cause (bug) or architecture (feature) analysis, ≤ 15 lines + plan; implementation then follows that plan on Standard/High. A plan file (docs/plans/<YYYY-MM-DD>-<name>.md) only when the user asks or the work spans more than one session.
-- Full relevant test suite before review. Review at Strong/High.
+- Before implementing: an analysis Thread does root-cause (bug) or architecture (feature) analysis, ≤ 15 lines + plan; implementation then follows that plan in the main session. A plan file (docs/plans/<YYYY-MM-DD>-<name>.md) only when the user asks or the work spans more than one session.
+- Full relevant test suite before review. Review in a fresh Thread.
 - Preview and human validation for every user-facing change.
 
 ## 4. Scope & implementation

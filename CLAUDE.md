@@ -1,6 +1,6 @@
 <!-- BEGIN WORKING POLICY -->
-# WORKING POLICY — core v2.3
-Policy version: 2.3 (2026-12-10). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
+# WORKING POLICY — core v2.3.1
+Policy version: 2.3.1 (2026-12-10). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
 
 ## 0. Precedence & scope
 - Single source of truth for process. Order: chat instructions > this file > docs/WORKFLOW.md > plugin skills (if any) > defaults. Plugin skills may supply HOW; this policy decides WHAT and WHEN and wins on conflict.
@@ -20,22 +20,17 @@ Policy version: 2.3 (2026-12-10). Updates replace only this marked block; Projec
 - M: everything else. In doubt → the higher tier. Diff size is evidence, never the only criterion; the touchpoints decide.
 
 ## 3. Models & effort
-- Implementation always runs on Standard = sonnet (Sonnet 5.5 as of 2026-12) at High, in the main session: open dev chats with Sonnet. Session on another model → say so in one line and continue. Mockups: same session, same setting.
-- Strong = opus (Opus 5.5 as of 2026-12) only in fresh Threads/subagents, for: independent review (M/L) · root-cause or architecture analysis before L implementation · fix escalation (below).
-- Strong effort: review of tier M → Low. Review of tier L, or of any diff touching a risk touchpoint (§2) → High. L analysis and escalation fixes → High.
-- Cheap = haiku (or an Explore agent) at Low: read-only search, exploration, simple documentation.
-- Threads/subagents exist only for those cases; never to change the model for implementation.
-- Effort names → system values: Low=low · Medium=medium · High=high · Extra=xhigh. Model aliases follow the harness: when a new Sonnet/Opus version ships, the alias moves with it; state the version in the Execution Plan when known.
-- Escalation: the same finding fails review twice, or the reviewer flags "wrong approach" → the fix is done by a Strong run (Execution Change first), then re-reviewed.
-- Report Thread/subagent models and effort as "requested …"; never claim one you cannot verify.
+- The agent never chooses, requests or overrides a model or an effort. The main session (Coordinator + Developer) and every Thread/subagent run on whatever the app's Models settings provide (Coordinator = implementation; Threads = review, analysis, escalation).
+- Threads/subagents exist only for: independent review (M/L) · root-cause or architecture analysis before L implementation · escalation fixes (below). Search and exploration run inline in the main session.
+- Escalation: the same finding fails review twice, or the reviewer flags "wrong approach" → a fresh Thread does the fix (Execution Plan first), then re-review.
+- Report the model and effort actually in use when the app shows them; otherwise write "per app setting". Never claim a model or effort you cannot verify.
 
 ## 4. Execution Plan
-Required before: opening a new Thread or calling any agent or subagent (even with the same model and effort) · choosing or changing model or effort · calling the independent reviewer · changing the tier. Never after the fact.
+Required before: opening a new Thread or calling any agent or subagent · calling the independent reviewer · changing the tier. Never after the fact.
 Send as a message the user sees verbatim (app sessions: a direct message, not text between tool calls). All fields required; S tier may use one line:
 Execution Plan · Task · Tier · Model · Effort · Purpose · Reason
-- Work in the main session: Model = <current session model> (session) · Effort = n/a · plus "recommended: Sonnet" when the session is on another model.
-- Thread or subagent: Model and Effort = the values requested.
-Mid-task change → Execution Change · Task · previous → new tier/model/effort · Reason
+- Model and Effort = what the app's Models settings provide (state them if known, else "per app setting").
+Mid-task tier change → Execution Change · Task · previous → new tier · Reason
 Not an approval gate: continue at once unless §6 applies.
 
 ## 5. Hard rules
