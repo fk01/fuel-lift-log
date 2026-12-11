@@ -1491,3 +1491,14 @@ html body #v-home .vk-pl { display: flex; gap: 10px; align-items: center; justif
 html body #v-home .vk-pl b { font-size: 15px; }
 /* the muscle map inside the body card duplicates the figure */
 html body #v-home #rec-body { display: none; }
+
+/* ---- touch targets ≥44px (UX audit, mock tab 33). Height/width floors; "how" icon gets an invisible hit area.
+   Week strip days stay 41px wide: 7 days + 2 arrows cannot reach 44 at 390px. ---- */
+html body #v-stats #pr-card .how-btn { position: relative; }
+html body #v-stats #pr-card .how-btn::after { content: ""; position: absolute; inset: -11px -7px; }
+html body :is(.btn.sm, .chip, .en-chg, .en-ok, #food-add, #v-food .btn, #mp-open, #pm-body .btn, #pm-close, #lib-close, #lib-new, .st-ai,
+  #pad-clear, #run-del, #run-close, #run-share, #run-overlay, #run-km, #run-time, .run-ico .ri, #rec-cfg, #rest-minus, #rest-plus, #rest-skip,
+  .vk-t button, #locpick button, #lochead button, .lp-add, .tw-man, .tw-lnk, .tw-go, .tw-log, .tw-x, #fl-k, #fl-p,
+  #gen-body :is(.tw-bfs, .tw-hwh, .tw-calh) button) { min-height: 44px !important; }
+html body :is(#pm-close, #lib-close, #pad-clear, #run-del, .run-ico .ri, #locpick button, #lochead button, .tw-x) { min-width: 44px !important; }
+html body :is(#v-stats .chips, #lib-modal .chips, #gen-body .chips, #gen-body, #lib-modal) .chip.chip, html body #gen-body .btn.primary { min-height: 44px !important; }
