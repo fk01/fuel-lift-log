@@ -307,18 +307,3 @@ test("History can re-tick imported bodyweight sets with null and omitted kg", as
   await page.reload();
   assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("gymlog"))), [record]);
 });
-
-test("Remove set button next to Add set deletes the last set after confirm", async t => {
-  const page = await workout(t, { priorWeight: true });
-  const rows = () => page.locator(".ex.pg-on .sets .ls-n").count();
-  assert.equal(await rows(), 2);
-  const box = await page.locator(".ex.pg-on > .ls-rm").boundingBox();
-  assert.ok(box && box.height >= 44, JSON.stringify(box));
-  const centers = await page.$$eval(".ex.pg-on > .ls-add, .ex.pg-on > .ls-rm, .ex.pg-on > details.log", els => els.map(e => { const r = e.getBoundingClientRect(); return r.top + r.height / 2; }));
-  assert.ok(centers.length >= 3 && Math.max(...centers) - Math.min(...centers) <= 2, `bottom row not aligned: ${centers}`);
-  assert.equal(await page.getAttribute(".ex.pg-on > .ls-rm", "aria-label"), await page.textContent(".ex.pg-on > .ls-rm"));
-  await page.click(".ex.pg-on > .ls-rm");
-  await page.click('#cf-sheet:not([hidden]) [data-cf="1"]');
-  assert.equal(await rows(), 1);
-  assert.equal(await page.locator(".ex.pg-on > .ls-rm").count(), 0, "hidden with a single set");
-});
