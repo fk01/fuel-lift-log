@@ -1502,3 +1502,7 @@ html body :is(.btn.sm, .chip, .en-chg, .en-ok, #food-add, #v-food .btn, #mp-open
   #gen-body :is(.tw-bfs, .tw-hwh, .tw-calh) button) { min-height: 44px !important; }
 html body :is(#pm-close, #lib-close, #pad-clear, #run-del, .run-ico .ri, #locpick button, #lochead button, .tw-x) { min-width: 44px !important; }
 html body :is(#v-stats .chips, #lib-modal .chips, #gen-body .chips, #gen-body, #lib-modal) .chip.chip, html body #gen-body .btn.primary { min-height: 44px !important; }
+
+/* visible labels on login / sign-up / PIN fields (UX audit, tab 33) */
+html body :is(#login, #claim) .le-lb { display: block; margin: 6px 0 -4px; color: #D9DADC; font-size: 13px; line-height: 1.4; text-align: left; }
+html body :is(#login, #claim) .le-lb[hidden] { display: none; }
