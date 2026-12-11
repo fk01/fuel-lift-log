@@ -85,6 +85,15 @@ const steps = [
     if (!document.querySelector("#meals .flog-row")) throw new Error("entry row");
     document.getElementById("food-add").click(); if (!document.querySelector("#gen-body .flog-rec [data-r]")) throw new Error("recent foods"); closeGen();
     document.querySelector("#meals .flog-row").click(); const d = document.querySelector("#gen-body #fl-del"); d.click(); d.click(); if (logOf(DAY).length) throw new Error("delete entry"); }],
+  ["food-form-errors", () => { location.hash = "food"; document.getElementById("food-add").click();
+    const g = document.getElementById("gen-body"), q = x => g.querySelector(x);
+    if (!q('label[for="fl-n"]')) throw new Error("name label");
+    q("#fl-save").click(); if (q("#fl-n").getAttribute("aria-invalid") !== "true" || q("#fl-ne").hidden || document.activeElement !== q("#fl-n")) throw new Error("name error inline + focus");
+    q("#fl-n").value = "x"; q("#fl-n").dispatchEvent(new Event("input")); if (!q("#fl-ne").hidden) throw new Error("name error clears on input");
+    q("#fl-save").click(); if (q("#fl-k").getAttribute("aria-invalid") !== "true" || q("#fl-p").getAttribute("aria-invalid") !== "true" || q("#fl-ke").hidden || document.activeElement !== q("#fl-k")) throw new Error("kcal/protein error inline");
+    if (document.getElementById("toast").getAttribute("aria-live") !== "polite") throw new Error("toast aria-live");
+    closeGen(); }],
+  ["fonts-selfhosted", () => { if (document.querySelector('link[href*="fonts.googleapis.com"]')) throw new Error("fonts must be self-hosted"); if (!document.querySelector('link[href^="/css/fonts.css"]')) throw new Error("fonts.css link"); }],
   ["recovery-pct", () => { const d = new Date(Date.now() - 24 * 36e5); logs.push({ date: TODAY, prog: "push", ex: { "incline-db": [{ kg: 20, reps: 5 }, { kg: 20, reps: 5 }, { kg: 20, reps: 5 }, { kg: 20, reps: 5 }, { kg: 20, reps: 5 }] }, names: {}, at: d.getTime() });
     const R = recPct(); if (!(R.chest && R.chest.pct >= 30 && R.chest.pct <= 36)) throw new Error("chest 24h/72h ≈ 33%, got " + (R.chest && R.chest.pct));
     location.hash = "stats"; renderRecovery(); if (!document.querySelector("#rec-card .rec-bar")) throw new Error("bars");

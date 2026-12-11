@@ -110,10 +110,10 @@ function logRows(xs){const w=document.createElement("div");w.className="flog";
 function recentFoods(){const seen=new Set(),out=[];Object.keys(food).sort().reverse().forEach(ds=>logOf(ds).slice().reverse().forEach(x=>{const k=(x.n||"").trim().toLowerCase();if(k&&!seen.has(k)){seen.add(k);out.push(x)}}));return out.slice(0,8)}
 function openFoodLog(id){const L=(fs().log=fs().log||[]),cur0=id?L.find(x=>x.id===id):null,x=cur0?{...cur0}:{n:"",k:"",p:"",q:1,slot:slotNow()};
   const rec=id?[]:recentFoods();
-  openGen(t(id?"แก้รายการ":"บันทึกอาหาร"),`<div class="le">
+  openGen(t(id?"แก้รายการ":"บันทึกอาหาร"),`<div class="le fl-form">
     ${rec.length?`<div class="label" style="margin:0">${t("ที่เคยกิน")}</div><div class="chips flog-rec">${rec.map((r,i)=>`<button class="chip" data-r="${i}">${esc(r.n)} · ${Math.round(r.k)}</button>`).join("")}</div>`:""}
-    <input class="le-in" id="fl-n" placeholder="${t("ชื่ออาหาร")}" aria-label="${t("ชื่ออาหาร")}" value="${esc(x.n)}">
-    <div class="le-row"><label class="fl-num"><input class="le-in" id="fl-k" type="number" inputmode="decimal" min="0" value="${x.k}"><span>kcal</span></label><label class="fl-num"><input class="le-in" id="fl-p" type="number" inputmode="decimal" min="0" value="${x.p}"><span>${t("โปรตีน (g)")}</span></label></div>
+    <div class="fl-f"><label class="fl-lb" for="fl-n">${t("ชื่ออาหาร")}</label><input class="le-in" id="fl-n" placeholder="${t("ชื่ออาหาร")}" aria-describedby="fl-ne" value="${esc(x.n)}"><p class="field-err" id="fl-ne" role="alert" hidden></p></div>
+    <div class="le-row"><label class="fl-num"><span>kcal</span><input class="le-in" id="fl-k" type="number" inputmode="decimal" min="0" value="${x.k}" aria-describedby="fl-kh fl-ke"></label><label class="fl-num"><span>${t("โปรตีน (g)")}</span><input class="le-in" id="fl-p" type="number" inputmode="decimal" min="0" value="${x.p}" aria-describedby="fl-kh fl-ke"></label></div><p class="field-err" id="fl-ke" role="alert" hidden></p><small class="note" id="fl-kh">${t("ใส่ kcal หรือโปรตีนอย่างน้อยหนึ่งอย่าง")}</small>
     <div class="label" style="margin:0">${t("จำนวน")}</div><div class="segc">${[0.5,1,1.5,2].map(q=>`<button class="chip" data-q="${q}">×${q}</button>`).join("")}</div><small class="note" id="fl-sum"></small>
     <div class="label" style="margin:0">${lang==="th"?"มื้อ":"Meal"}</div><div class="chips">${SLOTS.map(([k,n])=>`<button class="chip" data-s="${k}">${t(n)}</button>`).join("")}</div>
     <button class="btn primary sticky-b" id="fl-save">${t("บันทึก")}</button>${id?`<button class="btn ghost warn" id="fl-del">${t("ลบ")}</button>`:""}</div>`,b=>{
@@ -123,9 +123,11 @@ function openFoodLog(id){const L=(fs().log=fs().log||[]),cur0=id?L.find(x=>x.id=
     b.querySelectorAll("[data-q]").forEach(c=>c.addEventListener("click",()=>{x.q=+c.dataset.q;draw()}));
     b.querySelectorAll("[data-s]").forEach(c=>c.addEventListener("click",()=>{x.slot=c.dataset.s;draw()}));
     b.querySelectorAll("[data-r]").forEach(c=>c.addEventListener("click",()=>{const r=rec[+c.dataset.r];$("#fl-n").value=r.n;$("#fl-k").value=r.k;$("#fl-p").value=r.p;draw()}));
-    ["#fl-k","#fl-p"].forEach(s=>$(s).addEventListener("input",draw));draw();if(!id)setTimeout(()=>$("#fl-n").focus(),50);
+    ["#fl-k","#fl-p"].forEach(s=>$(s).addEventListener("input",()=>{draw();["#fl-k","#fl-p"].forEach(q=>$(q).removeAttribute("aria-invalid"));$("#fl-ke").hidden=true}));$("#fl-n").addEventListener("input",()=>{$("#fl-n").removeAttribute("aria-invalid");$("#fl-ne").hidden=true});draw();if(!id)setTimeout(()=>$("#fl-n").focus(),50);
     $("#fl-save").addEventListener("click",()=>{const n=$("#fl-n").value.trim(),k=Math.max(0,+$("#fl-k").value||0),p=Math.max(0,+$("#fl-p").value||0);
-      if(!n){toast(t("ใส่ชื่ออาหาร"));return}if(!(k>0||p>0)){toast(t("ใส่ kcal หรือโปรตีน"));return}
+      const bad=(inp,eid,msg)=>{const e=$(eid);e.textContent=msg;e.hidden=false;inp.setAttribute("aria-invalid","true");inp.focus()};
+      ["#fl-n","#fl-k","#fl-p"].forEach(q=>$(q).removeAttribute("aria-invalid"));$("#fl-ne").hidden=$("#fl-ke").hidden=true;
+      if(!n){bad($("#fl-n"),"#fl-ne",t("ใส่ชื่ออาหาร"));return}if(!(k>0||p>0)){$("#fl-p").setAttribute("aria-invalid","true");bad($("#fl-k"),"#fl-ke",t("ใส่ kcal หรือโปรตีน"));return}
       const rec2={id:cur0?cur0.id:"l"+Date.now().toString(36),n,k,p,q:x.q,slot:x.slot};const i=L.findIndex(q=>q.id===rec2.id);if(i>=0)L[i]=rec2;else L.push(rec2);
       save("mealcheck",food);closeGen();renderFood();toast(`${n} ✓`)});
     const d=$("#fl-del");if(d)d.addEventListener("click",()=>{if(!d.dataset.sure){d.dataset.sure=1;d.textContent=t("ลบ")+"?";return}fs().log=L.filter(q=>q.id!==id);save("mealcheck",food);closeGen();renderFood()})})}

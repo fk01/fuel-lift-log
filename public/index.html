@@ -10,9 +10,10 @@
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png?v=138713">
 <title>WeightGram</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&family=Share+Tech+Mono&display=swap">
+<link rel="preload" href="/fonts/IBMPlexSansThai-400-thai.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/css/fonts.css?v=1">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}*{-webkit-tap-highlight-color:transparent}body{margin:0;font-size:var(--t-sm);font-family:system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
-<link rel="stylesheet" href="/css/app.css?v=2819">
+<link rel="stylesheet" href="/css/app.css?v=2821">
 </head><body>
 
 <div class="wrap">
@@ -166,7 +167,7 @@
   <button class="tab" role="tab" id="tab-explore" hidden data-v="explore"><span><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M15.5 8.5l-2 5-5 2 2-5z"/></svg></span><small data-i="Explore">Explore</small></button>
   <button class="tab" role="tab" id="tab-more" data-v="more"><span><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/></svg></span><small data-i="เพิ่มเติม">เพิ่มเติม</small></button>
 </nav>
-<div class="toast" id="toast" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 <div id="ptr" aria-hidden="true"><span id="ptr-i">↓</span></div>
 <div class="modal" id="login" hidden role="dialog" aria-modal="true" aria-label="Sign in">
   <div class="modal-in acct" style="max-width:340px">
@@ -287,7 +288,7 @@
 </div>
 
 <script src="/js/core.js?v=2806"></script>
-<script src="/js/food.js?v=138773"></script>
+<script src="/js/food.js?v=138775"></script>
 <script src="/js/locations.js?v=138725"></script>
 <script src="/js/train-week.js?v=27"></script>
 <script src="/js/programs.js?v=138724"></script>
