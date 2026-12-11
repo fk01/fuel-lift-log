@@ -947,7 +947,7 @@ body.wo-focus .wo-top{margin-bottom:12px}
 .eat-slot .totals .bar{display:block}.eat-slot .totals #status{grid-column:2;margin:0;font-size:var(--t-meta)}
 .eat-slot #food-add{position:static;width:100%;height:auto;min-height:48px;border-radius:var(--r-md);color:var(--on-accent);padding:12px}
 .eat-slot #food-add::before{content:none}.eat-slot #food-add>*,.eat-slot #food-add span{display:inline}
-.fl-num{display:flex;flex-direction:column-reverse;gap:4px}.fl-num span{font-size:var(--t-label);color:var(--muted)}
+.fl-num{display:flex;flex-direction:column;gap:4px}.fl-num span,.fl-lb{font-size:var(--t-meta);color:var(--fg)}.fl-f{display:grid;gap:4px}.fl-form .field-err{margin:0}#gen-body .fl-form .chip,#gen-body .fl-form .segc .chip,#gen-body .fl-form .chips .chip{min-height:44px}#gen-body .fl-form .le-in{min-height:44px;box-sizing:border-box}
 /* menus: inline action on a row */
 .mc-btn{font-size:var(--t-meta);color:var(--cyan,var(--cyan));border:1px solid color-mix(in srgb,var(--cyan,var(--cyan)) 40%,transparent);border-radius:999px;padding:4px 12px;white-space:nowrap}
 .mc-btn[hidden]{display:none}
