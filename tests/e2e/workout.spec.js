@@ -69,4 +69,14 @@ test.describe("Log a workout", () => {
     await expect(chestRow.locator("b")).toHaveText("0%");
     await expect(page.locator("#v-home .vk-r").first()).toContainText("อก");
   });
+
+  test("set row: +/− steppers and the tick do not overlap (each is fully tappable)", async ({ page }) => {
+    const boxes = await page.locator("#v-gym .sets.st-d").first().locator(".st-pm, .ls-n").evaluateAll(els => els.slice(0, 5).map(e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; }));
+    expect(boxes.length).toBe(5);
+    for (const x of boxes) { expect(x.w).toBeGreaterThanOrEqual(36); expect(x.h).toBeGreaterThanOrEqual(44); }
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i], c = boxes[j];
+      expect(a.l < c.r - 0.5 && c.l < a.r - 0.5 && a.t < c.b - 0.5 && c.t < a.b - 0.5, `boxes ${i}/${j} overlap`).toBe(false);
+    }
+  });
 });

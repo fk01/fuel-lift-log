@@ -26,7 +26,8 @@ const emptyBox=(ic,title,hint)=>`<div class="empty"><svg viewBox="0 0 24 24" wid
 Object.assign(EN,{"ยังไม่มีประวัติเวท":"No workouts yet","เริ่มจากการ์ดวันนี้ในหน้าเวท":"Start from the Today card on Workout","ยังไม่มีบันทึกอาหาร":"No meals logged yet","ติ๊กมื้อในหน้าอาหาร":"Tick meals on the Meals tab","ยังไม่มีบันทึกร่างกาย":"No body logs yet","กด + บันทึกร่างกาย เพื่อเริ่ม":"Tap + Log body to start","ยังไม่มีข้อมูลการฝึก":"No training data yet"});
 // TH: Thai display text for keys that only exist to be unique (e.g. the tab "Today" vs the word "today")
 const TH={"แท็บวันนี้":"วันนี้"};
-const t=k=>lang==="th"?(TH[k]??k):(EN[k]??k);
+// Thai: a "_x" suffix after a Thai word only keeps keys unique for EN (e.g. "สร้าง_h"), never shown
+const t=k=>lang==="th"?(TH[k]??k.replace(/([\u0E00-\u0E7F])_[a-z]$/,"$1")):(EN[k]??k);
 const thDate=(s,o)=>new Date(s+"T12:00:00").toLocaleDateString(LOC(),o);
 function applyStatic(){document.documentElement.lang=lang;document.querySelectorAll("[data-i]").forEach(el=>el.textContent=(el.dataset.pre||"")+t(el.dataset.i))}
 // the app scrolls inside .wrap (not the window)

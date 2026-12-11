@@ -61,3 +61,9 @@ html body #v-gym .ex .sets.ls .mk-pill{column-gap:4px!important;min-width:0}
 html body .chip.mchip.p,html body .chip.mchip.s{color:var(--c-fg)!important}
 /* rest bar open: keep the old 150px clearance (64 + 96 spacer) */
 html body .wrap.has-rest::after{height:96px}
+
+/* set row: +/- steppers no longer overlap (kg "+" vs reps "-", reps "+" vs tick). 36 wide x 44 tall; 44 does not fit 375px */
+html body #v-gym .ex .sets.st-d .st-pm{width:36px!important;min-width:36px!important}
+html body #v-gym .ex .sets.st-d .mk-pill{padding:0!important;column-gap:0!important}
+html body #v-gym .ex .sets.st-d .st-pm::before{inset:0!important}
+html body #v-gym .ex .sets.st-d{column-gap:8px!important}

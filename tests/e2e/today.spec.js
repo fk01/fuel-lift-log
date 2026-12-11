@@ -43,4 +43,14 @@ test.describe("Today tab: muscle figure + recovery %", () => {
       await expect(page.locator(`#${view}`)).toBeVisible();
     }
   });
+
+  test("Thai headings never show i18n keys (สร้าง_h / วันนี้_e / วันนี้_t)", async ({ page, openApp }) => {
+    await openApp(trained);
+    for (const v of ["home", "food", "gym"]) {
+      await page.evaluate(x => show(x), v);
+      const txt = await page.locator(`#v-${v} .hq-hello b`).first().textContent();
+      expect(txt, v).not.toMatch(/_[a-z]/);
+    }
+    expect(await page.evaluate(() => [t("สร้าง_h"), t("วันนี้_e"), t("ถัดไป_n"), t("a_b")])).toEqual(["สร้าง", "วันนี้", "ถัดไป", "a_b"]);
+  });
 });
