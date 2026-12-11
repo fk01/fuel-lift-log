@@ -7,9 +7,11 @@
     "deploy": "wrangler deploy",
     "vapid": "node scripts/gen-vapid.mjs",
     "test": "node tests/smoke.cjs",
-    "test:api": "bash tests/api-run.sh"
+    "test:api": "bash tests/api-run.sh",
+    "test:e2e": "playwright test"
   },
   "devDependencies": {
+    "@playwright/test": "^1.63.0",
     "wrangler": "^4.40.0"
   }
 }
