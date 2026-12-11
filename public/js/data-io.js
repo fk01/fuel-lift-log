@@ -24,7 +24,7 @@ document.getElementById("export").addEventListener("click",async()=>{
     ["/css/glass-cards.css?v=157", "data-glass-cards"],
     ["/css/ux-fixes.css?v=4", "data-ux-fixes"],
     ["/css/apple-flat.css?v=2", "data-apple-flat"],
-    ["/css/spotify-dark.css?v=1", "data-spotify-dark"]
+    ["/css/spotify-dark.css?v=2", "data-spotify-dark"]
   ];
   files.forEach(([href, attr]) => {
     if (document.querySelector(`link[${attr}]`)) return;
