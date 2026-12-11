@@ -1,4 +1,4 @@
-# WORKFLOW v2.4.3 — read before any task that changes code, UI, config or docs
+# WORKFLOW v2.5 — read before any task that changes code, UI, config or docs
 
 ## 1. Session capability check (first step; result in one line of the Execution Plan)
 Check: repo + shell (edit files, run commands) · Thread/subagent tool · custom agents (.claude/agents/reviewer.md usable) · artifact tool (mockups) · browser or Playwright (UI checks) · preview access (PR preview URL) · git push, PR creation and merge.
@@ -6,6 +6,7 @@ Check: repo + shell (edit files, run commands) · Thread/subagent tool · custom
 - Independent review (M/L) — mandatory. No custom agent and no Thread/subagent tool → fallback: the user opens a review chat with the Review Brief (§7); it counts when the findings come back.
 - Mockup artifact (any visible UI change) — mandatory. No artifact tool → Blocked at gate 1; the mockup must be made in an app session.
 - Preview (visible UI change) — mandatory. No preview possible → Blocked at gate 2; fallback: the user tests the branch build on their device and answers "approve".
+- ui-ux-pro-max skill — optional for the UX check (§6). Missing → use the §6 fallback checklist and report "ui-ux-pro-max not available".
 - Browser/Playwright checks — optional. Missing → report "not verified" per skipped check.
 - Git push / PR / merge — mandatory for hand-off. Missing → Blocked at that step with the commits ready.
 Missing optional capability → continue and report the limitation. Missing mandatory capability → status Blocked when that step is reached. Never skip mandatory testing, review or human approval because the tool is missing; a manual fallback must meet the same conditions as the original step; never simulate output.
@@ -22,7 +23,7 @@ Standard order for every tier: mockup tab → gate 1 (visible UI change) → imp
 1. Execution Plan in one line, all fields.
 2. Visible UI change → mockup tab (§5) → gate 1.
 3. Implement; reuse existing components, functions and patterns; follow project conventions.
-4. Run the relevant tests, lint and typecheck (no shell → §1 fallback).
+4. Run the relevant tests, lint and typecheck (no shell → §1 fallback). Visible UI change → UX check (§6).
 5. Commit, push, open PR.
 6. Visible UI change → verify preview → gate 2. Merge (core §6) → verify production → Completion Report ≤ 3 lines. No independent review.
 
@@ -31,7 +32,7 @@ Standard order for every tier: mockup tab → gate 1 (visible UI change) → imp
 2. Requirement unclear → ask, one question at a time. Visible UI change → mockup tab (§5) → gate 1 before implementation.
 3. Plan inline in ≤ 10 lines (files, steps, tests). No plan file.
 4. Implement. Add or update tests for the changed behaviour; write the failing test first when a test harness exists.
-5. Self-validation: relevant unit/integration tests, build, lint, typecheck; UI → §6 technical checks.
+5. Self-validation: relevant unit/integration tests, build, lint, typecheck; UI → §6 technical checks and UX check.
 6. Execution Plan for the reviewer → independent review (§7) via the reviewer (§2).
 7. Fix Critical and High findings; re-run affected tests; the reviewer re-checks only the fixed findings and related regression risk. Same finding fails twice, or "wrong approach" → escalation (core §3).
 8. Commit, push, open PR.
@@ -62,6 +63,8 @@ As M, plus:
 ## 6. Testing & validation
 - Choose by scope and risk: unit, integration, e2e, build, lint, typecheck. Not every suite every time.
 - UI technical checks via DOM, browser API or Playwright: visibility, position and size, overflow, navigation, user interaction, form validation, console errors, responsive breakpoints.
+- UX check — every visible UI change, before the PR: run the ui-ux-pro-max skill on the changed screens (`--domain ux` plus the repo's `--stack`), focused on its priorities 1–5 (accessibility, touch & interaction, performance, style consistency, layout & responsive). Accessibility and touch failures (contrast < 4.5:1, touch target < 44×44px, icon-only control without label, no visible focus, horizontal scroll on mobile) = High: fix before merge. Everything else = Medium/Low in the report. Skill results are recommendations: never widen scope or redesign beyond the approved mockup to satisfy them; a finding that conflicts with the approved mockup → report it, do not change it.
+- UX check fallback (skill not available): verify by DOM/Playwright the same High list (contrast 4.5:1 text / 3:1 large text and UI parts, touch targets ≥ 44×44px with ≥ 8px spacing, labels on icon-only controls and inputs, visible focus, no horizontal scroll at 375px, body text ≥ 16px, errors next to their field, loading feedback on async actions, reduced-motion respected, no emoji as icons) and report "ui-ux-pro-max not available".
 - Screenshots: allowance 0 unless the user permits it in this chat. A property only eyes can verify → "not verified visually" in the report.
 - Integrity: quote the command and the actual result; never infer a pass from reading code; failed test → fix and re-run; never hide a failure or known issue. Automated pass ≠ UX approval.
 
