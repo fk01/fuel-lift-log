@@ -1,4 +1,4 @@
-# WORKFLOW v2.4.2 — read before any task that changes code, UI, config or docs
+# WORKFLOW v2.4.3 — read before any task that changes code, UI, config or docs
 
 ## 1. Session capability check (first step; result in one line of the Execution Plan)
 Check: repo + shell (edit files, run commands) · Thread/subagent tool · custom agents (.claude/agents/reviewer.md usable) · artifact tool (mockups) · browser or Playwright (UI checks) · preview access (PR preview URL) · git push, PR creation and merge.
@@ -55,7 +55,7 @@ As M, plus:
 - Tabs are numbered in order and appended at the end; a new tab carries a "ใหม่" badge until approved; the tab name says what it shows or changes (e.g. `9 ลงชื่อ v2 · จำนวนรับ/สำรอง`).
 - Each tab is wrapped in `<section id="t<n>">`; every CSS selector of that tab starts with `#t<n>`; its JS is an IIFE that touches only `#t<n>`. Shared code = the tab switcher only; never change shared CSS or JS in a way that alters an earlier tab.
 - Existing tabs are immutable. Keep the anchor comment `<!-- APPEND_TAB -->` at the end of the tab container so a later session appends without reading the whole file.
-- web-artifacts-builder exception: a tab that needs heavy state, routing or many components may be built with the web-artifacts-builder skill (React + Tailwind + shadcn). Build that tab alone; put its bundled HTML inside `<section id="t<n>">` as one `<iframe sandbox="allow-scripts" srcdoc="…">` (HTML-escaped) so its CSS/JS cannot touch other tabs. Never rebuild, re-bundle or change an earlier tab; the source stays out of the artifact. Same numbering, badge and gate 1 as any tab. Use it only when plain HTML would be clearly worse; say why in the Execution Plan. Standalone artifacts outside the project mockup (tools, dashboards) may use the skill freely.
+- web-artifacts-builder exception: a tab that needs heavy state, routing or many components may be built with the web-artifacts-builder skill (React + Tailwind + shadcn). Build that tab alone; save its bundle as its own file in the same artifact (e.g. `t<n>-<name>.html`) and embed it inside `<section id="t<n>">` as `<iframe sandbox="allow-scripts" src="t<n>-<name>.html">` (no `allow-same-origin`) so its CSS/JS cannot touch other tabs. Fallback when the src iframe renders blank: `srcdoc` (HTML-escaped bundle). The user confirms the tab renders on a real device before gate 1. Never rebuild, re-bundle or change an earlier tab; the source stays out of the artifact. Same numbering, badge and gate 1 as any tab. Use it only when plain HTML would be clearly worse; say why in the Execution Plan. Standalone artifacts outside the project mockup (tools, dashboards) may use the skill freely.
 - Mockups exist only in app sessions (terminal Claude Code has no artifact tool): make the mockup in the app, implement in the repo session.
 - Cannot keep the same artifact or URL → stop and tell the user before anything else.
 
