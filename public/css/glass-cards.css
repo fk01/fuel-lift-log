@@ -1509,3 +1509,7 @@ html body :is(#login, #claim) .le-lb[hidden] { display: none; }
 /* "− ลบเซ็ต" next to Add set (removes last set via its confirm) */
 html body #v-gym #exs .ex.pg-on > .ls-rm { flex: 0 0 auto; min-height: 44px; padding: 0 12px; border: 0; background: none; color: #ff8a80; font: 500 16px var(--f-body); cursor: pointer; }
 html body #v-gym #exs .ex.pg-on > .ls-rm::before { content: "− "; }
+/* bottom row: Add set / Remove set / History share one centered baseline */
+html body #v-gym #exs .ex.pg-on > :is(.ls-add, .ls-rm, details.log:not([open])) { align-self: center; margin-top: 8px !important; }
+html body #v-gym #exs .ex.pg-on > .ls-add { padding: 0 4px !important; min-height: 44px; }
+html body #v-gym #exs .ex.pg-on > .ls-rm { padding: 0 12px !important; }
