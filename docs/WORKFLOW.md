@@ -1,4 +1,4 @@
-# WORKFLOW v2.4.1 — read before any task that changes code, UI, config or docs
+# WORKFLOW v2.4.2 — read before any task that changes code, UI, config or docs
 
 ## 1. Session capability check (first step; result in one line of the Execution Plan)
 Check: repo + shell (edit files, run commands) · Thread/subagent tool · custom agents (.claude/agents/reviewer.md usable) · artifact tool (mockups) · browser or Playwright (UI checks) · preview access (PR preview URL) · git push, PR creation and merge.
@@ -55,6 +55,7 @@ As M, plus:
 - Tabs are numbered in order and appended at the end; a new tab carries a "ใหม่" badge until approved; the tab name says what it shows or changes (e.g. `9 ลงชื่อ v2 · จำนวนรับ/สำรอง`).
 - Each tab is wrapped in `<section id="t<n>">`; every CSS selector of that tab starts with `#t<n>`; its JS is an IIFE that touches only `#t<n>`. Shared code = the tab switcher only; never change shared CSS or JS in a way that alters an earlier tab.
 - Existing tabs are immutable. Keep the anchor comment `<!-- APPEND_TAB -->` at the end of the tab container so a later session appends without reading the whole file.
+- web-artifacts-builder exception: a tab that needs heavy state, routing or many components may be built with the web-artifacts-builder skill (React + Tailwind + shadcn). Build that tab alone; put its bundled HTML inside `<section id="t<n>">` as one `<iframe sandbox="allow-scripts" srcdoc="…">` (HTML-escaped) so its CSS/JS cannot touch other tabs. Never rebuild, re-bundle or change an earlier tab; the source stays out of the artifact. Same numbering, badge and gate 1 as any tab. Use it only when plain HTML would be clearly worse; say why in the Execution Plan. Standalone artifacts outside the project mockup (tools, dashboards) may use the skill freely.
 - Mockups exist only in app sessions (terminal Claude Code has no artifact tool): make the mockup in the app, implement in the repo session.
 - Cannot keep the same artifact or URL → stop and tell the user before anything else.
 
@@ -88,4 +89,5 @@ As M, plus:
 - Both files exist already → merge, never overwrite: keep the repo's own entries, add missing ones, no duplicates.
 
 ## 11. Policy updates
+- Auto-update (core §0): fetch `https://raw.githubusercontent.com/fk01/working-policy/main/files/CLAUDE.policy-block.md` (or clone the repo) and compare `Policy version`. Newer → run INSTALL.md as its own S PR before the task's own branch, then re-read CLAUDE.md and this file. Same or older → continue silently. Fetch fails → "policy update check skipped: <reason>" in the report; never block the task on it. Never downgrade.
 - A new version replaces only the block between `<!-- BEGIN WORKING POLICY -->` and `<!-- END WORKING POLICY -->` in CLAUDE.md and replaces this file whole. Project facts and Project notes are kept; old policy text is never kept; a repeated install must not duplicate anything. The PR description lists every rule changed.
