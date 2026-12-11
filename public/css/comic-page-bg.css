@@ -25,7 +25,7 @@
 #v-food .tk,
 #v-stats #pr-card,
 #v-more #acct-menu {
-  background: linear-gradient(145deg, rgba(217,218,220,.13), rgba(217,218,220,.06)) !important;
+  background: linear-gradient(145deg, rgb(var(--c-fg-rgb) / 0.13), rgb(var(--c-fg-rgb) / 0.06)) !important;
   overflow: hidden;
 }
 
@@ -34,8 +34,8 @@
   position: relative !important;
   min-height: 0 !important;
   height: auto !important;
-  padding: 12px 14px !important;
-  gap: 10px !important;
+  padding: 12px var(--sp-16) !important;
+  gap: var(--sp-8) !important;
 }
 #v-home .hq-pi.lead > * {
   position: relative !important;
@@ -70,8 +70,8 @@
   background-repeat: no-repeat;
   background-position: center 30%;
   background-size: cover;
-  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 35%, #000 20%, rgba(0,0,0,.55) 55%, transparent 100%);
-  mask-image: radial-gradient(ellipse 90% 80% at 50% 35%, #000 20%, rgba(0,0,0,.55) 55%, transparent 100%);
+  -webkit-mask-image: radial-gradient(ellipse 90% 80% at 50% 35%, var(--c-black) 20%, rgb(var(--c-black-rgb) / 0.55) 55%, transparent 100%);
+  mask-image: radial-gradient(ellipse 90% 80% at 50% 35%, var(--c-black) 20%, rgb(var(--c-black-rgb) / 0.55) 55%, transparent 100%);
 }
 
 #v-home:not([hidden])::before {

@@ -26,8 +26,8 @@ button.btn,
   border-radius: 0 !important;
   min-height: 0 !important;
   height: auto !important;
-  padding: 6px 4px !important;
-  color: rgba(217,218,220, 0.72) !important;
+  padding: var(--sp-8) 4px !important;
+  color: rgb(var(--c-fg-rgb) / 0.72) !important;
   font-weight: 500 !important;
   font-size: 14px !important;
   gap: 4px !important;
@@ -40,7 +40,7 @@ button.btn,
 .mc-btn:active,
 [data-today]:active {
   background: transparent !important;
-  color: #D9DADC !important;
+  color: var(--c-fg) !important;
   opacity: 0.85;
 }
 
@@ -50,7 +50,7 @@ button.btn,
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  color: #D9DADC !important;
+  color: var(--c-fg) !important;
   font-weight: 600 !important;
 }
 
@@ -58,7 +58,7 @@ button.btn,
 .btn.ghost.warn {
   background: transparent !important;
   border: 0 !important;
-  color: rgba(248, 113, 113, 0.95) !important;
+  color: rgb(var(--c-red-rgb) / 0.95) !important;
   box-shadow: none !important;
 }
 
@@ -74,16 +74,16 @@ button.btn,
   border: 0 !important;
   box-shadow: none !important;
   border-radius: 0 !important;
-  padding: 4px 2px !important;
+  padding: 4px var(--sp-4) !important;
   min-height: 0 !important;
-  color: rgba(217,218,220, 0.65) !important;
+  color: rgb(var(--c-fg-rgb) / 0.65) !important;
   font-size: 13px !important;
   font-weight: 500 !important;
   white-space: nowrap;
 }
 #v-gym .pl-row .pc-go,
 #v-gym .pl-row button.btn {
-  color: rgba(217,218,220, 0.75) !important;
+  color: rgb(var(--c-fg-rgb) / 0.75) !important;
 }
 /* dashed empty / rest bars → plain text */
 #v-gym .empty-w,
@@ -95,7 +95,7 @@ button.td-rest {
   justify-content: flex-start !important;
   width: auto !important;
   padding: 8px 0 !important;
-  color: rgba(217,218,220, 0.5) !important;
+  color: rgb(var(--c-fg-rgb) / 0.5) !important;
 }
 
 /* ========== More: Settings / Turn on (mc-btn) ========== */
@@ -107,7 +107,7 @@ button.td-rest {
   box-shadow: none !important;
   border-radius: 0 !important;
   padding: 4px 0 !important;
-  color: rgba(217,218,220, 0.7) !important;
+  color: rgb(var(--c-fg-rgb) / 0.7) !important;
   font-size: 13px !important;
   font-weight: 500 !important;
 }
@@ -122,8 +122,8 @@ button.td-rest {
   box-shadow: none !important;
   border-radius: 0 !important;
   min-height: 0 !important;
-  padding: 6px 8px !important;
-  color: rgba(217,218,220, 0.5) !important;
+  padding: var(--sp-8) 8px !important;
+  color: rgb(var(--c-fg-rgb) / 0.5) !important;
   font-weight: 500 !important;
 }
 .chip[aria-pressed="true"],
@@ -131,11 +131,11 @@ button.td-rest {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  color: #D9DADC !important;
+  color: var(--c-fg) !important;
   font-weight: 600 !important;
   text-decoration: underline;
   text-underline-offset: 4px;
-  text-decoration-color: rgba(217,218,220, 0.35);
+  text-decoration-color: rgb(var(--c-fg-rgb) / 0.35);
 }
 .chips.seg {
   background: transparent !important;
@@ -152,7 +152,7 @@ button.td-rest {
 #v-food #eat-cal .st-ai {
   border: 0 !important;
   box-shadow: none !important;
-  background: rgba(217,218,220, 0.06) !important;
+  background: rgb(var(--c-fg-rgb) / 0.06) !important;
 }
 
 /* ========== Eat ========== */
@@ -162,7 +162,7 @@ button.td-rest {
   border: 0 !important;
   box-shadow: none !important;
   padding: 4px 0 !important;
-  color: rgba(217,218,220, 0.55) !important;
+  color: rgb(var(--c-fg-rgb) / 0.55) !important;
   font-size: 13px !important;
 }
 #food-add,
@@ -174,7 +174,7 @@ button.td-rest {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  color: rgba(217,218,220, 0.45) !important;
+  color: rgb(var(--c-fg-rgb) / 0.45) !important;
   text-align: left !important;
   justify-content: flex-start !important;
 }
@@ -183,7 +183,7 @@ button.pl-add {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  color: rgba(217,218,220, 0.55) !important;
+  color: rgb(var(--c-fg-rgb) / 0.55) !important;
   padding: 8px 0 !important;
   justify-content: flex-start !important;
 }
@@ -208,7 +208,7 @@ button.pl-add {
 .day-gear {
   border: 0 !important;
   box-shadow: none !important;
-  background: rgba(217,218,220, 0.08) !important;
+  background: rgb(var(--c-fg-rgb) / 0.08) !important;
 }
 
 /* modal actions */
@@ -218,14 +218,14 @@ button.pl-add {
   border: 0 !important;
   box-shadow: none !important;
   border-radius: 0 !important;
-  color: rgba(217,218,220, 0.75) !important;
-  padding: 8px 6px !important;
+  color: rgb(var(--c-fg-rgb) / 0.75) !important;
+  padding: 8px var(--sp-8) !important;
 }
 #run-modal #run-save,
 #share-modal #share-save,
 #run-modal .btn.primary,
 #share-modal .btn.primary {
-  color: #D9DADC !important;
+  color: var(--c-fg) !important;
   font-weight: 700 !important;
 }
 
@@ -234,8 +234,8 @@ label.btn.sm {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  color: rgba(217,218,220, 0.7) !important;
-  padding: 6px 0 !important;
+  color: rgb(var(--c-fg-rgb) / 0.7) !important;
+  padding: var(--sp-8) 0 !important;
 }
 
 /* residual glass borders on any btn */

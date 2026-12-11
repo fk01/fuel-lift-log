@@ -2,7 +2,7 @@
 
 /* Backdrop */
 .modal:not(.sheet):not(.drawer):not(.pad) {
-  background: rgba(10, 11, 13, 0.72) !important;
+  background: rgb(var(--c-deep-rgb) / 0.72) !important;
   -webkit-backdrop-filter: blur(10px);
   backdrop-filter: blur(10px);
 }
@@ -12,19 +12,19 @@
 .sheet-in,
 .drawer-in,
 .pad-in {
-  background: rgba(43,45,49, 0.94) !important;
-  border: 1px solid rgba(217,218,220, 0.12) !important;
+  background: rgb(var(--c-card-rgb) / 0.94) !important;
+  border: 1px solid rgb(var(--c-fg-rgb) / 0.12) !important;
   border-radius: 22px !important;
-  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55) !important;
-  color: #D9DADC !important;
+  box-shadow: 0 24px 64px rgb(var(--c-black-rgb) / 0.55) !important;
+  color: var(--c-fg) !important;
   padding: 18px 16px 16px !important;
-  gap: 14px !important;
+  gap: var(--sp-16) !important;
 }
 
 /* Run log modal */
 #run-modal .run-in {
   display: grid;
-  gap: 14px;
+  gap: var(--sp-16);
 }
 #run-modal .run-in > .label {
   margin: 0 !important;
@@ -32,7 +32,7 @@
   font-weight: 600 !important;
   letter-spacing: 0 !important;
   text-transform: none !important;
-  color: rgba(217,218,220, 0.92) !important;
+  color: rgb(var(--c-fg-rgb) / 0.92) !important;
 }
 #run-modal .run-in > .label::before {
   content: none !important;
@@ -41,49 +41,49 @@
 #run-modal .run-f {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 10px;
+  gap: var(--sp-8);
 }
 #run-modal .run-f label {
   display: grid;
-  gap: 6px;
+  gap: var(--sp-8);
   font-size: 12px;
-  color: rgba(217,218,220, 0.5);
+  color: rgb(var(--c-fg-rgb) / 0.5);
   min-width: 0;
 }
 #run-modal .run-f input {
   width: 100%;
   box-sizing: border-box;
-  padding: 12px 14px !important;
+  padding: 12px var(--sp-16) !important;
   border: 0 !important;
   border-radius: 14px !important;
-  background: rgba(217,218,220, 0.08) !important;
-  color: #D9DADC !important;
+  background: rgb(var(--c-fg-rgb) / 0.08) !important;
+  color: var(--c-fg) !important;
   font-size: 17px !important;
   font-weight: 600 !important;
-  box-shadow: inset 0 0 0 1px rgba(217,218,220, 0.06);
+  box-shadow: inset 0 0 0 1px rgb(var(--c-fg-rgb) / 0.06);
 }
 #run-modal .run-f input:focus {
-  outline: 2px solid #FFC93C;
+  outline: 2px solid var(--c-accent);
   outline-offset: 0;
-  box-shadow: inset 0 0 0 1px rgba(217,218,220, 0.22);
+  box-shadow: inset 0 0 0 1px rgb(var(--c-fg-rgb) / 0.22);
 }
 
 /* Photo picker as soft chip, not heavy button */
 #run-modal label.btn.sm {
   justify-self: start;
   margin: 0 !important;
-  padding: 10px 14px !important;
+  padding: var(--sp-12) var(--sp-16) !important;
   height: auto !important;
   min-height: 40px !important;
   border-radius: 12px !important;
-  background: rgba(217,218,220, 0.08) !important;
+  background: rgb(var(--c-fg-rgb) / 0.08) !important;
   border: 0 !important;
-  color: rgba(217,218,220, 0.85) !important;
+  color: rgb(var(--c-fg-rgb) / 0.85) !important;
   font-weight: 500 !important;
   box-shadow: none !important;
 }
 #run-modal #run-photo-n {
-  color: rgba(217,218,220, 0.4) !important;
+  color: rgb(var(--c-fg-rgb) / 0.4) !important;
   margin-top: -6px !important;
   font-size: 12px;
 }
@@ -93,18 +93,18 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  margin-top: 2px;
-  padding: 12px 2px 4px;
-  border-top: 1px solid rgba(217,218,220, 0.08) !important;
+  margin-top: var(--sp-4);
+  padding: 12px var(--sp-4) 4px;
+  border-top: 1px solid rgb(var(--c-fg-rgb) / 0.08) !important;
   border-bottom: 0 !important;
 }
 #run-modal .run-pace small {
-  color: rgba(217,218,220, 0.45) !important;
+  color: rgb(var(--c-fg-rgb) / 0.45) !important;
   font-size: 13px;
 }
 #run-modal .run-pace b,
 #run-modal #run-pace {
-  color: #D9DADC !important;
+  color: var(--c-fg) !important;
   font-size: 20px !important;
   font-weight: 700 !important;
 }
@@ -126,38 +126,38 @@
   box-shadow: none !important;
 }
 #run-modal #run-save {
-  background: #FFC93C !important;
-  color: #0a0b0d !important;
+  background: var(--c-accent) !important;
+  color: var(--c-deep) !important;
 }
 #run-modal #run-share {
-  background: rgba(217,218,220, 0.14) !important;
-  color: #D9DADC !important;
+  background: rgb(var(--c-fg-rgb) / 0.14) !important;
+  color: var(--c-fg) !important;
 }
 #run-modal #run-overlay {
-  background: rgba(217,218,220, 0.08) !important;
-  color: rgba(217,218,220, 0.85) !important;
+  background: rgb(var(--c-fg-rgb) / 0.08) !important;
+  color: rgb(var(--c-fg-rgb) / 0.85) !important;
 }
 #run-modal #run-close,
 #run-modal #run-del {
   background: transparent !important;
-  color: rgba(217,218,220, 0.55) !important;
+  color: rgb(var(--c-fg-rgb) / 0.55) !important;
   border: 0 !important;
   box-shadow: none !important;
   min-height: 40px !important;
   height: 40px !important;
 }
 #run-modal #run-del {
-  color: rgba(248, 113, 113, 0.9) !important;
+  color: rgb(var(--c-red-rgb) / 0.9) !important;
 }
 
 /* Share preview modal */
 #share-modal .modal-in {
-  gap: 14px !important;
+  gap: var(--sp-16) !important;
 }
 #share-modal .modal-in img {
   border: 0 !important;
   border-radius: 16px !important;
-  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 8px 28px rgb(var(--c-black-rgb) / 0.35);
 }
 #share-modal .actions {
   display: flex;
@@ -171,16 +171,16 @@
   border-radius: 12px !important;
   border: 0 !important;
   box-shadow: none !important;
-  background: rgba(217,218,220, 0.1) !important;
-  color: #D9DADC !important;
+  background: rgb(var(--c-fg-rgb) / 0.1) !important;
+  color: var(--c-fg) !important;
 }
 #share-modal #share-save {
-  background: #FFC93C !important;
-  color: #0a0b0d !important;
+  background: var(--c-accent) !important;
+  color: var(--c-deep) !important;
 }
 #share-modal #share-close {
   background: transparent !important;
-  color: rgba(217,218,220, 0.55) !important;
+  color: rgb(var(--c-fg-rgb) / 0.55) !important;
 }
 
 /* Generic form controls inside any modal */
@@ -191,10 +191,10 @@
 .sheet-in select,
 .sheet-in textarea {
   border: 0 !important;
-  background: rgba(217,218,220, 0.08) !important;
-  color: #D9DADC !important;
+  background: rgb(var(--c-fg-rgb) / 0.08) !important;
+  color: var(--c-fg) !important;
   border-radius: 12px !important;
-  box-shadow: inset 0 0 0 1px rgba(217,218,220, 0.06);
+  box-shadow: inset 0 0 0 1px rgb(var(--c-fg-rgb) / 0.06);
 }
 .modal-in .btn:not(.primary),
 .sheet-in .btn:not(.primary) {
@@ -202,8 +202,8 @@
 }
 .modal-in .btn.primary,
 .sheet-in .btn.primary {
-  background: #FFC93C !important;
-  color: #0a0b0d !important;
+  background: var(--c-accent) !important;
+  color: var(--c-deep) !important;
   border: 0 !important;
   box-shadow: none !important;
 }
@@ -215,7 +215,7 @@
 }
 
 /* ---- one panel colour: sticky bars must match the glass panel, not pure black / surface grey ---- */
-:root { --panel-solid: #1c1e22; }
+:root { --panel-solid: var(--c-card); }
 .modal:not(.sheet) > .modal-in > .row-head:first-child,
 #lib-modal .modal-in > .row-head:first-child {
   background: var(--panel-solid) !important;
