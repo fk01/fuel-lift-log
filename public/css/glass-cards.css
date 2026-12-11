@@ -873,14 +873,16 @@ html body .sheet-in .pf input.le-in:not([type="checkbox"]):not([type="radio"]):n
   background: none !important; border: 0 !important; border-bottom: 1px solid rgba(217,218,220,.22) !important; border-radius: 0 !important; box-shadow: none !important;
 }
 html body #v-more #acct-menu.menu { background: none !important; background-image: none !important; border: 0 !important; box-shadow: none !important; }
-html body #gen-body .sh-x:focus:not(:focus-visible), html body #gen-body .sh-x:focus { outline: none !important; box-shadow: none !important; }
+html body #gen-body .sh-x:focus:not(:focus-visible) { outline: none !important; box-shadow: none !important; }
+html body #gen-body .sh-x:focus-visible { outline: 2px solid #FFC93C !important; outline-offset: 2px !important; }
 html body #gen-body > .btn.primary:not([data-gen-close]) { align-self: flex-start !important; }
 /* Manage programs / Exercise library: sticky title row translucent (was near-solid dark), AI prompt as a bare label */
 html body #pm-modal .modal-in > .row-head:first-child, html body #lib-modal .modal-in > .row-head:first-child {
   background: rgba(43,45,49,.28) !important; -webkit-backdrop-filter: blur(14px) !important; backdrop-filter: blur(14px) !important; box-shadow: none !important; border-bottom: 1px solid rgba(217,218,220,.12) !important;
 }
 /* Choose exercise (lib-modal.adding): app.css gave "+ Create exercise" a dashed box; iOS draws its own box on type=search */
-html body #lib-modal #lib-q { -webkit-appearance: none !important; appearance: none !important; outline: none !important; box-shadow: none !important; }
+html body #lib-modal #lib-q { -webkit-appearance: none !important; appearance: none !important; box-shadow: none !important; }
+html body #lib-modal #lib-q:focus-visible { outline: 2px solid #FFC93C !important; outline-offset: 2px !important; }
 html body #lib-modal #lib-q::-webkit-search-decoration { -webkit-appearance: none; }
 /* Exercise library / Manage programs header (device feedback): no bar at all — not sticky, no fill/blur/line,
    title like other sheet titles (big, bold, short rule under it) */

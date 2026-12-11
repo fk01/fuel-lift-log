@@ -27,14 +27,16 @@ const root = path.resolve("public"), types = { js: "text/javascript", css: "text
       const h = document.createElement("div");
       h.innerHTML = '<button class="prog-add" id="zz-add">x</button><button class="pc-go" id="zz-go">x</button><button class="mc-btn" id="zz-mc">x</button><button data-today="x" id="zz-today">x</button><div class="mp-open-row"><button class="btn" id="zz-mp">x</button></div><button class="td-rest" id="zz-rest">x</button><button class="td-x" id="zz-x">x</button><button class="td-b" id="zz-b">x</button>' +
         '<div id="run-modal"><div class="run-f" style="width:300px"><input id="zz-run" style="min-width:200px"></div></div>' +
-        '<div id="pm-modal"><div id="pm-body"><input data-f="sub" id="zz-sub"></div></div>';
+        '<div id="pm-modal"><div id="pm-body"><input data-f="sub" id="zz-sub"></div></div>' +
+        '<div id="gen-body"><button class="sh-x" id="zz-shx">x</button></div>';
       document.documentElement.append(h);
       for (const m of h.querySelectorAll("#run-modal,#pm-modal")) for (const [k, v] of [["display", "block"], ["position", "static"], ["visibility", "visible"], ["opacity", "1"]]) m.style.setProperty(k, v, "important");
       const g = document.querySelector("#v-gym") || document.body, n = document.createElement("input");
       n.placeholder = "note"; n.id = "zz-note"; g.append(n);
     });
+    await p.evaluate(() => { const m = document.getElementById("lib-modal"); m.hidden = false; for (const [k, v] of [["display", "block"], ["position", "static"], ["visibility", "visible"], ["opacity", "1"]]) m.style.setProperty(k, v, "important"); });
     await p.keyboard.press("Tab");   // keyboard modality, so :focus-visible matches on focus()
-    for (const id of ["zz-add", "zz-go", "zz-mc", "zz-today", "zz-mp", "zz-rest", "zz-x", "zz-b", "zz-run"]) {
+    for (const id of ["zz-add", "zz-go", "zz-mc", "zz-today", "zz-mp", "zz-rest", "zz-x", "zz-b", "zz-run", "zz-shx", "lib-q"]) {
       await p.evaluate(i => document.getElementById(i).focus(), id);
       const o = await p.$eval("#" + id, e => { const c = getComputedStyle(e); return [c.outlineStyle, parseFloat(c.outlineWidth)]; });
       if (o[0] === "none" || !(o[1] >= 2)) throw new Error(`#${id} has no visible focus ring: ${o}`);
