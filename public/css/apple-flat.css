@@ -1,0 +1,49 @@
+/* apple-flat.css — Apple-inspired restyle (mock tab 43, approved 2026-12-11). Loaded last (after ux-fixes).
+   Principles only: calm canvas, flat color-block depth, short type ladder, pill primary, 12 radius. Our colors/fonts/brand.
+   Font sizes are snapped to 12/14/17/21/28/32/40 in the source files and --t-* tokens (app.css). Spacing: 0/4/8/12/16/24/32/48/64.
+   Selectors use `html body :is(#v-*)` (doubled) + !important to win over glass-cards/app rules; fold in when those files are split. */
+/* 1 atmosphere: dark canvas; the cartoon page pattern (comic-page-bg.css) stays on every main page, a bit stronger */
+html,html body,html body[class],html body.on-stats,html body.on-home,html body.on-gym,html body.on-food{background:var(--c-deep)!important;background-image:none!important}
+html body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):not([hidden])::before{opacity:.2!important}
+/* 2 depth: flat. color blocks instead of shadow / glow / blur / gradient. State rings (.on/.sel/.next/.st-prog/.done/.ok/[aria-pressed|selected]) keep their box-shadow: they are the only state marker. Modals/toasts are flat too (scrim separates). */
+html body *:not(:focus-visible):not(.mk-pill):not(.on):not(.sel):not(.next):not(.st-prog):not(.done):not(.ok):not(.hq-dot):not([aria-pressed=true]):not([aria-selected=true]){box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;text-shadow:none!important}
+html body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more) *:not(:focus-visible):not(.mk-pill):not(.on):not(.sel):not(.next):not(.st-prog):not(.done):not(.ok):not(.hq-dot):not([aria-pressed=true]):not([aria-selected=true]),html body :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more):not(:focus-visible){box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) :is(.vk,.tw-card,.hq-card,.card,.hp,.en-hero,.st-ai,.cal,#vol-card,#acct-menu,.menu,.hq-bmi,.tw-act,.en-act,.en-row,.sx-row,.tk,#today,#pr-card){background:rgb(var(--c-card-rgb)/.72)!important;background-image:none!important;border:0!important;border-radius:12px!important}
+html body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) :is(#home-cal,.week,.eat-cal){background:transparent!important;border:0!important}
+html body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) :is(.week,.eat-cal){padding:0!important}
+html body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) :is(.vk-t,.chips.seg){background:rgb(var(--c-fg-rgb)/.08)!important;border:0!important;border-radius:999px!important}
+html body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .menu-row{background:transparent!important;border:0!important;border-bottom:1px solid rgb(var(--c-fg-rgb)/.08)!important;border-radius:0!important;padding-left:16px!important;padding-right:16px!important}
+html body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .hq-day{background:transparent!important;border:0!important;border-radius:12px!important}
+html body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .hq-day.sel{background:rgb(var(--c-card-rgb)/.72)!important}
+html body #v-more .grp-h,html body h1#h1{background-image:none!important}
+html body h1#h1{padding-bottom:0!important}
+/* 3 shapes: pill primary, 12 secondary, pill chips, flat tab bar */
+html body nav.tabbar{background:var(--c-card)!important;border:1px solid rgb(var(--c-fg-rgb)/.16)!important;border-radius:999px!important}
+html body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more){background:transparent!important;border:0!important;color:var(--c-muted)!important}
+html body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)[aria-selected=true],html body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)[aria-selected=true] *{color:#000!important;font-weight:700!important}
+html body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)[aria-selected=true]{background:var(--c-accent)!important}
+html body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) :is(.vk-pl,.tw-go){background:var(--c-accent)!important;color:#000!important;border:0!important;border-radius:999px!important;font-weight:700}
+html body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .btn{border-radius:12px!important}
+html body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .chip{border-radius:999px!important}
+/* 4 type: no shouting, tight display, quiet labels */
+html body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) :is(.grp-h,.sec-t,.tw-h,.tw-tag,.en-tag,.dm-h,.dm-slot,.hq-q,.label,.date,.btn),html body .acct-logo{text-transform:none!important;letter-spacing:0!important}
+html body h1,html body #h1{font-size:32px!important;line-height:1.2!important;letter-spacing:-.01em!important;font-weight:700!important}
+html body h1 i,html body h1 em{font-weight:400!important}
+/* 5 rhythm: 16 inside cards, 24 between sections */
+html body :is(#v-home,#v-gym,#v-food,#v-stats,#v-more){row-gap:24px!important;column-gap:24px!important}
+html body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) :is(.vk,.hq-card,.tw-card,.hp,.en-hero,#vol-card,.cal){padding:16px!important}
+/* 6 workout, sheets, login */
+html body :is(#v-gym,#rest) .ex,html body #v-gym #exs .ex.pg-on,html body #v-gym #exs .ex.wl-mini{background:rgb(var(--c-card-rgb)/.72)!important;background-image:none!important;border:0!important;border-radius:12px!important}
+html body :is(#v-gym,#rest) .ex .sets input[type=number],html body #v-gym .ex .mk-pill,html body #v-gym .ex .mk-pill.dim,html body #v-gym #exs .ex .sets .mk-pill,html body #v-gym #exs .ex .sets.ls .mk-pill{background:rgb(var(--c-fg-rgb)/.08)!important;border:0!important;border-radius:12px!important}
+html body #v-gym .ex .mk-pill input,html body #v-gym .ex .sets.ls .mk-pill input[data-pad]{border-radius:12px!important;background:transparent!important}
+html body :is(#gen-sheet,#login) :is(.sheet-in,.acct-sheet,.segc,.sheet-h){background:var(--c-card)!important;background-image:none!important;border:0!important;border-radius:16px!important}
+html body #gen-sheet .sheet-in{background:var(--c-card)!important;background-image:none!important;border:0!important;border-radius:16px 16px 0 0!important}
+html body #gen-sheet .segc{background:rgb(var(--c-fg-rgb)/.08)!important;border-radius:12px!important}
+html body #gen-sheet .sheet-h{background:transparent!important;border-radius:0!important}
+html body #v-gym #wo-top.wo-top{border-radius:12px!important}
+html body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .tw-q>button{background:rgb(var(--c-card-rgb)/.72)!important;border:0!important;border-radius:12px!important;color:var(--c-fg)!important}
+html body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .tw-q>button.nx{background:var(--c-accent)!important;color:#000!important}
+html body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .tw-q>button.nx *{color:#000!important}
+html body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .vol-f{background:rgb(var(--c-fg-rgb)/.08)!important;border:0!important;border-radius:12px!important}
+html body .tw-h,html body .tw-h span{text-transform:none!important;letter-spacing:0!important}
+html body #v-gym #exs .ex.pg-on,html body #v-gym #exs .ex.wl-mini{box-shadow:none!important}

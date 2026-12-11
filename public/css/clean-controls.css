@@ -76,8 +76,8 @@ button.btn,
   border-radius: 0 !important;
   padding: 4px var(--sp-4) !important;
   min-height: 0 !important;
-  color: rgb(var(--c-fg-rgb) / 0.65) !important;
-  font-size: 13px !important;
+  color: var(--c-muted) !important;
+  font-size: 12px !important;
   font-weight: 500 !important;
   white-space: nowrap;
 }
@@ -95,7 +95,7 @@ button.td-rest {
   justify-content: flex-start !important;
   width: auto !important;
   padding: 8px 0 !important;
-  color: rgb(var(--c-fg-rgb) / 0.5) !important;
+  color: var(--c-muted) !important;
 }
 
 /* ========== More: Settings / Turn on (mc-btn) ========== */
@@ -108,7 +108,7 @@ button.td-rest {
   border-radius: 0 !important;
   padding: 4px 0 !important;
   color: rgb(var(--c-fg-rgb) / 0.7) !important;
-  font-size: 13px !important;
+  font-size: 12px !important;
   font-weight: 500 !important;
 }
 
@@ -123,7 +123,7 @@ button.td-rest {
   border-radius: 0 !important;
   min-height: 0 !important;
   padding: var(--sp-8) 8px !important;
-  color: rgb(var(--c-fg-rgb) / 0.5) !important;
+  color: var(--c-muted) !important;
   font-weight: 500 !important;
 }
 .chip[aria-pressed="true"],
@@ -163,7 +163,7 @@ button.td-rest {
   box-shadow: none !important;
   padding: 4px 0 !important;
   color: var(--muted) !important;
-  font-size: 13px !important;
+  font-size: 12px !important;
 }
 #food-add,
 #v-food #food-add {
@@ -174,7 +174,7 @@ button.td-rest {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  color: rgb(var(--c-fg-rgb) / 0.45) !important;
+  color: var(--c-muted) !important;
   text-align: left !important;
   justify-content: flex-start !important;
 }
