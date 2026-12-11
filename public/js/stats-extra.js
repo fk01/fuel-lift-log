@@ -107,7 +107,7 @@ const GEN_STACK=[];let genTitle="";
 function openGen(title,html,after){document.getElementById("gen-sheet").classList.remove("over-lib");const sh=document.getElementById("gen-sheet"),body=document.getElementById("gen-body");
   if(!sh.hidden&&genTitle&&title!==genTitle){const j=GEN_STACK.findIndex(x=>x.title===title);if(j>=0)GEN_STACK.length=j;else{const f=document.createDocumentFragment();while(body.firstChild)f.appendChild(body.firstChild);GEN_STACK.push({title:genTitle,frag:f})}}
   else if(sh.hidden)GEN_STACK.length=0;
-  genTitle=title;body.innerHTML=`<div class="sheet-h has-x"><b>${title}</b><button class="sh-x" data-gen-close aria-label="${t("ปิด")}">✕</button></div>${html}`;sh.hidden=false;if(after)after(body)}
+  genTitle=title;body.innerHTML=`<div class="sheet-h has-x"><b>${title}</b><button class="sh-x" data-layout-ignore data-gen-close aria-label="${t("ปิด")}">✕</button></div>${html}`;sh.hidden=false;if(after)after(body)}
 function genBack(){const sh=document.getElementById("gen-sheet"),body=document.getElementById("gen-body"),p=GEN_STACK.pop();
   if(!p){sh.hidden=true;genTitle="";return}body.innerHTML="";body.appendChild(p.frag);genTitle=p.title;sh.hidden=false;
   sh.classList.remove("over-lib")}   // a how-to opened from the exercise library closes back to the library (the sheet under it stays behind it)
