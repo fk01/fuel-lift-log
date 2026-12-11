@@ -1,9 +1,9 @@
-# WORKFLOW v2.3.1 — read before any task that changes code, UI, config or docs
+# WORKFLOW v2.4.1 — read before any task that changes code, UI, config or docs
 
 ## 1. Session capability check (first step; result in one line of the Execution Plan)
-Check: repo + shell (edit files, run commands) · Thread/subagent tool · artifact tool (mockups) · browser or Playwright (UI checks) · preview access (PR preview URL) · git push, PR creation and merge.
+Check: repo + shell (edit files, run commands) · Thread/subagent tool · custom agents (.claude/agents/reviewer.md usable) · artifact tool (mockups) · browser or Playwright (UI checks) · preview access (PR preview URL) · git push, PR creation and merge.
 - Automated tests (M/L; S when tests exist) — mandatory. No shell → Blocked at that step; fallback: the user runs the Tests command and pastes the output, which counts as the run.
-- Independent review (M/L) — mandatory. No Thread/subagent tool → fallback: the user opens a review chat with the Review Brief (§7); it counts when the findings come back.
+- Independent review (M/L) — mandatory. No custom agent and no Thread/subagent tool → fallback: the user opens a review chat with the Review Brief (§7); it counts when the findings come back.
 - Mockup artifact (any visible UI change) — mandatory. No artifact tool → Blocked at gate 1; the mockup must be made in an app session.
 - Preview (visible UI change) — mandatory. No preview possible → Blocked at gate 2; fallback: the user tests the branch build on their device and answers "approve".
 - Browser/Playwright checks — optional. Missing → report "not verified" per skipped check.
@@ -13,7 +13,7 @@ Missing optional capability → continue and report the limitation. Missing mand
 ## 2. Topology
 - Main session = Coordinator + Developer. All implementation, search and exploration happen here.
 - Thread = a background run the agent opens (the app's Threads); same rules as a subagent: Execution Plan first, never `fork` for a review; model and effort per the app's Models settings. Threads/subagents only for review, L analysis and escalation (core §3).
-- Reviewer = a fresh Thread or subagent. Without that tool: Review Brief (§7) + the user opens a new chat with it.
+- Reviewer = the `reviewer` agent (tools Read, Grep, Glob — it cannot edit files or run commands) when custom agents are supported; else a fresh Thread or subagent. Without either: Review Brief (§7) + the user opens a new chat with it.
 
 ## 3. Workflow by tier
 Standard order for every tier: mockup tab → gate 1 (visible UI change) → implement → self-validation → automated tests → independent review (M/L) → resolve blocking findings → commit & push → open PR → deploy & verify preview → UX/UI approval (visible UI change) → merge (core §6 conditions) → verify production → Completed.
@@ -32,7 +32,7 @@ Standard order for every tier: mockup tab → gate 1 (visible UI change) → imp
 3. Plan inline in ≤ 10 lines (files, steps, tests). No plan file.
 4. Implement. Add or update tests for the changed behaviour; write the failing test first when a test harness exists.
 5. Self-validation: relevant unit/integration tests, build, lint, typecheck; UI → §6 technical checks.
-6. Execution Plan for the reviewer → independent review (§7) in a fresh Thread.
+6. Execution Plan for the reviewer → independent review (§7) via the reviewer (§2).
 7. Fix Critical and High findings; re-run affected tests; the reviewer re-checks only the fixed findings and related regression risk. Same finding fails twice, or "wrong approach" → escalation (core §3).
 8. Commit, push, open PR.
 9. Visible UI change → verify preview → gate 2.
@@ -41,7 +41,7 @@ Standard order for every tier: mockup tab → gate 1 (visible UI change) → imp
 ### L
 As M, plus:
 - Before implementing: an analysis Thread does root-cause (bug) or architecture (feature) analysis, ≤ 15 lines + plan; implementation then follows that plan in the main session. A plan file (docs/plans/<YYYY-MM-DD>-<name>.md) only when the user asks or the work spans more than one session.
-- Full relevant test suite before review. Review in a fresh Thread.
+- Full relevant test suite before review. Review via the reviewer (§2).
 - Preview and human validation for every user-facing change.
 
 ## 4. Scope & implementation
@@ -65,9 +65,9 @@ As M, plus:
 - Integrity: quote the command and the actual result; never infer a pass from reading code; failed test → fix and re-run; never hide a failure or known issue. Automated pass ≠ UX approval.
 
 ## 7. Independent review
-- Package = requirement, acceptance criteria, diff (base..head SHAs or the PR link), relevant architecture context, test results. Never the session history.
+- Package = requirement, acceptance criteria, the full diff text (`git diff <base>..<head>`, produced by the main session), the test command with its actual output, relevant architecture context. Never the session history. The reviewer may read repo files for context but runs nothing and edits nothing.
 - Scope: requirement compliance, acceptance criteria, correctness, business logic, security, data integrity, regression risk, error handling, performance, maintainability, test coverage. Outside the diff only for regression risk.
-- The reviewer does not rewrite the implementation, add requirements, change design, judge aesthetics or take screenshots. When the design rather than the code is the problem, the reviewer states "wrong approach" explicitly (this triggers escalation, core §3).
+- The reviewer does not rewrite the implementation, add requirements, change design, judge aesthetics or ask for screenshots. Missing test output, or output that does not match the diff → High ("tests not verified"). When the design rather than the code is the problem, the reviewer states "wrong approach" explicitly (this triggers escalation, core §3).
 - Severity: Critical (security, data loss, system failure) · High (requirement, business logic, significant regression) · Medium (quality, maintainability) · Low (suggestion). Critical and High block the merge; Low is reported, never a reason to widen scope.
 - Review Brief (for a user-opened review chat): the package above + "Review only. Report findings by severity with file:line; say 'wrong approach' if the design is the problem. Do not implement."
 
@@ -81,5 +81,11 @@ As M, plus:
 - Completion Report (core §7). Status stays Pending Human Review until the user answers, Held until "M"; Completed only after production is verified.
 - Each human action is one word: "approve mockup", "approve", "hold", "M", "deploy".
 
-## 10. Policy updates
+## 10. Repo setup files (installed with the policy)
+- `.claude/agents/reviewer.md` — read-only reviewer (tools Read, Grep, Glob; no Bash, no Edit, no Write). It has no `model` field, so it inherits the app's default for subagents. After the first review in a repo, check the model it reports: if it is the Coordinator's model rather than the Threads model, add `model: opus` to its frontmatter (S change).
+- `.claude/settings.json` — pre-allowed safe commands (tests, typecheck, lint, build, git read, branch create, commit, push, revert, PR create/list/view/checks/merge, workflow runs) so work does not stall on permission prompts; force-push, hard reset, branch deletion and clean stay denied. Prefix matching cannot catch every flag order, so the real guard is GitHub branch protection on main (block force pushes and deletions, require a PR), enabled once per repo by the user. Adding a command to `allow` is an S change; its PR names the command and why.
+- A permission prompt for a command not on the list → ask the user; never work around it. Pre-allowing a command never bypasses a gate or merge condition (core §6).
+- Both files exist already → merge, never overwrite: keep the repo's own entries, add missing ones, no duplicates.
+
+## 11. Policy updates
 - A new version replaces only the block between `<!-- BEGIN WORKING POLICY -->` and `<!-- END WORKING POLICY -->` in CLAUDE.md and replaces this file whole. Project facts and Project notes are kept; old policy text is never kept; a repeated install must not duplicate anything. The PR description lists every rule changed.
