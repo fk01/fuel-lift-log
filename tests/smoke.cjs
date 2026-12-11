@@ -181,7 +181,7 @@ const steps = [
     const r = document.querySelector('#locpick [data-pl="push"]'); if (!r || r.querySelector("[data-plloc]") || !r.querySelector(".loc-tag")) throw new Error("place in today's plan is a fixed label");
     dayPlan = {}; setDayMode("train"); pickLoc("gym"); }],
   ["home-3-questions", () => { location.hash = "home"; show("home"); const c = document.querySelectorAll("#v-home .hq-card"); if (c.length !== 3) throw new Error("three question cards");
-    if (document.querySelectorAll(".tabbar .tab").length !== 6) throw new Error("six tabs"); show("body"); if (document.getElementById("v-stats").hidden || stTab !== "body") throw new Error("body tab"); show("gym"); }],
+    if (document.querySelectorAll(".tabbar .tab").length !== 5) throw new Error("five tabs"); show("body"); if (document.getElementById("v-stats").hidden || stTab !== "body") throw new Error("body tab"); show("gym"); }],
   ["undo-setup", () => { location.hash = "gym"; dayPlan = {}; save("dayplan", dayPlan); userAt = Date.now(); planAdd("pull"); }],
   ["undo-run", () => { const b = document.getElementById("undo-bar"); if (!b || b.hidden) throw new Error("undo bar after save"); b.querySelector("[data-undo]").click(); if (planList().includes("pull") && !planKeys(DAY).includes("pull")) throw new Error("undo restores today plan");
     userAt = 0; const n = logs.length; logs.push({ date: DAY, prog: "pull", ex: { x: [{ kg: 1, reps: 1 }] } }); save("gymlog", logs); setDayMode(null); planAdd("pull"); renderGym(); const r = document.querySelector('#locpick [data-pl="pull"]'); if (!r) throw new Error("done row"); r.click();
@@ -233,7 +233,7 @@ const steps = [
     if (MP.saved.map(x => x.name).join() !== "Bulk,Cut" || new Set(MP.saved.map(x => x.id)).size !== 2) throw new Error("duplicate is its own plan: " + MP.saved.map(x => x.name));
     document.querySelector("#gen-body [data-mpuse]").click(); if (MP.name !== "Bulk") throw new Error("switch");
     txCancel(); closeGen(); }],
-  ["explore-ui", () => { location.hash = "explore"; show("explore"); if (document.querySelectorAll("#v-explore [data-xt]").length !== 6) throw new Error("explore tabs");
+  ["share-meals-sheet", () => { if (document.getElementById("v-explore") || document.getElementById("tab-explore")) throw new Error("explore screen removed");
     publishMeals(); if (!document.querySelector("#gen-body #pub-t") || document.querySelectorAll("#gen-body [data-tag]").length < 10) throw new Error("share sheet"); closeGen(); location.hash = "gym"; }],
   ["cardio-close-stays", () => { location.hash = "gym"; setDayMode(null); renderGym(); const k = Object.keys(PROGS).find(q => PROGS[q].track === "dist");
     startPlanItem(k, true); if (document.getElementById("run-modal").hidden) throw new Error("cardio start should open the log");

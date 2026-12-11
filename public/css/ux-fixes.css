@@ -1,0 +1,63 @@
+/* ux-fixes.css — UX re-audit 2026-12-11 (mock tab 41). Loaded last. Spacing only from the layout-grid scale 0/4/8/12/16/24/32/48/64; text >=4.5:1; targets >=44px.
+   Selectors use `html body` + !important to win over the older glass-cards/app rules; fold into those files when they are next split. */
+/* 1 spacing → scale */
+.hq-flame,.hq-wnav,.vk-pl,.mk-more,.pw-eye,.sh-x{padding-left:4px!important;padding-right:4px!important}
+.vk-t>button{padding-left:24px!important;padding-right:24px!important}
+.en-items,.tw-ex,.sheet-h.has-x{row-gap:4px!important;column-gap:4px!important}
+.gs-card>.gs-i{row-gap:0!important;column-gap:0!important}
+#locpick{padding-bottom:64px!important;margin-bottom:48px!important}
+.st-pane{row-gap:16px!important;column-gap:16px!important}
+#hist-ex{padding-right:24px!important}
+.grp-h{margin-bottom:8px!important}
+.wrap{padding-bottom:64px!important;row-gap:16px!important;column-gap:16px!important}
+.wrap::after{content:"";display:block;height:64px}
+#v-gym,#v-food{row-gap:16px!important;column-gap:16px!important}
+#v-food{padding-bottom:64px!important}
+#step3{padding-bottom:64px!important}
+.rest-in{row-gap:16px!important;column-gap:16px!important}
+.rv{padding:0 24px 32px!important}
+#rv-next{margin-top:0!important}
+.acct-cover{padding:48px 24px 24px!important}
+.acct-sheet{padding-top:24px!important;padding-bottom:24px!important}
+.sheet-in{padding-top:16px!important}
+.fl-form .segc{padding:4px!important}
+.en-h.dm-h{padding-left:0!important}
+/* 2 contrast: dim text → muted token (>=4.5:1) */
+.hq-day small,.en-chev,.sets .h,button.chip:not(.on),.grp-h,.mc,.sets span:not(.n){color:var(--muted)!important}
+/* touch: chips 44 wide too */
+button.chip{min-width:44px!important}
+/* 6 one clear primary: login */
+#acct-go{background:var(--accent)!important;color:#000!important;border-color:var(--accent)!important;font-weight:700}
+#fl-save,#food-save,.fl-form~.actions .btn.primary,#gen-sheet .btn.primary{background:var(--accent)!important;color:#000!important;border-color:var(--accent)!important}
+/* 7 glass cards calmer over hero art */
+.gs-card,.vk,.en-hero,.tw-card,.st-card{background:rgba(var(--c-card-rgb)/.88)!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+/* 4 workout set row: clear gap between kg / reps steppers */
+.wl-row{column-gap:8px!important}
+/* specificity bumps for rules the app declares with ids / !important */
+html body #v-gym #locpick{padding-bottom:64px!important;margin-bottom:48px!important}
+html body #hist-sec #hist-chart .st-pick #hist-ex{padding-right:24px!important}
+html body #v-more .grp-h{margin-bottom:8px!important}
+html body #v-gym #step3{padding-bottom:64px!important}
+html body #rest .rest-in{row-gap:16px!important;column-gap:16px!important}
+html body #gen-body .fl-form .segc{row-gap:4px!important;column-gap:4px!important;padding:4px!important}
+html body #nourish .en-h.dm-h{padding-left:0!important;margin-left:0!important;text-indent:0!important}
+/* contrast (specificity matched to glass-cards) */
+html body .sets{column-gap:12px!important}
+html body .bstep{column-gap:4px!important;min-width:0}
+html body #v-more .menu-row .mc,html body button.hq-day>small{color:var(--muted)!important}
+html body .chip{color:var(--muted)!important}
+html body .chip.on,html body .chip.active,html body .chip.sel,html body .chip[aria-pressed=true],html body .chip[aria-selected=true]{color:var(--c-fg)!important}
+html body #v-gym .ex .sets.ls{column-gap:16px!important}
+html body #v-gym .ex .sets.ls .mk-pill{box-shadow:inset 0 0 0 1px rgb(var(--c-fg-rgb)/.32)!important}
+html body #rest .rest-in .rv{row-gap:24px!important;column-gap:24px!important}
+html body .gs-i .gs-t{row-gap:0!important;column-gap:0!important}
+/* contrast: rules that out-rank the generic ones above */
+html body .hq-week .hq-day>small:last-child{color:var(--muted)!important}
+html body #v-stats .chips .chip.chip:not(.on){color:var(--muted)!important}
+html body #v-home .gs-i.done b{color:var(--muted)!important}
+html body #v-more .grp-h{color:var(--muted)!important}
+html body #v-gym .tw-exh,html body #v-gym .tw-exh span{color:var(--muted)!important}
+html body #v-gym .ex .sets.ls .mk-pill{column-gap:4px!important;min-width:0}
+html body .chip.mchip.p,html body .chip.mchip.s{color:var(--c-fg)!important}
+/* rest bar open: keep the old 150px clearance (64 + 96 spacer) */
+html body .wrap.has-rest::after{height:96px}

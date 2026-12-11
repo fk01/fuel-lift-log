@@ -1,4 +1,4 @@
-// UX re-audit (mock tab 37): at 375px nothing overflows, key targets are 44px, Explore search has a label.
+// UX re-audit (mock tab 37): at 375px nothing overflows, key targets are 44px, muted text token.
 import { test, expect, sets, logOf, YESTERDAY } from "./fixtures.js";
 
 const box = async (loc) => { const b = await loc.boundingBox(); return { w: Math.round(b.width), h: Math.round(b.height) }; };
@@ -33,20 +33,14 @@ test.describe("375px layout", () => {
     for (const [w, h] of hs) { expect(h).toBeGreaterThanOrEqual(44); expect(w).toBeGreaterThanOrEqual(44); }
   });
 
-  test("Explore: search has a visible label, chips wrap instead of scrolling", async ({ page }) => {
-    await page.evaluate(() => show("explore"));
-    await expect(page.locator("label.ex-lab[for=ex-q]")).toBeVisible();
-    await expect(page.locator("#ex-q")).toBeVisible();
-    const chips = page.locator(".ex-tabs .chip");
-    for (let i = 0; i < await chips.count(); i++) {
-      const b = await chips.nth(i).boundingBox();
-      expect(b.x + b.width).toBeLessThanOrEqual(375);
-      expect(b.height).toBeGreaterThanOrEqual(44);
-    }
-  });
-
   test("muted text is the solid token, not 55% alpha", async ({ page }) => {
     const css = await page.evaluate(async () => (await (await fetch("/css/glass-cards.css")).text()));
     expect(css).not.toMatch(/(^|[^-\w])color\s*:\s*rgba\(\s*217\s*,\s*218\s*,\s*220\s*,\s*0?\.55\s*\)/m);
+  });
+  test("Explore screen is gone; More group headers use the muted token", async ({ page }) => {
+    expect(await page.locator("#v-explore, #tab-explore").count()).toBe(0);
+    await page.evaluate(() => show("more"));
+    const c = await page.evaluate(() => getComputedStyle(document.querySelector("#v-more .grp-h")).color);
+    expect(c).toBe("rgb(163, 166, 173)");
   });
 });
