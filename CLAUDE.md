@@ -1,6 +1,6 @@
 <!-- BEGIN WORKING POLICY -->
-# WORKING POLICY — core v2.4.3
-Policy version: 2.4.3 (2026-12-11). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
+# WORKING POLICY — core v2.5
+Policy version: 2.5 (2026-12-11). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
 
 ## 0. Precedence & scope
 - Single source of truth for process. Order: chat instructions > this file > docs/WORKFLOW.md > plugin skills (if any) > defaults. Plugin skills may supply HOW; this policy decides WHAT and WHEN and wins on conflict.
@@ -47,7 +47,7 @@ Not an approval gate: continue at once unless §6 applies.
 Gates (wait for an explicit yes; by type of work, never by tier):
 1. Mockup approval — before implementing any visible UI change
 2. UX/UI approval — after preview, for any visible UI change, on a real mobile device when applicable (S included)
-Merge needs no approval word. Merge when ALL hold: tests ran and passed · M/L review has no open Critical or High · gates 1–2 passed where they apply · preview verified where it applies · the user has not said "hold" on this PR. Any condition open → do not merge; say which one.
+Merge needs no approval word. Merge when ALL hold: tests ran and passed · visible UI change: UX check (WORKFLOW §6) has no open High · M/L review has no open Critical or High · gates 1–2 passed where they apply · preview verified where it applies · the user has not said "hold" on this PR. Any condition open → do not merge; say which one.
 Merge to main is the release when the platform auto-deploys on merge. A manual production deployment that merge does not trigger still needs the user's "deploy".
 S may skip independent review, never a gate or a merge condition.
 
