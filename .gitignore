@@ -2,3 +2,7 @@ node_modules
 .wrangler
 .dev.vars
 .impeccable/live/
+
+# Playwright
+test-results/
+playwright-report/
