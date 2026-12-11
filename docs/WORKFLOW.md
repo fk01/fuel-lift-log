@@ -1,4 +1,4 @@
-# WORKFLOW v2.5 — read before any task that changes code, UI, config or docs
+# WORKFLOW v2.6 — read before any task that changes code, UI, config or docs
 
 ## 1. Session capability check (first step; result in one line of the Execution Plan)
 Check: repo + shell (edit files, run commands) · Thread/subagent tool · custom agents (.claude/agents/reviewer.md usable) · artifact tool (mockups) · browser or Playwright (UI checks) · preview access (PR preview URL) · git push, PR creation and merge.
@@ -6,6 +6,7 @@ Check: repo + shell (edit files, run commands) · Thread/subagent tool · custom
 - Independent review (M/L) — mandatory. No custom agent and no Thread/subagent tool → fallback: the user opens a review chat with the Review Brief (§7); it counts when the findings come back.
 - Mockup artifact (any visible UI change) — mandatory. No artifact tool → Blocked at gate 1; the mockup must be made in an app session.
 - Preview (visible UI change) — mandatory. No preview possible → Blocked at gate 2; fallback: the user tests the branch build on their device and answers "approve".
+- impeccable skill — optional for mockup layout (§5). Missing → lay out by hand against the §6 fallback checklist and report "impeccable not available".
 - ui-ux-pro-max skill — optional for the UX check (§6). Missing → use the §6 fallback checklist and report "ui-ux-pro-max not available".
 - Browser/Playwright checks — optional. Missing → report "not verified" per skipped check.
 - Git push / PR / merge — mandatory for hand-off. Missing → Blocked at that step with the commits ready.
@@ -52,6 +53,7 @@ As M, plus:
 
 ## 5. Mockups & artifacts
 - Every visible UI change (new screen, flow, layout, copy, colour, spacing, single component) gets a mockup tab first; the user approves the tab; implementation follows it exactly.
+- Design order for every mockup tab that adds or changes a layout (new screen, section, rearrangement, responsive change): 1) impeccable lays it out (`arrange` for hierarchy, spacing, grid and rhythm; `adapt` for mobile/breakpoints), 2) ui-ux-pro-max checks the tab (§6 UX check), 3) fix every High in the tab, 4) then gate 1. Copy, colour or single-component tweaks without a layout change skip step 1. Implementation follows the approved tab exactly; the §6 UX check runs again on the real screens. Neither skill may change scope or override an approved tab; a conflict between them → follow ui-ux-pro-max on accessibility/touch, impeccable on everything else, and say so in the tab summary.
 - One artifact per project, always the same ID and URL (in CLAUDE.md). None yet → ask before creating it. Mockup = an interactive HTML page; never a screenshot, photo or generated image.
 - Tabs are numbered in order and appended at the end; a new tab carries a "ใหม่" badge until approved; the tab name says what it shows or changes (e.g. `9 ลงชื่อ v2 · จำนวนรับ/สำรอง`).
 - Each tab is wrapped in `<section id="t<n>">`; every CSS selector of that tab starts with `#t<n>`; its JS is an IIFE that touches only `#t<n>`. Shared code = the tab switcher only; never change shared CSS or JS in a way that alters an earlier tab.

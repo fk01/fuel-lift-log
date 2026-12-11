@@ -1,6 +1,6 @@
 <!-- BEGIN WORKING POLICY -->
-# WORKING POLICY — core v2.5
-Policy version: 2.5 (2026-12-11). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
+# WORKING POLICY — core v2.6
+Policy version: 2.6 (2026-12-11). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
 
 ## 0. Precedence & scope
 - Single source of truth for process. Order: chat instructions > this file > docs/WORKFLOW.md > plugin skills (if any) > defaults. Plugin skills may supply HOW; this policy decides WHAT and WHEN and wins on conflict.
@@ -38,7 +38,7 @@ Not an approval gate: continue at once unless §6 applies.
 - Never report a test, build, review, preview, merge or deployment as done unless it ran in this session or the user pasted its result; quote the command and the actual result. List what was not verified.
 - Reviewer = the read-only `reviewer` agent (.claude/agents/reviewer.md; tools Read, Grep, Glob only) when the session supports custom agents, else a fresh Thread or subagent (never `fork`); given only the review package (WORKFLOW §7): requirement, acceptance criteria, full diff text, test output, relevant context. No Thread/subagent tool → prepare the Review Brief and ask the user to open a new chat with it; the review counts only when its findings come back.
 - Implement only the approved scope. Out-of-scope findings → report, do not fix. No unrequested refactors, features, dependencies, docs or reports.
-- Every visible UI change starts with a mockup tab in the project's one artifact (URL below; none yet → ask before creating the first), approved by the user before implementation. Existing tabs are immutable; never create another artifact without permission. A complex tab may be built with the web-artifacts-builder skill, embedded per WORKFLOW §5.
+- Every visible UI change starts with a mockup tab in the project's one artifact (URL below; none yet → ask before creating the first), approved by the user before implementation. Existing tabs are immutable; never create another artifact without permission. Layout by impeccable, then UX check by ui-ux-pro-max, before the user sees it (WORKFLOW §5). A complex tab may be built with the web-artifacts-builder skill, embedded per WORKFLOW §5.
 - Screenshots: allowance 0; only with the user's direct permission in this chat (a plugin that screenshots on its own is not permission). Anything DOM checks cannot verify (overlap, contrast, visual order) is reported as "not verified visually". Visual design and UX are judged by the user on a real device.
 - Merge only when every §6 merge condition holds, never earlier; after merge verify production (WORKFLOW §8) and revert the merge commit at once if production breaks. "hold" from the user pauses auto-merge for that PR until "M". Never discard work without explicit approval. Silence ≠ approval for gates 1–2.
 - Lessons: when the user corrects a mistake the agent made (wrong behaviour, convention or assumption), add one line to Project notes in the same PR as the fix (`- Lesson: <do / don't>`); a lesson that would apply to every repo ends with `(global?)` so the user can promote it into the next policy version. One line per lesson; no duplicates; never edit the policy block for a lesson. Project notes hold at most 20 lessons; past that, consolidate them in the same PR.
