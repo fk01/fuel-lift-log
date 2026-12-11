@@ -1506,6 +1506,3 @@ html body :is(#v-stats .chips, #lib-modal .chips, #gen-body .chips, #gen-body, #
 /* visible labels on login / sign-up / PIN fields (UX audit, tab 33) */
 html body :is(#login, #claim) .le-lb { display: block; margin: 6px 0 -4px; color: #D9DADC; font-size: 13px; line-height: 1.4; text-align: left; }
 html body :is(#login, #claim) .le-lb[hidden] { display: none; }
-/* "− ลบเซ็ต" next to Add set (removes last set via its confirm) */
-html body #v-gym #exs .ex.pg-on > .ls-rm { flex: 0 0 auto; min-height: 44px; padding: 0 12px; border: 0; background: none; color: #ff8a80; font: 500 16px var(--f-body); cursor: pointer; }
-html body #v-gym #exs .ex.pg-on > .ls-rm::before { content: "− "; }
