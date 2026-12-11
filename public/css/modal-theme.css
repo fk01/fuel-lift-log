@@ -140,7 +140,7 @@
 #run-modal #run-close,
 #run-modal #run-del {
   background: transparent !important;
-  color: rgb(var(--c-fg-rgb) / 0.55) !important;
+  color: var(--muted) !important;
   border: 0 !important;
   box-shadow: none !important;
   min-height: 40px !important;
@@ -180,7 +180,7 @@
 }
 #share-modal #share-close {
   background: transparent !important;
-  color: rgb(var(--c-fg-rgb) / 0.55) !important;
+  color: var(--muted) !important;
 }
 
 /* Generic form controls inside any modal */

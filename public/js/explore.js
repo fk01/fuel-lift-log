@@ -5,11 +5,11 @@ let exTab="for",exQ="",exT=null;
 const apiJ=async(u,o)=>{const r=await fetch(u,{credentials:"same-origin",headers:{"content-type":"application/json"},...o});if(r.status===401)throw new Error("signin");if(!r.ok)throw new Error((await r.json().catch(()=>({}))).error||r.status);return r.json()};
 const EX_TABS=[["for","สำหรับคุณ"],["following","กำลังติดตาม"],["workout","ออกกำลังกาย"],["meal","การกิน"],["people","คน"],["saved","บันทึกไว้"]];
 function renderExplore(){const box=document.getElementById("v-explore");if(!box)return;
-  if(!box.querySelector(".ex-head")){box.innerHTML=`<div class="ex-head"><div class="chips ex-tabs"></div><input class="le-in ex-q" type="search" placeholder="🔍"></div><div class="ex-list stack" style="gap:10px"></div>`;
+  if(!box.querySelector(".ex-head")){box.innerHTML=`<div class="ex-head"><div class="chips ex-tabs"></div><label class="ex-lab" for="ex-q"></label><input class="le-in ex-q" id="ex-q" type="search"></div><div class="ex-list stack" style="gap:10px"></div>`;
     box.querySelector(".ex-q").addEventListener("input",ev=>{exQ=ev.target.value;clearTimeout(exT);exT=setTimeout(exLoad,300)})}
   box.querySelector(".ex-tabs").innerHTML=EX_TABS.map(([k,l])=>`<button class="chip${exTab===k?" on":""}" data-xt="${k}">${t(l)}</button>`).join("");
   box.querySelectorAll("[data-xt]").forEach(b=>b.addEventListener("click",()=>{exTab=b.dataset.xt;renderExplore()}));
-  box.querySelector(".ex-q").placeholder="🔍 "+t(exTab==="people"?"ค้นหาคน":"ค้นหาแผน หรือคน");exLoad()}
+  box.querySelector(".ex-lab").textContent=t(exTab==="people"?"ค้นหาคน":"ค้นหาแผน หรือคน");exLoad()}
 async function exLoad(){const list=document.querySelector("#v-explore .ex-list");if(!list)return;list.innerHTML=`<small class="note">${t("กำลังโหลด…")}</small>`;
   const q=encodeURIComponent(exQ.trim());
   try{if(exTab==="people"||(exTab==="following"&&!q&&false)){const ps=await apiJ(`/api/people?q=${q}`);list.innerHTML=ps.map(personCard).join("")||exEmpty(q?"ไม่พบคนที่ค้นหา":"ยังไม่มีคนแชร์แผน");bindEx(list);return}

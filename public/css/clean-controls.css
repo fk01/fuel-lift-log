@@ -162,7 +162,7 @@ button.td-rest {
   border: 0 !important;
   box-shadow: none !important;
   padding: 4px 0 !important;
-  color: rgb(var(--c-fg-rgb) / 0.55) !important;
+  color: var(--muted) !important;
   font-size: 13px !important;
 }
 #food-add,
@@ -183,7 +183,7 @@ button.pl-add {
   background: transparent !important;
   border: 0 !important;
   box-shadow: none !important;
-  color: rgb(var(--c-fg-rgb) / 0.55) !important;
+  color: var(--muted) !important;
   padding: 8px 0 !important;
   justify-content: flex-start !important;
 }

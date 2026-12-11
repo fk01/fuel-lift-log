@@ -19,9 +19,9 @@ document.getElementById("export").addEventListener("click",async()=>{
 (() => {
   const files = [
     ["/css/comic-page-bg.css?v=6", "data-comic-page-bg"],
-    ["/css/modal-theme.css?v=5", "data-modal-theme"],
-    ["/css/clean-controls.css?v=6", "data-clean-controls"],
-    ["/css/glass-cards.css?v=154", "data-glass-cards"]
+    ["/css/modal-theme.css?v=6", "data-modal-theme"],
+    ["/css/clean-controls.css?v=7", "data-clean-controls"],
+    ["/css/glass-cards.css?v=155", "data-glass-cards"]
   ];
   files.forEach(([href, attr]) => {
     if (document.querySelector(`link[${attr}]`)) return;
