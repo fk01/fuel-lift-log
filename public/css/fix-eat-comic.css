@@ -5,6 +5,6 @@
   background-size:contain !important;
   background-repeat:no-repeat !important;
   opacity:.17 !important;
-  -webkit-mask-image:radial-gradient(ellipse at 50% 48%,#000 22%,rgba(0,0,0,.55) 60%,transparent 96%) !important;
-  mask-image:radial-gradient(ellipse at 50% 48%,#000 22%,rgba(0,0,0,.55) 60%,transparent 96%) !important;
+  -webkit-mask-image:radial-gradient(ellipse at 50% 48%,var(--c-black) 22%,rgb(var(--c-black-rgb) / 0.55) 60%,transparent 96%) !important;
+  mask-image:radial-gradient(ellipse at 50% 48%,var(--c-black) 22%,rgb(var(--c-black-rgb) / 0.55) 60%,transparent 96%) !important;
 }

@@ -1,0 +1,19 @@
+/* tokens.css — design tokens: 12 colors (+ -rgb channels for alpha), spacing scale, fonts. Colors: use var(--c-x) or rgb(var(--c-x-rgb) / a). */
+:root{
+  --c-fg:#d9dadc;  --c-fg-rgb:217 218 220;
+  --c-accent:#ffc93c;  --c-accent-rgb:255 201 60;
+  --c-card:#2b2d31;  --c-card-rgb:43 45 49;
+  --c-black:#000000;  --c-black-rgb:0 0 0;
+  --c-deep:#0a0b0d;  --c-deep-rgb:10 11 13;
+  --c-dim:#7a7d82;  --c-dim-rgb:122 125 130;
+  --c-muted:#a3a6ad;  --c-muted-rgb:163 166 173;
+  --c-white:#ffffff;  --c-white-rgb:255 255 255;
+  --c-orange:#ff8a3d;  --c-orange-rgb:255 138 61;
+  --c-red:#f87171;  --c-red-rgb:248 113 113;
+  --c-cyan:#2ee6ff;  --c-cyan-rgb:46 230 255;
+  --c-green:#3dff8c;  --c-green-rgb:61 255 140;
+  --sp-0:0;--sp-4:4px;--sp-8:8px;--sp-12:12px;--sp-16:16px;--sp-24:24px;--sp-32:32px;--sp-48:48px;--sp-64:64px;
+  --f-body:"IBM Plex Sans Thai",system-ui,sans-serif;
+  --f-num:"IBM Plex Mono",ui-monospace,monospace;
+  --f-ui:system-ui,-apple-system,"IBM Plex Sans Thai",sans-serif;
+}
