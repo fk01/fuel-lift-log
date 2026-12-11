@@ -1,0 +1,36 @@
+/* spotify-dark.css — Spotify-inspired content-first dark (mock tab 46 option B, approved 2026-12-11). Loaded last (after apple-flat). Principles only: darker surface ladder, 8 radius, pill/circle controls, heavy shadow on cards and floating things, accent for primary + active. Our colors/fonts/brand; page pattern strength: see OPA in bg-picker.js (this file never sets it). No tracked/uppercase labels (Thai). `html:root` adds one class of specificity. apple-flat.css:9 resets box-shadow with ~11 :not() terms, so every shadow here uses doubled :is(#v-*) (2 ids) or :not(#_x) ids; re-check them if apple-flat is split or folded. */
+html:root,html:root body{background:#0b0c0e!important;background-image:none!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) :is(.vk,.tw-card,.hq-card,.card,.hp,.en-hero,.st-ai,.cal,#vol-card,#acct-menu,.menu,.hq-bmi,.tw-act,.en-act,.en-row,.sx-row,.tk,#today,#pr-card){background:rgb(24 26 29/.62)!important;background-image:none!important;border:0!important;border-radius:8px!important;box-shadow:0 8px 24px rgb(0 0 0/.5)!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) :is(.vk,.hq-card,.tw-card,.hp,.en-hero,#vol-card,.cal){padding:16px!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) :is(.week,.eat-cal,#home-cal){background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more){row-gap:24px!important}
+html:root body :is(#v-gym,#rest) .ex,html body #v-gym #exs .ex.pg-on,html body #v-gym #exs .ex.wl-mini{background:rgb(24 26 29/.62)!important;background-image:none!important;border:0!important;border-radius:8px!important}
+html:root body :is(#v-gym,#rest) .ex .sets input[type=number],html:root body #v-gym .ex .mk-pill,html:root body #v-gym #exs .ex .sets .mk-pill,html:root body #v-gym #exs .ex .sets.ls .mk-pill{background:rgb(255 255 255/.10)!important;border:0!important;border-radius:500px!important}
+html:root body #v-gym .ex .mk-pill input,html:root body #v-gym .ex .sets.ls .mk-pill input[data-pad]{background:transparent!important;border:0!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) :is(.vk-t,.chips.seg){background:rgb(255 255 255/.10)!important;border:0!important;border-radius:500px!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .chip{border-radius:500px!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .btn{border-radius:500px!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) :is(.vk-pl,.tw-go){background:var(--c-accent)!important;color:#000!important;border:0!important;border-radius:500px!important;font-weight:700!important}
+html:root body h1,html:root body #h1{font-size:32px!important;line-height:1.25!important;letter-spacing:-.01em!important;font-weight:700!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) :is(.grp-h,.sec-t,.tw-h,.tw-tag,.en-tag,.dm-h,.dm-slot,.hq-q,.label,.date){letter-spacing:0!important;font-weight:700!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) :is(.bmi-v,.pr-v,.en-nm,#v-stats .stats b,.vol-h b){font-weight:700!important}
+html:root body nav.tabbar:not(#_a):not(#_b):not(#_c):not(#_d){background:rgb(18 18 18/.96)!important;border:0!important;border-radius:0!important;box-shadow:0 8px 24px rgb(0 0 0/.5)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more){background:transparent!important;border:0!important;color:var(--c-muted)!important}
+html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)[aria-selected=true],html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)[aria-selected=true] *{color:var(--c-accent)!important;font-weight:700!important;background:transparent!important}
+html:root body :is(#gen-sheet,#login) :is(.sheet-in,.acct-sheet,.segc,.sheet-h){background:#181818!important;background-image:none!important;border:0!important;border-radius:8px!important;box-shadow:0 8px 24px rgb(0 0 0/.5)!important}
+html:root body #gen-sheet .sheet-in{border-radius:8px 8px 0 0!important}
+html:root body #gen-sheet .sheet-h{background:transparent!important;border-radius:0!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .menu-row{background:transparent!important;border:0!important;border-bottom:1px solid rgb(255 255 255/.08)!important;border-radius:0!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .tw-q>button{background:rgb(24 26 29/.62)!important;border:0!important;border-radius:500px!important;color:var(--c-fg)!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .tw-q>button.nx{background:var(--c-accent)!important;color:#000!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .tw-q>button.nx *{color:#000!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) :is(.hq-hello,.hq-hi,.hq-hello b,.hq-hello i){white-space:normal!important;overflow:visible!important;text-overflow:clip!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats) .hq-hello b{font-size:28px!important;line-height:1.25!important;letter-spacing:-.01em!important;display:block}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .hq-day.sel{background:rgb(255 255 255/.12)!important;border:0!important;border-radius:8px!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .hq-day{border-radius:8px!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .hq-av{box-shadow:0 8px 8px rgb(0 0 0/.3)!important}
+html:root body #v-home#v-home .vk-bar,html:root body #v-home#v-home .vk-bar i{height:4px!important;border-radius:500px!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .hq-pi{background:rgb(255 255 255/.06)!important;border-radius:8px!important;padding:8px!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) .hq-ps{border-radius:500px!important}
+html:root body :is(#v-home,#v-food,#v-gym,#v-stats,#v-more):is(#v-home,#v-food,#v-gym,#v-stats,#v-more) :is(.vk-pl,.tw-go){box-shadow:0 8px 8px rgb(0 0 0/.3)!important;min-height:44px}
+html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)[aria-selected=true]{box-shadow:inset 0 -3px 0 var(--c-accent)!important}

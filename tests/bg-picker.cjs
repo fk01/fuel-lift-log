@@ -31,7 +31,7 @@ const srv = http.createServer((q, r) => {
     await p.click("#bg-open"); await p.waitForSelector('#gen-body [data-bgc="p:eat"]');
     await p.click('#gen-body [data-bgc="p:eat"]'); await p.click('#gen-body [data-grp="str"] [data-v="strong"]');
     await p.click("#gen-body [data-bgsave]"); await p.waitForTimeout(200);
-    for (const v of ["more", "stats"]) { await show(p, v); const s = await before(p, v); assert.match(s.img, /comic-eat/, v + " uses the Eat panel"); assert.ok(Math.abs(s.op - 0.22) < 0.01, "strong = .22"); }
+    for (const v of ["more", "stats"]) { await show(p, v); const s = await before(p, v); assert.match(s.img, /comic-eat/, v + " uses the Eat panel"); assert.ok(Math.abs(s.op - 0.4) < 0.01, "strong = .40"); }
     assert.match(await p.locator("#bg-sum").innerText(), /Eat/);
   });
 

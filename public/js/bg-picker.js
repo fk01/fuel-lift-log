@@ -9,7 +9,7 @@
   const L = (th, en) => (typeof lang !== "undefined" && lang === "th" ? th : en);
   const TABS = [["home", "วันนี้", "Today"], ["food", "กิน", "Eat"], ["gym", "ออกกำลัง", "Train"], ["stats", "สถิติ", "Stats"], ["more", "เพิ่มเติม", "More"]];
   const PANELS = [["today", "วันนี้", "Today"], ["eat", "กิน", "Eat"], ["active", "ออกกำลัง", "Train"], ["stats", "สถิติ", "Stats"], ["more", "เพิ่มเติม", "More"], ["login", "ฮีโร่", "Hero"], ["badges", "เหรียญ", "Badges"]];
-  const OPA = { subtle: 0.08, normal: 0.14, strong: 0.22 };
+  const OPA = { subtle: 0.14, normal: 0.34, strong: 0.4 };
   const STYLES = [["pencil", "ดินสอ", "Pencil"], ["ink", "หมึก", "Ink"], ["tone", "สกรีนโทน", "Screentone"]];
 
   /* ---------- prefs ---------- */
