@@ -40,6 +40,7 @@ Everything not listed here: **design/base.DESIGN.md** (Apple-inspired baseline).
 - **Tab bar:** floating pill, card fill, 1 px hairline, no blur (base nav: blur). Selected tab = accent pill with its label.
 - **Primary button:** flat accent pill, 48 tall. No gradients, no glow.
 - **Stepper pills (`.mk-pill`) keep a 1 px inset outline:** touch-target contrast (`ux-fixes.css`).
+- **Set-row steppers (`.st-pm`) are 36 wide × 44 tall, not 44 × 44:** four steppers + two values + tick do not fit 375 px at 44; 36 keeps them from overlapping (WCAG 2.5.8 min 24).
 - **Brand wordmark** (login "WEIGHT GRAM") keeps its uppercase tracking.
 
 ## Do's and Don'ts

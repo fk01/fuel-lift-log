@@ -22,7 +22,7 @@ document.getElementById("export").addEventListener("click",async()=>{
     ["/css/modal-theme.css?v=8", "data-modal-theme"],
     ["/css/clean-controls.css?v=9", "data-clean-controls"],
     ["/css/glass-cards.css?v=157", "data-glass-cards"],
-    ["/css/ux-fixes.css?v=3", "data-ux-fixes"],
+    ["/css/ux-fixes.css?v=4", "data-ux-fixes"],
     ["/css/apple-flat.css?v=2", "data-apple-flat"]
   ];
   files.forEach(([href, attr]) => {
