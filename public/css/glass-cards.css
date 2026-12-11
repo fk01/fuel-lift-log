@@ -650,7 +650,7 @@ html body #pm-modal #pm-body input[data-f] {
   box-shadow: none !important; padding: 8px 0 !important; color: #D9DADC !important;
 }
 html body #pm-modal #pm-body input[data-f="name"] { font: 700 22px var(--f-body) !important; }
-html body #pm-modal #pm-body input[data-f="sub"] { color: rgba(217,218,220,.7) !important; font-size: 14px !important; }
+html body #pm-modal #pm-body input[data-f="sub"] { color: rgba(217,218,220,.7) !important; font-size: 16px !important; }
 /* stats: left aligned, mono, no dividers */
 html body #pm-modal .pm-stats { display: flex !important; justify-content: flex-start !important; gap: 26px !important; background: none !important; border: 0 !important; padding: 0 !important; }
 html body #pm-modal .pm-stats > div { border: 0 !important; padding: 0 !important; text-align: left !important; font-size: 11px !important; letter-spacing: .06em; color: rgba(217,218,220,.6) !important; text-transform: uppercase; }

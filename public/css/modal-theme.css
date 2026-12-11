@@ -63,7 +63,8 @@
   box-shadow: inset 0 0 0 1px rgba(217,218,220, 0.06);
 }
 #run-modal .run-f input:focus {
-  outline: none;
+  outline: 2px solid #FFC93C;
+  outline-offset: 0;
   box-shadow: inset 0 0 0 1px rgba(217,218,220, 0.22);
 }
 

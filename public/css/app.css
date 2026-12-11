@@ -1740,7 +1740,7 @@ body:has(#tx-bar:not([hidden])) :is(#pm-modal .modal-in,#gen-body,#lib-modal .mo
 /* workout screen: less above the first set */
 #v-gym #step3>#step4.wo-bar .btn,#v-gym #step3>#wo-add{min-height:44px!important;height:44px;border-radius:12px!important;padding:0 14px!important;font-size:15px!important}
 #v-gym #step3>#wo-add{margin:6px 0 0!important}
-#v-gym #wo-memo,#v-gym .wo-note,#v-gym textarea[placeholder*="note" i],#v-gym input[placeholder*="note" i]{min-height:0!important;padding:6px 0!important;font-size:14px!important}
+#v-gym #wo-memo,#v-gym .wo-note,#v-gym textarea[placeholder*="note" i],#v-gym input[placeholder*="note" i]{min-height:0!important;padding:6px 0!important;font-size:16px!important}
 #v-gym .ex .restset{transform:scale(.85);transform-origin:right center;gap:2px}
 #v-gym .ex .restset button{width:32px!important;height:32px!important;min-height:0!important}
 #v-gym .ex .zone{font-size:13px;color:var(--muted);margin:2px 0 6px}
