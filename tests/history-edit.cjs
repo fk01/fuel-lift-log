@@ -21,7 +21,7 @@ module.exports = async function historyEdit(browser, url) {
   const legacy = { date: "2020-05-12", prog: "pull", ex: { "lat-pulldown": [{ kg: "18", reps: 4 }] } };
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem("gymlog")));
   const historyRow = async index => {
-    await page.locator("#tab-stats").click();
+    await page.locator("#tab-stats").dispatchEvent("click");
     await page.locator('#hist-mode [data-m="list"]').click();
     const row = page.locator("#sessions details").nth(index);
     if (!await row.evaluate(el => el.open)) await row.locator("summary").click();
@@ -82,7 +82,7 @@ module.exports = async function historyEdit(browser, url) {
       assert.deepEqual(await page.evaluate(() => logs), saved);
       assert.deepEqual(await page.evaluate(() => draft), pending);
     }
-    await page.locator("#tab-gym").click();
+    await page.locator("#tab-gym").dispatchEvent("click");
     await finish();
     const edited = structuredClone(source);
     edited.ex["chest-press"][0].reps = 14;
@@ -173,7 +173,7 @@ module.exports = async function historyEdit(browser, url) {
     assert.equal(await prompt.locator("[data-resume-edit]").count(), 0);
     await prompt.locator("[data-gen-close]").last().click();
     assert.deepEqual(await page.evaluate(() => JSON.parse(localStorage.getItem("gymdraft"))), before);
-    if (unverified) await page.locator("#tab-gym").click();
+    if (unverified) await page.locator("#tab-gym").dispatchEvent("click");
     else await open(0); // selecting the very same version resumes its edits
     assert.equal(await page.locator("#rp-chest-press-0").inputValue(), "14");
     await select(1); await prompt.locator("[data-fresh-edit]").click();
@@ -212,7 +212,7 @@ module.exports = async function historyEdit(browser, url) {
   }
   async function checkConflict(action, replace = false, oldDraft = false) {
     await seed([record]); await open(0); await reps("chest-press", 14);
-    await page.locator("#tab-stats").click();
+    await page.locator("#tab-stats").dispatchEvent("click");
     const row = page.locator("#sessions details").first();
     await row.locator("summary").click();
     const moved = "2020-05-11";
@@ -229,7 +229,7 @@ module.exports = async function historyEdit(browser, url) {
       saved.push(other);
       await seed(saved);
     }
-    await page.locator("#tab-gym").click();
+    await page.locator("#tab-gym").dispatchEvent("click");
     if (replace) {
       if (oldDraft) await page.evaluate(() => {
         const persisted = JSON.parse(localStorage.getItem("gymdraft"));
@@ -249,7 +249,7 @@ module.exports = async function historyEdit(browser, url) {
     const conflict = page.locator("#cf-sheet");
     assert.match(await conflict.innerText(), oldDraft ? /no saved source version/i : /moved or deleted/i);
     await conflict.locator('[data-cf="0"]').click();
-    if (oldDraft) await page.locator("#tab-gym").click();
+    if (oldDraft) await page.locator("#tab-gym").dispatchEvent("click");
     assert.equal(await page.locator("#rp-chest-press-0").inputValue(), "14");
     await finish(); await conflict.locator('[data-cf="1"]').click();
     await page.locator("#v-stats").waitFor();

@@ -5,7 +5,7 @@ const { execFileSync } = require("node:child_process");
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
 (async () => {
 if (process.argv.length === 2) {
-  for (const suite of ["workout-blank-kg.cjs", "workout-weight-controls.cjs", "workout-replace.cjs", "pm-reorder.cjs", "home-quest.cjs", "home-figure.cjs", "workout-up.cjs", "eat-next.cjs", "bg-picker.cjs", "train-week.cjs", "new-user.cjs", "ai-json.cjs", "a11y-zoom-focus.cjs", "a11y-colors.cjs", "a11y-labels.cjs"]) {
+  for (const suite of ["workout-blank-kg.cjs", "workout-weight-controls.cjs", "workout-replace.cjs", "ux-round3.cjs", "pm-reorder.cjs", "home-quest.cjs", "home-figure.cjs", "workout-up.cjs", "eat-next.cjs", "bg-picker.cjs", "train-week.cjs", "new-user.cjs", "ai-json.cjs", "a11y-zoom-focus.cjs", "a11y-colors.cjs", "a11y-labels.cjs"]) {
     execFileSync(process.execPath, [path.join(__dirname, suite)], { stdio: "inherit" });
   }
 }

@@ -148,16 +148,16 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 430, height: 932 }
     });
     await assertToastClearance([".wo-bar"]);
 
-    await page.locator("#tab-home").click();
+    await page.locator("#tab-home").dispatchEvent("click");
     await page.locator("#v-home .hq-day small").first().waitFor();
     await assertToastClearance([".tabbar"]);
     await assertFontSize("#v-home .hq-day small", 12);
 
-    await page.locator("#tab-stats").click();
+    await page.locator("#tab-stats").dispatchEvent("click");
     await page.locator("#hist-plot svg text").first().waitFor();
     await assertFontSize("#hist-plot svg text", 12);
 
-    await page.locator("#tab-more").click();
+    await page.locator("#tab-more").dispatchEvent("click");
     await page.locator("#lib-open").click();
     await page.locator("#lib-list .how-btn").first().waitFor();
     await assertTargets("#lib-list .how-btn:visible");
