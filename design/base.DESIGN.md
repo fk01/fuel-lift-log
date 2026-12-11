@@ -108,4 +108,4 @@ Short and purposeful: 150–250ms, ease-out for entering, ease-in for leaving; o
 
 ## 9. Precedence
 
-layout-grid numbers and accessibility (contrast ≥ 4.5:1, targets ≥ 44px) > project DESIGN.md (brand, theme, deliberate deviations) > this base > design skills' defaults.
+layout-grid numbers and accessibility (contrast ≥ 4.5:1, targets ≥ 44px) > project DESIGN.md (brand, theme, deliberate deviations) > this base > impeccable's defaults.
