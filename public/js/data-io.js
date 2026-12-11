@@ -19,10 +19,11 @@ document.getElementById("export").addEventListener("click",async()=>{
 (() => {
   const files = [
     ["/css/comic-page-bg.css?v=6", "data-comic-page-bg"],
-    ["/css/modal-theme.css?v=6", "data-modal-theme"],
-    ["/css/clean-controls.css?v=7", "data-clean-controls"],
-    ["/css/glass-cards.css?v=155", "data-glass-cards"],
-    ["/css/ux-fixes.css?v=3", "data-ux-fixes"]
+    ["/css/modal-theme.css?v=8", "data-modal-theme"],
+    ["/css/clean-controls.css?v=9", "data-clean-controls"],
+    ["/css/glass-cards.css?v=157", "data-glass-cards"],
+    ["/css/ux-fixes.css?v=3", "data-ux-fixes"],
+    ["/css/apple-flat.css?v=2", "data-apple-flat"]
   ];
   files.forEach(([href, attr]) => {
     if (document.querySelector(`link[${attr}]`)) return;
