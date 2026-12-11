@@ -1,6 +1,6 @@
 <!-- BEGIN WORKING POLICY -->
-# WORKING POLICY — core v2.4.2
-Policy version: 2.4.2 (2026-12-11). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
+# WORKING POLICY — core v2.4.3
+Policy version: 2.4.3 (2026-12-11). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
 
 ## 0. Precedence & scope
 - Single source of truth for process. Order: chat instructions > this file > docs/WORKFLOW.md > plugin skills (if any) > defaults. Plugin skills may supply HOW; this policy decides WHAT and WHEN and wins on conflict.
