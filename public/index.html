@@ -178,9 +178,12 @@
     <button class="btn acct-fid" type="button" id="passkey-login" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M9 9v1M15 9v1M12 9v4h-1M9 16c1.7 1.2 4.3 1.2 6 0"/></svg><span>Face ID</span></button>
     <div class="acct-or"><span data-i="หรือ">หรือ</span></div>
     <form id="login-form" novalidate class="stack" style="gap:8px">
+      <label class="le-lb" id="lb-name" for="acct-name" hidden>ชื่อ</label>
       <input class="le-in" id="acct-name" name="name" placeholder="ชื่อ" autocomplete="name" hidden>
+      <label class="le-lb" id="lb-email" for="acct-email">อีเมล</label>
       <input class="le-in" id="acct-email" name="email" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="อีเมล" autocomplete="username email" required>
       <p class="field-err" id="err-email" hidden></p>
+      <label class="le-lb" id="lb-pw" for="acct-pw">รหัสผ่าน</label>
       <div class="pw-wrap"><input class="le-in" id="acct-pw" name="password" type="password" placeholder="รหัสผ่าน" autocomplete="current-password" required minlength="8"><button type="button" class="pw-eye" id="pw-eye" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="eye-off" d="M4 4l16 16"/></svg></button></div>
       <p class="field-err" id="err-pw" hidden></p>
       <p class="note" id="login-err" hidden style="color:var(--warn)"></p>
@@ -195,6 +198,7 @@
   <div class="modal-in acct" style="max-width:340px">
     <h1 data-i="ย้ายข้อมูลเดิมเข้าบัญชี">ย้ายข้อมูลเดิมเข้าบัญชี</h1>
     <p class="note" id="claim-sum"></p>
+    <label class="le-lb" id="lb-pin" for="claim-pin">PIN เดิม</label>
     <input class="le-in" id="claim-pin" type="password" inputmode="numeric" placeholder="PIN เดิม">
     <p class="note" id="claim-err" hidden style="color:var(--warn)"></p>
     <button class="btn primary" id="claim-go" data-i="ย้ายข้อมูลเข้าบัญชีนี้">ย้ายข้อมูลเข้าบัญชีนี้</button>
@@ -306,12 +310,12 @@
 <script src="/js/rest-ui.js?v=1"></script>
 <script src="/js/auth.js?v=138711"></script>
 <script src="/js/push.js?v=138711"></script>
-<script src="/js/data-io.js?v=138772"></script>
+<script src="/js/data-io.js?v=138773"></script>
 <script src="/js/sync.js?v=138711"></script>
 <script src="/js/muscle-map.js?v=138712"></script>
 <script src="/js/progress.js?v=138711"></script>
 <script src="/js/history-chart.js?v=138711"></script>
-<script src="/js/stats-extra.js?v=138774"></script>
+<script src="/js/stats-extra.js?v=138775"></script>
 <script src="/js/meal-plan.js?v=138751"></script>
 <script src="/js/eat-next.js?v=1"></script>
 <script src="/js/undo.js?v=138711"></script>
@@ -321,7 +325,7 @@
 <script src="/js/share.js?v=138711"></script>
 <script src="/js/explore.js?v=138711"></script>
 <script src="/js/onboarding.js?v=138712"></script>
-<script src="/js/account.js?v=138711"></script>
+<script src="/js/account.js?v=138712"></script>
 <script src="/js/share-card.js?v=138711"></script>
 <script src="/js/share-ui.js?v=8"></script>
 <script src="/js/number-pad.js?v=138720"></script>

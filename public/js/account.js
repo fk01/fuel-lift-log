@@ -25,7 +25,7 @@ function showLogin(){const m=document.getElementById("login");m.hidden=false;acc
       google.accounts.id.initialize({client_id:gid,callback:r=>acctPost("/api/auth/google",{credential:r.credential})});
       google.accounts.id.renderButton(document.getElementById("g-btn"),{theme:"filled_black",size:"large",shape:"pill",width:400,text:"continue_with",locale:lang==="th"?"th":"en"});
       document.getElementById("g-btn").dataset.on=1;document.getElementById("g-wrap").hidden=false}catch(e){}};document.head.appendChild(s)}}
-function acctSetMode(m){acctMode=m;const su=m==="signup";document.getElementById("acct-pw").setAttribute("autocomplete",su?"new-password":"current-password");try{acctClearErr()}catch(e){}[["acct-name","ชื่อ"],["acct-email","อีเมล"],["acct-pw","รหัสผ่าน"]].forEach(([i,p])=>document.getElementById(i).placeholder=t(p));document.getElementById("acct-name").hidden=!su;
+function acctSetMode(m){acctMode=m;const su=m==="signup";document.getElementById("acct-pw").setAttribute("autocomplete",su?"new-password":"current-password");try{acctClearErr()}catch(e){}[["acct-name","ชื่อ"],["acct-email","อีเมล"],["acct-pw","รหัสผ่าน"]].forEach(([i,p])=>document.getElementById(i).placeholder=t(p));[["lb-name","ชื่อ"],["lb-email","อีเมล"],["lb-pw","รหัสผ่าน"]].forEach(([i,p])=>document.getElementById(i).textContent=t(p));document.getElementById("lb-name").hidden=!su;document.getElementById("acct-name").hidden=!su;
   document.getElementById("acct-pw").autocomplete=su?"new-password":"current-password";
   document.getElementById("acct-go").textContent=t(su?"สมัคร":"เข้าสู่ระบบ");document.getElementById("acct-sw-t").textContent=t(su?"มีบัญชีแล้ว?":"ยังไม่มีบัญชี?");
   document.getElementById("acct-sw").textContent=t(su?"เข้าสู่ระบบ":"สมัคร");document.getElementById("login-err").hidden=true}
@@ -45,7 +45,7 @@ document.getElementById("acct-sw").addEventListener("click",()=>acctSetMode(acct
 document.getElementById("login-form").addEventListener("submit",ev=>{ev.preventDefault();const em=document.getElementById("acct-email").value.trim(),pw=document.getElementById("acct-pw").value;acctClearErr();if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)){acctErr("email",t("รูปแบบอีเมลไม่ถูก เช่น name@gmail.com"));return}if(pw.length<8){acctErr("pw",t("รหัสผ่านต้องมีอย่างน้อย 8 ตัว"));return}
   if(acctMode==="signup")acctPost("/api/auth/signup",{email:em,password:pw,name:document.getElementById("acct-name").value.trim()});else acctPost("/api/auth/login",{email:em,password:pw})});
 /* ---- first run: move the old PIN data into this account ---- */
-function showClaim(st){const m=document.getElementById("claim");m.hidden=false;document.getElementById("claim-pin").placeholder=t("PIN เดิม");
+function showClaim(st){const m=document.getElementById("claim");m.hidden=false;document.getElementById("claim-pin").placeholder=t("PIN เดิม");document.getElementById("lb-pin").textContent=t("PIN เดิม");
   document.getElementById("claim-sum").textContent=t("แอปนี้มีข้อมูลเดิม (ล็อกด้วย PIN) อยู่")+` · ${st.docs} ${t("รายการ")} — `+t("ใส่ PIN เดิมเพื่อย้ายทั้งหมดเข้าบัญชี")+` ${ME.email||ME.name}`;
   document.getElementById("claim-go").onclick=async()=>{const e=document.getElementById("claim-err");e.hidden=true;
     const r=await post("/api/auth/claim",{pin:document.getElementById("claim-pin").value});
