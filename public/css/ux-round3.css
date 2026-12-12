@@ -101,3 +101,11 @@ html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)
 
 /* narrow phones (<= 359px): no room for the label, the selected tab is just the chip in the capsule */
 @media (max-width:359px){html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)[aria-selected=true]>small{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)[aria-selected=true]{padding:0 5px!important}}
+
+/* C: every modal sits on a solid surface with a dim backdrop, above the tab bar */
+html:root body :is(.pad-in,.sheet-in,.modal-in):not(.acct):not(.onb-in){background:#181818!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:0 24px 64px rgb(0 0 0/.55)!important}
+html:root body :is(.pad-in,.sheet-in){box-shadow:0 -10px 40px rgb(0 0 0/.55)!important}
+html:root body .modal:not(#login):not(#onb):not(#claim){background:rgb(0 0 0/.72)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root body #tx-ask.tx-ask{background:rgb(0 0 0/.72)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root body #tx-ask .tx-ask-in{background:#181818!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:root body #lib-modal .lib-foot{background:#181818!important}

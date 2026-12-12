@@ -109,6 +109,18 @@ const srv = http.createServer((q, r) => {
     r.forEach(x => { assert.equal(x.mm, "absolute"); assert.ok(x.inside, "inside the picture"); });
   });
 
+  await tc("every modal sits on a solid surface with a dim backdrop, above the tab bar", async ({ p }) => {
+    await p.evaluate(() => { cfm("t", "s"); });   // dynamic #cf-sheet
+    await p.waitForSelector("#cf-sheet:not([hidden])");
+    await p.evaluate(() => { document.getElementById("cf-sheet").hidden = true; const d = document.createElement("div"); d.id = "tx-ask"; d.className = "tx-ask"; d.innerHTML = '<div class="tx-ask-in"><b>x</b></div>'; document.body.appendChild(d); });
+    const r = await p.evaluate(() => { const a = c => { const m = c.match(/rgba?\(([^)]+)\)/); if (!m) return 0; const v = m[1].split(/[ ,\/]+/).filter(Boolean); return v.length > 3 ? parseFloat(v[3]) : 1; };
+      const tab = +getComputedStyle(document.querySelector("nav.tabbar")).zIndex;
+      return [...document.querySelectorAll(".modal,#tx-ask")].map(m => { const i = m.firstElementChild, mc = getComputedStyle(m), ic = i && getComputedStyle(i);
+        return { id: m.id, z: +mc.zIndex, tab, surface: ic ? Math.max(a(ic.backgroundColor), a(mc.backgroundColor)) : 1, flat: !ic || (ic.backgroundImage === "none" && (ic.backdropFilter || "none") === "none"), backdrop: a(mc.backgroundColor) }; }); });
+    r.forEach(m => { assert.ok(m.z > m.tab, m.id + " above the tab bar (" + m.z + " vs " + m.tab + ")"); assert.equal(m.surface, 1, m.id + " solid surface"); assert.ok(m.flat || ["login", "onb", "claim"].includes(m.id), m.id + " no gradient / blur on the surface"); });
+    ["pad", "prog-sheet", "day-sheet", "bad-modal", "gen-sheet", "cf-sheet", "tx-ask"].forEach(id => { const m = r.find(x => x.id === id); assert.ok(m && m.backdrop >= 0.6, id + " dim backdrop " + (m && m.backdrop)); });
+  });
+
   await b.close(); srv.close();
   if (fails.length) { console.log("FAILED:", fails.join(", ")); process.exit(1); }
   console.log("PASS");
