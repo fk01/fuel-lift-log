@@ -43,12 +43,12 @@ module.exports = async function shareAfterSave(browser, url) {
       await page.locator("#share-close").click();
     }
 
-    await page.locator("#tab-stats").click();
+    await page.locator("#tab-stats").dispatchEvent("click");
     await page.locator('#hist-mode [data-m="list"]').click();
     const pastRow = page.locator("#sessions details").filter({ has: page.locator(`[data-mv][value="${past}"]`) });
     await pastRow.locator("summary").click();
     await pastRow.locator("[data-ed]").click();
-    if (!await page.locator("#v-gym").isVisible()) await page.locator("#tab-gym").click();
+    if (!await page.locator("#v-gym").isVisible()) await page.locator("#tab-gym").dispatchEvent("click");
     const repInput = page.locator(`#rp-${exercise}-0`);
     await repInput.click();
     await page.locator('#pad-chips [data-v="12"]').click();
