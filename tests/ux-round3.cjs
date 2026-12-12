@@ -26,6 +26,15 @@ const srv = http.createServer((q, r) => {
     catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n")[0]); } finally { await w.ctx.close(); } };
   const barOff = p => p.evaluate(() => document.documentElement.classList.contains("bar-off"));
 
+  await tc("plan sheet ▶ Start: label visible (not accent on accent)", async ({ p }) => {
+    await p.evaluate(() => { location.hash = "gym"; cancelProg(); setDayMode("train"); pickLoc("gym"); });
+    await p.waitForTimeout(600);
+    await p.evaluate(() => document.querySelector("[data-twcard]").click()); await p.waitForTimeout(500);
+    const c = await p.evaluate(() => { const b = document.querySelector("[data-twgo]"), s = getComputedStyle(b); return { fg: s.color, bg: s.backgroundColor, w: b.getBoundingClientRect().width }; });
+    assert.notEqual(c.fg, c.bg, "label colour differs from fill: " + c.fg);
+    assert.equal(c.fg, "rgb(0, 0, 0)");
+  });
+
   await tc("tab bar: tap active tab hides it, ▲ brings it back, another tab navigates", async ({ p }) => {
     await p.evaluate(() => { location.hash = "home"; });
     await p.waitForTimeout(300);

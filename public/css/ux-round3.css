@@ -109,3 +109,8 @@ html:root body .modal:not(#login):not(#onb):not(#claim){background:rgb(0 0 0/.72
 html:root body #tx-ask.tx-ask{background:rgb(0 0 0/.72)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html:root body #tx-ask .tx-ask-in{background:#181818!important;background-image:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 html:root body #lib-modal .lib-foot{background:#181818!important}
+
+/* round 5: accent-filled primary buttons keep dark text (glass-cards "accent text on bare button" rule beat ux-fixes #000 → yellow on yellow, label invisible) */
+html:root body :is(#gen-sheet,#gen-body) .sheet-act .btn.btn.btn.primary,
+html:root body :is(#fl-save,#food-save,.fl-form~.actions .btn.primary){color:#000!important;-webkit-text-fill-color:#000!important}
+html:root body #gen-sheet .sheet-act .btn.btn.btn.primary{border-radius:8px!important;padding:0 20px!important;min-height:44px!important;min-width:96px;text-align:center!important;margin-left:auto}
