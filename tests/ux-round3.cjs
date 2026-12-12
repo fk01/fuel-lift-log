@@ -76,6 +76,39 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.evaluate(() => sessEx()[0].id), picked);
   });
 
+  await tc("pill tab bar: selected tab shows its label, the others are 44px circles; bar fits the screen", async ({ p }) => {
+    const r = await p.evaluate(() => { const n = document.querySelector("nav.tabbar"), tabs = [...n.querySelectorAll(".tab")], sel = tabs.find(t => t.getAttribute("aria-selected") === "true");
+      const rect = e => e.getBoundingClientRect(), lab = e => rect(e.querySelector("small"));
+      return { fits: n.scrollWidth <= n.clientWidth + 1, radius: getComputedStyle(n).borderRadius, selLabel: lab(sel).width, others: tabs.filter(t => t !== sel).map(t => [Math.round(rect(t).width), Math.round(rect(t).height), lab(t).width <= 1]) }; });
+    assert.ok(r.fits, "no overflow"); assert.ok(parseFloat(r.radius) >= 30, "pill radius " + r.radius);
+    assert.ok(r.selLabel > 20, "selected label visible"); r.others.forEach(o => { assert.equal(o[0], 44); assert.equal(o[1], 44); assert.ok(o[2], "label hidden visually"); });
+  });
+
+  await tc("pill tab bar: label never spills out of the capsule at 320/360/375/430, every tab", async ({ p }) => {
+    for (const [lg, w] of [["th", 320], ["th", 360], ["th", 375], ["th", 430], ["en", 320], ["en", 375]]) {
+      await p.evaluate(x => { lang = x; applyStatic(); }, lg);
+      await p.setViewportSize({ width: w, height: 812 });
+      for (const h of ["home", "food", "gym", "stats", "more"]) {
+        await p.evaluate(x => { location.hash = x; }, h); await p.waitForTimeout(150);
+        const r = await p.evaluate(() => { const n = document.querySelector("nav.tabbar"), nr = n.getBoundingClientRect(), sel = n.querySelector('.tab[aria-selected="true"]');
+          if (!sel) return null; const sr = sel.getBoundingClientRect(), l = sel.querySelector("small").getBoundingClientRect(), c = sel.querySelector("span").getBoundingClientRect();
+          const tabs = [...n.querySelectorAll(".tab")].map(t => t.getBoundingClientRect());
+          return { inNav: tabs.every(t => t.left >= nr.left - 1 && t.right <= nr.right + 1), labelIn: l.width <= 1 || (l.right <= c.left + 1 && l.left >= sr.left - 1), chipIn: c.right <= sr.right + 1 }; });
+        if (!r) continue;
+        assert.ok(r.inNav && r.labelIn && r.chipIn, `${lg} ${h} @${w}: ${JSON.stringify(r)}`);
+      }
+    }
+  });
+
+  await tc("change exercise: a card without a demo keeps its muscle map inside the picture (no stray caption)", async ({ p }) => {
+    await p.click("#exs .pg-on .wl-rep");
+    await p.waitForSelector("#gen-sheet:not([hidden]) .rp-opt"); await p.waitForTimeout(250);
+    const r = await p.evaluate(() => [...document.querySelectorAll("#gen-sheet .rp-list .lib-img.nog")].map(i => { const mm = i.querySelector(".lib-mm"), mt = i.querySelector(".lib-mt"), a = i.getBoundingClientRect();
+      const inside = e => { const b = e.getBoundingClientRect(); return b.left >= a.left - 1 && b.right <= a.right + 1 && b.top >= a.top - 1 && b.bottom <= a.bottom + 1; };
+      return { mm: mm && getComputedStyle(mm).position, inside: (!mm || inside(mm)) && (!mt || inside(mt)), color: mt && getComputedStyle(mt).color }; }));
+    r.forEach(x => { assert.equal(x.mm, "absolute"); assert.ok(x.inside, "inside the picture"); });
+  });
+
   await b.close(); srv.close();
   if (fails.length) { console.log("FAILED:", fails.join(", ")); process.exit(1); }
   console.log("PASS");

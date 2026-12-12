@@ -74,3 +74,30 @@ html body #gen-sheet#gen-sheet .rp-list.lib-grid .rp-opt{justify-content:flex-st
 html:root body .mk-h .mk-how{display:inline-grid!important;flex:none;width:44px;height:44px;min-width:44px;padding:0;border-radius:8px;background:none;color:var(--c-fg);border:0}
 html:root:lang(en) body .wl-rep::after{content:"⇄ Change"}
 html:root:lang(en) body .wl-sw::after{content:"⇄ Change"}
+
+/* A: replace-sheet cards without a demo gif = same look as the add-exercise picker (centered body map, caption at the bottom, dotted bg) */
+html body #gen-sheet#gen-sheet .rp-list .lib-img { -webkit-touch-callout: none; -webkit-user-select: none; user-select: none; }
+html body #gen-sheet#gen-sheet .rp-list .lib-img.nog { background: rgb(var(--c-fg-rgb) / 0.05) radial-gradient(rgb(var(--c-fg-rgb) / 0.11) 1px, transparent 1.3px) 0 0 / 6px 6px; }
+html body #gen-sheet#gen-sheet .rp-list .lib-mm { position: absolute; inset: 4px 0 16px; display: grid; place-items: center; }
+html body #gen-sheet#gen-sheet .rp-list .lib-mm .body-fig { height: 100% !important; width: auto !important; aspect-ratio: 420 / 647; }
+html body #gen-sheet#gen-sheet .rp-list .lib-img .body-fig img { background: none !important; border: 0 !important; border-radius: 0 !important; box-shadow: none !important; object-fit: fill !important; }
+html body #gen-sheet#gen-sheet .rp-list .lib-mt { position: absolute; left: 4px; right: 4px; bottom: 4px; text-align: center; font: 600 var(--t-label)/1.2 var(--f-body); color: var(--c-accent); white-space: nowrap !important; overflow: hidden; text-overflow: ellipsis; }
+html body #gen-sheet#gen-sheet .rp-list .lib-sim { position: absolute; left: 6px; top: 6px; min-width: 22px; height: 22px; box-sizing: border-box; padding: 0 var(--sp-8); border-radius: 11px; background: var(--c-card); color: var(--c-accent); font: 700 12px/22px var(--f-body); text-align: center; }
+/* B: floating pill tab bar — selected = dark capsule (label + accent icon chip), others = round glass icon buttons */
+html:root body nav.tabbar:not(#_a):not(#_b):not(#_c):not(#_d){left:14px!important;right:14px!important;padding:8px!important;gap:6px!important;display:flex!important;align-items:center!important;border-radius:999px!important;background:rgb(24 24 26/.78)!important;-webkit-backdrop-filter:blur(16px) saturate(1.4)!important;backdrop-filter:blur(16px) saturate(1.4)!important;border:1px solid rgb(255 255 255/.14)!important;box-shadow:0 10px 30px rgb(0 0 0/.45)!important}
+html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more){position:relative!important;flex:none!important;width:44px!important;height:44px!important;min-width:44px!important;padding:0!important;margin:0!important;border-radius:50%!important;background:rgb(255 255 255/.08)!important;border:1px solid rgb(255 255 255/.16)!important;box-shadow:none!important;display:flex!important;flex-direction:row-reverse!important;align-items:center!important;justify-content:center!important;gap:10px!important;color:rgb(255 255 255/.88)!important}
+html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)>span{display:grid!important;place-items:center!important;width:44px;height:44px;flex:none}
+html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)>small{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)[aria-selected=true]{flex:1 1 auto!important;width:auto!important;border-radius:999px!important;background:#050505!important;border:1px solid rgb(255 255 255/.22)!important;padding:0 5px 0 12px!important;gap:6px!important;min-width:0!important;overflow:hidden;box-shadow:none!important;color:var(--c-fg)!important}
+html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)[aria-selected=true]>small{position:static!important;width:auto;height:auto;overflow:visible;clip:auto;font:600 13px var(--f-body)!important;color:var(--c-fg)!important;white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)[aria-selected=true]>span{width:32px;height:32px;border-radius:50%;background:var(--c-accent)!important;color:#000!important}
+html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)[aria-selected=true]>span svg{width:20px;height:20px}
+html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)[aria-selected=true] *{color:inherit!important}
+html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)[aria-selected=true]>span *{color:#000!important}
+html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)[aria-selected=true]>small{color:var(--c-fg)!important}
+html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more){flex-direction:row!important}
+html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)>span{order:2!important}
+html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)>small{order:1!important}
+
+/* narrow phones (<= 359px): no room for the label, the selected tab is just the chip in the capsule */
+@media (max-width:359px){html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)[aria-selected=true]>small{position:absolute!important;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}html:root body nav.tabbar :is(#tab-home,#tab-food,#tab-gym,#tab-stats,#tab-more)[aria-selected=true]{padding:0 5px!important}}
