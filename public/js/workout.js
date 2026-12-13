@@ -54,7 +54,7 @@ function renderEx(){
         }
         save("gymdraft",draft);
       });
-      card.querySelector(`#rp-${id}-${i}`).addEventListener("input",ev=>{r.reps=ev.target.value;save("gymdraft",draft)});
+      card.querySelector(`#rp-${id}-${i}`).addEventListener("input",ev=>{r.reps=ev.target.value;delete r.mini;save("gymdraft",draft)});   // a typed total is no longer the rest-pause rounds
       okBox.addEventListener("change",()=>{
         if(okBox.checked){
           const first=rows.findIndex(q=>!q.ok);
@@ -225,7 +225,7 @@ function editedHistoryRecord(log,edit=draft){
       }
       if(row.reps!==original?.reps){
         if(row.reps==="")continue;
-        set.reps=+row.reps;
+        set.reps=+row.reps;delete set.mini;   // edited total no longer matches the rest-pause rounds
       }
       sets.push(set);
     }
@@ -251,7 +251,7 @@ function newWorkoutRecord(day,prog){
   // a replaced exercise keeps its already-ticked sets in the record next to the replacement
   const all=P.ex.flatMap(e=>{const r=sw[e.id];if(!r)return [e];return (draft.ex[e.id]||[]).some(x=>x.ok)?[e,r]:[r]}).concat(draft.extra||[]),ex={};
   if(hasMissingWorkoutWeight(all))return null;
-  all.forEach(e=>{const s=(draft.ex[e.id]||[]).filter(r=>r.ok&&r.reps!=="").map(r=>({kg:+(r.kg??0),reps:+r.reps}));if(s.length)ex[e.id]=s});
+  all.forEach(e=>{const s=(draft.ex[e.id]||[]).filter(r=>r.ok&&r.reps!=="").map(r=>({kg:+(r.kg??0),reps:+r.reps,...(Array.isArray(r.mini)&&r.mini.length>1&&r.mini.reduce((x,y)=>x+y,0)===+r.reps?{mini:r.mini.slice()}:{})}));if(s.length)ex[e.id]=s});   // rest-pause rounds (rest-pause.js) ride along only while they still add up to reps
   const names={};all.forEach(e=>{if(ex[e.id])names[e.id]=e.n});
   const memo={};Object.entries(draft.memo||{}).forEach(([k,v])=>{if(ex[k]&&v.trim())memo[k]=v.trim()});const note=(draft.note||"").trim();
   const rec={date:day,prog,ex,names,loc:draft.loc||curLoc};if(PROGS[prog]&&PROGS[prog].name)rec.pn=PROGS[prog].name;if(day===TODAY)rec.at=Date.now();if(Object.keys(memo).length)rec.memo=memo;if(note)rec.note=note;
