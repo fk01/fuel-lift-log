@@ -45,7 +45,7 @@ function render(){const body=document.getElementById("gen-body");if(!body||!st)r
     </div>
     <div class="rps-foot"><button type="button" id="rps-undo" ${st.rounds.length&&!resting?"":"hidden"}>${t("ย้อนรอบล่าสุด")}</button>${rowsOf(e)[st.i]?.ok?`<button type="button" id="rps-clear">${t("ยกเลิกเซ็ตนี้")}</button>`:""}<button type="button" id="rps-rest" aria-label="${t("พัก")}">${t("พัก")} ${st.rest}s ✎</button></div>
   </div>`);
-  const inp=body.querySelector("#rps-in"),now=body.querySelector("#rps-sumnow"),sync=()=>{st.cur=clampN(inp.value);if(now)now.textContent=total()+st.cur;const l=body.querySelector("#rps-log");if(l){l.disabled=!(st.cur>0);l.textContent=st.cur<MIN_REPS?`${t("ไม่ถึง 5 ครั้ง · จบเซ็ต")} · ${t("รวมรอบ")} ${total()+st.cur}`:`${t("ทำเสร็จ · พัก")} ${st.rest} ${t("วินาที")}`}};
+  const inp=body.querySelector("#rps-in"),now=body.querySelector("#rps-sumnow"),sync=()=>{st.cur=clampN(inp.value);if(now)now.textContent=total()+st.cur;const l=body.querySelector("#rps-log");if(l){l.disabled=!(st.cur>0);l.textContent=st.cur<MIN_REPS?`${t("ไม่ถึง 5 ครั้ง · จบเซ็ต").replace("5",MIN_REPS)} · ${t("รวมรอบ")} ${total()+st.cur}`:`${t("ทำเสร็จ · พัก")} ${st.rest} ${t("วินาที")}`}};
   body.querySelectorAll(".rps-pm").forEach(b=>b.addEventListener("click",()=>{inp.value=Math.max(0,clampN(inp.value)+(+b.dataset.d));sync()}));
   inp?.addEventListener("input",sync);if(inp)sync();
   body.querySelector("#rps-log")?.addEventListener("click",()=>{const x=clampN(inp.value);if(!(x>0))return;st.rounds.push(x);if(x<MIN_REPS)commit();else startRest()});

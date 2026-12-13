@@ -525,6 +525,10 @@ const srv = http.createServer((q, r) => {
     assert.ok(order.length >= 1); assert.ok(inPlan.length < all.length, "off-plan programs hidden");
     assert.equal(await p.locator("#gen-body [data-pnew]").count(), 0, "+ New hidden while a plan is on");
     assert.match(await p.locator("#gen-body .pa-step").nth(1).innerText(), /Plan A/);
+    await p.evaluate(() => closeGen());
+    // slot names match like the Train card (case, "(…)" suffix); malformed plans are skipped
+    await p.evaluate(() => { const sl = SCHED.plans[0].slots.map(n => n.toUpperCase() + " (old)"); SCHED = { active: "p1", plans: [{ id: 5, name: "bad", n: 2, slots: [] }, { id: "p1", name: "Plan A", n: 2, slots: sl }] }; save("sched", SCHED); paTab = "gym"; openPlanAdd(); });
+    assert.deepEqual((await rows()).filter(r => slots.includes(r.n)).map(r => r.n), order, "normalised names still match");
   });
 
   await b.close(); srv.close();
