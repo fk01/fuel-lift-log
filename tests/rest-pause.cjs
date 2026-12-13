@@ -28,7 +28,7 @@ const srv = http.createServer((q, r) => {
   const roundIn = async (p, n) => { await p.evaluate(n => { const i = document.getElementById("rps-in"); i.value = n; i.dispatchEvent(new Event("input", { bubbles: true })); }, n); };
   const logRound = async (p, n) => { await roundIn(p, n); await p.click("#rps-log"); };
   const setKg = async p => { await p.evaluate(() => { const e = sessEx()[0]; for (let i = 0; i < draft.ex[e.id].length; i++) { const k = document.getElementById("kg-" + e.id + "-" + i); k.value = "40"; k.dispatchEvent(new Event("input", { bubbles: true })); } }); };
-  const openRp = async p => { await setKg(p); await p.click("#exs .pg-on .ls-rp"); await p.waitForSelector("#gen-sheet:not([hidden]) #rps-in"); };
+  const openRp = async (p, keepKg) => { if (!keepKg) await setKg(p); await p.click("#exs .pg-on .ls-rp"); await p.waitForSelector("#gen-sheet:not([hidden]) #rps-in"); };
 
   await tc("Rest-pause button sits under + / − row, target >= 44px, opens the sheet for the first unticked set", async ({ p }) => {
     const s = await p.evaluate(() => { const c = document.querySelector("#exs .ex.pg-on"), b = c.querySelector(".ls-bar .ls-rp"), a = c.querySelector(".ls-add"), rb = b.getBoundingClientRect(), ra = a.getBoundingClientRect(); return { below: rb.top >= ra.bottom - 1, h: rb.height, w: rb.width }; });
@@ -85,6 +85,23 @@ const srv = http.createServer((q, r) => {
     assert.deepEqual(await p.evaluate(() => draft.ex[sessEx()[0].id][0].mini), [8, 4, 2]);
     await p.evaluate(() => { const i = document.getElementById("rp-" + sessEx()[0].id + "-0"); i.value = "14"; i.dispatchEvent(new Event("input", { bubbles: true })); i.value = "14"; });
     assert.equal(await p.evaluate(() => draft.ex[sessEx()[0].id][0].mini), undefined, "typed total clears mini (14 again would not resurrect it)");
+  });
+
+  await tc("blank weight: suggestion (greyed last weight) is used so the set still ticks; no suggestion → asks for weight first", async ({ p }) => {
+    const id = await p.evaluate(() => sessEx()[0].id);
+    // no history, no weight: the weight pad opens instead of a sheet that cannot tick
+    await p.click("#exs .pg-on .ls-rp"); await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(() => !document.getElementById("pad").hidden), true, "weight pad opens");
+    assert.equal(await p.evaluate(() => document.getElementById("gen-sheet").hidden || !document.getElementById("rps-in")), true, "no sheet");
+    await p.evaluate(() => { padClose(); });
+    // with a last session the blank box shows a suggestion: use it
+    await p.evaluate(id => { const d = new Date(); d.setDate(d.getDate() - 5); localStorage.setItem("gymlog", JSON.stringify([{ date: d.toISOString().slice(0, 10), prog: draft.prog, ex: { [id]: [{ kg: 14, reps: 8 }, { kg: 16, reps: 8 }] }, names: {}, dur: 3000 }])); }, id);
+    await p.reload(); await p.waitForFunction(() => typeof startPlanItem === "function");
+    await p.evaluate(() => { document.getElementById("login").hidden = true; location.hash = "gym"; cancelProg(); setDayMode("train"); pickLoc("gym"); startPlanItem("push", true); }); await p.waitForTimeout(900);
+    await p.evaluate(id => { draft.ex[id].forEach(r => r.kg = ""); save("gymdraft", draft); renderEx(); }, id); await p.waitForTimeout(300);
+    await openRp(p, true); await logRound(p, 8); await p.click("#rps-skip"); await roundIn(p, 7); await p.click("#rps-end"); await p.waitForTimeout(600);
+    const r = await p.evaluate(id => ({ row: draft.ex[id][0], chk: document.getElementById("ok-" + id + "-0").checked }), id);
+    assert.equal(r.row.ok, true, "ticked"); assert.equal(+r.row.kg, 14, "suggested weight used"); assert.equal(r.row.reps, "15"); assert.equal(r.chk, true);
   });
 
   await tc("sheet: no horizontal overflow, buttons >= 44px", async ({ p }) => {

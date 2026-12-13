@@ -67,7 +67,14 @@ function commit(){const {e,i,rounds}=st,id=CSS.escape(e.id),sum=total();clearInt
   if(!was)ok.click();   // the app's own tick → rest timer, fold, hero
   else{save("gymdraft",draft);renderEx();try{updWoBar();renderHero()}catch(_){}}
   save("gymdraft",draft)}
+// A set needs a weight before it can be ticked (same rule as the tick). Fill it the way the tick does: previous set, else the greyed suggestion; none → ask for it instead of opening the sheet.
+function ensureKg(card,e,i){const rows=rowsOf(e),r=rows[i];if(draft.fromHist||allowsBlankWorkoutWeight(e)||!isBlankWorkoutWeight(r.kg))return true;
+  const kb=card.querySelector(`#kg-${CSS.escape(e.id)}-${i}`);if(!kb)return true;
+  const prev=rows.slice(0,i).reverse().find(q=>+q.kg>0),ph=+kb.placeholder,v=prev?toDisp(prev.kg,e.u||"kg"):ph>0?ph:null;
+  if(v==null){toast(t("ใส่น้ำหนักก่อนติ๊ก"));openPad(kb);return false}
+  kb.value=String(v);kb.dispatchEvent(new Event("input",{bubbles:true}));return true}
 function open(card,e,i,prefill){const r=rowsOf(e)[i];if(!r)return;
+  if(!ensureKg(card,e,i))return;
   if(st&&st.rounds.length)kept[st.e.id+":"+st.i]=st.rounds.slice();   // previous sheet dismissed in the input phase
   st={card,e,i,rounds:prefill?prefill.slice():(kept[e.id+":"+i]||[]),phase:"input",rest:restSecs(),end:0};
   openGen(`Rest-pause`,"",()=>render())}
