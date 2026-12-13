@@ -143,7 +143,11 @@ const srv = http.createServer((q, r) => {
     await setRounds(p, [9, 8, 7, 6, 5, 4, 3, 2]);
     assert.equal(await p.evaluate(() => !document.getElementById("rps-add")), true, "no add button at 8 rounds");
     const en = await p.evaluate(() => ({ del: EN["ลบ"], reps: EN["ครั้ง"], goal: EN["เป้า"] }));
-    assert.notEqual(en.del, "Remove"); assert.notEqual(en.reps, "reps"); assert.notEqual(en.goal, "target");
+    assert.notEqual(en.del, "Remove round"); assert.equal(en.reps, "Reps", "shared EN word unchanged"); assert.notEqual(en.goal, "target");
+    assert.equal(await p.evaluate(() => EN["ครั้ง_r"]), "reps");
+    await p.evaluate(() => { lang = "th"; }); await p.click('#gen-body [data-m="0"]');
+    const th = await p.textContent("#gen-body .rps");   // Thai mode shows the plain words (t() drops the _r suffix)
+    assert.match(th, /เป้า \d/); assert.match(th, / ครั้ง/); assert.doesNotMatch(th, /_r|ครั้งรวม|เป้าครั้ง/);
   });
 
   await tc("share card: a long rounds line is squeezed into its column", async ({ p }) => {
