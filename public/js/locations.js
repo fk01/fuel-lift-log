@@ -273,7 +273,7 @@ document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.clos
 /* ---------- today's plan: every program scheduled today, as a checklist ---------- */
 const TOD=[["am","เช้า"],["noon","กลางวัน"],["pm","เย็น"],["night","ค่ำ"]];
 const todRank=k=>{const p=PROGS[k],i=TOD.findIndex(q=>q[0]===p.tod);if(i>=0)return i;return isCardio(p)?(p.tag==="run"?.5:2.5):1.5};
-let SCHED=load("sched",null);   // weekly schedule {n:1-7, slots:[program name]}: Day 1..N queue (train-week.js)
+let SCHED=load("sched",null);   // plans {active, plans:[{id,name,n:1-7,slots:[program name]}]}: Day 1..N queue (train-week.js)
 let dayPlan=load("dayplan",{});const dp=()=>dayPlan.date===TODAY?dayPlan:(dayPlan={date:TODAY,add:[],del:[]});
 const planList=()=>{const d=dp(),ks=[...new Set(planKeys(DAY).filter(k=>!d.del.includes(k)).concat(d.add))].filter(k=>PROGS[k]);
   /* a program deleted after it was logged: keep showing today's done entry via a hidden (non-saved, non-listed) stand-in */
