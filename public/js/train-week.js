@@ -38,10 +38,11 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     return [...m.entries()].map(([name, keys]) => ({ name, keys }));
   }
   // weekly schedule: day slots 1..N, each holds a program name; the queue follows the slots, never the calendar
-  // Train chips: today's slot + the next two, then "+N all" (opens the schedule sheet); same height for 1-7 days
+  // Train chips: today's slot + the next two, then "+N all"; tapping it shows every day of the plan (Day 1..N) + "less"
   const chipsOf = (R, f, start) => { if (!SCH()) return R.map(f);
+    if (allOpen && R.length > 3) return R.map(f).concat([`<button type="button" class="tw-more" data-tw="all" aria-expanded="true"><b>−</b><small>${L("ย่อ", "less")}</small></button>`]);
     const nx = start >= 0 ? start : Math.max(0, rotState().next), idx = [...Array(Math.min(3, R.length))].map((_, k) => (nx + k) % R.length), rest = R.length - idx.length;
-    return idx.map(j => f(R[j], j)).concat(rest > 0 ? [`<button type="button" class="tw-more" data-tw="manage"><b>+${rest}</b><small>${L("ทั้งหมด", "all")} ›</small></button>`] : []); };
+    return idx.map(j => f(R[j], j)).concat(rest > 0 ? [`<button type="button" class="tw-more" data-tw="all" aria-expanded="false"><b>+${rest}</b><small>${L("ทั้งหมด", "all")} ›</small></button>`] : []); };
   function rotation() {
     const sc = SCH(); if (!sc) return legacyRotation();
     const out = [];

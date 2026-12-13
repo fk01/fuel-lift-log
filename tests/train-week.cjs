@@ -421,6 +421,16 @@ const srv = http.createServer((q, r) => {
     await p.evaluate(() => { SCHED.plans[0] = { ...SCHED.plans[0], n: 3, slots: SCHED.plans[0].slots.slice(0, 3) }; save("sched", SCHED); renderGym(); });
     assert.equal(await p.locator("#locpick .tw-q .tw-more").count(), 0, "3 days: no more chip");
   });
+  await tc("schedule: '+N all' shows every plan day inline (Day 1..N), 'less' folds back", async ({ p }) => {
+    await setSched(p, 7, [0, 1, 2, 3, 0, 1, 2]);
+    await p.locator("#locpick .tw-q .tw-more").click(); await p.waitForTimeout(200);
+    const dn = await p.locator("#locpick .tw-q .tw-dn").allInnerTexts();
+    assert.deepEqual(dn.map(x => x.trim()), [1, 2, 3, 4, 5, 6, 7].map(i => "Day " + i), "all 7 days shown in plan order");
+    assert.equal(await p.locator("#gen-sheet [data-pa]").count(), 0, "no Plans sheet instead");
+    assert.equal(await p.locator("#locpick .tw-q .tw-more").getAttribute("aria-expanded"), "true");
+    await p.locator("#locpick .tw-q .tw-more").click(); await p.waitForTimeout(200);
+    assert.equal(await p.locator("#locpick .tw-q > button").count(), 4, "folded: 3 chips + more");
+  });
   await tc("schedule: 1 day shows one chip; no weekly goal bar (mock tab 65)", async ({ p }) => {
     await setSched(p, 1, [0]);
     assert.equal(await p.locator("#locpick .tw-q > button").count(), 1);
