@@ -388,6 +388,11 @@ function openPlanPlace(k){const p=PROGS[k],cx=isCardio(p);
 let paTab="gym";
 // Add to today. Weights: place first, then that place's programs. Cardio: sport first, then where (per sport).
 let paLoc=null,paCx={},paEdit=false;
+// the active plan, validated like train-week.js cleanPlans(); slot names compared like its norm() ("Push A (…)" = "push a")
+const planNorm=n=>(String(n||"").replace(/\s*\(.*\)\s*$/,"")||String(n||"")).trim().toLowerCase();
+const activePlan=()=>{if(typeof SCHED==="undefined"||!SCHED||!Array.isArray(SCHED.plans))return null;
+  const ps=SCHED.plans.filter(q=>q&&typeof q.id==="string"&&typeof q.name==="string"&&Array.isArray(q.slots)).map(q=>{const n=Math.max(1,Math.min(7,Math.round(+q.n)||1));return {id:q.id,name:q.name.slice(0,30),slots:q.slots.slice(0,n).map(x=>typeof x==="string"?planNorm(x):"")}});
+  return ps.find(q=>q.id===SCHED.active)||ps[0]||null};
 function openPlanAdd(keepSel){const fresh=!(keepSel instanceof Set),ks=new Set(planList()),sel=fresh?new Set(ks):keepSel,locked=k=>!!planItemDone(k)||inProg(k);if(fresh){paCx={};paEdit=false}
   const gymLocs=LOCS.filter(l=>hasType(l,"gym")),cxLocs=LOCS.filter(l=>hasType(l,"cardio"));
   if(!paLoc||!gymLocs.some(l=>l.id===paLoc))paLoc=(gymLocs.find(l=>l.id===curLoc)||gymLocs[0]||{}).id;
@@ -400,9 +405,10 @@ function openPlanAdd(keepSel){const fresh=!(keepSel instanceof Set),ks=new Set(p
   const all=Object.keys(PROGS).filter(k=>k!=="free");let body;
   if(paTab==="cardio"){const list=all.filter(k=>isCardio(PROGS[k]));
     body=`<div class="pa-step">1 · ${t("กีฬาอะไร?")}<span class="pa-hb"><button class="pa-new" data-pedit>${t(paEdit?"เสร็จ":"แก้ไข")}</button>${paEdit?"":`<button class="pa-new" data-pnew>+ ${t("สร้างใหม่")}</button>`}</span></div><div class="pm-menu">${list.map(k=>row(k)+(sel.has(k)&&!locked(k)?cxWhere(k):"")).join("")||`<small class="note" style="padding:12px">${t("ยังไม่มีโปรแกรม")}</small>`}</div>`}
-  else{const list=all.filter(k=>!isCardio(PROGS[k])&&locOf(PROGS[k])===paLoc),cnt=id=>[...sel].filter(k=>PROGS[k]&&!isCardio(PROGS[k])&&locOf(PROGS[k])===id).length;
+  else{const ap=activePlan(),slot=k=>ap?ap.slots.indexOf(planNorm(PROGS[k].name)):0;   // a plan is on: only its programs (or ones already on today) can be picked
+    const list=all.filter(k=>!isCardio(PROGS[k])&&locOf(PROGS[k])===paLoc&&(slot(k)>=0||ks.has(k))).sort((a,b)=>(slot(a)<0?99:slot(a))-(slot(b)<0?99:slot(b))),cnt=id=>[...sel].filter(k=>PROGS[k]&&!isCardio(PROGS[k])&&locOf(PROGS[k])===id).length;
     body=`<div class="pa-step">1 · ${t("ไปที่ไหน?")}</div><div class="chips">${gymLocs.map(l=>`<button class="chip${l.id===paLoc?" on":""}" data-pl0="${esc(l.id)}">${esc(l.icon||"📍")} ${esc(t(l.name))}${cnt(l.id)?` · ${cnt(l.id)}`:""}</button>`).join("")}<button class="chip" data-pcnew>+ ${t("ที่ใหม่")}</button></div>
-      <div class="pa-step">2 · ${t("โปรแกรม")}<span class="pa-hb"><button class="pa-new" data-pedit>${t(paEdit?"เสร็จ":"แก้ไข")}</button>${paEdit?"":`<button class="pa-new" data-pnew>+ ${t("สร้างใหม่")}</button>`}</span></div><div class="pm-menu">${list.map(row).join("")||`<small class="note" style="padding:12px">${t("ที่นี่ยังไม่มีโปรแกรม")}</small>`}</div>`}
+      <div class="pa-step">2 · ${ap?esc(ap.name):t("โปรแกรม")}<span class="pa-hb"><button class="pa-new" data-pedit>${t(paEdit?"เสร็จ":"แก้ไข")}</button>${paEdit||ap?"":`<button class="pa-new" data-pnew>+ ${t("สร้างใหม่")}</button>`}</span></div><div class="pm-menu">${list.map(row).join("")||`<small class="note" style="padding:12px">${ap?esc(ap.name)+" · "+t("ไม่มีโปรแกรมของแผนที่นี่ ลองเลือกที่อื่นด้านบน"):t("ที่นี่ยังไม่มีโปรแกรม")}</small>`}</div>`}
   openGen(t("เพิ่มเข้าวันนี้"),`<div class="segc pa-tabs"><button class="chip" data-pt="gym" aria-pressed="${paTab==="gym"}">${t("เวท")}</button><button class="chip" data-pt="cardio" aria-pressed="${paTab==="cardio"}">${t("คาร์ดิโอ")}</button></div>
     ${body}<button class="btn primary sticky-b" data-pgo disabled>${t("เลือกโปรแกรม")}</button>`,
     b=>{const go=b.querySelector("[data-pgo]");const cxCh=()=>Object.entries(paCx).some(([k,l])=>sel.has(k)&&PROGS[k]&&PROGS[k].lastLoc!==l);
@@ -448,7 +454,7 @@ function quickProg(type,loc,done,back){const L=locById(loc),cx=type==="cardio",e
       const k=(cx?"x":"p")+Date.now().toString(36);PROGS[k]=cx?{name:n,kind:"cardio",icon:"🏃",track:"dist",ex:[],loc:"*",days:[]}:{name:n,sub:"",ex:ex.slice(),loc,days:[]};saveProgs();done(k)})};
   openGen(t(cx?"กีฬาใหม่":"โปรแกรมใหม่"),`<div class="qg stack" style="gap:10px"></div>`,draw)}
 Object.assign(EN,{"สถานที่ใหม่":"New place","สร้างสถานที่":"Create place","ใช้สำหรับคาร์ดิโอ":"For cardio","ใช้สำหรับเวท":"For weights","แก้อุปกรณ์ได้ภายหลังที่ เพิ่มเติม › สถานที่":"Edit equipment later in More › Places","ใส่ชื่อสถานที่":"Enter a place name","กีฬาใหม่":"New sport","โปรแกรมใหม่":"New program","ที่":"At","เช่น ว่ายน้ำ, ปั่นจักรยาน":"e.g. swimming, cycling","ชื่อ":"Name","เลือกที่ได้ตอนเพิ่มเข้าวันนี้":"Pick the place when adding to today","เพิ่มท่าได้ภายหลังที่ ✎ แก้โปรแกรม":"Add exercises later via ✎ Edit program","สร้าง":"Create","ท่าในโปรแกรม":"Exercises","ยังไม่มีท่า":"No exercises yet"});
-Object.assign(EN,{"สร้างใหม่":"New","กีฬาอะไร?":"Which sport?","ที่ไหน?":"Where?","ที่นี่ยังไม่มีโปรแกรม":"No programs here yet"});
+Object.assign(EN,{"ไม่มีโปรแกรมของแผนที่นี่ ลองเลือกที่อื่นด้านบน":"no plan program here; try another place above","สร้างใหม่":"New","กีฬาอะไร?":"Which sport?","ที่ไหน?":"Where?","ที่นี่ยังไม่มีโปรแกรม":"No programs here yet"});
 // one form, nothing is created until Create is tapped
 function openCreateProg(o){o=o||{};let ty=o.type||"gym",loc=o.loc&&locById(o.loc)?o.loc:hasType(hereLoc(),"gym")?curLoc:(LOCS.find(l=>hasType(l,"gym"))||{}).id;
   const draw=()=>{const gl=LOCS.filter(l=>hasType(l,"gym"));

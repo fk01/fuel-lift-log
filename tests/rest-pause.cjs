@@ -41,7 +41,7 @@ const srv = http.createServer((q, r) => {
     assert.match(await p.textContent("#gen-body .rps-sub"), /1/, "set 1 is the first unticked set");
   });
 
-  await tc("8+4+3+2: ONE set, reps = 17, mini saved, ticked, caption, full rest only after finish", async ({ p }) => {
+  await tc("8+7+6+2: ONE set, reps = 23, mini saved, ticked, caption, full rest only after finish", async ({ p }) => {
     await openRp(p);
     assert.equal(await p.isDisabled("#rps-log"), false, "round 1 is prefilled with the target reps");
     assert.equal(await p.inputValue("#rps-in"), "5", "prefilled with program target");
@@ -49,12 +49,12 @@ const srv = http.createServer((q, r) => {
     await p.waitForSelector("#rps-t");
     assert.equal(await p.evaluate(() => document.getElementById("rest").hidden), true, "no full rest page between rounds");
     assert.match(await p.textContent("#rps-t"), /^0:(09|10)$/);
-    await p.click("#rps-skip"); await logRound(p, 4); await p.click("#rps-skip"); await logRound(p, 3); await p.click("#rps-skip");
+    await p.click("#rps-skip"); await logRound(p, 7); await p.click("#rps-skip"); await logRound(p, 6); await p.click("#rps-skip");
     await roundIn(p, 2); await p.click("#rps-end"); await p.waitForTimeout(500);
     const r = await p.evaluate(() => { const e = sessEx()[0], row = draft.ex[e.id][0]; return { reps: row.reps, mini: row.mini, ok: row.ok, sets: draft.ex[e.id].length, ticked: draft.ex[e.id].filter(x => x.ok).length, rest: !document.getElementById("rest").hidden, cap: document.querySelector("#exs .pg-on .rps-cap")?.textContent.trim() }; });
-    assert.equal(r.reps, "17"); assert.deepEqual(r.mini, [8, 4, 3, 2]); assert.equal(r.ok, true);
+    assert.equal(r.reps, "23"); assert.deepEqual(r.mini, [8, 7, 6, 2]); assert.equal(r.ok, true);
     assert.equal(r.ticked, 1, "counts as one set"); assert.equal(r.rest, true, "the normal rest page starts after the set");
-    assert.match(r.cap, /8\+4\+3\+2/);
+    assert.match(r.cap, /8\+7\+6\+2/);
   });
 
   await tc("saved workout log keeps total reps and mini; editing reps drops the caption", async ({ p }) => {
@@ -85,12 +85,12 @@ const srv = http.createServer((q, r) => {
   });
 
   await tc("dismissing the sheet mid-rest keeps the rounds; reopening resumes; typed total clears mini", async ({ p }) => {
-    await openRp(p); await logRound(p, 8); await p.click("#rps-skip"); await logRound(p, 4);
+    await openRp(p); await logRound(p, 8); await p.click("#rps-skip"); await logRound(p, 6);
     await p.evaluate(() => closeGen()); await p.waitForTimeout(400);
     await openRp(p);
-    assert.equal(await p.evaluate(() => [...document.querySelectorAll("#gen-body .rps-chip b")].map(x => x.textContent).join("+")), "8+4", "rounds resumed");
+    assert.equal(await p.evaluate(() => [...document.querySelectorAll("#gen-body .rps-chip b")].map(x => x.textContent).join("+")), "8+6", "rounds resumed");
     await roundIn(p, 2); await p.click("#rps-end"); await p.waitForTimeout(400);
-    assert.deepEqual(await p.evaluate(() => draft.ex[sessEx()[0].id][0].mini), [8, 4, 2]);
+    assert.deepEqual(await p.evaluate(() => draft.ex[sessEx()[0].id][0].mini), [8, 6, 2]);
     await p.evaluate(() => { const i = document.getElementById("rp-" + sessEx()[0].id + "-0"); i.value = "14"; i.dispatchEvent(new Event("input", { bubbles: true })); i.value = "14"; });
     assert.equal(await p.evaluate(() => draft.ex[sessEx()[0].id][0].mini), undefined, "typed total clears mini (14 again would not resurrect it)");
   });
@@ -110,6 +110,15 @@ const srv = http.createServer((q, r) => {
     await openRp(p, true); await logRound(p, 8); await p.click("#rps-skip"); await roundIn(p, 7); await p.click("#rps-end"); await p.waitForTimeout(600);
     const r = await p.evaluate(id => ({ row: draft.ex[id][0], chk: document.getElementById("ok-" + id + "-0").checked }), id);
     assert.equal(r.row.ok, true, "ticked"); assert.equal(+r.row.kg, 14, "suggested weight used"); assert.equal(r.row.reps, "15"); assert.equal(r.chk, true);
+  });
+
+  await tc("a round under 5 reps ends the set at once (button says so; no rest between rounds)", async ({ p }) => {
+    await openRp(p); await logRound(p, 8); await p.click("#rps-skip");
+    await roundIn(p, 5); assert.match(await p.textContent("#rps-log"), /ทำเสร็จ · พัก|Done · rest/, "5 reps keeps going");
+    await roundIn(p, 4); assert.match(await p.textContent("#rps-log"), /ไม่ถึง 5 ครั้ง · จบเซ็ต|Under 5 reps/, "under 5 relabels the main button");
+    await p.click("#rps-log"); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => ({ row: draft.ex[sessEx()[0].id][0], sheet: !!document.getElementById("rps-t") }));
+    assert.equal(r.row.ok, true); assert.equal(r.row.reps, "12"); assert.deepEqual(r.row.mini, [8, 4]); assert.equal(r.sheet, false, "no round rest after the last round");
   });
 
   await tc("sheet: no horizontal overflow, buttons >= 44px", async ({ p }) => {
