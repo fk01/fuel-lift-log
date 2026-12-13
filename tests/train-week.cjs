@@ -405,6 +405,15 @@ const srv = http.createServer((q, r) => {
     assert.match(await p.locator("#locpick .tw-tag").innerText(), /2\/4/, "tag says Day 2/4");
     assert.equal(await p.locator("#locpick .tw-q .tw-dn").first().innerText().then(x => x.trim()), "Day 2", "first chip = today's slot");
   });
+  await tc("Pick another: the program just added becomes today's card", async ({ p }) => {
+    await setSched(p, 2, [0, 1]);
+    const before = (await p.locator("#locpick .tw-card .tw-ch b").innerText()).trim();
+    await p.locator('#locpick [data-tw="add"]').click(); await p.waitForSelector("#gen-sheet [data-padd]");
+    const target = await p.evaluate(b => { const r = [...document.querySelectorAll("#gen-sheet [data-padd]")].find(x => !x.classList.contains("sel") && x.querySelector("b").textContent.trim() !== b); r.click(); return r.querySelector("b").textContent.trim(); }, before);
+    await p.locator("#gen-sheet [data-pgo]").click(); await p.waitForTimeout(300);
+    assert.notEqual(target, before);
+    assert.equal((await p.locator("#locpick .tw-card .tw-ch b").innerText()).trim(), target, "added program leads the card");
+  });
   await tc("schedule: 7 days → today + next 2 + '+N all' chip, same row height", async ({ p }) => {
     await setSched(p, 7, [0, 1, 2, 3, 0, 1, 2].map((v, i) => i < 4 ? v : -1));
     const s = await p.evaluate(() => ({ chips: document.querySelectorAll("#locpick .tw-q > button").length, more: document.querySelector("#locpick .tw-q .tw-more")?.textContent || "", h: document.querySelector("#locpick .tw-q").getBoundingClientRect().height, head: document.querySelector("#locpick .tw-h")?.textContent || "" }));
