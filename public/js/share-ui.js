@@ -57,7 +57,7 @@
   };
 
   /* ---- workout card (user choice C): comic art clearly visible on top, big total volume, sets · exercises,
-     then every exercise as a small table SET · KG · REPS, two columns. Too many → shrink to 72%, then "+n more". ---- */
+     then every exercise as a small table SET · KG · REPS (+ a "REST-PAUSE 8+4+3+2" line under a rest-pause set), two columns. Too many → shrink to 72%, then "+n more". ---- */
   window.drawCard = async function (l) {
     try { await document.fonts.ready; } catch (e) {}
     const W = 1080, H = 1920, P = 84, ids = Object.keys(l.ex || {}).filter(id => (l.ex[id] || []).length);
@@ -65,19 +65,19 @@
     x.fillStyle = "#121418"; x.fillRect(0, 0, W, H);
     const bg = await comicImg(); if (bg) drawArt(x, bg, W, H, .6);
     const sets = Object.values(l.ex || {}).flat().length, vol = Math.round(volOf(l)), dur = +l.dur > 0 ? fmtDur(+l.dur) : null;
-    const items = ids.map(id => { const u = uOf(id); return { n: exName(id, l), u: (u || "kg").toUpperCase(), rows: (l.ex[id] || []).map((q, i) => [String(i + 1), (+q.kg || 0) > 0 ? (+toDisp(+q.kg, u) || 0).toFixed(1).padStart(4, "0") : "BW", /^\d+$/.test(String(q.reps ?? "")) ? String(q.reps).padStart(2, "0") : String(q.reps ?? "")]) }; });
+    const items = ids.map(id => { const u = uOf(id); return { n: exName(id, l), u: (u || "kg").toUpperCase(), rows: (l.ex[id] || []).map((q, i) => [String(i + 1), (+q.kg || 0) > 0 ? (+toDisp(+q.kg, u) || 0).toFixed(1).padStart(4, "0") : "BW", /^\d+$/.test(String(q.reps ?? "")) ? String(q.reps).padStart(2, "0") : String(q.reps ?? ""), Array.isArray(q.mini) && q.mini.length > 1 && q.mini.reduce((p, v) => p + v, 0) === +q.reps ? q.mini.join("+") : ""]) }; });   // 4th = rest-pause rounds "8+4+3+2" (mock tab 67 B)
     const GAP = 44, colW = (W - P * 2 - GAP) / 2, listBottom = H - P - 30 - 70, headH = 470, headTop = Math.round(H * .3);
     // layout: pairs of exercises side by side; each block = name + header row + one row per set
     let L2 = null;
     for (const sc of [1, .9, .8, .72]) {
       const nameH = Math.round(46 * sc), hdrH = Math.round(30 * sc), rowH = Math.round(38 * sc), gap = Math.round(30 * sc);
-      const bh = it => nameH + hdrH + it.rows.length * rowH + gap;
+      const subH = Math.round(30 * sc), bh = it => nameH + hdrH + it.rows.length * rowH + it.rows.filter(r => r[3]).length * subH + gap;
       const budget = listBottom - headTop - headH; let used = 0, n = 0;
       for (let i = 0; i < items.length; i += 2) { const h = Math.max(bh(items[i]), items[i + 1] ? bh(items[i + 1]) : 0); if (used + h > budget) break; used += h; n = Math.min(items.length, i + 2); }
-      L2 = { sc, nameH, hdrH, rowH, gap, bh, n, used };
+      L2 = { sc, nameH, hdrH, rowH, gap, bh, n, used, subH };
       if (n === items.length) break;
     }
-    const { sc, nameH, hdrH, rowH, gap, bh, n, used } = L2, more = items.length - n;
+    const { sc, nameH, hdrH, rowH, gap, bh, n, used, subH } = L2, more = items.length - n;
     const listTop = listBottom - used - (more > 0 ? Math.round(44 * sc) : 0);
     const divY = listTop - 26, statY = divY - 40, volY = statY - 120, titleY = volY - 180;
     // shade only behind the text (the art above stays clear); text gets a shadow instead of a heavy box
@@ -104,9 +104,10 @@
         x.fillText(nm, cx, yy); yy += hdrH;
         x.fillStyle = "rgba(255,255,255,.55)"; x.font = `500 ${Math.round(22 * sc)}px ${mono}`;
         x.fillText(L("เซ็ต", "SET"), cx, yy); x.textAlign = "right"; x.fillText(it.u, kgX, yy); x.fillText(L("ครั้ง", "REPS"), rpX, yy);
-        it.rows.forEach(([sn, kg, rp]) => { yy += rowH; x.font = `500 ${Math.round(30 * sc)}px ${mono}`;
+        it.rows.forEach(([sn, kg, rp, mi]) => { yy += rowH; x.font = `500 ${Math.round(30 * sc)}px ${mono}`;
           x.textAlign = "left"; x.fillStyle = "rgba(255,255,255,.6)"; x.fillText(sn, cx, yy);
-          x.textAlign = "right"; x.fillStyle = "rgba(255,255,255,.92)"; x.fillText(kg, kgX, yy); x.fillText(rp, rpX, yy); });
+          x.textAlign = "right"; x.fillStyle = "rgba(255,255,255,.92)"; x.fillText(kg, kgX, yy); x.fillText(rp, rpX, yy);
+          if (mi) { yy += subH; x.font = `500 ${Math.round(24 * sc)}px ${mono}`; x.fillStyle = "rgba(255,201,60,.9)"; x.fillText("REST-PAUSE " + mi, rpX, yy); } });   // total stays in REPS; rounds on a small amber line under the set
       });
       y += Math.max(...pair.map(bh));
     }

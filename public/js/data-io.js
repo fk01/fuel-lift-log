@@ -30,7 +30,7 @@ document.getElementById("export").addEventListener("click",async()=>{
     ["/css/ux-round5.css?v=1", "data-ux-round5"],
     ["/css/ux-round6.css?v=1", "data-ux-round6"],
     ["/css/ux-round7.css?v=2", "data-ux-round7"],
-    ["/css/rest-pause.css?v=2", "data-rest-pause"],
+    ["/css/rest-pause.css?v=3", "data-rest-pause"],
     ["/css/tick-left.css?v=1", "data-tick-left"],
     ["/css/plan-pick.css?v=1", "data-plan-pick"]
   ];
