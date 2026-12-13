@@ -93,8 +93,8 @@ const srv = http.createServer((q, r) => {
 
   await tc("replace while editing a past workout moves its sets", async ({ p }) => {
     await p.evaluate(() => { cancelProg(); logs = [{ date: "2026-11-12", prog: "push", loc: "gym", ex: { "chest-press": [{ kg: 40, reps: 8 }, { kg: 40, reps: 7 }], "incline-db": [{ kg: 12, reps: 8 }] } }]; save("gymlog", logs); renderSessions(); });
-    await p.locator("#tab-stats").dispatchEvent("click");
-    await p.locator('#hist-mode [data-m="list"]').click();
+    await p.locator("#tab-more").dispatchEvent("click"); await p.locator('[data-sv-go="hist"]').dispatchEvent("click");
+    await p.locator('#hist-mode [data-m="list"]').dispatchEvent("click");
     const row = p.locator("#sessions details").first();
     if (!await row.evaluate(el => el.open)) await row.locator("summary").click();
     await row.locator("[data-ed]").click();

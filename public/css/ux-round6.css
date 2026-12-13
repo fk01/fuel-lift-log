@@ -1,0 +1,13 @@
+/* UX round 6 (mock tab 54): Stats tab removed; history + body weight live in More. */
+.sv-back{display:none;align-items:center;gap:12px;min-height:48px}
+body[data-sv] .sv-back{display:flex}
+.sv-back button{min-height:44px;padding:0 12px 0 0;background:none;border:0;color:var(--c-accent,#ffc93c);font:600 15px var(--f-body)}
+.sv-back b{font:700 20px var(--f-body);color:var(--c-fg,#d9dadc)}
+html:root body[data-sv] #v-stats :is(#st-head,#st-tabs,.st-ai,.stats-tools){display:none!important}
+html:root body[data-sv=hist] #v-stats .st-pane[data-pane=train]>.stack:not(#hist-sec){display:none!important}
+html:root body[data-sv=hist] #v-stats :is(#hist-mode,#hist-sec .sec-t,#hist-chart){display:none!important}
+html:root body[data-sv=hist] #v-stats .st-pane[data-pane=body]{display:none!important}
+html:root body[data-sv=body] #v-stats .st-pane[data-pane=train]{display:none!important}
+html:root body[data-sv=body] #v-stats .st-pane[data-pane=body]{display:block!important}
+html:root body[data-sv=hist] #v-stats .st-pane[data-pane=body]{display:none!important}
+html:root body[data-sv] #v-stats .gs-stats{display:none!important}

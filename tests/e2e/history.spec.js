@@ -10,8 +10,8 @@ const history = {
 };
 
 const openList = async page => {
-  await page.locator("#tab-stats").click();
-  await page.locator('#hist-mode [data-m="list"]').click();
+  await page.locator("#tab-more").click(); await page.locator('[data-sv-go="hist"]').click();
+  await page.locator('#hist-mode [data-m="list"]').dispatchEvent("click");
   return page.locator("#sessions details.log");
 };
 
@@ -34,14 +34,14 @@ test.describe("History (Stats tab)", () => {
     await expect(rows.nth(0).locator("table")).toContainText("60×5");
   });
 
-  test("chart mode and list mode both render", async ({ page, openApp }) => {
+  test("history lives in More (no Stats tab) and renders the list", async ({ page, openApp }) => {
     await openApp(history);
-    await page.locator("#tab-stats").click();
-    await page.locator('#hist-mode [data-m="chart"]').click();
-    await expect(page.locator("#hist-chart")).toBeVisible();
-    await expect(page.locator("#sessions")).toBeHidden();
-    await page.locator('#hist-mode [data-m="list"]').click();
+    await expect(page.locator("#tab-stats")).toHaveCount(0);
+    await page.locator("#tab-more").click(); await page.locator('[data-sv-go="hist"]').click();
     await expect(page.locator("#sessions")).toBeVisible();
+    await expect(page.locator("#hist-mode")).toBeHidden();
+    await page.locator("#sv-back").click();
+    await expect(page.locator("#v-more")).toBeVisible();
   });
 
   test("a workout logged just now shows up first in history", async ({ page, openApp }) => {
@@ -62,7 +62,7 @@ test.describe("History (Stats tab)", () => {
 
   test("with no history, Stats explains instead of showing zeros", async ({ page, openApp }) => {
     await openApp({ gymlog: [] });
-    await page.locator("#tab-stats").click();
+    await page.locator("#tab-more").click(); await page.locator('[data-sv-go="hist"]').click();
     await expect(page.locator("#v-stats .gs-stats")).toContainText("กราฟจะขึ้นหลังเล่น workout แรก");
     await expect(page.locator("#sessions details.log")).toHaveCount(0);
   });

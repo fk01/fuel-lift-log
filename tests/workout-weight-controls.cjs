@@ -153,9 +153,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 430, height: 932 }
     await assertToastClearance([".tabbar"]);
     await assertFontSize("#v-home .hq-day small", 12);
 
-    await page.locator("#tab-stats").dispatchEvent("click");
-    await page.locator("#hist-plot svg text").first().waitFor();
-    await assertFontSize("#hist-plot svg text", 12);
+    // (Stats chart removed in round 6: history is a list in More)
 
     await page.locator("#tab-more").dispatchEvent("click");
     await page.locator("#lib-open").click();
