@@ -134,6 +134,26 @@ const srv = http.createServer((q, r) => {
     assert.equal(txt.filter(x => x.startsWith("REST-PAUSE")).length, 1, "only sets whose rounds add up get the line");
   });
 
+  await tc("Cancel | ✓ Save bar stays after edits; max 8 rounds; shared EN words untouched", async ({ p }) => {
+    await openRp(p);
+    const bar = () => p.evaluate(() => { const b = document.querySelector("#gen-body .sheet-act"); return b ? { n: b.querySelectorAll("button").length, cancel: !!b.querySelector("[data-gen-close]"), tick: /^\s*✓/.test(document.getElementById("rps-save").textContent) } : null; });
+    const before = await bar();
+    await p.click('#gen-body [data-p="0"]'); await setRounds(p, [9, 4]);
+    assert.deepEqual(await bar(), before); assert.deepEqual(before, { n: 2, cancel: true, tick: true });
+    await setRounds(p, [9, 8, 7, 6, 5, 4, 3, 2]);
+    assert.equal(await p.evaluate(() => !document.getElementById("rps-add")), true, "no add button at 8 rounds");
+    const en = await p.evaluate(() => ({ del: EN["ลบ"], reps: EN["ครั้ง"], goal: EN["เป้า"] }));
+    assert.notEqual(en.del, "Remove"); assert.notEqual(en.reps, "reps"); assert.notEqual(en.goal, "target");
+  });
+
+  await tc("share card: a long rounds line is squeezed into its column", async ({ p }) => {
+    const w = await p.evaluate(async () => { let mw = null; const f = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (t, x, y, m) { if (String(t).startsWith("REST-PAUSE")) mw = m; return f.apply(this, arguments); };
+      const m = [12, 11, 10, 10, 10, 10, 10, 10];
+      try { await drawCard({ date: "2026-12-13", prog: draft.prog, dur: 0, names: { a: "A" }, ex: { a: [{ kg: 40, reps: 83, mini: m }] } }); } finally { CanvasRenderingContext2D.prototype.fillText = f; } return mw; });
+    assert.ok(w > 0 && w < 540, "maxWidth = column width");
+  });
+
   await tc("sheet: no horizontal overflow, buttons >= 44px", async ({ p }) => {
     await openRp(p);
     const r = await p.evaluate(() => ({ hs: document.documentElement.scrollWidth > innerWidth, small: [...document.querySelectorAll("#gen-body .rps button")].filter(b => b.getBoundingClientRect().height && b.getBoundingClientRect().height < 44).map(b => b.id || b.className) }));

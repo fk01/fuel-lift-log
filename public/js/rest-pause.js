@@ -1,7 +1,7 @@
 // rest-pause.js — rest-pause / myo-reps set: several mini-rounds (8+4+3+2) with a short rest count as ONE set. The lifter does every round first, then enters them all at once (no timer).
 // Classic script: shares globals with the other files in /js (load order is set in index.html).
 // Row keeps `reps` = total (so volume, PR, history keep working) and `mini` = [8,4,3,2].
-Object.assign(EN,{"รอบ":"Round","ครั้ง":"reps","นับเป็น 1 เซ็ต":"counts as 1 set","เป้า":"target","ลด":"Less","เพิ่ม":"More","ลบ":"Remove","เพิ่มรอบ":"Add round","ใช้แบบครั้งก่อน":"Same as last time","บันทึกเซ็ต":"Save","ใส่จำนวนครั้ง":"Enter reps","Rest-pause · กรอกทีเดียว":"Rest-pause · enter once","เล่นต่อเนื่อง พักสั้นๆ นับในใจ จนรอบไหนได้ไม่ถึง 5 ครั้งก็หยุด แล้วค่อยมากรอกทีเดียว":"Keep going with short rests, count in your head, stop when a round is under 5 reps, then enter it all at once","ไม่พบเซ็ตนี้ ลองใหม่":"Set not found, try again"});
+Object.assign(EN,{"รอบ":"Round","ครั้งรวม":"reps","นับเป็น 1 เซ็ต":"counts as 1 set","เป้าครั้ง":"target","ลดรอบ":"Less, round","เพิ่มครั้งรอบ":"More, round","ลบรอบ":"Remove round","เพิ่มรอบ":"Add round","ใช้แบบครั้งก่อน":"Same as last time","บันทึกเซ็ต":"Save","ใส่จำนวนครั้ง":"Enter reps","Rest-pause · กรอกทีเดียว":"Rest-pause · enter once","เล่นต่อเนื่อง พักสั้นๆ นับในใจ จนรอบไหนได้ไม่ถึง 5 ครั้งก็หยุด แล้วค่อยมากรอกทีเดียว":"Keep going with short rests, count in your head, stop when a round is under 5 reps, then enter it all at once","ไม่พบเซ็ตนี้ ลองใหม่":"Set not found, try again"});
 (()=>{
 const box=document.getElementById("exs");if(!box)return;
 const MIN_REPS=5,MAX_ROUNDS=8;   // a round under 5 reps = out of gas: stop there (a hint only; rounds are entered after the set)
@@ -25,29 +25,29 @@ box.addEventListener("input",()=>{mo.disconnect();try{wire()}finally{mo.observe(
 
 /* ---- sheet (mock tab 66 C): do every round first, then enter them all at once: one row per round with − / + ---- */
 const sum=a=>a.reduce((x,y)=>x+y,0);
-const clampN=v=>Math.max(0,Math.min(99,Math.floor(+v||0)));
-// Rounds of this set last session (same exercise, same set number; else its last set): mini if it was a rest-pause set, else the plain reps.
-function lastRounds(e,i){let l=null;for(const x of logs)if(x&&x.ex&&Array.isArray(x.ex[e.id])&&x.ex[e.id].length&&(!l||x.date>=l.date))l=x;if(!l)return null;
+const clampN=v=>Math.max(0,Math.min(999,Math.floor(+v||0)));
+// Rounds of this set in the last session before this workout's day (same exercise, same set number; else its last set): mini if it was a rest-pause set, else the plain reps.
+function lastRounds(e,i){const before=draft.day||DAY;let l=null;for(const x of logs)if(x&&x.ex&&x.date<before&&Array.isArray(x.ex[e.id])&&x.ex[e.id].length&&(!l||x.date>=l.date))l=x;if(!l)return null;
   const s=l.ex[e.id],r=s[i]||s[s.length-1];if(!r)return null;return Array.isArray(r.mini)&&r.mini.length>1?r.mini.map(clampN):+r.reps>0?[clampN(r.reps)]:null}
 function render(){const body=document.getElementById("gen-body");if(!body||!st)return;
   const {e,i,R,L}=st,r=rowsOf(e)[i]||{},u=e.u||"kg",kg=+r.kg>0?`${toDisp(r.kg,u)} ${u}`:"",good=R.filter(x=>x>0),tot=sum(good);
-  const rows=R.map((x,k)=>`<li><span class="rps-rl">${t("รอบ")} ${k+1}</span><div class="rps-step"><button type="button" class="rps-pm" data-m="${k}" aria-label="${t("ลด")} ${t("รอบ")} ${k+1}">−</button><input type="number" readonly inputmode="none" data-pad="reps" class="rps-in" id="rps-in-${k}" data-k="${k}" value="${x}" aria-label="${t("รอบ")} ${k+1}"><button type="button" class="rps-pm" data-p="${k}" aria-label="${t("เพิ่ม")} ${t("รอบ")} ${k+1}">+</button></div>${R.length>1?`<button type="button" class="rps-x" data-x="${k}" aria-label="${t("ลบ")} ${t("รอบ")} ${k+1}">✕</button>`:'<span class="rps-x" aria-hidden="true"></span>'}</li>`).join("");
+  const rows=R.map((x,k)=>`<li><span class="rps-rl">${t("รอบ")} ${k+1}</span><div class="rps-step"><button type="button" class="rps-pm" data-m="${k}" aria-label="${t("ลดรอบ")} ${k+1}">−</button><input type="number" readonly inputmode="none" data-pad="reps" class="rps-in" id="rps-in-${k}" data-k="${k}" value="${x}" aria-label="${t("รอบ")} ${k+1}"><button type="button" class="rps-pm" data-p="${k}" aria-label="${t("เพิ่มครั้งรอบ")} ${k+1}">+</button></div>${R.length>1?`<button type="button" class="rps-x" data-x="${k}" aria-label="${t("ลบรอบ")} ${k+1}">✕</button>`:'<span class="rps-x" aria-hidden="true"></span>'}</li>`).join("");
   const last=L&&L.length>1&&L.join("+")!==R.join("+")?`<button type="button" class="rps-last" id="rps-last">${t("ใช้แบบครั้งก่อน")} <b>${L.join(" + ")}</b></button>`:"";
   body.querySelector(".rps")?.remove();
   body.insertAdjacentHTML("beforeend",`<div class="rps">
-    <p class="rps-sub"><b>${esc(e.n)}</b><span>${t("เซ็ต")} ${i+1}${kg?" · "+esc(kg):""}${e.r?` · ${t("เป้า")} ${esc(e.r)} ${t("ครั้ง")}`:""}</span></p>
+    <p class="rps-sub"><b>${esc(e.n)}</b><span>${t("เซ็ต")} ${i+1}${kg?" · "+esc(kg):""}${e.r?` · ${t("เป้าครั้ง")} ${esc(e.r)} ${t("ครั้งรวม")}`:""}</span></p>
     ${last}<ol class="rps-rows">${rows}</ol>
     ${R.length<MAX_ROUNDS?`<button type="button" class="rps-add" id="rps-add">+ ${t("เพิ่มรอบ")}</button>`:""}
-    <p class="rps-tot"><b id="rps-sum">${tot}</b> ${t("ครั้ง")} · <span id="rps-n">${good.length}</span> ${typeof lang!=="undefined"&&lang!=="th"?"rounds":"รอบ"} · ${t("นับเป็น 1 เซ็ต")}</p>
-    <div class="rps-act"><button class="btn primary" id="rps-save" type="button"></button></div>
+    <p class="rps-tot"><b id="rps-sum">${tot}</b> ${t("ครั้งรวม")} · <span id="rps-n">${good.length}</span> ${typeof lang!=="undefined"&&lang!=="th"?"rounds":"รอบ"} · ${t("นับเป็น 1 เซ็ต")}</p>
+    <div class="actions sheet-act rps-act"><button type="button" class="btn" data-gen-close>${t("ยกเลิก")}</button><button class="btn primary" id="rps-save" type="button">✓ <span id="rps-save-t"></span></button></div>
     ${r.ok?`<div class="rps-foot"><button type="button" id="rps-clear">${t("ยกเลิกเซ็ตนี้")}</button></div>`:""}
     <p class="rps-hint">${bolt}<span>${t("เล่นต่อเนื่อง พักสั้นๆ นับในใจ จนรอบไหนได้ไม่ถึง 5 ครั้งก็หยุด แล้วค่อยมากรอกทีเดียว").replace("5",MIN_REPS)}</span></p>
   </div>`);
   const sv=body.querySelector("#rps-save"),sync=()=>{const g=st.R.filter(x=>x>0),n=sum(g);body.querySelector("#rps-sum").textContent=n;body.querySelector("#rps-n").textContent=g.length;
-    sv.disabled=!(n>0);sv.textContent=n>0?`${t("บันทึกเซ็ต")} · ${g.length>1?g.join("+")+" = ":""}${n} ${t("ครั้ง")}`:t("ใส่จำนวนครั้ง")};sync();
+    sv.disabled=!(n>0);sv.querySelector("#rps-save-t").textContent=n>0?`${t("บันทึกเซ็ต")} · ${g.length>1?g.join("+")+" = ":""}${n} ${t("ครั้งรวม")}`:t("ใส่จำนวนครั้ง")};sync();
   body.querySelectorAll(".rps-in").forEach(inp=>inp.addEventListener("input",()=>{st.R[+inp.dataset.k]=clampN(inp.value);sync()}));
   body.querySelectorAll("[data-m]").forEach(b=>b.addEventListener("click",()=>{const k=+b.dataset.m;st.R[k]=Math.max(1,st.R[k]-1);render()}));
-  body.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>{const k=+b.dataset.p;st.R[k]=Math.min(99,st.R[k]+1);render()}));
+  body.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>{const k=+b.dataset.p;st.R[k]=Math.min(999,st.R[k]+1);render()}));
   body.querySelectorAll("[data-x]").forEach(b=>b.addEventListener("click",()=>{st.R.splice(+b.dataset.x,1);render()}));
   body.querySelector("#rps-add")?.addEventListener("click",()=>{const l=st.R[st.R.length-1]||parseInt(e.r,10)||8;st.R.push(Math.max(1,Math.round(l/2)));render()});
   body.querySelector("#rps-last")?.addEventListener("click",()=>{st.R=L.slice();render()});

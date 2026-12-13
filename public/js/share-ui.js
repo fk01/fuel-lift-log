@@ -107,7 +107,7 @@
         it.rows.forEach(([sn, kg, rp, mi]) => { yy += rowH; x.font = `500 ${Math.round(30 * sc)}px ${mono}`;
           x.textAlign = "left"; x.fillStyle = "rgba(255,255,255,.6)"; x.fillText(sn, cx, yy);
           x.textAlign = "right"; x.fillStyle = "rgba(255,255,255,.92)"; x.fillText(kg, kgX, yy); x.fillText(rp, rpX, yy);
-          if (mi) { yy += subH; x.font = `500 ${Math.round(24 * sc)}px ${mono}`; x.fillStyle = "rgba(255,201,60,.9)"; x.fillText("REST-PAUSE " + mi, rpX, yy); } });   // total stays in REPS; rounds on a small amber line under the set
+          if (mi) { yy += subH; x.font = `500 ${Math.round(24 * sc)}px ${mono}`; x.fillStyle = "rgba(255,201,60,.9)"; x.fillText("REST-PAUSE " + mi, rpX, yy, colW); } });   // total stays in REPS; rounds on a small amber line under the set
       });
       y += Math.max(...pair.map(bh));
     }
