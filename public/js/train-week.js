@@ -26,12 +26,29 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   /* ---- option D: rotation. The weights programs form a queue in weekday order (Push A → Pull A → Push B → Pull B);
      today's weights = the one after the last one done, whatever day it is, so a break never makes you repeat one.
      Gym / Condo copies of a program share a name and count as one step. ---- */
-  function rotation() {
+  // stored plans are untrusted (sync, old versions): keep only well-formed ones, n clamped to 1-7, slots = strings
+  const cleanPlans = () => (typeof SCHED !== "undefined" && SCHED && Array.isArray(SCHED.plans) ? SCHED.plans : []).filter(q => q && typeof q.id === "string" && typeof q.name === "string" && Array.isArray(q.slots))
+    .map(q => ({ id: q.id, name: q.name.slice(0, 30), n: Math.max(1, Math.min(7, Math.round(+q.n) || 1)), slots: q.slots.map(x => (typeof x === "string" ? x : "")) }));
+  const SCH = () => { const ps = cleanPlans(), p = ps.find(q => q.id === SCHED.active) || ps[0]; return p || null; };
+  function legacyRotation() {
     const ks = Object.keys(PROGS).filter(k => k !== "free" && PROGS[k] && !isCardio(PROGS[k]) && (PROGS[k].ex || []).length);
     const sched = ks.filter(k => daysOf(k).length), use = sched.length ? sched : ks;
     const ord = k => { const d = daysOf(k).map(x => (x + 6) % 7); return d.length ? Math.min(...d) : 9; };
     const m = new Map(); use.slice().sort((a, b) => ord(a) - ord(b)).forEach(k => { const n = PROGS[k].name; if (!m.has(n)) m.set(n, []); m.get(n).push(k); });
     return [...m.entries()].map(([name, keys]) => ({ name, keys }));
+  }
+  // weekly schedule: day slots 1..N, each holds a program name; the queue follows the slots, never the calendar
+  // Train chips: today's slot + the next two, then "+N all" (opens the schedule sheet); same height for 1-7 days
+  const chipsOf = (R, f, start) => { if (!SCH()) return R.map(f);
+    const nx = start >= 0 ? start : Math.max(0, rotState().next), idx = [...Array(Math.min(3, R.length))].map((_, k) => (nx + k) % R.length), rest = R.length - idx.length;
+    return idx.map(j => f(R[j], j)).concat(rest > 0 ? [`<button type="button" class="tw-more" data-tw="manage"><b>+${rest}</b><small>${L("ทั้งหมด", "all")} ›</small></button>`] : []); };
+  function rotation() {
+    const sc = SCH(); if (!sc) return legacyRotation();
+    const out = [];
+    for (let i = 0; i < sc.n; i++) { const nm = sc.slots[i]; if (!nm) continue;
+      const keys = Object.keys(PROGS).filter(k => k !== "free" && PROGS[k] && !isCardio(PROGS[k]) && (PROGS[k].ex || []).length && norm(PROGS[k].name) === norm(nm));
+      if (keys.length) out.push({ name: PROGS[keys[0]].name, keys, day: i + 1 }); }
+    return out;
   }
   const norm = n => short(n).trim().toLowerCase();
   const logName = l => (PROGS[l.prog] && PROGS[l.prog].name) || l.pn || (typeof progName === "function" ? progName(l.prog) : "") || "";
@@ -46,15 +63,93 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     if (typeof DAY === "undefined" || DAY !== TODAY) return;
     const d = dp(); if (d.rot) return;
     const done = () => { const x = dp(); x.rot = 1; save("dayplan", dayPlan); };
-    const st = rotState(); if (st.R.length < 2) return;   // no rotation yet (e.g. before setup): try again later today
+    const st = rotState(); if (st.R.length < (SCH() ? 1 : 2)) return;   // no rotation yet (e.g. before setup): try again later today
     if (logs.some(l => l.date === TODAY && PROGS[l.prog] && !isCardio(PROGS[l.prog]))) return done();
     const nx = st.R[st.next], sched = planKeys(TODAY).filter(k => PROGS[k] && !isCardio(PROGS[k]));
     if (nx && !sched.some(k => PROGS[k].name === nx.name)) { sched.forEach(k => planDel(k)); nx.keys.forEach(k => planAdd(k)); }
     done();
   }
   window.applyRotation = applyRotation;
+  // the key of the program the schedule says is next (at the current place), or "" when no schedule
+  window.schedGoal = () => (SCH() ? SCH().n : 0);
+  window.schedNext = () => { if (!SCH()) return ""; try { const st = rotState(), r = st.R[st.next]; return r ? copiesAt(r, new Set([curLoc]))[0] || "" : ""; } catch (e) { return ""; } };
   try { applyRotation(); } catch (e) {}
   document.addEventListener("DOMContentLoaded", () => { if (typeof renderHome !== "function") return; const o = renderHome; window.renderHome = function () { try { applyRotation(); } catch (e) {} return o.apply(this, arguments); }; });
+
+
+  /* ---- plans: each plan = a name + days per week + a program in each day slot (Day 1..N). One plan is active; the queue
+     position of each plan comes from the workout log, so switching back resumes where that plan stopped. ---- */
+  const plansOf = () => cleanPlans();
+  const pid = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
+  const setPlans = (plans, active) => { SCHED = plans.length ? { active: active || (plans.find(p => p.id === (SCHED && SCHED.active)) || plans[0]).id, plans } : null; save("sched", SCHED);
+    try { const x = dp(); delete x.rot; save("dayplan", dayPlan); } catch (e) {} try { renderGym(); } catch (e) {} };
+  const progNames = (withEmpty) => { const names = []; Object.keys(PROGS).forEach(k => { const p = PROGS[k]; if (k !== "free" && p && !isCardio(p) && (withEmpty || (p.ex || []).length) && !names.some(n => norm(n) === norm(p.name))) names.push(p.name); }); return names; };
+  const hasProg = nm => progNames().some(n => norm(n) === norm(nm));
+
+  // list of plans: switch the active one, create, edit, copy, delete
+  function openPlans() {
+    const draw = () => { const act = SCH(), ps = plansOf();
+      openGen(L("แผน", "Plans"), `<div class="pa-step">${L("เลือกแผนที่ใช้อยู่", "Pick the plan in use")}</div>
+        ${ps.map(p => `<div class="pln-r"><button type="button" class="pln-pick" data-pa="${esc(p.id)}" aria-pressed="${!!act && act.id === p.id}"><i class="pln-dot"></i><span><b>${esc(p.name)}</b><small>${p.n} ${L("วัน", "days")} · ${esc(p.slots.slice(0, p.n).filter(Boolean).map(short).join(", ") || L("ยังไม่มีโปรแกรม", "no programs yet"))}</small></span></button>
+          <span class="pln-ac"><button type="button" data-pe="${esc(p.id)}">${L("แก้", "Edit")}</button><button type="button" data-pc="${esc(p.id)}">${L("สำเนา", "Copy")}</button><button type="button" data-pd="${esc(p.id)}">${L("ลบ", "Delete")}</button></span></div>`).join("")}
+        <button type="button" class="btn sticky-b pln-new" data-pnew>+ ${L("สร้างแผน", "New plan")}</button>
+        <button type="button" class="pa-new sch-prog" data-pprog>${L("โปรแกรมของฉัน (สร้าง / แก้ / ลบ)", "My programs (create / edit / delete)")} ›</button>
+        ${ps.length ? `<button type="button" class="pa-new sch-prog" data-preset>${L("ไม่ใช้แผน (อัตโนมัติตามวันในโปรแกรม)", "No plan (automatic, by program weekdays)")}</button>` : ""}`, b => {
+        b.querySelectorAll("[data-pa]").forEach(x => x.addEventListener("click", () => { setPlans(plansOf(), x.dataset.pa); closeGen(); toast(L("เปลี่ยนแผนแล้ว", "Plan switched")); }));
+        b.querySelectorAll("[data-pe]").forEach(x => x.addEventListener("click", () => openSchedule(x.dataset.pe)));
+        b.querySelectorAll("[data-pc]").forEach(x => x.addEventListener("click", () => { const p = plansOf().find(q => q.id === x.dataset.pc); if (!p) return;
+          setPlans([...plansOf(), { ...p, id: pid(), slots: p.slots.slice(), name: (p.name + " " + L("(สำเนา)", "(copy)")).slice(0, 30) }]); draw(); }));
+        b.querySelectorAll("[data-pd]").forEach(x => x.addEventListener("click", async () => { const p = plansOf().find(q => q.id === x.dataset.pd); if (!p) return;
+          if (!await cfm(`${L("ลบแผน", "Delete plan")}?<br>${esc(p.name)}`, L("โปรแกรมในแผนไม่ถูกลบ", "The programs stay"), L("ลบแผน", "Delete plan"), 1)) return;
+          const wasActive = SCH() && SCH().id === p.id; setPlans(plansOf().filter(q => q.id !== p.id)); if (wasActive && SCH()) toast(L("ใช้แผน ", "Now using ") + SCH().name); if (plansOf().length) draw(); else closeGen(); }));
+        b.querySelector("[data-pnew]").addEventListener("click", () => openSchedule(null));
+        b.querySelector("[data-pprog]").addEventListener("click", () => { closeGen(); document.querySelector("[data-plmine]")?.click(); });
+        b.querySelector("[data-preset]")?.addEventListener("click", () => { SCHED = null; save("sched", null); try { const x = dp(); delete x.rot; save("dayplan", dayPlan); } catch (e) {} closeGen(); try { renderGym(); } catch (e) {} toast(L("กลับไปแบบอัตโนมัติแล้ว", "Back to automatic")); });
+      }); };
+    draw();
+  }
+
+  // create / edit one plan (id = null → new)
+  function openSchedule(id) {
+    const cur = id ? plansOf().find(p => p.id === id) : null, leg = legacyRotation().map(r => r.name).filter((n, i, a) => a.findIndex(x => norm(x) === norm(n)) === i);
+    const d = cur ? { name: cur.name, n: cur.n, slots: cur.slots.slice(0, cur.n) }
+      : { name: L("แผน ", "Plan ") + (plansOf().length + 1), n: Math.min(7, Math.max(1, (!plansOf().length && leg.length) || 4)), slots: plansOf().length ? [] : leg.slice(0, 7) };
+    while (d.slots.length < d.n) d.slots.push("");
+    let openRow = -1;
+    const exN2 = nm => { const k = Object.keys(PROGS).find(q => PROGS[q] && norm(PROGS[q].name) === norm(nm)); return k ? (PROGS[k].ex || []).length : 0; };
+    const draw = () => {
+      const names = progNames(true);
+      const used = new Set(d.slots.slice(0, d.n).filter(Boolean).map(norm));
+      const rows = [...Array(d.n)].map((_, i) => { const nm = d.slots[i] || "", op = openRow === i, miss = nm && !progNames(true).some(n => norm(n) === norm(nm)), empty0 = nm && !miss && !hasProg(nm);
+        return `<div class="sch-r${op ? " open" : ""}"><div class="sch-top"><i class="sch-no">${i + 1}</i>
+          <button type="button" class="sch-pick" data-sr="${i}" aria-expanded="${op}"><b>${nm ? esc(short(nm)) : L("เลือกโปรแกรม", "Pick a program")}</b><small>${miss ? L("ไม่พบโปรแกรมนี้ — เลือกใหม่", "program not found — pick again") : empty0 ? L("ยังไม่มีท่า — เพิ่มท่าก่อนถึงจะเข้าคิว", "no exercises yet — add some to join the queue") : nm ? `${exN2(nm)} ${L("ท่า", "exercises")}` : L("ว่าง — ช่องนี้ถูกข้าม", "empty — this slot is skipped")}</small><em>${op ? "⌃" : "⌄"}</em></button>
+          <span class="sch-mv"><button type="button" data-su="${i}" ${i ? "" : "disabled"} aria-label="${L("เลื่อนขึ้น", "Move up")}">↑</button><button type="button" data-sd="${i}" ${i < d.n - 1 ? "" : "disabled"} aria-label="${L("เลื่อนลง", "Move down")}">↓</button></span></div>
+          ${op ? `<div class="chips sch-opts">${names.map(n => `<button type="button" class="chip${norm(n) === norm(nm) ? " on" : ""}" data-sp="${i}" data-n="${esc(n)}"${used.has(norm(n)) && norm(n) !== norm(nm) ? " disabled" : ""}>${esc(short(n))}</button>`).join("")}${nm ? `<button type="button" class="chip" data-sp="${i}" data-n="">${L("ล้างช่อง", "Clear")}</button>` : ""}<button type="button" class="chip sch-newp" data-snew="${i}">+ ${L("สร้างโปรแกรมใหม่", "New program")}</button></div>` : ""}</div>`; }).join("");
+      const ok = d.slots.slice(0, d.n).some(x => x && hasProg(x)) && d.name.trim();
+      openGen(cur ? L("แก้แผน", "Edit plan") : L("สร้างแผน", "New plan"), `<label class="pa-step" for="sch-name">${L("ชื่อแผน", "Plan name")}</label>
+        <input id="sch-name" class="sch-name" maxlength="30" value="${esc(d.name)}" autocomplete="off">
+        <div class="pa-step">1 · ${L("เล่นกี่วันต่อสัปดาห์?", "Days per week?")}</div>
+        <div class="chips sch-n">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button type="button" class="chip" data-sn="${n}" aria-pressed="${n === d.n}">${n}</button>`).join("")}</div>
+        <div class="pa-step">2 · ${L("ใส่โปรแกรมในแต่ละวัน", "Drop a program into each day")}</div>${rows}
+        <p class="sch-note">${L("ไม่ผูกกับวันในปฏิทิน: เล่นเสร็จแล้วถึงขยับไปวันถัดไป ถ้าพักหรือพลาด คิวค้างไว้ที่เดิม", "Not tied to calendar dates: the queue moves on only after you finish. Rest or miss a day and it waits.")}</p>
+        <button type="button" class="pa-new sch-prog" data-sprog>${L("โปรแกรมทั้งหมด (แก้ท่า / ลบ)", "All programs (edit exercises / delete)")} ›</button>
+        <button class="btn primary sticky-b" data-ssave${ok ? "" : " disabled"}>${cur ? L("บันทึกแผน", "Save plan") : L("สร้างแผน", "Create plan")}</button>`, b => {
+        const nameEl = b.querySelector("#sch-name"); nameEl.addEventListener("input", () => { d.name = nameEl.value; b.querySelector("[data-ssave]").disabled = !(d.slots.slice(0, d.n).some(x => x && hasProg(x)) && d.name.trim()); });
+        b.querySelectorAll("[data-sn]").forEach(x => x.addEventListener("click", () => { d.n = +x.dataset.sn; d.slots.length = Math.min(d.slots.length, d.n); while (d.slots.length < d.n) d.slots.push(""); openRow = -1; draw(); }));
+        b.querySelectorAll("[data-sr]").forEach(x => x.addEventListener("click", () => { openRow = openRow === +x.dataset.sr ? -1 : +x.dataset.sr; draw(); }));
+        b.querySelectorAll("[data-snew]").forEach(x => x.addEventListener("click", () => { const i = +x.dataset.snew;   // create a program right here, it lands in this slot
+          quickProg("gym", curLoc, k => { d.slots[i] = PROGS[k].name; openRow = -1; draw(); }, () => draw()); }));
+        b.querySelectorAll("[data-sp]").forEach(x => x.addEventListener("click", () => { d.slots[+x.dataset.sp] = x.dataset.n; openRow = -1; draw(); }));
+        const mv = (i, j) => { const a = d.slots[i] || "", c = d.slots[j] || ""; d.slots[i] = c; d.slots[j] = a; openRow = -1; draw(); };
+        b.querySelectorAll("[data-su]").forEach(x => x.addEventListener("click", () => mv(+x.dataset.su, +x.dataset.su - 1)));
+        b.querySelectorAll("[data-sd]").forEach(x => x.addEventListener("click", () => mv(+x.dataset.sd, +x.dataset.sd + 1)));
+        b.querySelector("[data-sprog]").addEventListener("click", () => { closeGen(); document.querySelector("[data-plmine]")?.click(); });
+        b.querySelector("[data-ssave]").addEventListener("click", () => { const plan = { id: cur ? cur.id : pid(), name: d.name.trim().slice(0, 30), n: d.n, slots: d.slots.slice(0, d.n) };
+          setPlans(cur ? plansOf().map(p => p.id === cur.id ? plan : p) : [...plansOf(), plan], cur ? undefined : plan.id); closeGen(); toast(L("บันทึกแผนแล้ว", "Plan saved")); });
+      });
+    };
+    draw();
+  }
 
   const orig = renderPlan;
   window.renderPlan = function (box) { try { applyRotation(); } catch (e) {} const r = orig.apply(this, arguments); try { week(box); } catch (e) { console.error(e); } return r; };
@@ -328,9 +423,9 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     // each box says when that program was last done; a caption spells out "Last … · Next …"
     const lastOf = r => logs.reduce((d, l) => norm(logName(l)) === norm(r.name) && l.date > d ? l.date : d, "");
     const nextIdx = curIdx >= 0 && lead && planItemDone(lead) ? (curIdx + 1) % R.length : st.next;
-    const boxes = R.length >= 2 ? `<div class="tw-h"><span>${L("ลำดับการเล่น", "Rotation")} · ${R.length}</span><button type="button" class="tw-man" data-tw="manage">${L("จัดการ", "Manage")} ›</button></div>
-      <div class="tw-q">${R.map((r, i) => { const ld = lastOf(r); return `<button type="button" class="${i === curIdx ? "nx" : ""}${i === st.last ? " last" : ""}${i === nextIdx && i !== curIdx ? " up" : ""}" data-twpick="${i}"${busy ? " disabled" : ""}><b>${esc(short(r.name))}</b><small>${ld ? "✓ " + when(ld) : L("ยังไม่เคย", "not yet")}</small></button>`; }).join("")}</div>
-      <p class="tw-cap">${st.last >= 0 ? `${L("ล่าสุด", "Last")} <b>${esc(short(R[st.last].name))}</b> · ${when(st.lastDate)}` : L("ยังไม่เคยเล่น", "Nothing logged yet")}${R[nextIdx] ? ` &nbsp;→&nbsp; ${L("ต่อไป", "Next")} <b>${esc(short(R[nextIdx].name))}</b>` : ""}</p>` : "";
+    const boxes = R.length >= 2 || SCH() ? `<div class="tw-h"><span>${SCH() ? `${L("แผน", "Plan")} · ${esc(SCH().name)} · ${SCH().n} ${L("วัน", "days")}` : `${L("ลำดับการเล่น", "Rotation")} · ${R.length}`}</span><button type="button" class="tw-man" data-tw="manage">${SCH() ? L("แผน", "Plans") : L("สร้างแผน", "Create a plan")} ›</button></div>
+      <div class="tw-q">${chipsOf(R, (r, i) => { const ld = lastOf(r); return `<button type="button" class="${i === curIdx ? "nx" : ""}${i === st.last ? " last" : ""}${i === nextIdx && i !== curIdx ? " up" : ""}" data-twpick="${i}"${busy ? " disabled" : ""}>${r.day ? `<span class="tw-dn">${L("วัน", "Day")} ${r.day}</span>` : ""}<b>${esc(short(r.name))}</b><small>${ld ? "✓ " + when(ld) : L("ยังไม่เคย", "not yet")}</small></button>`; }, curIdx).join("")}</div>
+      <p class="tw-cap">${st.last >= 0 ? `${L("ล่าสุด", "Last")} <b>${esc(short(R[st.last].name))}</b> · ${when(st.lastDate)}` : L("ยังไม่เคยเล่น", "Nothing logged yet")}${R[nextIdx] ? ` &nbsp;→&nbsp; ${L("ต่อไป", "Next")} <b>${esc(short(R[nextIdx].name))}</b>` : ""}${SCH() ? `<br>${L("คิวค้างที่เดิมจนทำเสร็จ ไม่ข้ามตามปฏิทิน", "The queue waits until you finish — never skipped by the calendar")}` : ""}</p>` : "";
 
     const card = () => {
       if (resting) return `<div class="tw-card"><div class="tw-ch"><b>${L("พักวันนี้", "Rest day")}</b></div>
@@ -345,7 +440,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
         : ip ? `<button type="button" class="tw-go" data-tw="resume">▶ ${L("กลับไปเล่น", "Resume")}</button>`
         : `<button type="button" class="tw-go" data-tw="start" data-k="${esc(k)}">▶ ${L("เริ่ม", "Start")}</button>`;
       const lastTxt = st.last >= 0 && st.last !== curIdx ? `${L("ล่าสุด", "Last")} ${esc(short(R[st.last].name))} · ${when(st.lastDate)}` : "";
-      return `<div class="tw-card" data-twcard="${esc(k)}"><span class="tw-tag">${L("วันนี้", "Today")} · ${rn(k) >= 0 && rn(k) === st.next ? L("ถัดไปในคิว", "next in line") : L("เลือกเอง", "your pick")}</span>
+      return `<div class="tw-card" data-twcard="${esc(k)}"><span class="tw-tag">${L("วันนี้", "Today")}${R[rn(k)] && R[rn(k)].day ? ` · ${L("วัน", "Day")} ${R[rn(k)].day}/${SCH().n}` : ""} · ${rn(k) >= 0 && rn(k) === st.next ? L("ถัดไปในคิว", "next in line") : L("เลือกเอง", "your pick")}</span>
         <div class="tw-ch"><b data-tw="sheet" data-k="${esc(k)}">${nm(k)}</b>${placeOf(k) ? `<span class="tw-pl" data-layout-ignore>· ${esc(placeOf(k))}</span>` : ""}</div>${tabs}
         <small class="tw-s">${v ? esc(planSummary(k, v)) : ip ? ipTxt() : esc(subD(k))}</small>${lastTxt && !v && !ip ? `<small class="tw-s">${lastTxt}</small>` : ""}${v ? "" : exList(k)}
         <div class="tw-act"><span class="tw-l2">${ip
@@ -358,7 +453,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     const also = others.length && !resting ? `<div class="tw-h"><span>${L("วันนี้ยังมี", "Also today")}</span></div>${others.map(k => { const v = planItemDone(k);
       return `<div class="tw-row tw-also"><div class="tw-line"><span class="tw-t"><b>${nm(k)}</b><small>${esc([placeOf(k), sub(k)].filter(Boolean).join(" · "))}</small></span></div><span class="tw-aa">${v ? `<button type="button" class="tw-log" data-tw="done" data-k="${esc(k)}">✓</button>` : `<button type="button" class="tw-log" data-tw="start" data-k="${esc(k)}">▶ ${isCardio(PROGS[k]) ? L("บันทึก", "Log") : L("เริ่ม", "Start")}</button><button type="button" class="tw-x" data-tw="drop" data-k="${esc(k)}" aria-label="${L("เอาออกจากวันนี้", "Remove from today")}">✕</button>`}</span></div>`; }).join("")}` : "";
     // weekly goal: training days this week vs. the days you set
-    const goal = Math.max(1, new Set(Object.keys(PROGS).filter(k => k !== "free" && PROGS[k]).flatMap(k => daysOf(k))).size || 4);
+    const goal = SCH() ? SCH().n : Math.max(1, new Set(Object.keys(PROGS).filter(k => k !== "free" && PROGS[k]).flatMap(k => daysOf(k))).size || 4);
     const doneDays = days.filter(ds => ds <= today && (logs.some(l => l.date === ds) || cxAny(ds))).length;
     const goalBar = `<div class="tw-h"><span>${L("เป้า", "Goal")} · ${goal} ${L("วัน/สัปดาห์", "days / week")}</span></div>
       <div class="tw-goal"><span>${L("สัปดาห์นี้", "This week")}</span><span class="tw-gb"><i style="width:${Math.min(100, doneDays / goal * 100).toFixed(0)}%"></i></span><span>${doneDays}/${goal}</span></div>`;
@@ -386,7 +481,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       else if (a === "rest") { setDayMode("rest"); renderGym(); }
       else if (a === "unrest") { setDayMode(null); renderGym(); }
       else if (a === "add") { window._sheetFrom = e.currentTarget; openPlanAdd(); }
-      else if (a === "manage") box.querySelector("[data-plmine]")?.click();
+      else if (a === "manage") { if (!SCH() && R.length < 2) box.querySelector("[data-plmine]")?.click(); else if (SCH()) openPlans(); else openSchedule(null); }
       else if (a === "all") { allOpen = !allOpen; week(box); }
     }));
   }
