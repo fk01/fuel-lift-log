@@ -392,6 +392,64 @@ const srv = http.createServer((q, r) => {
     assert.match(await p.locator("#gen-body .tw-tb table").first().innerText(), /20\.0\s+05/);
   });
 
+  // ---- weekly schedule: Day 1..N slots (SCHED), queue waits, chips = today + next 2 + "+N all" ----
+  const setSched = (p, n, order) => p.evaluate(([n, order]) => { const names = [...new Set(Object.values(PROGS).filter(q => !isCardio(q) && (q.ex || []).length).map(q => q.name))];
+    SCHED = { n, slots: order.map(i => names[i] || "") }; save("sched", SCHED); dayPlan = { date: TODAY, add: [], del: [] }; save("dayplan", dayPlan); renderGym(); }, [n, order]);
+  await tc("schedule: Day 1..N order drives the queue; next = slot after the last done", async ({ p }) => {
+    await setSched(p, 4, [3, 2, 1, 0]);
+    const names = await p.evaluate(() => [...new Set(Object.values(PROGS).filter(q => !isCardio(q) && (q.ex || []).length).map(q => q.name))]);
+    await p.evaluate(n => { const k = Object.keys(PROGS).find(q => PROGS[q].name === n && !isCardio(PROGS[q]));
+      logs.push({ date: "2026-11-14", prog: k, loc: locOf(PROGS[k]), ex: { x: [{ kg: 10, reps: 8 }] } }); save("gymlog", logs); dayPlan = { date: TODAY, add: [], del: [] }; save("dayplan", dayPlan); renderGym(); }, names[3]);
+    await p.waitForTimeout(300);
+    assert.equal((await p.locator("#locpick .tw-card .tw-ch b").innerText()).trim(), names[2], "slot 2 follows slot 1 (names[3])");
+    assert.match(await p.locator("#locpick .tw-tag").innerText(), /2\/4/, "tag says Day 2/4");
+    assert.equal(await p.locator("#locpick .tw-q .tw-dn").first().innerText().then(x => x.trim()), "Day 2", "first chip = today's slot");
+  });
+  await tc("schedule: 7 days → today + next 2 + '+N all' chip, same row height", async ({ p }) => {
+    await setSched(p, 7, [0, 1, 2, 3, 0, 1, 2].map((v, i) => i < 4 ? v : -1));
+    const s = await p.evaluate(() => ({ chips: document.querySelectorAll("#locpick .tw-q > button").length, more: document.querySelector("#locpick .tw-q .tw-more")?.textContent || "", h: document.querySelector("#locpick .tw-q").getBoundingClientRect().height, head: document.querySelector("#locpick .tw-h")?.textContent || "" }));
+    assert.equal(s.chips, 4, "3 chips + more"); assert.match(s.more, /\+1/); assert.match(s.head, /7/, "header shows 7 days");
+    await p.evaluate(() => { SCHED = { n: 3, slots: SCHED.slots.slice(0, 3) }; save("sched", SCHED); renderGym(); });
+    assert.equal(await p.locator("#locpick .tw-q .tw-more").count(), 0, "3 days: no more chip");
+  });
+  await tc("schedule: 1 day shows one chip; goal = N", async ({ p }) => {
+    await setSched(p, 1, [0]);
+    assert.equal(await p.locator("#locpick .tw-q > button").count(), 1);
+    assert.match(await p.locator("#locpick .tw-goal").innerText(), /0\/1|1\/1/, "goal bar uses N");
+  });
+  await tc("schedule sheet: pick days 1-7, drop programs, save → SCHED", async ({ p }) => {
+    await p.locator('#locpick [data-tw="manage"]').first().click(); await p.waitForSelector("#gen-body [data-sn]");
+    assert.equal(await p.locator("#gen-body [data-sn]").count(), 7, "1-7 day chips");
+    await p.locator('#gen-body [data-sn="2"]').click();
+    assert.equal(await p.locator("#gen-body .sch-r").count(), 2, "2 slots");
+    await p.locator('#gen-body [data-sr="1"]').click(); await p.locator("#gen-body [data-sp]:not([disabled])").first().click();
+    await p.locator("#gen-body [data-ssave]").click(); await p.waitForTimeout(300);
+    const sc = await p.evaluate(() => JSON.parse(localStorage.getItem("sched")));
+    assert.equal(sc.n, 2); assert.equal(sc.slots.length, 2); assert.ok(sc.slots[0] && sc.slots[1], "both slots filled");
+  });
+
+  await tc("schedule: legacy header unchanged until a schedule is saved; reset returns to it", async ({ p }) => {
+    assert.match(await p.locator("#locpick .tw-h").first().innerText(), /rotation|ลำดับการเล่น/i, "legacy header: " + await p.locator("#locpick .tw-h").first().innerText());
+    await setSched(p, 3, [0, 1, 2]);
+    assert.match(await p.locator("#locpick .tw-h").first().innerText(), /3/, "schedule header");
+    await p.locator('#locpick [data-tw="manage"]').first().click(); await p.waitForSelector("#gen-body [data-sreset]");
+    await p.locator("#gen-body [data-sreset]").click(); await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(() => SCHED), null); assert.match(await p.locator("#locpick .tw-h").first().innerText(), /rotation|ลำดับการเล่น/i);
+  });
+  await tc("schedule: stale slot is flagged, an all-stale schedule can't be saved, Edit stays reachable", async ({ p }) => {
+    await p.evaluate(() => { SCHED = { n: 2, slots: ["Gone A", "Gone B"] }; save("sched", SCHED); renderGym(); });
+    assert.equal(await p.locator('#locpick [data-tw="manage"]').count() > 0, true, "Edit still shown with no resolvable slot");
+    await p.locator('#locpick [data-tw="manage"]').first().click(); await p.waitForSelector("#gen-body [data-sn]");
+    assert.equal(await p.locator("#gen-body [data-ssave]").isDisabled(), true, "save blocked");
+    assert.match(await p.locator("#gen-body .sch-pick small").first().innerText(), /ไม่พบ|not found/);
+  });
+  await tc("schedule: reduce n drops the tail (no stale names come back)", async ({ p }) => {
+    await setSched(p, 4, [0, 1, 2, 3]);
+    await p.locator('#locpick [data-tw="manage"]').first().click(); await p.waitForSelector("#gen-body [data-sn]");
+    await p.locator('#gen-body [data-sn="2"]').click(); await p.locator('#gen-body [data-sn="4"]').click();
+    assert.match(await p.locator("#gen-body .sch-pick b").nth(3).innerText(), /Pick|เลือก/, "slot 4 empty after 4→2→4");
+  });
+
   await b.close(); srv.close();
   if (fails.length) { console.log(fails.length + " failing"); process.exit(1); }
 })();

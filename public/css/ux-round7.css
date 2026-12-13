@@ -2,3 +2,22 @@
    app.css:1275 made it position:relative on .now/.part days, which pushed that day's letter and
    number down/up relative to the other days. Keep it out of the flow so all days line up. */
 html:root body .hq-day .hq-dot{position:absolute!important;top:-6px!important;left:50%!important;transform:translateX(-50%)!important}
+
+/* weekly schedule (train-week.js): day label on the chips, "+N all" chip, schedule sheet rows */
+html body .tw-q .tw-dn{display:block;font-size:10px;letter-spacing:.06em;color:var(--c-muted);text-transform:uppercase;font-weight:500}
+html body .tw-q button.nx .tw-dn{color:rgb(0 0 0/.6)!important}
+html body #v-gym .tw-q .tw-more{border:1px dashed rgb(var(--c-fg-rgb)/.35)!important;background:none!important;color:var(--c-muted)!important}
+html body #gen-body .sch-r{border-top:1px solid rgb(var(--c-fg-rgb)/.12)}
+html body #gen-body .sch-top{display:flex;align-items:center;gap:12px;padding:4px 0}
+html body #gen-body .sch-no{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-weight:600;font-size:13px;background:rgb(var(--c-fg-rgb)/.12)}
+html body #gen-body .sch-pick{flex:1;min-width:0;display:grid;grid-template-columns:1fr auto;column-gap:8px;align-items:center;text-align:left;background:none!important;border:0!important;color:inherit;font:inherit;min-height:48px;padding:4px 0}
+html body #gen-body .sch-pick b{grid-column:1;font-size:16px;font-weight:600}
+html body #gen-body .sch-pick small{grid-column:1;color:var(--c-muted);font-size:12px}
+html body #gen-body .sch-pick em{grid-column:2;grid-row:1/3;font-style:normal;color:var(--c-muted)}
+html body #gen-body .sch-mv{display:flex;flex:none}
+html body #gen-body .sch-mv button{min-width:44px;min-height:44px;background:none!important;border:0!important;color:inherit;font-size:18px}
+html body #gen-body .sch-mv button:disabled{opacity:.25}
+html body #gen-body .sch-opts{padding:0 0 12px 40px}
+html body #gen-body .sch-n .chip{min-width:44px;min-height:44px}
+html body #gen-body .sch-note{color:var(--c-muted);font-size:13px;line-height:1.5;margin:12px 0 4px}
+html body #gen-body .sch-prog{display:block;min-height:44px;margin:0 0 8px;background:none;border:0;color:inherit;font:inherit;text-decoration:underline}

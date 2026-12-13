@@ -61,7 +61,7 @@ let draft=load("gymdraft",{});
 if(typeof _clearDraft!=="undefined"){draft={prog:draft.prog}}        // {prog, ex:{id:[{kg,reps,ok}]}}
 // the program scheduled on ds: one at the current place first, else any place's
 function planFor(ds){const ks=planKeys(ds);return ks.find(k=>locOf(PROGS[k])===curLoc)||ks[0]||null}
-function nextProg(){const wd=new Date(DAY+"T12:00:00").getDay();
+function nextProg(){if(DAY===TODAY&&typeof schedNext==="function"){const k=schedNext();if(k&&PROGS[k])return k}const wd=new Date(DAY+"T12:00:00").getDay();
   const ws=typeof weightsHere==="function"&&LOCS?weightsHere():Object.keys(PROGS);
   for(let i=0;i<7;i++){const k=ws.find(q=>daysOf(q).includes((wd+i)%7));if(k&&!(i===0&&logs.some(l=>l.date===DAY&&l.prog===k)))return k}
   return ws[0]||Object.keys(PROGS)[0]}

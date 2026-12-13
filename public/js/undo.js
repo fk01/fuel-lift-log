@@ -2,7 +2,7 @@
 // writes from one tap are grouped, and an "Undo" bar restores them all (memory + storage, then syncs).
 // Classic script: shares globals with the other files in /js (load order is set in index.html).
 const UNDO_SET={gymlog:v=>logs=v,mealcheck:v=>food=v,progs:v=>PROGS=v,locs:v=>LOCS=v,exlib:v=>EXLIB=v,body:v=>BODY=v,dayplan:v=>dayPlan=v,
-  daykind:v=>dayKind=v,locday:v=>locDay=v,daymode:v=>dayModeS=v,gymdraft:v=>draft=v,mealplan:v=>{MP=v;mpApply()},rech:v=>REC_USER=v||{},profile:v=>PROFILE=v};
+  daykind:v=>dayKind=v,locday:v=>locDay=v,daymode:v=>dayModeS=v,gymdraft:v=>draft=v,mealplan:v=>{MP=v;mpApply()},rech:v=>REC_USER=v||{},profile:v=>PROFILE=v,sched:v=>SCHED=v};
 // keys that alone are routine (ticking a set / a meal is undone by tapping again) — no Undo bar for them
 const UNDO_QUIET=new Set(["gymdraft","mealcheck","daymode","locday","daykind"]);
 const UNDO_VIEW=new Set(["daymode","locday","daykind"]);   // screen state, not data — never rolled back
@@ -21,7 +21,7 @@ function undoShow(){const g=undoGrp;undoGrp=null;if(!g||!g.loud&&![...g.keys()].
 // a food-log entry added / edited / removed (not just a tick) is worth an Undo bar
 function foodLogChanged(prevRaw){try{const a=JSON.parse(prevRaw||"{}")[DAY]||{},b=food[DAY]||{};return JSON.stringify([a.log||[],a.tags||{}])!==JSON.stringify([b.log||[],b.tags||{}])}catch(e){return false}}
 function undoRun(){const g=undoLast;undoLast=null;document.getElementById("undo-bar").hidden=true;if(!g)return;undoBusy=true;
-  try{g.forEach((raw,k)=>{let v=null;try{v=JSON.parse(raw)}catch(e){}if(v==null)v=k==="gymlog"||k==="body"||k==="exlib"?[]:k==="mealplan"||k==="locs"?null:{};UNDO_SET[k](v);save(k,v)});
+  try{g.forEach((raw,k)=>{let v=null;try{v=JSON.parse(raw)}catch(e){}if(v==null)v=k==="gymlog"||k==="body"||k==="exlib"?[]:k==="mealplan"||k==="locs"||k==="sched"?null:{};UNDO_SET[k](v);save(k,v)});
     if(g.has("mealcheck"))food[TODAY]=food[TODAY]||{done:{},tags:{}};
     if(g.has("gymdraft")){if(draft.prog&&PROGS[draft.prog]&&Object.values(draft.ex||{}).flat().some(r=>r.ok)){cur=draft.prog;picked=true;chosen=true;setDayMode("train")}else if(!PROGS[cur])cur=nextProg()}
     renderAll()}catch(e){}undoBusy=false;toast("↺ "+t("เลิกทำแล้ว"))}
