@@ -82,15 +82,15 @@ async function workout(t, { bodyweight = false, priorWeight = false, legacy = fa
   return page;
 }
 
-// ticking = tap the left set number (opens Rest-pause), one round of the row's reps, end set. Earlier sets first (later ones are locked).
+// ticking = tap the left set number (opens Rest-pause), one round of the row's reps, save. Earlier sets first (later ones are locked).
 async function tickRow(page, id) {
   if (await page.locator(`#ok-${id}`).isChecked()) return true;
   const [, ex, i] = id.match(/^(.+)-(\d+)$/);
   await page.locator(`.ex:has(#ok-${id}) .st-num`).nth(+i).click();
-  if (!(await page.locator("#rps-log").isVisible().catch(() => false))) return false;   // refused (weight pad opened)
+  if (!(await page.locator("#rps-save").isVisible().catch(() => false))) return false;   // refused (weight pad opened)
   const reps = await page.locator(`#rp-${id}`).inputValue();
-  if (reps) await page.evaluate(n => { const x = document.getElementById("rps-in"); x.value = n; x.dispatchEvent(new Event("input", { bubbles: true })); }, reps);
-  await page.click("#rps-log"); await page.click("#rps-end");
+  await page.evaluate(n => { const q = () => document.querySelectorAll("#gen-body .rps-rows li"); while (q().length > 1) [...document.querySelectorAll("#gen-body .rps-x[data-x]")].pop().click(); const x = document.getElementById("rps-in-0"); if (n) x.value = n; x.dispatchEvent(new Event("input", { bubbles: true })); }, reps);   // one round (row reps, else the target) = a normal set
+  await page.click("#rps-save");
   const rest = page.locator("#rest:not([hidden]) #rv-skip");
   if (await rest.isVisible()) await rest.click();
   return true;

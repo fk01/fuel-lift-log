@@ -67,15 +67,15 @@ async function closeRest(p) {
   await p.waitForTimeout(500);   // rest timer may auto-advance to the next card after 400 ms
   if (await p.locator("#rest").isVisible()) { await p.click("#rv-skip"); await p.waitForSelector("#rest", { state: "hidden" }); }
 }
-// ticking = tap the set number (left), which opens Rest-pause; one round of the row's reps, then "end set"
+// ticking = tap the set number (left), which opens Rest-pause; one round of the row's reps, then save
 async function tickBox(p, id) {
   await show(p, id);
   const m = id.match(/^ok-(.+)-(\d+)$/), ex = m[1], i = +m[2];
   await p.locator(`.ex:has(#${id}) .st-num`).nth(i).click();
-  if (!(await p.locator("#gen-sheet:not([hidden]) #rps-in").isVisible().catch(() => false))) return;   // refused (keypad opened)
+  if (!(await p.locator("#gen-sheet:not([hidden]) #rps-save").isVisible().catch(() => false))) return;   // refused (keypad opened)
   const reps = await p.evaluate(([ex, i]) => (document.getElementById(`rp-${ex}-${i}`) || {}).value, [ex, i]);
-  if (reps) await p.evaluate(n => { const x = document.getElementById("rps-in"); x.value = n; x.dispatchEvent(new Event("input", { bubbles: true })); }, reps);
-  await p.click("#rps-log"); await p.click("#rps-end"); await closeRest(p);
+  await p.evaluate(n => { const q = () => document.querySelectorAll("#gen-body .rps-rows li"); while (q().length > 1) [...document.querySelectorAll("#gen-body .rps-x[data-x]")].pop().click(); const x = document.getElementById("rps-in-0"); if (n) x.value = n; x.dispatchEvent(new Event("input", { bubbles: true })); }, reps);   // one round (row reps, else the target) = a normal set
+  await p.click("#rps-save"); await closeRest(p);
 }
 // no "tick all" any more: finish each set in order through its own Rest-pause sheet
 async function tickAll(p, ex) {

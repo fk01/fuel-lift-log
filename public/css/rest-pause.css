@@ -1,32 +1,25 @@
-/* rest-pause — rest-pause / myo-reps set (mini-rounds 8+4+3+2 = 1 set): bar button, row caption, sheet */
+/* rest-pause — rest-pause / myo-reps set (mini-rounds 8+4+3+2 = 1 set): row caption + sheet (enter all rounds once, mock tab 66 C) */
 html body #v-gym .ex .sets.ls .rps-cap{grid-column:1/-1;display:flex;align-items:center;gap:6px;min-height:44px;margin:0;padding:0 12px;border:0;border-radius:8px;background:rgb(255 255 255/.06);color:var(--c-fg);font:inherit;font-size:var(--t-sm,14px);text-align:left;cursor:pointer}
 html body #v-gym .ex .sets.ls .rps-cap svg{flex:none;opacity:.8}
 #gen-body .rps{display:grid;gap:16px}
 #gen-body .rps-sub{display:grid;gap:2px;margin:0}
 #gen-body .rps-sub b{font-size:var(--t-lg,18px);color:var(--c-fg)}
 #gen-body .rps-sub span{font-size:var(--t-sm,14px);color:rgb(var(--c-fg-rgb)/.7)}
-#gen-body .rps-how{list-style:none;margin:0;padding:12px 16px;display:grid;gap:12px;border-radius:16px;background:rgb(var(--c-fg-rgb)/.06)}
-#gen-body .rps-how li{display:flex;align-items:center;gap:12px;font-size:var(--t-sm,15px);line-height:1.4}
-#gen-body .rps-how li b{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:rgb(var(--c-fg-rgb)/.14);font-size:14px}
-#gen-body .rps-sum{display:grid;gap:8px;justify-items:center;text-align:center;padding:12px;border-radius:16px;background:rgb(var(--c-fg-rgb)/.06)}
-#gen-body .rps-rounds{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center}
-#gen-body .rps-rounds i{font-style:normal;color:rgb(var(--c-fg-rgb)/.6)}
-#gen-body .rps-chip{display:grid;justify-items:center;min-width:52px;padding:6px 10px;border-radius:12px;background:rgb(var(--c-fg-rgb)/.12)}
-#gen-body .rps-chip small{font-size:12px;color:rgb(var(--c-fg-rgb)/.7)}
-#gen-body .rps-chip b{font-size:22px;line-height:1.2;font-variant-numeric:tabular-nums}
-#gen-body .rps-tot{margin:0;font-size:var(--t-sm,14px);color:rgb(var(--c-fg-rgb)/.75)}
+#gen-body .rps-last{display:flex;justify-content:center;gap:6px;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:1.5px dashed rgb(var(--c-fg-rgb)/.4);background:transparent;color:var(--c-fg);font:inherit;font-size:var(--t-sm,15px);cursor:pointer}
+#gen-body .rps-last b{font-variant-numeric:tabular-nums}
+#gen-body .rps-rows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+#gen-body .rps-rows li{display:grid;grid-template-columns:64px minmax(0,1fr) 44px;align-items:center;gap:8px;padding:4px 8px;border-radius:12px;background:rgb(var(--c-fg-rgb)/.06)}
+#gen-body .rps-rl{font-size:var(--t-sm,14px);color:rgb(var(--c-fg-rgb)/.75)}
+#gen-body .rps-step{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:8px}
+#gen-body .rps-pm{display:grid;place-items:center;width:48px;height:48px;margin:0;padding:0;border:0;border-radius:50%;background:rgb(var(--c-fg-rgb)/.14);color:var(--c-fg);font-size:24px;line-height:1;cursor:pointer}
+html body #gen-body .rps .rps-in{background:transparent!important;box-shadow:none!important;border:0!important;box-sizing:border-box;width:100%;min-width:0;max-width:none;margin:0;padding:0;min-height:48px;color:var(--c-fg);font-size:28px;font-weight:700;line-height:48px;text-align:center;font-variant-numeric:tabular-nums}
+#gen-body .rps-x{width:44px;height:44px;margin:0;padding:0;border:0;background:transparent;color:rgb(var(--c-fg-rgb)/.6);font-size:16px;cursor:pointer}
+#gen-body .rps-add{min-height:48px;border-radius:12px;border:1.5px dashed rgb(var(--c-fg-rgb)/.4);background:transparent;color:var(--c-fg);font:inherit;font-size:var(--t-sm,15px);cursor:pointer}
+#gen-body .rps-tot{margin:0;text-align:center;font-size:var(--t-sm,14px);color:rgb(var(--c-fg-rgb)/.75)}
 #gen-body .rps-tot b{font-size:26px;color:var(--c-fg);font-variant-numeric:tabular-nums}
-#gen-body .rps-stage{display:grid;gap:10px;justify-items:center;padding:16px;border-radius:16px;border:1.5px solid rgb(var(--c-fg-rgb)/.28)}
-#gen-body .rps-lab{font-size:var(--t-sm,15px);font-weight:600}
-#gen-body .rps-step{display:grid;grid-template-columns:56px minmax(0,1fr) 56px;gap:12px;align-items:center;width:100%;box-sizing:border-box}
-#gen-body .rps-pm{display:grid;place-items:center;align-self:center;width:56px;height:56px;margin:0;padding:0;border-radius:50%;border:0;background:rgb(var(--c-fg-rgb)/.14);color:var(--c-fg);font-size:28px;line-height:1;cursor:pointer}
-#gen-body .rps-in,#gen-body .rps-big{box-sizing:border-box;width:100%;min-width:0;max-width:none;margin:0;padding:0;min-height:72px;border:0;background:transparent;color:var(--c-fg);font-size:56px;font-weight:700;line-height:72px;text-align:center;font-variant-numeric:tabular-nums}
-#gen-body .rps-big{display:block}
-#gen-body .rps-bar{width:100%;height:6px;border-radius:3px;background:rgb(var(--c-fg-rgb)/.12);overflow:hidden}
-#gen-body .rps-bar i{display:block;height:100%;width:0;background:var(--c-accent,var(--c-fg));border-radius:3px}
-#gen-body .rps-act{display:grid;gap:8px}
-html body #gen-body .rps-act .btn{min-height:52px!important}
-html body #gen-body .rps-act .btn:not(.primary){box-shadow:inset 0 0 0 1.5px rgb(var(--c-fg-rgb)/.4)!important;background:rgb(var(--c-fg-rgb)/.06)!important}
+html body #gen-body .rps-act .btn{min-height:56px!important;font-size:17px}
 #gen-body .rps-act .btn:disabled{opacity:.4}
-#gen-body .rps-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
-#gen-body .rps-foot button{min-height:44px;padding:0 8px;border:0;background:transparent;color:rgb(var(--c-fg-rgb)/.7);font:inherit;font-size:var(--t-sm,14px);cursor:pointer}
+#gen-body .rps-foot{display:flex;justify-content:center}
+#gen-body .rps-foot button{min-height:44px;padding:0 12px;border:0;background:transparent;color:rgb(var(--c-fg-rgb)/.75);font:inherit;font-size:var(--t-sm,14px);cursor:pointer}
+#gen-body .rps-hint{display:flex;gap:8px;align-items:flex-start;margin:0;padding:12px 16px;border-radius:16px;background:rgb(var(--c-fg-rgb)/.06);font-size:var(--t-sm,14px);line-height:1.45;color:rgb(var(--c-fg-rgb)/.8)}
+#gen-body .rps-hint svg{flex:none;margin-top:2px}

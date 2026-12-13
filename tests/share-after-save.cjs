@@ -59,8 +59,8 @@ module.exports = async function shareAfterSave(browser, url) {
     await repInput.click();
     await page.locator('#pad-chips [data-v="9"]').click();
     await page.locator("#exs .pg-on .st-num").first().click();   // set number opens Rest-pause
-    await page.evaluate(() => { const i = document.getElementById("rps-in"); i.value = 9; i.dispatchEvent(new Event("input", { bubbles: true })); });
-    await page.locator("#rps-log").click(); await page.locator("#rps-end").click();
+    assert.equal(await page.locator("#rps-in-0").inputValue(), "9", "reps typed in the row prefill the one round");
+    await page.locator("#rps-save").click();
     await page.locator("#rv-skip").click();   // end rest with Skip
     await checkShare(today, 9);
     console.log("ok share-after-save second program today");

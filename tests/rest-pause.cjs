@@ -1,4 +1,4 @@
-// Rest-pause set (mock tab 58): rounds 8+4+3+2 with a short rest count as ONE set. Run: node tests/rest-pause.cjs
+// Rest-pause set (mock tab 66 C): do every round, then enter them all at once (8+4+3+2 = ONE set, no timer). Run: node tests/rest-pause.cjs
 const { chromium } = require("playwright");
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
 const assert = require("node:assert/strict");
@@ -25,40 +25,67 @@ const srv = http.createServer((q, r) => {
     catch (e) { fails.push(name); console.log("FAIL", name, "→", (process.env.FULL ? e.message : e.message.split("\n")[0])); } finally { await w.ctx.close(); } };
   const barOff = p => p.evaluate(() => document.documentElement.classList.contains("bar-off"));
 
-  const roundIn = async (p, n) => { await p.evaluate(n => { const i = document.getElementById("rps-in"); i.value = n; i.dispatchEvent(new Event("input", { bubbles: true })); }, n); };
-  const logRound = async (p, n) => { await roundIn(p, n); await p.click("#rps-log"); };
+  const rows = p => p.evaluate(() => [...document.querySelectorAll("#gen-body .rps-in")].map(x => +x.value));
+  // set the sheet's round rows to exactly these numbers (✕ / + add round / type), like a user would
+  const setRounds = (p, rs) => p.evaluate(rs => { const q = () => document.querySelectorAll("#gen-body .rps-rows li");
+    while (q().length > rs.length) document.querySelector("#gen-body .rps-x[data-x]").click();
+    while (q().length < rs.length) document.getElementById("rps-add").click();
+    rs.forEach((n, k) => { const x = document.getElementById("rps-in-" + k); x.value = n; x.dispatchEvent(new Event("input", { bubbles: true })); }); }, rs);
+  const enter = async (p, rs) => { await setRounds(p, rs); await p.click("#rps-save"); };
   const setKg = async p => { await p.evaluate(() => { const e = sessEx()[0]; for (let i = 0; i < draft.ex[e.id].length; i++) { const k = document.getElementById("kg-" + e.id + "-" + i); k.value = "40"; k.dispatchEvent(new Event("input", { bubbles: true })); } }); };
-  const openRp = async (p, keepKg) => { if (!keepKg) await setKg(p); await p.click("#exs .pg-on .st-num:not(.done)"); await p.waitForSelector("#gen-sheet:not([hidden]) #rps-in"); };
+  const openRp = async (p, keepKg) => { if (!keepKg) await setKg(p); await p.click("#exs .pg-on .st-num:not(.done)"); await p.waitForSelector("#gen-sheet:not([hidden]) #rps-save"); };
 
   await tc("tap set number opens Rest-pause; no right circle, no bar button, no tick-all; later sets locked", async ({ p }) => {
     const s = await p.evaluate(() => { const c = document.querySelector("#exs .ex.pg-on"), n = [...c.querySelectorAll(".st-num")], ok = c.querySelector(".ls-n"); const r = n[0].getBoundingClientRect(); return { n: n.length, h: r.height, w: r.width, okHidden: getComputedStyle(ok).display === "none", btn: !!c.querySelector(".ls-rp"), locked: n.slice(1).every(x => x.classList.contains("locked")), first: !n[0].classList.contains("locked") }; });
     assert.ok(s.n >= 2); assert.ok(s.h >= 44 && s.w >= 44, "44px target"); assert.ok(s.okHidden, "right circle hidden"); assert.equal(s.btn, false, "no separate button");
     assert.ok(s.locked && s.first, "only the first unticked set is open");
     await p.click("#exs .pg-on .st-num >> nth=2", { force: true }); await p.waitForTimeout(200);
-    assert.equal(await p.evaluate(() => !document.getElementById("rps-in")), true, "locked set does not open the sheet");
+    assert.equal(await p.evaluate(() => !document.querySelector("#gen-body .rps-in")), true, "locked set does not open the sheet");
     assert.match(await p.evaluate(() => document.getElementById("toast")?.textContent || document.body.textContent), /ทำเซ็ต 1 ก่อน|Do set 1 first/);
     await openRp(p);
     assert.match(await p.textContent("#gen-body .rps-sub"), /1/, "set 1 is the first unticked set");
   });
 
-  await tc("8+7+6+2: ONE set, reps = 23, mini saved, ticked, caption, full rest only after finish", async ({ p }) => {
+  await tc("8+4+3+2 entered at once: ONE set, reps = 17, mini saved, ticked, caption; no timer; full rest only after the set", async ({ p }) => {
     await openRp(p);
-    assert.equal(await p.isDisabled("#rps-log"), false, "round 1 is prefilled with the target reps");
-    assert.equal(await p.inputValue("#rps-in"), "5", "prefilled with program target");
-    await logRound(p, 8);
-    await p.waitForSelector("#rps-t");
-    assert.equal(await p.evaluate(() => document.getElementById("rest").hidden), true, "no full rest page between rounds");
-    assert.match(await p.textContent("#rps-t"), /^0:(09|10)$/);
-    await p.click("#rps-skip"); await logRound(p, 7); await p.click("#rps-skip"); await logRound(p, 6); await p.click("#rps-skip");
-    await roundIn(p, 2); await p.click("#rps-end"); await p.waitForTimeout(500);
-    const r = await p.evaluate(() => { const e = sessEx()[0], row = draft.ex[e.id][0]; return { reps: row.reps, mini: row.mini, ok: row.ok, sets: draft.ex[e.id].length, ticked: draft.ex[e.id].filter(x => x.ok).length, rest: !document.getElementById("rest").hidden, cap: document.querySelector("#exs .pg-on .rps-cap")?.textContent.trim() }; });
-    assert.equal(r.reps, "23"); assert.deepEqual(r.mini, [8, 7, 6, 2]); assert.equal(r.ok, true);
+    assert.equal(await p.evaluate(() => !!document.getElementById("rps-t") || !!document.getElementById("rps-log")), false, "no round timer / per-round button");
+    await enter(p, [8, 4, 3, 2]); await p.waitForTimeout(500);
+    const r = await p.evaluate(() => { const e = sessEx()[0], row = draft.ex[e.id][0]; return { reps: row.reps, mini: row.mini, ok: row.ok, ticked: draft.ex[e.id].filter(x => x.ok).length, rest: !document.getElementById("rest").hidden, cap: document.querySelector("#exs .pg-on .rps-cap")?.textContent.trim() }; });
+    assert.equal(r.reps, "17"); assert.deepEqual(r.mini, [8, 4, 3, 2]); assert.equal(r.ok, true);
     assert.equal(r.ticked, 1, "counts as one set"); assert.equal(r.rest, true, "the normal rest page starts after the set");
-    assert.match(r.cap, /8\+7\+6\+2/);
+    assert.match(r.cap, /8\+4\+3\+2/);
+  });
+
+  await tc("prefill target/half/third; − / + per round, ✕ removes, + add round; total and button follow", async ({ p }) => {
+    await openRp(p);
+    const tg = await p.evaluate(() => parseInt(sessEx()[0].r, 10) || 8);
+    assert.deepEqual(await rows(p), [tg, Math.max(1, Math.round(tg / 2)), Math.max(1, Math.round(tg / 3))], "no history: target, half, a third");
+    await p.click('#gen-body [data-p="0"]'); assert.equal((await rows(p))[0], tg + 1, "+ adds one");
+    await p.click('#gen-body [data-m="1"]'); assert.equal((await rows(p))[1], Math.max(1, Math.round(tg / 2) - 1), "− takes one");
+    await p.click('#gen-body [data-x="2"]'); assert.equal((await rows(p)).length, 2, "✕ removes the round");
+    await p.click("#rps-add"); const r = await rows(p); assert.equal(r.length, 3); assert.equal(r[2], Math.max(1, Math.round(r[1] / 2)), "new round = half of the last");
+    const sum = r.reduce((a, b) => a + b, 0);
+    assert.equal(await p.textContent("#rps-sum"), String(sum)); assert.match(await p.textContent("#rps-save"), new RegExp(r.join("\\+") + " = " + sum));
+    await setRounds(p, [0]); assert.equal(await p.isDisabled("#rps-save"), true, "nothing to save at 0");
+  });
+
+  await tc("last session's rounds prefill the sheet; reps typed in the row win (one round, no mini)", async ({ p }) => {
+    const id = await p.evaluate(() => sessEx()[0].id);
+    await p.evaluate(id => { logs.push({ date: "2026-01-01", prog: draft.prog, ex: { [id]: [{ kg: 40, reps: 17, mini: [9, 5, 3] }] }, names: {}, dur: 3000 }); }, id);
+    await openRp(p);
+    assert.deepEqual(await rows(p), [9, 5, 3], "same as last time");
+    await p.evaluate(() => closeGen());
+    await p.evaluate(id => { const i = document.getElementById("rp-" + id + "-0"); i.value = "11"; i.dispatchEvent(new Event("input", { bubbles: true })); }, id);
+    await openRp(p, true);
+    assert.deepEqual(await rows(p), [11], "typed reps prefill one round");
+    assert.equal(await p.isVisible("#rps-last"), true, "'same as last time' chip offered");
+    await p.click("#rps-save"); await p.waitForTimeout(400);
+    const row = await p.evaluate(id => draft.ex[id][0], id);
+    assert.equal(row.reps, "11"); assert.equal(row.ok, true); assert.equal(row.mini, undefined, "a single round is a normal set");
   });
 
   await tc("saved workout log keeps total reps and mini; editing reps drops the caption", async ({ p }) => {
-    await openRp(p); await logRound(p, 5); await p.click("#rps-skip"); await roundIn(p, 3); await p.click("#rps-end"); await p.waitForTimeout(400);
+    await openRp(p); await enter(p, [5, 3]); await p.waitForTimeout(400);
     const rec = await p.evaluate(() => { const e = sessEx()[0]; return newWorkoutRecord(DAY, draft.prog).ex[e.id][0]; });
     assert.equal(rec.reps, 8); assert.deepEqual(rec.mini, [5, 3]);
     await p.evaluate(() => { const e = sessEx()[0], i = document.getElementById("rp-" + e.id + "-0"); i.value = "9"; i.dispatchEvent(new Event("input", { bubbles: true })); });
@@ -68,31 +95,17 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.evaluate(() => document.querySelectorAll("#exs .pg-on .rps-cap").length), 0, "caption hidden when stale");
   });
 
-  await tc("undo last round, rest chip cycles; done set reopens as edit and 'ยกเลิกเซ็ตนี้' unticks it", async ({ p }) => {
-    await openRp(p); await logRound(p, 6); await p.click("#rps-skip");
-    assert.equal(await p.isHidden("#rps-undo"), false);
-    await p.click("#rps-undo");
-    assert.equal(await p.evaluate(() => document.querySelector("#gen-body .rps-chip")), null, "round removed");
-    await p.click("#rps-rest"); assert.match(await p.textContent("#rps-rest"), /15s/);
-    assert.equal(await p.evaluate(() => localStorage.getItem("rprest")), "15");
-    await logRound(p, 8); await p.click("#rps-skip"); await roundIn(p, 4); await p.click("#rps-end"); await p.waitForTimeout(500);
+  await tc("done set reopens with its rounds to edit; 'ยกเลิกเซ็ตนี้' unticks it", async ({ p }) => {
+    await openRp(p); await enter(p, [8, 4]); await p.waitForTimeout(500);
     await p.evaluate(() => { const r = document.getElementById("rest"); if (r) r.hidden = true; });
     await p.click("#exs .pg-on .st-num.done >> nth=0"); await p.waitForSelector("#rps-clear");
-    assert.equal(await p.evaluate(() => [...document.querySelectorAll("#gen-body .rps-chip b")].map(x => x.textContent).join("+")), "8+4");
+    assert.deepEqual(await rows(p), [8, 4]);
+    await setRounds(p, [8, 4, 2]); await p.click("#rps-save"); await p.waitForTimeout(400);
+    assert.deepEqual(await p.evaluate(() => draft.ex[sessEx()[0].id][0].mini), [8, 4, 2], "edited");
+    await p.click("#exs .pg-on .st-num.done >> nth=0"); await p.waitForSelector("#rps-clear");
     await p.click("#rps-clear"); await p.waitForTimeout(400);
     const row = await p.evaluate(() => draft.ex[sessEx()[0].id][0]);
     assert.equal(row.ok, false); assert.equal(row.mini, undefined);
-  });
-
-  await tc("dismissing the sheet mid-rest keeps the rounds; reopening resumes; typed total clears mini", async ({ p }) => {
-    await openRp(p); await logRound(p, 8); await p.click("#rps-skip"); await logRound(p, 6);
-    await p.evaluate(() => closeGen()); await p.waitForTimeout(400);
-    await openRp(p);
-    assert.equal(await p.evaluate(() => [...document.querySelectorAll("#gen-body .rps-chip b")].map(x => x.textContent).join("+")), "8+6", "rounds resumed");
-    await roundIn(p, 2); await p.click("#rps-end"); await p.waitForTimeout(400);
-    assert.deepEqual(await p.evaluate(() => draft.ex[sessEx()[0].id][0].mini), [8, 6, 2]);
-    await p.evaluate(() => { const i = document.getElementById("rp-" + sessEx()[0].id + "-0"); i.value = "14"; i.dispatchEvent(new Event("input", { bubbles: true })); i.value = "14"; });
-    assert.equal(await p.evaluate(() => draft.ex[sessEx()[0].id][0].mini), undefined, "typed total clears mini (14 again would not resurrect it)");
   });
 
   await tc("blank weight: suggestion (greyed last weight) is used so the set still ticks; no suggestion → asks for weight first", async ({ p }) => {
@@ -100,30 +113,54 @@ const srv = http.createServer((q, r) => {
     // no history, no weight: the weight pad opens instead of a sheet that cannot tick
     await p.click("#exs .pg-on .st-num:not(.done)"); await p.waitForTimeout(300);
     assert.equal(await p.evaluate(() => !document.getElementById("pad").hidden), true, "weight pad opens");
-    assert.equal(await p.evaluate(() => document.getElementById("gen-sheet").hidden || !document.getElementById("rps-in")), true, "no sheet");
+    assert.equal(await p.evaluate(() => document.getElementById("gen-sheet").hidden || !document.querySelector("#gen-body .rps-in")), true, "no sheet");
     await p.evaluate(() => { padClose(); });
     // with a last session the blank box shows a suggestion: use it
     await p.evaluate(id => { const d = new Date(); d.setDate(d.getDate() - 5); localStorage.setItem("gymlog", JSON.stringify([{ date: d.toISOString().slice(0, 10), prog: draft.prog, ex: { [id]: [{ kg: 14, reps: 8 }, { kg: 16, reps: 8 }] }, names: {}, dur: 3000 }])); }, id);
     await p.reload(); await p.waitForFunction(() => typeof startPlanItem === "function");
     await p.evaluate(() => { document.getElementById("login").hidden = true; location.hash = "gym"; cancelProg(); setDayMode("train"); pickLoc("gym"); startPlanItem("push", true); }); await p.waitForTimeout(900);
     await p.evaluate(id => { draft.ex[id].forEach(r => r.kg = ""); save("gymdraft", draft); renderEx(); }, id); await p.waitForTimeout(300);
-    await openRp(p, true); await logRound(p, 8); await p.click("#rps-skip"); await roundIn(p, 7); await p.click("#rps-end"); await p.waitForTimeout(600);
+    await openRp(p, true); await enter(p, [8, 7]); await p.waitForTimeout(600);
     const r = await p.evaluate(id => ({ row: draft.ex[id][0], chk: document.getElementById("ok-" + id + "-0").checked }), id);
     assert.equal(r.row.ok, true, "ticked"); assert.equal(+r.row.kg, 14, "suggested weight used"); assert.equal(r.row.reps, "15"); assert.equal(r.chk, true);
   });
 
-  await tc("a round under 5 reps ends the set at once (button says so; no rest between rounds)", async ({ p }) => {
-    await openRp(p); await logRound(p, 8); await p.click("#rps-skip");
-    await roundIn(p, 5); assert.match(await p.textContent("#rps-log"), /ทำเสร็จ · พัก|Done · rest/, "5 reps keeps going");
-    await roundIn(p, 4); assert.match(await p.textContent("#rps-log"), /ไม่ถึง 5 ครั้ง · จบเซ็ต|Under 5 reps/, "under 5 relabels the main button");
-    await p.click("#rps-log"); await p.waitForTimeout(500);
-    const r = await p.evaluate(() => ({ row: draft.ex[sessEx()[0].id][0], sheet: !!document.getElementById("rps-t") }));
-    assert.equal(r.row.ok, true); assert.equal(r.row.reps, "12"); assert.deepEqual(r.row.mini, [8, 4]); assert.equal(r.sheet, false, "no round rest after the last round");
+  await tc("share card: total stays in REPS, a 'REST-PAUSE 8+4+3+2' line under the rest-pause set only", async ({ p }) => {
+    const txt = await p.evaluate(async () => { const seen = [], f = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { seen.push(String(t)); return f.call(this, t, ...a); };
+      try { await drawCard({ date: "2026-12-13", prog: draft.prog, dur: 0, names: { a: "A", b: "B" }, ex: { a: [{ kg: 40, reps: 17, mini: [8, 4, 3, 2] }, { kg: 40, reps: 9, mini: [5, 3] }], b: [{ kg: 20, reps: 12 }, { kg: 20, reps: 12, mini: [6, 5] }] } }); }
+      finally { CanvasRenderingContext2D.prototype.fillText = f; } return seen; });
+    assert.ok(txt.includes("17"), "total in REPS"); assert.ok(txt.includes("REST-PAUSE 8+4+3+2"));
+    assert.equal(txt.filter(x => x.startsWith("REST-PAUSE")).length, 1, "only sets whose rounds add up get the line");
+  });
+
+  await tc("Cancel | ✓ Save bar stays after edits; max 8 rounds; shared EN words untouched", async ({ p }) => {
+    await openRp(p);
+    const bar = () => p.evaluate(() => { const b = document.querySelector("#gen-body .sheet-act"); return b ? { n: b.querySelectorAll("button").length, cancel: !!b.querySelector("[data-gen-close]"), tick: /^\s*✓/.test(document.getElementById("rps-save").textContent) } : null; });
+    const before = await bar();
+    await p.click('#gen-body [data-p="0"]'); await setRounds(p, [9, 4]);
+    assert.deepEqual(await bar(), before); assert.deepEqual(before, { n: 2, cancel: true, tick: true });
+    await setRounds(p, [9, 8, 7, 6, 5, 4, 3, 2]);
+    assert.equal(await p.evaluate(() => !document.getElementById("rps-add")), true, "no add button at 8 rounds");
+    const en = await p.evaluate(() => ({ del: EN["ลบ"], reps: EN["ครั้ง"], goal: EN["เป้า"] }));
+    assert.notEqual(en.del, "Remove round"); assert.equal(en.reps, "Reps", "shared EN word unchanged"); assert.notEqual(en.goal, "target");
+    assert.equal(await p.evaluate(() => EN["ครั้ง_r"]), "reps");
+    await p.evaluate(() => { lang = "th"; }); await p.click('#gen-body [data-m="0"]');
+    const th = await p.textContent("#gen-body .rps");   // Thai mode shows the plain words (t() drops the _r suffix)
+    assert.match(th, /เป้า \d/); assert.match(th, / ครั้ง/); assert.doesNotMatch(th, /_r|ครั้งรวม|เป้าครั้ง/);
+  });
+
+  await tc("share card: a long rounds line is squeezed into its column", async ({ p }) => {
+    const w = await p.evaluate(async () => { let mw = null; const f = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (t, x, y, m) { if (String(t).startsWith("REST-PAUSE")) mw = m; return f.apply(this, arguments); };
+      const m = [12, 11, 10, 10, 10, 10, 10, 10];
+      try { await drawCard({ date: "2026-12-13", prog: draft.prog, dur: 0, names: { a: "A" }, ex: { a: [{ kg: 40, reps: 83, mini: m }] } }); } finally { CanvasRenderingContext2D.prototype.fillText = f; } return mw; });
+    assert.ok(w > 0 && w < 540, "maxWidth = column width");
   });
 
   await tc("sheet: no horizontal overflow, buttons >= 44px", async ({ p }) => {
-    await openRp(p); await logRound(p, 8);
-    const r = await p.evaluate(() => ({ hs: document.documentElement.scrollWidth > innerWidth, small: [...document.querySelectorAll("#gen-body .rps button")].filter(b => b.getBoundingClientRect().height && b.getBoundingClientRect().height < 44).map(b => b.id) }));
+    await openRp(p);
+    const r = await p.evaluate(() => ({ hs: document.documentElement.scrollWidth > innerWidth, small: [...document.querySelectorAll("#gen-body .rps button")].filter(b => b.getBoundingClientRect().height && b.getBoundingClientRect().height < 44).map(b => b.id || b.className) }));
     assert.equal(r.hs, false); assert.deepEqual(r.small, []);
   });
 
