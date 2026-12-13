@@ -531,6 +531,16 @@ const srv = http.createServer((q, r) => {
     await p.locator("#gen-body [data-ppgo]").click(); await p.waitForTimeout(300);
     const today = await p.evaluate(() => planList().filter(k => !isCardio(PROGS[k])).map(k => PROGS[k].name));
     assert.ok(today.includes(other), "picked program is on today"); assert.equal(today.filter(n => n !== other && slots.includes(n)).length, 0, "previous pick replaced");
+    // a cardio program on today stays when the weights pick changes; in progress = no switch
+    await p.evaluate(() => { const c = Object.keys(PROGS).find(k => isCardio(PROGS[k])); if (c) planAdd(c); window._c = c; paTab = "gym"; openPlanAdd(); });
+    const back = t1.find(x => x.n !== other).n;
+    await p.evaluate(n => [...document.querySelectorAll("#gen-body [data-ppk]")].find(x => x.querySelector("b").textContent === n).click(), back);
+    await p.locator("#gen-body [data-ppgo]").click(); await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(() => !window._c || planList().includes(window._c)), true, "cardio kept");
+    await p.evaluate(() => { const k = planList().find(q => !isCardio(PROGS[q])); cur = k; picked = true; paTab = "gym"; openPlanAdd(); });
+    assert.equal(await p.locator("#gen-body [data-ppgo]").isDisabled(), true, "no switch mid-workout");
+    assert.match(await p.locator("#gen-body [data-ppgo]").innerText(), /จบโปรแกรมที่กำลังเล่นก่อน|Finish the current/);
+    await p.evaluate(() => { picked = false; closeGen(); });
     // cardio tab still opens the old sheet
     await p.evaluate(() => { paTab = "gym"; openPlanAdd(); }); await p.locator("#gen-body [data-ppcx]").click();
     assert.equal(await p.locator('#gen-body [data-pt="cardio"][aria-pressed="true"]').count(), 1, "cardio = old sheet");

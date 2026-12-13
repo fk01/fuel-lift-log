@@ -401,8 +401,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   function week(box) {
     box.classList.add("tw-on");
     box.querySelector(".tw")?.remove();
-    const today = TODAY, base = new Date(today + "T12:00:00"), off = (base.getDay() + 6) % 7;
-    const days = [...Array(7)].map((_, i) => { const d = new Date(base); d.setDate(base.getDate() - off + i); return dkey(d); });
+    const today = TODAY;
     const tKs = (() => { const ks = planList().slice(); if (picked && cur && PROGS[cur] && cur !== "free" && !ks.includes(cur) && !planItemDone(cur)) ks.unshift(cur); return ks; })();
     const wKs = tKs.filter(q => PROGS[q] && !isCardio(PROGS[q])), cKs = tKs.filter(q => PROGS[q] && isCardio(PROGS[q]));
     const resting = dayMode() === "rest", busy = tKs.find(inProg);
@@ -476,7 +475,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       else if (a === "sheet") openSheet(k);
       else if (a === "rest") { setDayMode("rest"); renderGym(); }
       else if (a === "unrest") { setDayMode(null); renderGym(); }
-      else if (a === "add") { window._sheetFrom = e.currentTarget; openPlanAdd(); }
+      else if (a === "add") { window._sheetFrom = e.currentTarget; paTab = "gym"; openPlanAdd(); }
       else if (a === "manage") { if (!SCH() && R.length < 2) box.querySelector("[data-plmine]")?.click(); else if (SCH()) openPlans(); else openSchedule(null); }
       else if (a === "all") { allOpen = !allOpen; week(box); }
     }));
