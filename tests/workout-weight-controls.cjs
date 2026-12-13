@@ -82,15 +82,28 @@ async function workout(t, { bodyweight = false, priorWeight = false, legacy = fa
   return page;
 }
 
-async function tick(page, id) {
-  await page.click(`#ok-${id}`);
+// ticking = tap the left set number (opens Rest-pause), one round of the row's reps, end set. Earlier sets first (later ones are locked).
+async function tickRow(page, id) {
+  if (await page.locator(`#ok-${id}`).isChecked()) return true;
+  const [, ex, i] = id.match(/^(.+)-(\d+)$/);
+  await page.locator(`.ex:has(#ok-${id}) .st-num`).nth(+i).click();
+  if (!(await page.locator("#rps-log").isVisible().catch(() => false))) return false;   // refused (weight pad opened)
+  const reps = await page.locator(`#rp-${id}`).inputValue();
+  if (reps) await page.evaluate(n => { const x = document.getElementById("rps-in"); x.value = n; x.dispatchEvent(new Event("input", { bubbles: true })); }, reps);
+  await page.click("#rps-log"); await page.click("#rps-end");
   const rest = page.locator("#rest:not([hidden]) #rv-skip");
   if (await rest.isVisible()) await rest.click();
+  return true;
+}
+
+async function tick(page, id) {
+  const [, ex, i] = id.match(/^(.+)-(\d+)$/);
+  for (let k = 0; k <= +i; k++) if (!(await tickRow(page, `${ex}-${k}`))) return;
 }
 
 async function tickAll(page, ex) {
-  await page.click(`.ex:has(#ok-${ex}-0) .mk-more`);
-  await page.click('#gen-sheet:not([hidden]) [data-mk="all"]');
+  const n = await page.evaluate(ex => draft.ex[ex].length, ex);
+  for (let k = 0; k < n; k++) if (!(await tickRow(page, `${ex}-${k}`))) { if (await page.locator("#pad:not([hidden])").isVisible()) await page.click("#pad-done"); return; }
 }
 
 async function enterWeight(page, id, step) {
@@ -124,7 +137,7 @@ for (const viewport of [{ width: 390, height: 844 }, { width: 430, height: 932 }
       assert.ok(sizes.length && sizes.every(size => size >= minimum), `${selector}: ${sizes.join(", ")}`);
     };
 
-    await assertTargets(".tabbar .tab:visible, .ex.pg-on :is(.ls-add, .ls-n input, .mk-more)");
+    await assertTargets(".tabbar .tab:visible, .ex.pg-on :is(.ls-add, .st-num, .mk-more)");
     await assertFontSize(".ex.pg-on input[type=number]", 16);
 
     await page.emulateMedia({ reducedMotion: "reduce" });
