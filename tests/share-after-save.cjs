@@ -40,7 +40,7 @@ module.exports = async function shareAfterSave(browser, url) {
       assert.equal(result.filename, `workout-${date}-push.png`);
       assert.deepEqual(result.saved.ex[exercise], [{ kg: 40, reps }]);
       assert.deepEqual(result.drawn, result.saved);
-      await page.locator("#share-close").click();
+      await page.locator("#share-modal .m-x").click();
     }
 
     await page.locator("#tab-stats").dispatchEvent("click");

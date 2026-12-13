@@ -62,7 +62,7 @@ test.describe("Log a workout", () => {
     expect(logs[1]).toMatchObject({ date: "2026-11-26", prog: "push2", pn: "Push B", ex: { "pec-fly": [{ kg: 15, reps: 10 }] } });
     expect(Object.keys(logs[1].ex)).toEqual(["pec-fly"]);        // unplayed exercises are not saved
 
-    await page.locator("#share-close").click();
+    await page.locator("#share-modal .m-x").click();
     await expect(page.locator("#share-modal")).toBeHidden();
     await page.locator("#tab-home").click();
     // chest was just trained → recovery 0%, so it is now the lowest row (the hero re-renders shortly after the tab opens)
