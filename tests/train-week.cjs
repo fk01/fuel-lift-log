@@ -509,6 +509,24 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.evaluate(() => SCHED.plans.length + ":" + SCHED.active), "1:p2");
   });
 
+  await tc("plans: 'Add to today' (weights) lists only the active plan's programs, in slot order; no plan = all", async ({ p }) => {
+    const rows = () => p.evaluate(() => [...document.querySelectorAll("#gen-body [data-padd]")].map(x => ({ n: x.querySelector("b").textContent, sel: x.classList.contains("sel") })));
+    await p.evaluate(() => { SCHED = null; save("sched", null); paTab = "gym"; openPlanAdd(); });
+    const all = await rows();
+    assert.ok(all.length >= 3, "no plan: every program at this place"); assert.equal(await p.locator("#gen-body [data-pnew]").count(), 1, "+ New offered without a plan");
+    await p.evaluate(() => closeGen());
+    await setSched(p, 2, [1, 0]);
+    const slots = await p.evaluate(() => SCHED.plans[0].slots);
+    await p.evaluate(() => { paTab = "gym"; openPlanAdd(); });
+    const inPlan = await rows();
+    inPlan.forEach(r => assert.ok(slots.includes(r.n) || r.sel, r.n + " is outside the plan"));
+    const order = inPlan.filter(r => slots.includes(r.n)).map(r => r.n);
+    assert.deepEqual(order, slots.filter(n => order.includes(n)), "slot order");
+    assert.ok(order.length >= 1); assert.ok(inPlan.length < all.length, "off-plan programs hidden");
+    assert.equal(await p.locator("#gen-body [data-pnew]").count(), 0, "+ New hidden while a plan is on");
+    assert.match(await p.locator("#gen-body .pa-step").nth(1).innerText(), /Plan A/);
+  });
+
   await b.close(); srv.close();
   if (fails.length) { console.log(fails.length + " failing"); process.exit(1); }
 })();
