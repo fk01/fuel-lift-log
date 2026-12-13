@@ -54,8 +54,8 @@ async function freshWorkout(browser, base) {
 // this layout); tap that next card until the card holding `id` is shown. Cases only move forward (A, then B).
 async function show(p, id) {
   for (let n = 0; n < 12; n++) {
-    if (await p.locator(`#${id}`).isVisible()) return;
     const want = id.match(/^(?:kg|rp|ok)-(.+)-\d+$/)[1];
+    if (await p.locator(`#kg-${want}-0`).isVisible()) return;
     if (await p.evaluate(w => sessEx().map(e => e.id).indexOf(w) < woIdx, want))
       throw new Error(`card for ${id} is behind the shown card; the visible UI only moves forward`);
     await p.click("#exs .wl-next");   // next exercise row (one-page list)
@@ -67,13 +67,24 @@ async function closeRest(p) {
   await p.waitForTimeout(500);   // rest timer may auto-advance to the next card after 400 ms
   if (await p.locator("#rest").isVisible()) { await p.click("#rv-skip"); await p.waitForSelector("#rest", { state: "hidden" }); }
 }
-async function tickBox(p, id) { await show(p, id); await p.click(`#${id}`); await closeRest(p); }
-// card menu ⋯ → "Tick all sets" (the visible way to reach the card's ✓✓ action)
+// ticking = tap the set number (left), which opens Rest-pause; one round of the row's reps, then "end set"
+async function tickBox(p, id) {
+  await show(p, id);
+  const m = id.match(/^ok-(.+)-(\d+)$/), ex = m[1], i = +m[2];
+  await p.locator(`.ex:has(#${id}) .st-num`).nth(i).click();
+  if (!(await p.locator("#gen-sheet:not([hidden]) #rps-in").isVisible().catch(() => false))) return;   // refused (keypad opened)
+  const reps = await p.evaluate(([ex, i]) => (document.getElementById(`rp-${ex}-${i}`) || {}).value, [ex, i]);
+  if (reps) await p.evaluate(n => { const x = document.getElementById("rps-in"); x.value = n; x.dispatchEvent(new Event("input", { bubbles: true })); }, reps);
+  await p.click("#rps-log"); await p.click("#rps-end"); await closeRest(p);
+}
+// no "tick all" any more: finish each set in order through its own Rest-pause sheet
 async function tickAll(p, ex) {
-  await show(p, `ok-${ex}-0`);
-  await p.click(`.ex:has(#ok-${ex}-0) .mk-more`);
-  await p.click('#gen-sheet:not([hidden]) [data-mk="all"]');
-  await closeRest(p);
+  const n = await p.evaluate(ex => draft.ex[ex].length, ex);
+  for (let i = 0; i < n; i++) {
+    const kg = await p.evaluate(([ex, i]) => document.getElementById(`kg-${ex}-${i}`).value, [ex, i]);
+    if (kg === "") break;
+    await tickBox(p, `ok-${ex}-${i}`);
+  }
 }
 // keypad: kg via +10 steps then Done; reps via chip (chip tap closes the pad)
 async function padKg(p, id, kg) {
