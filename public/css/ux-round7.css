@@ -1,0 +1,4 @@
+/* ux-round7 — week strip (.hq-day): the dot sits above the cell for EVERY state.
+   app.css:1275 made it position:relative on .now/.part days, which pushed that day's letter and
+   number down/up relative to the other days. Keep it out of the flow so all days line up. */
+html:root body .hq-day .hq-dot{position:absolute!important;top:-6px!important;left:50%!important;transform:translateX(-50%)!important}
