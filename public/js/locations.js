@@ -388,6 +388,7 @@ function openPlanPlace(k){const p=PROGS[k],cx=isCardio(p);
 let paTab="gym";
 // Add to today. Weights: place first, then that place's programs. Cardio: sport first, then where (per sport).
 let paLoc=null,paCx={},paEdit=false;
+const activePlan=()=>{if(typeof SCHED==="undefined"||!SCHED||!Array.isArray(SCHED.plans))return null;const ps=SCHED.plans.filter(q=>q&&Array.isArray(q.slots));return ps.find(q=>q.id===SCHED.active)||ps[0]||null};
 function openPlanAdd(keepSel){const fresh=!(keepSel instanceof Set),ks=new Set(planList()),sel=fresh?new Set(ks):keepSel,locked=k=>!!planItemDone(k)||inProg(k);if(fresh){paCx={};paEdit=false}
   const gymLocs=LOCS.filter(l=>hasType(l,"gym")),cxLocs=LOCS.filter(l=>hasType(l,"cardio"));
   if(!paLoc||!gymLocs.some(l=>l.id===paLoc))paLoc=(gymLocs.find(l=>l.id===curLoc)||gymLocs[0]||{}).id;
@@ -400,9 +401,10 @@ function openPlanAdd(keepSel){const fresh=!(keepSel instanceof Set),ks=new Set(p
   const all=Object.keys(PROGS).filter(k=>k!=="free");let body;
   if(paTab==="cardio"){const list=all.filter(k=>isCardio(PROGS[k]));
     body=`<div class="pa-step">1 · ${t("กีฬาอะไร?")}<span class="pa-hb"><button class="pa-new" data-pedit>${t(paEdit?"เสร็จ":"แก้ไข")}</button>${paEdit?"":`<button class="pa-new" data-pnew>+ ${t("สร้างใหม่")}</button>`}</span></div><div class="pm-menu">${list.map(k=>row(k)+(sel.has(k)&&!locked(k)?cxWhere(k):"")).join("")||`<small class="note" style="padding:12px">${t("ยังไม่มีโปรแกรม")}</small>`}</div>`}
-  else{const list=all.filter(k=>!isCardio(PROGS[k])&&locOf(PROGS[k])===paLoc),cnt=id=>[...sel].filter(k=>PROGS[k]&&!isCardio(PROGS[k])&&locOf(PROGS[k])===id).length;
+  else{const ap=activePlan(),slot=k=>ap?ap.slots.indexOf(PROGS[k].name):0;   // a plan is on: only its programs (or ones already on today) can be picked
+    const list=all.filter(k=>!isCardio(PROGS[k])&&locOf(PROGS[k])===paLoc&&(slot(k)>=0||ks.has(k))).sort((a,b)=>(slot(a)<0?99:slot(a))-(slot(b)<0?99:slot(b))),cnt=id=>[...sel].filter(k=>PROGS[k]&&!isCardio(PROGS[k])&&locOf(PROGS[k])===id).length;
     body=`<div class="pa-step">1 · ${t("ไปที่ไหน?")}</div><div class="chips">${gymLocs.map(l=>`<button class="chip${l.id===paLoc?" on":""}" data-pl0="${esc(l.id)}">${esc(l.icon||"📍")} ${esc(t(l.name))}${cnt(l.id)?` · ${cnt(l.id)}`:""}</button>`).join("")}<button class="chip" data-pcnew>+ ${t("ที่ใหม่")}</button></div>
-      <div class="pa-step">2 · ${t("โปรแกรม")}<span class="pa-hb"><button class="pa-new" data-pedit>${t(paEdit?"เสร็จ":"แก้ไข")}</button>${paEdit?"":`<button class="pa-new" data-pnew>+ ${t("สร้างใหม่")}</button>`}</span></div><div class="pm-menu">${list.map(row).join("")||`<small class="note" style="padding:12px">${t("ที่นี่ยังไม่มีโปรแกรม")}</small>`}</div>`}
+      <div class="pa-step">2 · ${ap?esc(ap.name):t("โปรแกรม")}<span class="pa-hb"><button class="pa-new" data-pedit>${t(paEdit?"เสร็จ":"แก้ไข")}</button>${paEdit||ap?"":`<button class="pa-new" data-pnew>+ ${t("สร้างใหม่")}</button>`}</span></div><div class="pm-menu">${list.map(row).join("")||`<small class="note" style="padding:12px">${t("ที่นี่ยังไม่มีโปรแกรม")}</small>`}</div>`}
   openGen(t("เพิ่มเข้าวันนี้"),`<div class="segc pa-tabs"><button class="chip" data-pt="gym" aria-pressed="${paTab==="gym"}">${t("เวท")}</button><button class="chip" data-pt="cardio" aria-pressed="${paTab==="cardio"}">${t("คาร์ดิโอ")}</button></div>
     ${body}<button class="btn primary sticky-b" data-pgo disabled>${t("เลือกโปรแกรม")}</button>`,
     b=>{const go=b.querySelector("[data-pgo]");const cxCh=()=>Object.entries(paCx).some(([k,l])=>sel.has(k)&&PROGS[k]&&PROGS[k].lastLoc!==l);

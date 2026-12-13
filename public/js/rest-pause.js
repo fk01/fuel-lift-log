@@ -1,10 +1,10 @@
 // rest-pause.js — rest-pause / myo-reps set: several mini-rounds (8+4+3+2) with a short rest count as ONE set.
 // Classic script: shares globals with the other files in /js (load order is set in index.html).
 // Row keeps `reps` = total (so volume, PR, history keep working) and `mini` = [8,4,3,2].
-Object.assign(EN,{"รอบ":"Round","รวมรอบ":"total","นับเป็น 1 เซ็ต":"counts as 1 set","จบรอบ":"Round done","หลายรอบ พักสั้น นับเป็น 1 เซ็ต":"Short rounds, short rests, counts as 1 set","วินาที":"sec","เตรียมรอบ":"get ready for round","ทำได้กี่ครั้ง":"how many reps?","พร้อมแล้ว · ทำรอบ":"Ready · round","ทำเสร็จ · พัก":"Done · rest","ทำให้ได้จำนวนครั้งที่ตั้งไว้":"Do your target reps","ทำต่อจนยกไม่ไหว ทั้งหมดนับเป็น 1 เซ็ต":"Keep going until you cannot lift; all of it counts as 1 set","พัก":"Rest","ข้ามพัก":"Skip rest","หมดแรง · จบเซ็ต":"Failure · finish set","ย้อนรอบล่าสุด":"Undo last round","ใส่จำนวนครั้ง":"Enter reps","เซ็ตนี้ Rest-pause":"Rest-pause set","พร้อม · ทำรอบต่อไป":"Ready · next round","ไม่พบเซ็ตนี้ ลองใหม่":"Set not found, try again","ทำรอบแรก":"Do the first round"});
+Object.assign(EN,{"ทำต่อจนได้ไม่ถึง 5 ครั้ง = จบเซ็ต ทั้งหมดนับเป็น 1 เซ็ต":"Keep going; a round under 5 reps ends the set. All of it counts as 1 set","ไม่ถึง 5 ครั้ง · จบเซ็ต":"Under 5 reps · end set","รอบ":"Round","รวมรอบ":"total","นับเป็น 1 เซ็ต":"counts as 1 set","จบรอบ":"Round done","หลายรอบ พักสั้น นับเป็น 1 เซ็ต":"Short rounds, short rests, counts as 1 set","วินาที":"sec","เตรียมรอบ":"get ready for round","ทำได้กี่ครั้ง":"how many reps?","พร้อมแล้ว · ทำรอบ":"Ready · round","ทำเสร็จ · พัก":"Done · rest","ทำให้ได้จำนวนครั้งที่ตั้งไว้":"Do your target reps","ทำต่อจนยกไม่ไหว ทั้งหมดนับเป็น 1 เซ็ต":"Keep going until you cannot lift; all of it counts as 1 set","พัก":"Rest","ข้ามพัก":"Skip rest","หมดแรง · จบเซ็ต":"Failure · finish set","ย้อนรอบล่าสุด":"Undo last round","ใส่จำนวนครั้ง":"Enter reps","เซ็ตนี้ Rest-pause":"Rest-pause set","พร้อม · ทำรอบต่อไป":"Ready · next round","ไม่พบเซ็ตนี้ ลองใหม่":"Set not found, try again","ทำรอบแรก":"Do the first round"});
 (()=>{
 const box=document.getElementById("exs");if(!box)return;
-const REST_KEY="rprest",REST_OPTS=[10,15,20,30];
+const REST_KEY="rprest",REST_OPTS=[10,15,20,30],MIN_REPS=5;   // a round under 5 reps = out of gas: the set ends there
 const restSecs=()=>{let v=0;try{v=+localStorage.getItem(REST_KEY)}catch(_){}return REST_OPTS.includes(v)?v:10};
 const bolt='<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M13 2 4 14h6l-1 8 9-12h-6z" fill="currentColor"/></svg>';
 let st=null,iv=null;const kept={};   // kept[exId:i] = rounds of a sheet dismissed mid-set, so a stray swipe loses nothing   // st = {card,e,i,rounds[],phase,end,rest}
@@ -32,7 +32,7 @@ function render(){const body=document.getElementById("gen-body");if(!body||!st)r
   const e=st.e,r=rowsOf(e)[st.i]||{},u=e.u||"kg",kg=+r.kg>0?`${toDisp(r.kg,u)} ${u}`:"",resting=st.phase==="rest",n=st.rounds.length+1,keep=st.cur;
   if(st.cur==null||!resting&&st.curFor!==n){st.cur=defaultRound();st.curFor=n}
   const chips=st.rounds.map((x,k)=>`<span class="rps-chip"><small>${t("รอบ")} ${k+1}</small><b>${x}</b></span>`).join('<i aria-hidden="true">+</i>');
-  const how=[[t("ทำให้ได้จำนวนครั้งที่ตั้งไว้"),"1"],[`${t("พัก")} ${st.rest} ${t("วินาที")}`,"2"],[t("ทำต่อจนยกไม่ไหว ทั้งหมดนับเป็น 1 เซ็ต"),"3"]].map(([x,k])=>`<li><b>${k}</b><span>${x}</span></li>`).join("");
+  const how=[[t("ทำให้ได้จำนวนครั้งที่ตั้งไว้"),"1"],[`${t("พัก")} ${st.rest} ${t("วินาที")}`,"2"],[t("ทำต่อจนได้ไม่ถึง 5 ครั้ง = จบเซ็ต ทั้งหมดนับเป็น 1 เซ็ต"),"3"]].map(([x,k])=>`<li><b>${k}</b><span>${x}</span></li>`).join("");
   body.querySelector(".rps")?.remove();
   body.insertAdjacentHTML("beforeend",`<div class="rps">
     <p class="rps-sub"><b>${esc(e.n)}</b><span>${t("เซ็ต")} ${st.i+1}${kg?" · "+esc(kg):""}</span></p>
@@ -45,10 +45,10 @@ function render(){const body=document.getElementById("gen-body");if(!body||!st)r
     </div>
     <div class="rps-foot"><button type="button" id="rps-undo" ${st.rounds.length&&!resting?"":"hidden"}>${t("ย้อนรอบล่าสุด")}</button>${rowsOf(e)[st.i]?.ok?`<button type="button" id="rps-clear">${t("ยกเลิกเซ็ตนี้")}</button>`:""}<button type="button" id="rps-rest" aria-label="${t("พัก")}">${t("พัก")} ${st.rest}s ✎</button></div>
   </div>`);
-  const inp=body.querySelector("#rps-in"),now=body.querySelector("#rps-sumnow"),sync=()=>{st.cur=clampN(inp.value);if(now)now.textContent=total()+st.cur;const l=body.querySelector("#rps-log");if(l)l.disabled=!(st.cur>0)};
+  const inp=body.querySelector("#rps-in"),now=body.querySelector("#rps-sumnow"),sync=()=>{st.cur=clampN(inp.value);if(now)now.textContent=total()+st.cur;const l=body.querySelector("#rps-log");if(l){l.disabled=!(st.cur>0);l.textContent=st.cur<MIN_REPS?`${t("ไม่ถึง 5 ครั้ง · จบเซ็ต")} · ${t("รวมรอบ")} ${total()+st.cur}`:`${t("ทำเสร็จ · พัก")} ${st.rest} ${t("วินาที")}`}};
   body.querySelectorAll(".rps-pm").forEach(b=>b.addEventListener("click",()=>{inp.value=Math.max(0,clampN(inp.value)+(+b.dataset.d));sync()}));
   inp?.addEventListener("input",sync);if(inp)sync();
-  body.querySelector("#rps-log")?.addEventListener("click",()=>{const x=clampN(inp.value);if(!(x>0))return;st.rounds.push(x);startRest()});
+  body.querySelector("#rps-log")?.addEventListener("click",()=>{const x=clampN(inp.value);if(!(x>0))return;st.rounds.push(x);if(x<MIN_REPS)commit();else startRest()});
   body.querySelector("#rps-skip")?.addEventListener("click",()=>endRest(true));
   body.querySelector("#rps-end").addEventListener("click",()=>{const x=body.querySelector("#rps-in")?clampN(body.querySelector("#rps-in").value):0;if(x>0)st.rounds.push(x);if(st.rounds.length)commit()});
   body.querySelector("#rps-clear")?.addEventListener("click",()=>{const {card,e,i}=st,ok=card.isConnected?card.querySelector(`#ok-${CSS.escape(e.id)}-${i}`):null;clearInterval(iv);st=null;delete kept[e.id+":"+i];closeGen();const row=rowsOf(e)[i];if(row)delete row.mini;if(ok&&ok.checked)ok.click()});
