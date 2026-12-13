@@ -19,6 +19,7 @@
   const title = k => document.getElementById("sv-title").textContent = t(k === "hist" ? "ประวัติการฝึก" : "น้ำหนักตัว");
   Object.assign(EN, { "ข้อมูลของฉัน": "My data", "ประวัติการฝึก": "Workout history", "ดูและแก้ย้อนหลัง": "View and edit past sessions", "น้ำหนัก ไขมัน": "Weight, body fat", "กลับ": "Back" });
   document.getElementById("sv-back").setAttribute("aria-label", t("กลับ"));
+  applyStatic();   // rows above were added after the first translation pass: translate them now (renderAll re-applies on language switch)
   const _show = show;
   show = function (v) {
     if (v === "body") B.dataset.sv = "body"; else if (v === "stats") { if (!B.dataset.sv) B.dataset.sv = "hist"; } else delete B.dataset.sv;

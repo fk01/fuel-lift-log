@@ -71,3 +71,5 @@ S may skip independent review, never a gate or a merge condition.
   - Drop redundant ที่/ซึ่ง/ว่า/อยู่/กำลัง and การ-/ความ- when root verb works. Fragments OK.
   - Short swaps: เนื่องจาก→เพราะ, ในกรณีที่→ถ้า, ทำการแก้ไข→แก้, ดังนั้น→เลย, อย่างไรก็ตาม→แต่.
   - Keep English technical terms, code, paths exact. Pattern: `[ของ] [ทำ] [เหตุผล]. [ขั้นต่อ].`
+- Lesson: elements JS adds after load need applyStatic() (or t() at build time), else they stay Thai in English mode.
+- Lesson: a state class (.now/.part) must not switch an absolutely-positioned child to relative; it shifts siblings. Measure every state of a repeated cell.
