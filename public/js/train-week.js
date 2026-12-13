@@ -453,14 +453,9 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     const others = [...wKs.filter(q => PROGS[q].name !== cardName).filter((q, i, a) => a.findIndex(x => PROGS[x].name === PROGS[q].name) === i), ...cKs];
     const also = others.length && !resting ? `<div class="tw-h"><span>${L("วันนี้ยังมี", "Also today")}</span></div>${others.map(k => { const v = planItemDone(k);
       return `<div class="tw-row tw-also"><div class="tw-line"><span class="tw-t"><b>${nm(k)}</b><small>${esc([placeOf(k), sub(k)].filter(Boolean).join(" · "))}</small></span></div><span class="tw-aa">${v ? `<button type="button" class="tw-log" data-tw="done" data-k="${esc(k)}">✓</button>` : `<button type="button" class="tw-log" data-tw="start" data-k="${esc(k)}">▶ ${isCardio(PROGS[k]) ? L("บันทึก", "Log") : L("เริ่ม", "Start")}</button><button type="button" class="tw-x" data-tw="drop" data-k="${esc(k)}" aria-label="${L("เอาออกจากวันนี้", "Remove from today")}">✕</button>`}</span></div>`; }).join("")}` : "";
-    // weekly goal: training days this week vs. the days you set
-    const goal = SCH() ? SCH().n : Math.max(1, new Set(Object.keys(PROGS).filter(k => k !== "free" && PROGS[k]).flatMap(k => daysOf(k))).size || 4);
-    const doneDays = days.filter(ds => ds <= today && (logs.some(l => l.date === ds) || cxAny(ds))).length;
-    const goalBar = `<div class="tw-h"><span>${L("เป้า", "Goal")} · ${goal} ${L("วัน/สัปดาห์", "days / week")}</span></div>
-      <div class="tw-goal"><span>${L("สัปดาห์นี้", "This week")}</span><span class="tw-gb"><i style="width:${Math.min(100, doneDays / goal * 100).toFixed(0)}%"></i></span><span>${doneDays}/${goal}</span></div>`;
 
     const sec = document.createElement("section"); sec.className = "tw";
-    sec.innerHTML = `${boxes}${card()}${also}${goalBar}${R.length >= 2 ? "" : `<div class="tw-h tw-allh"><span></span><button type="button" class="tw-man" data-tw="manage">${L("จัดการโปรแกรม", "Manage programs")} ›</button></div>`}`;
+    sec.innerHTML = `${boxes}${card()}${also}${R.length >= 2 ? "" : `<div class="tw-h tw-allh"><span></span><button type="button" class="tw-man" data-tw="manage">${L("จัดการโปรแกรม", "Manage programs")} ›</button></div>`}`;
     const anchor = box.querySelector(".pl-h") || box.querySelector(".pl-allh"); (anchor || box.lastElementChild).before(sec);
     box.classList.remove("tw-allopen");
 

@@ -1,0 +1,19 @@
+/* plan-pick.css — "Pick another" with a plan on (mock tab 65, design B): flat tabs, place toggle, 2-column day tiles. Loaded last via data-io.js. */
+#gen-body .ppk{display:flex;flex-direction:column;gap:16px}
+#gen-body .ppk-tabs{display:flex;gap:24px;border-bottom:1px solid rgba(255,255,255,.12)}
+#gen-body .ppk-tabs button{min-height:44px;padding:8px 0 10px;border:0;border-bottom:2px solid transparent;border-radius:0;background:none;color:#a3a5a8;font:600 15px/20px inherit;font-family:inherit}
+#gen-body .ppk-tabs button[aria-selected=true]{color:#fff;border-bottom-color:#FFC93C}
+#gen-body .ppk-seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:4px;padding:4px;border-radius:12px;background:rgba(255,255,255,.06)}
+#gen-body .ppk-seg button{min-height:44px;border:0;border-radius:8px;background:none;color:#a3a5a8;font:600 15px/20px inherit;font-family:inherit}
+#gen-body .ppk-seg button[aria-selected=true]{background:#2f3237;color:#fff;box-shadow:inset 0 0 0 1px rgba(255,201,60,.6)}
+#gen-body .ppk-h{font-size:13px;line-height:16px;letter-spacing:.04em;text-transform:uppercase;color:#a3a5a8}
+#gen-body .ppk-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#gen-body .ppk-tile{display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-width:0;min-height:96px;padding:12px;border-radius:12px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.04);color:#fff;text-align:left;font-family:inherit}
+#gen-body .ppk-tile small{font-size:13px;line-height:16px;color:#a3a5a8}
+#gen-body .ppk-tile b{max-width:100%;font-size:18px;line-height:24px;overflow-wrap:anywhere}
+#gen-body .ppk-tile span{margin-top:auto;font-size:13px;line-height:16px;color:#a3a5a8}
+#gen-body .ppk-tile.on{background:#FFC93C;border-color:#FFC93C;color:#111}
+#gen-body .ppk-tile.on small,#gen-body .ppk-tile.on span{color:#3a2f00}
+#gen-body .ppk-tile:disabled{opacity:.45}
+#gen-body .ppk-go{position:sticky;bottom:0;z-index:2;min-height:48px;border-radius:12px;box-shadow:0 -12px 16px #181818}
+#gen-body .ppk-go:disabled{background:#2f3237!important;color:#a3a5a8!important;opacity:1}

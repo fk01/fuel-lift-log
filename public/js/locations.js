@@ -393,7 +393,7 @@ const planNorm=n=>(String(n||"").replace(/\s*\(.*\)\s*$/,"")||String(n||"")).tri
 const activePlan=()=>{if(typeof SCHED==="undefined"||!SCHED||!Array.isArray(SCHED.plans))return null;
   const ps=SCHED.plans.filter(q=>q&&typeof q.id==="string"&&typeof q.name==="string"&&Array.isArray(q.slots)).map(q=>{const n=Math.max(1,Math.min(7,Math.round(+q.n)||1));return {id:q.id,name:q.name.slice(0,30),slots:q.slots.slice(0,n).map(x=>typeof x==="string"?planNorm(x):"")}});
   return ps.find(q=>q.id===SCHED.active)||ps[0]||null};
-function openPlanAdd(keepSel){const fresh=!(keepSel instanceof Set),ks=new Set(planList()),sel=fresh?new Set(ks):keepSel,locked=k=>!!planItemDone(k)||inProg(k);if(fresh){paCx={};paEdit=false}
+function openPlanAdd(keepSel){if(paTab!=="cardio"&&activePlan())return openPlanPick();const fresh=!(keepSel instanceof Set),ks=new Set(planList()),sel=fresh?new Set(ks):keepSel,locked=k=>!!planItemDone(k)||inProg(k);if(fresh){paCx={};paEdit=false}
   const gymLocs=LOCS.filter(l=>hasType(l,"gym")),cxLocs=LOCS.filter(l=>hasType(l,"cardio"));
   if(!paLoc||!gymLocs.some(l=>l.id===paLoc))paLoc=(gymLocs.find(l=>l.id===curLoc)||gymLocs[0]||{}).id;
   const row=k=>{const p=PROGS[k],cx=isCardio(p),on=sel.has(k),lk=locked(k);
@@ -426,6 +426,26 @@ function openPlanAdd(keepSel){const fresh=!(keepSel instanceof Set),ks=new Set(p
         if(!x.dataset.sure){b.querySelectorAll("[data-pdel]").forEach(y=>{delete y.dataset.sure;y.classList.remove("warn")});x.dataset.sure=1;x.classList.add("warn");x.querySelector("small").textContent=t("แตะอีกครั้งเพื่อลบโปรแกรมนี้");return}
         delete PROGS[k];sel.delete(k);ks.delete(k);planDel(k);saveProgs();undoLoud("🗑 "+t("ลบโปรแกรมแล้ว"));openPlanAdd(sel)}));
       b.querySelector("[data-pnew]")?.addEventListener("click",()=>quickProg(paTab,paLoc,k=>{sel.add(k);openPlanAdd(sel)},()=>openPlanAdd(sel)))})}
+// Pick another, with a plan on (mock tab 65, design B): the plan's days as 2-column tiles at the chosen place; one pick replaces today's weights.
+let ppPlace=null,ppPick=null;
+function openPlanPick(keep){const p=activePlan(),gymLocs=LOCS.filter(l=>hasType(l,"gym"));if(!keep){ppPlace=null;ppPick=null}
+  if(!ppPlace||!gymLocs.some(l=>l.id===ppPlace))ppPlace=(gymLocs.find(l=>l.id===curLoc)||gymLocs[0]||{}).id;
+  const ks=planList(),dayN=k=>p.slots.indexOf(planNorm(PROGS[k].name)),locked=k=>!!planItemDone(k)||inProg(k);
+  const keys=Object.keys(PROGS).filter(k=>k!=="free"&&!isCardio(PROGS[k])&&locOf(PROGS[k])===ppPlace&&dayN(k)>=0).sort((a,b)=>dayN(a)-dayN(b));
+  const cur0=ks.find(k=>PROGS[k]&&!isCardio(PROGS[k])&&locOf(PROGS[k])===ppPlace)||null;if(ppPick==null)ppPick=cur0;
+  const nx=typeof schedNext==="function"?schedNext():"",tag=k=>locked(k)?t(planItemDone(k)?"ทำแล้ววันนี้":"กำลังเล่น"):k===cur0?t("วันนี้"):PROGS[nx]&&PROGS[nx].name===PROGS[k].name?t("ถัดไปในคิว"):nU(PROGS[k].ex.length,"ท่า");
+  const nm=ppPick&&PROGS[ppPick]?PROGS[ppPick].name:"",same=ppPick===cur0;
+  openGen(t("เลือกโปรแกรมวันนี้"),`<div class="ppk"><div class="ppk-tabs" role="tablist"><button type="button" role="tab" aria-selected="true">${t("เวท")}</button><button type="button" role="tab" aria-selected="false" data-ppcx>${t("คาร์ดิโอ")}</button></div>
+    <div class="ppk-seg" role="tablist">${gymLocs.map(l=>`<button type="button" role="tab" aria-selected="${l.id===ppPlace}" data-ppl="${esc(l.id)}">${esc(l.icon||"📍")} ${esc(t(l.name))}</button>`).join("")}</div>
+    <div class="ppk-h">${esc(p.name)} · ${p.slots.filter(Boolean).length} ${lang==="th"?"วัน":"days"}</div>
+    ${keys.length?`<div class="ppk-grid">${keys.map(k=>`<button type="button" class="ppk-tile${k===ppPick?" on":""}" data-ppk="${esc(k)}"${locked(k)?" disabled":""} aria-pressed="${k===ppPick}"><small>${lang==="th"?"วัน":"Day"} ${dayN(k)+1}</small><b>${esc(PROGS[k].name)}</b><span>${esc(tag(k))}</span></button>`).join("")}</div>`
+      :`<p class="note">${esc(p.name)} · ${t("ไม่มีโปรแกรมของแผนที่นี่ ลองเลือกที่อื่นด้านบน")}</p>`}
+    <button type="button" class="btn primary ppk-go" data-ppgo${!ppPick||same?" disabled":""}>${!ppPick?t("เลือกโปรแกรม"):same?esc(nm)+" "+t("คือโปรแกรมวันนี้อยู่แล้ว"):t("ใช้")+" "+esc(nm)+" "+t("วันนี้")}</button></div>`,b=>{
+    b.querySelectorAll("[data-ppl]").forEach(x=>x.addEventListener("click",()=>{ppPlace=x.dataset.ppl;ppPick=null;openPlanPick(true)}));
+    b.querySelectorAll("[data-ppk]").forEach(x=>x.addEventListener("click",()=>{ppPick=x.dataset.ppk;openPlanPick(true)}));
+    b.querySelector("[data-ppcx]").addEventListener("click",()=>{paTab="cardio";openPlanAdd()});
+    b.querySelector("[data-ppgo]").addEventListener("click",()=>{if(!ppPick||same||!PROGS[ppPick])return;
+      ks.forEach(k=>{if(PROGS[k]&&!isCardio(PROGS[k])&&k!==ppPick&&!locked(k))planDel(k)});planAdd(ppPick);if(window.twFocus)window.twFocus(ppPick);closeGen();renderGym();toast(t("เปลี่ยนเป็น")+" "+nm)})})}
 // Add to today → "+ New place": only a place (name + icon); "+ New": only a program under the chosen place (name).
 // Both return to the Add sheet with the new item picked; details (equipment, exercises) are edited later.
 function quickPlace(type,done,back){let ic=type==="cardio"?"🏃":"🏢";const ics=["🏢","🏠","🏸","🏊","🏃","🌳","📍"];
@@ -454,7 +474,7 @@ function quickProg(type,loc,done,back){const L=locById(loc),cx=type==="cardio",e
       const k=(cx?"x":"p")+Date.now().toString(36);PROGS[k]=cx?{name:n,kind:"cardio",icon:"🏃",track:"dist",ex:[],loc:"*",days:[]}:{name:n,sub:"",ex:ex.slice(),loc,days:[]};saveProgs();done(k)})};
   openGen(t(cx?"กีฬาใหม่":"โปรแกรมใหม่"),`<div class="qg stack" style="gap:10px"></div>`,draw)}
 Object.assign(EN,{"สถานที่ใหม่":"New place","สร้างสถานที่":"Create place","ใช้สำหรับคาร์ดิโอ":"For cardio","ใช้สำหรับเวท":"For weights","แก้อุปกรณ์ได้ภายหลังที่ เพิ่มเติม › สถานที่":"Edit equipment later in More › Places","ใส่ชื่อสถานที่":"Enter a place name","กีฬาใหม่":"New sport","โปรแกรมใหม่":"New program","ที่":"At","เช่น ว่ายน้ำ, ปั่นจักรยาน":"e.g. swimming, cycling","ชื่อ":"Name","เลือกที่ได้ตอนเพิ่มเข้าวันนี้":"Pick the place when adding to today","เพิ่มท่าได้ภายหลังที่ ✎ แก้โปรแกรม":"Add exercises later via ✎ Edit program","สร้าง":"Create","ท่าในโปรแกรม":"Exercises","ยังไม่มีท่า":"No exercises yet"});
-Object.assign(EN,{"ไม่มีโปรแกรมของแผนที่นี่ ลองเลือกที่อื่นด้านบน":"no plan program here; try another place above","สร้างใหม่":"New","กีฬาอะไร?":"Which sport?","ที่ไหน?":"Where?","ที่นี่ยังไม่มีโปรแกรม":"No programs here yet"});
+Object.assign(EN,{"เลือกโปรแกรมวันนี้":"Pick today's program","ถัดไปในคิว":"Next in line","คือโปรแกรมวันนี้อยู่แล้ว":"is already today's","ใช้":"Use","เปลี่ยนเป็น":"Switched to","ไม่มีโปรแกรมของแผนที่นี่ ลองเลือกที่อื่นด้านบน":"no plan program here; try another place above","สร้างใหม่":"New","กีฬาอะไร?":"Which sport?","ที่ไหน?":"Where?","ที่นี่ยังไม่มีโปรแกรม":"No programs here yet"});
 // one form, nothing is created until Create is tapped
 function openCreateProg(o){o=o||{};let ty=o.type||"gym",loc=o.loc&&locById(o.loc)?o.loc:hasType(hereLoc(),"gym")?curLoc:(LOCS.find(l=>hasType(l,"gym"))||{}).id;
   const draw=()=>{const gl=LOCS.filter(l=>hasType(l,"gym"));
