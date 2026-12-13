@@ -408,9 +408,9 @@ const srv = http.createServer((q, r) => {
   await tc("Pick another: the program just added becomes today's card", async ({ p }) => {
     await setSched(p, 2, [0, 1]);
     const before = (await p.locator("#locpick .tw-card .tw-ch b").innerText()).trim();
-    await p.locator('#locpick [data-tw="add"]').click(); await p.waitForSelector("#gen-sheet [data-padd]");
-    const target = await p.evaluate(b => { const r = [...document.querySelectorAll("#gen-sheet [data-padd]")].find(x => !x.classList.contains("sel") && x.querySelector("b").textContent.trim() !== b); r.click(); return r.querySelector("b").textContent.trim(); }, before);
-    await p.locator("#gen-sheet [data-pgo]").click(); await p.waitForTimeout(300);
+    await p.locator('#locpick [data-tw="add"]').click(); await p.waitForSelector("#gen-sheet [data-ppk]");
+    const target = await p.evaluate(b => { const r = [...document.querySelectorAll("#gen-sheet [data-ppk]")].find(x => !x.classList.contains("on") && !x.disabled && x.querySelector("b").textContent.trim() !== b); r.click(); return r.querySelector("b").textContent.trim(); }, before);
+    await p.locator("#gen-sheet [data-ppgo]").click(); await p.waitForTimeout(300);
     assert.notEqual(target, before);
     assert.equal((await p.locator("#locpick .tw-card .tw-ch b").innerText()).trim(), target, "added program leads the card");
   });
@@ -421,10 +421,11 @@ const srv = http.createServer((q, r) => {
     await p.evaluate(() => { SCHED.plans[0] = { ...SCHED.plans[0], n: 3, slots: SCHED.plans[0].slots.slice(0, 3) }; save("sched", SCHED); renderGym(); });
     assert.equal(await p.locator("#locpick .tw-q .tw-more").count(), 0, "3 days: no more chip");
   });
-  await tc("schedule: 1 day shows one chip; goal = N", async ({ p }) => {
+  await tc("schedule: 1 day shows one chip; no weekly goal bar (mock tab 65)", async ({ p }) => {
     await setSched(p, 1, [0]);
     assert.equal(await p.locator("#locpick .tw-q > button").count(), 1);
-    assert.match(await p.locator("#locpick .tw-goal").innerText(), /0\/1|1\/1/, "goal bar uses N");
+    assert.equal(await p.locator("#locpick .tw-goal").count(), 0, "goal bar removed");
+    assert.doesNotMatch(await p.locator("#locpick .tw").innerText(), /เป้า ·|Goal ·/);
   });
   await tc("schedule sheet: pick days 1-7, drop programs, save → SCHED", async ({ p }) => {
     await p.locator('#locpick [data-tw="manage"]').first().click(); await p.waitForSelector("#gen-body [data-sn]");   // no plan yet → create sheet
@@ -509,26 +510,44 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.evaluate(() => SCHED.plans.length + ":" + SCHED.active), "1:p2");
   });
 
-  await tc("plans: 'Add to today' (weights) lists only the active plan's programs, in slot order; no plan = all", async ({ p }) => {
-    const rows = () => p.evaluate(() => [...document.querySelectorAll("#gen-body [data-padd]")].map(x => ({ n: x.querySelector("b").textContent, sel: x.classList.contains("sel") })));
+  await tc("plans: Pick another (weights) = the active plan's days as tiles, slot order; no plan = old list", async ({ p }) => {
+    const tiles = () => p.evaluate(() => [...document.querySelectorAll("#gen-body [data-ppk]")].map(x => ({ n: x.querySelector("b").textContent, on: x.classList.contains("on"), day: x.querySelector("small").textContent })));
     await p.evaluate(() => { SCHED = null; save("sched", null); paTab = "gym"; openPlanAdd(); });
-    const all = await rows();
-    assert.ok(all.length >= 3, "no plan: every program at this place"); assert.equal(await p.locator("#gen-body [data-pnew]").count(), 1, "+ New offered without a plan");
+    assert.equal(await p.locator("#gen-body [data-ppk]").count(), 0, "no plan: old sheet");
+    const all = await p.locator("#gen-body [data-padd]").count(); assert.ok(all >= 3); assert.equal(await p.locator("#gen-body [data-pnew]").count(), 1);
     await p.evaluate(() => closeGen());
     await setSched(p, 2, [1, 0]);
     const slots = await p.evaluate(() => SCHED.plans[0].slots);
     await p.evaluate(() => { paTab = "gym"; openPlanAdd(); });
-    const inPlan = await rows();
-    inPlan.forEach(r => assert.ok(slots.includes(r.n) || r.sel, r.n + " is outside the plan"));
-    const order = inPlan.filter(r => slots.includes(r.n)).map(r => r.n);
-    assert.deepEqual(order, slots.filter(n => order.includes(n)), "slot order");
-    assert.ok(order.length >= 1); assert.ok(inPlan.length < all.length, "off-plan programs hidden");
-    assert.equal(await p.locator("#gen-body [data-pnew]").count(), 0, "+ New hidden while a plan is on");
-    assert.match(await p.locator("#gen-body .pa-step").nth(1).innerText(), /Plan A/);
-    await p.evaluate(() => closeGen());
-    // slot names match like the Train card (case, "(…)" suffix); malformed plans are skipped
-    await p.evaluate(() => { const sl = SCHED.plans[0].slots.map(n => n.toUpperCase() + " (old)"); SCHED = { active: "p1", plans: [{ id: 5, name: "bad", n: 2, slots: [] }, { id: "p1", name: "Plan A", n: 2, slots: sl }] }; save("sched", SCHED); paTab = "gym"; openPlanAdd(); });
-    assert.deepEqual((await rows()).filter(r => slots.includes(r.n)).map(r => r.n), order, "normalised names still match");
+    const t1 = await tiles();
+    assert.deepEqual(t1.map(x => x.n), slots, "only the plan, in slot order"); assert.deepEqual(t1.map(x => x.day.replace(/\D/g, "")), ["1", "2"]);
+    assert.equal(await p.locator("#gen-body [data-padd], #gen-body [data-pnew]").count(), 0, "no old rows / + New");
+    assert.match(await p.locator("#gen-body .ppk-h").innerText(), /Plan A/i);
+    assert.equal(t1.filter(x => x.on).length <= 1, true, "one pick");
+    // pick the other day and save: it replaces today's weights
+    const other = t1.find(x => !x.on).n;
+    await p.evaluate(n => [...document.querySelectorAll("#gen-body [data-ppk]")].find(x => x.querySelector("b").textContent === n).click(), other);
+    assert.match(await p.locator("#gen-body [data-ppgo]").innerText(), new RegExp(other));
+    await p.locator("#gen-body [data-ppgo]").click(); await p.waitForTimeout(300);
+    const today = await p.evaluate(() => planList().filter(k => !isCardio(PROGS[k])).map(k => PROGS[k].name));
+    assert.ok(today.includes(other), "picked program is on today"); assert.equal(today.filter(n => n !== other && slots.includes(n)).length, 0, "previous pick replaced");
+    // a cardio program on today stays when the weights pick changes; in progress = no switch
+    await p.evaluate(() => { const c = Object.keys(PROGS).find(k => isCardio(PROGS[k])); if (c) planAdd(c); window._c = c; paTab = "gym"; openPlanAdd(); });
+    const back = t1.find(x => x.n !== other).n;
+    await p.evaluate(n => [...document.querySelectorAll("#gen-body [data-ppk]")].find(x => x.querySelector("b").textContent === n).click(), back);
+    await p.locator("#gen-body [data-ppgo]").click(); await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(() => !window._c || planList().includes(window._c)), true, "cardio kept");
+    await p.evaluate(() => { const k = planList().find(q => !isCardio(PROGS[q])); cur = k; picked = true; paTab = "gym"; openPlanAdd(); });
+    assert.equal(await p.locator("#gen-body [data-ppgo]").isDisabled(), true, "no switch mid-workout");
+    assert.match(await p.locator("#gen-body [data-ppgo]").innerText(), /จบโปรแกรมที่กำลังเล่นก่อน|Finish the current/);
+    await p.evaluate(() => { picked = false; closeGen(); });
+    // cardio tab still opens the old sheet
+    await p.evaluate(() => { paTab = "gym"; openPlanAdd(); }); await p.locator("#gen-body [data-ppcx]").click();
+    assert.equal(await p.locator('#gen-body [data-pt="cardio"][aria-pressed="true"]').count(), 1, "cardio = old sheet");
+    await p.evaluate(() => { paTab = "gym"; closeGen(); });
+    // names match like the Train card; a malformed first plan is skipped when active is unknown
+    await p.evaluate(() => { const sl = SCHED.plans[0].slots.map(n => n.toUpperCase() + " (old)"); SCHED = { active: "nope", plans: [{ id: 5, name: "bad", n: 2, slots: [] }, { id: "p1", name: "Plan A", n: 2, slots: sl }] }; save("sched", SCHED); paTab = "gym"; openPlanAdd(); });
+    assert.deepEqual((await tiles()).map(x => x.n), slots, "normalised names + malformed plan skipped");
   });
 
   await b.close(); srv.close();
