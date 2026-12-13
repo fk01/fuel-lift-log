@@ -29,7 +29,8 @@ document.getElementById("export").addEventListener("click",async()=>{
     ["/css/ux-round4.css?v=2", "data-ux-round4"],
     ["/css/ux-round5.css?v=1", "data-ux-round5"],
     ["/css/ux-round6.css?v=1", "data-ux-round6"],
-    ["/css/ux-round7.css?v=1", "data-ux-round7"]
+    ["/css/ux-round7.css?v=1", "data-ux-round7"],
+    ["/css/rest-pause.css?v=1", "data-rest-pause"]
   ];
   files.forEach(([href, attr]) => {
     if (document.querySelector(`link[${attr}]`)) return;
