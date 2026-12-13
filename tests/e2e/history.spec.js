@@ -54,7 +54,7 @@ test.describe("History (Stats tab)", () => {
     await page.locator("#rv-skip").click();
     await page.locator(".wt-fin").click();
     await page.locator("#fin-ok").click();
-    await page.locator("#share-close").click();
+    await page.locator("#share-modal .m-x").click();
     const rows = await openList(page);
     await expect(rows).toHaveCount(4);
     await expect(rows.first().locator("summary")).toContainText("Push B");

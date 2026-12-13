@@ -1,0 +1,29 @@
+/* UX round 5 (mock tab 53): one chrome for every modal/sheet. Scope = the 10 app modals; login/onb/claim (brand cover) untouched. */
+/* A close: every modal closes with the same 44px ✕ (pm/chart had the word "ปิด") */
+html:root body :is(#pm-close,#chart-close){font-size:0!important;width:44px!important;min-width:44px!important;height:44px!important;padding:0!important;background:none!important;border:0!important;box-shadow:none!important;display:inline-flex!important;align-items:center;justify-content:center}
+html:root body :is(#pm-close,#chart-close)::before{content:"✕";font-size:16px;line-height:1;color:var(--c-fg,#d9dadc)}
+/* B title: one size, no accent underline bar */
+html:root body :is(#pm-modal,#lib-modal,#chart-modal,#run-modal) :is(.row-head,.sheet-h) :is(.label,b){font-size:20px!important;font-weight:700!important;line-height:1.3!important;background-image:none!important;padding-bottom:0!important;margin:0!important;text-transform:none!important;letter-spacing:0!important}
+html:root body :is(#bad-modal,#gen-sheet,#day-sheet) :is(.sheet-h b,h3){font-size:20px!important;font-weight:700!important}
+/* C primary action: filled accent button, radius 12, 48px — same as the food form Save */
+html:root body :is(#bad-modal,#run-modal,#day-sheet,#prog-sheet,#gen-sheet,#share-modal,#pad) :is(.sheet-act,.actions) .btn.btn.btn.primary{background:var(--c-accent)!important;color:#000!important;border:0!important;border-radius:12px!important;min-height:48px!important;padding:0 20px!important;min-width:96px;font-weight:700!important;box-shadow:none!important}
+html:root body :is(#bad-modal,#run-modal,#day-sheet,#prog-sheet,#gen-sheet,#share-modal,#pad) :is(.sheet-act,.actions) .btn.btn.btn.primary *{color:#000!important}
+/* D surface: gen-sheet gets the same radius + hairline as the other sheets */
+html:root body #gen-sheet .sheet-in{border-radius:22px 22px 0 0!important;border:1px solid rgb(var(--c-fg-rgb,217 218 220)/.18)!important}
+/* specificity: some modals style their own title/primary by id (glass-cards, clean-controls) */
+html:root body :is(#pm-modal #pm-title,#lib-modal #lib-title){background:none!important;padding-bottom:0!important;font:700 20px/1.3 var(--f-body)!important;color:var(--c-fg,#d9dadc)!important}
+html:root body :is(#run-modal #run-save,#bad-modal #bad-ok,#share-modal #share-save,#day-sheet #day-gym,#prog-sheet #sheet-start,#pad #pad-done,#gen-sheet .sheet-act .btn.primary,#gen-body .sheet-act .btn.primary):is(.btn,.primary){background:var(--c-accent)!important;color:#000!important;border:0!important;border-radius:12px!important;min-height:48px!important;padding:0 20px!important;min-width:96px;font-weight:700!important;box-shadow:none!important}
+html:root body :is(#run-modal #run-save,#bad-modal #bad-ok,#day-sheet #day-gym,#prog-sheet #sheet-start,#gen-sheet .sheet-act .btn.primary) *{color:#000!important}
+html:root body #gen-body .sheet-act .btn.btn.btn.primary{border-radius:12px!important}
+/* E ✕ injected into modals that had no close button */
+.m-x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;color:var(--c-fg,#d9dadc);font-size:16px;line-height:1;display:flex;align-items:center;justify-content:center;z-index:2;cursor:pointer}
+html:root body :is(#bad-modal,#day-sheet,#prog-sheet,#gen-sheet,#share-modal,#pad) :is(.sheet-in,.modal-in,.pad-in){position:relative}
+html:root body :is(#bad-modal,#day-sheet,#prog-sheet,#gen-sheet,#share-modal,#pad) :is(.sheet-h,.pad-top,#day-body>:first-child,#sheet-body>:first-child,#gen-body>:first-child){padding-right:48px}
+/* F ✕ in the SAME place on every modal: 8px from the top-right corner of the panel */
+html:root body :is(#pm-modal,#lib-modal,#chart-modal,#run-modal,#gen-sheet,#share-modal,#bad-modal,#day-sheet,#prog-sheet,#pad,#cf-sheet) :is(.sheet-in,.modal-in,.pad-in){position:relative}
+html:root body :is(#pm-close,#chart-close,#lib-close,#run-close,.sh-x,.m-x){position:absolute!important;top:8px!important;right:8px!important;left:auto!important;bottom:auto!important;width:44px!important;height:44px!important;min-width:44px!important;margin:0!important;padding:0!important;transform:none!important;z-index:3}
+html:root body :is(#pm-modal,#lib-modal,#chart-modal,#run-modal,#gen-sheet) :is(.row-head,.sheet-h,.run-h){padding-right:52px!important}
+html:root body #run-modal .run-ico{margin-right:0}
+html:root body #run-modal .run-ico #run-close{position:absolute!important}
+html:root body #run-modal #run-close.ri{height:44px!important;width:44px!important}
+html:root body #share-modal #share-close{display:none!important}
