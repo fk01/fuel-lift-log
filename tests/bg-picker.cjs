@@ -37,9 +37,9 @@ const srv = http.createServer((q, r) => {
 
   await tc("only one tab", async ({ p }) => {
     await p.click("#bg-open"); await p.waitForSelector('#gen-body [data-bgc="none"]');
-    await p.click('#gen-body [data-bgc="none"]'); await p.click('#gen-body [data-grp="on"] [data-v="stats"]');
+    await p.click('#gen-body [data-bgc="none"]'); await p.click('#gen-body [data-grp="on"] [data-v="more"]');
     await p.click("#gen-body [data-bgsave]"); await p.waitForTimeout(200);
-    await show(p, "stats"); assert.equal((await before(p, "stats")).img, "none", "Stats has none");
+    await show(p, "more"); assert.equal((await before(p, "more")).img, "none", "More has none");
     await show(p, "food"); assert.match((await before(p, "food")).img, /comic-eat/, "Eat keeps its own panel");
   });
 

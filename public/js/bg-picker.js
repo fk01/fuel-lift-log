@@ -7,7 +7,7 @@
    Prefs (small) live in localStorage "bgpref"; the photo blob in IndexedDB "wg-bg". */
 (() => {
   const L = (th, en) => (typeof lang !== "undefined" && lang === "th" ? th : en);
-  const TABS = [["home", "วันนี้", "Today"], ["food", "กิน", "Eat"], ["gym", "ออกกำลัง", "Train"], ["stats", "สถิติ", "Stats"], ["more", "เพิ่มเติม", "More"]];
+  const TABS = [["home", "วันนี้", "Today"], ["food", "กิน", "Eat"], ["gym", "ออกกำลัง", "Train"], ["more", "เพิ่มเติม", "More"]];   // no Stats tab any more (its history/body pages live under More)
   const PANELS = [["today", "วันนี้", "Today"], ["eat", "กิน", "Eat"], ["active", "ออกกำลัง", "Train"], ["stats", "สถิติ", "Stats"], ["more", "เพิ่มเติม", "More"], ["login", "ฮีโร่", "Hero"], ["badges", "เหรียญ", "Badges"]];
   const OPA = { subtle: 0.14, normal: 0.34, strong: 0.4 };
   const STYLES = [["pencil", "ดินสอ", "Pencil"], ["ink", "หมึก", "Ink"], ["tone", "สกรีนโทน", "Screentone"]];
@@ -32,7 +32,7 @@
     st.textContent = TABS.map(([tab]) => {
       const c = pref.tabs[tab] || pref.def, img = imgFor(c);
       const pos = c === "photo" ? `background-position:${pref.x}% ${pref.y}% !important;` : c && c.startsWith("p:") ? "background-position:center 25% !important;" : "";
-      const sel = `html body #v-${tab}:not([hidden])::before` + (tab === "gym" ? `, html body.wo-focus #v-gym:not([hidden])::before` : "");
+      const sel = `html body #v-${tab}:not([hidden])::before` + (tab === "gym" ? `, html body.wo-focus #v-gym:not([hidden])::before` : "") + (tab === "more" ? `, html body #v-stats:not([hidden])::before` : "");
       return `${sel}{${img ? `background-image:${img} !important;` : ""}${pos}opacity:${tab === "gym" && c === "tab" ? op * 1.15 : op} !important}`;
     }).join("\n");
     document.documentElement.dataset.bg = pref.def;
@@ -40,7 +40,7 @@
   }
   const nameOf = c => c === "tab" ? L("ภาพมังงะ · แท็บละภาพ", "Manga panels · one per tab") : c === "none" ? L("ไม่มี", "None")
     : c === "photo" ? `${L("รูปของฉัน", "Your photo")} · ${L(...STYLES.find(s => s[0] === pref.style).slice(1))}` : (p => p ? L(p[1], p[2]) : c)(PANELS.find(p => "p:" + p[0] === c));
-  const summary = () => { const n = Object.keys(pref.tabs).length; return nameOf(pref.def) + (pref.def !== "tab" && pref.def !== "none" && pref.def !== "photo" ? ` · ${L("ทุกแท็บ", "every tab")}` : "") + (n ? ` · +${n} ${L("แท็บ", n > 1 ? "tabs" : "tab")}` : ""); };
+  const summary = () => { const n = Object.keys(pref.tabs).filter(k => TABS.some(t => t[0] === k)).length; /* ignore a saved override for a tab that no longer exists (e.g. stats) */ return nameOf(pref.def) + (pref.def !== "tab" && pref.def !== "none" && pref.def !== "photo" ? ` · ${L("ทุกแท็บ", "every tab")}` : "") + (n ? ` · +${n} ${L("แท็บ", n > 1 ? "tabs" : "tab")}` : ""); };
 
   /* ---------- manga filter (same recipe as the mockup: local contrast → dodge sketch → ink / screentone) ---------- */
   function boxBlur(src, w, h, r) {           // 3 × separable box blur ≈ gaussian
