@@ -21,8 +21,8 @@ module.exports = async function historyEdit(browser, url) {
   const legacy = { date: "2020-05-12", prog: "pull", ex: { "lat-pulldown": [{ kg: "18", reps: 4 }] } };
   const stored = () => page.evaluate(() => JSON.parse(localStorage.getItem("gymlog")));
   const historyRow = async index => {
-    await page.locator("#tab-stats").dispatchEvent("click");
-    await page.locator('#hist-mode [data-m="list"]').click();
+    await page.locator("#tab-more").dispatchEvent("click"); await page.locator('[data-sv-go="hist"]').dispatchEvent("click");
+    await page.locator('#hist-mode [data-m="list"]').dispatchEvent("click");
     const row = page.locator("#sessions details").nth(index);
     if (!await row.evaluate(el => el.open)) await row.locator("summary").click();
     return row;
@@ -212,7 +212,7 @@ module.exports = async function historyEdit(browser, url) {
   }
   async function checkConflict(action, replace = false, oldDraft = false) {
     await seed([record]); await open(0); await reps("chest-press", 14);
-    await page.locator("#tab-stats").dispatchEvent("click");
+    await page.locator("#tab-more").dispatchEvent("click"); await page.locator('[data-sv-go="hist"]').dispatchEvent("click");
     const row = page.locator("#sessions details").first();
     await row.locator("summary").click();
     const moved = "2020-05-11";

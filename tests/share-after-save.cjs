@@ -43,8 +43,8 @@ module.exports = async function shareAfterSave(browser, url) {
       await page.locator("#share-modal .m-x").click();
     }
 
-    await page.locator("#tab-stats").dispatchEvent("click");
-    await page.locator('#hist-mode [data-m="list"]').click();
+    await page.locator("#tab-more").dispatchEvent("click"); await page.locator('[data-sv-go="hist"]').dispatchEvent("click");
+    await page.locator('#hist-mode [data-m="list"]').dispatchEvent("click");
     const pastRow = page.locator("#sessions details").filter({ has: page.locator(`[data-mv][value="${past}"]`) });
     await pastRow.locator("summary").click();
     await pastRow.locator("[data-ed]").click();

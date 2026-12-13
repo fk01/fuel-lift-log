@@ -46,7 +46,7 @@ const srv = http.createServer((q, r) => {
     await p.evaluate(() => { location.hash = "gym"; }); await p.waitForTimeout(500);
     assert.ok(await p.locator('#locpick .tw-card [data-tw="start"]').isVisible(), "Start offered right after setup");
     await p.evaluate(() => { location.hash = "stats"; }); await p.waitForTimeout(400);
-    assert.ok(await p.locator("#v-stats .gs-stats").isVisible(), "empty Stats message");
+    assert.ok(!(await p.locator("#v-stats .gs-stats").isVisible()), "no chart promise on the history page (charts removed)");
     // Hide removes the checklist for good
     await p.evaluate(() => { location.hash = ""; }); await p.waitForTimeout(400);
     await p.locator("#v-home .gs-hide").click(); await p.waitForTimeout(100);

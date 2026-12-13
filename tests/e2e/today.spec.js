@@ -38,7 +38,7 @@ test.describe("Today tab: muscle figure + recovery %", () => {
 
   test("bottom tabs switch views and nothing throws", async ({ page, openApp }) => {
     await openApp(trained);
-    for (const [tab, view] of [["food", "v-food"], ["gym", "v-gym"], ["stats", "v-stats"], ["more", "v-more"], ["home", "v-home"]]) {
+    for (const [tab, view] of [["food", "v-food"], ["gym", "v-gym"], ["more", "v-more"], ["home", "v-home"]]) {
       await page.locator(`#tab-${tab}`).click();
       await expect(page.locator(`#${view}`)).toBeVisible();
     }

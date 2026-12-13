@@ -26,7 +26,7 @@ const MEAL = '```json\n{"type":"weightgram.mealplan","version":1,"daily_kcal":20
     catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n")[0]); } finally { await w.ctx.close(); } };
 
   await tc("every tab's card opens the same 2-step sheet", async ({ p }) => {
-    for (const [h, sel] of [["gym", '#v-gym [data-aikind="prog"]'], ["food", '#v-food [data-aikind="meal"]'], ["stats", "#st-head [data-ai]"]]) {
+    for (const [h, sel] of [["gym", '#v-gym [data-aikind="prog"]'], ["food", '#v-food [data-aikind="meal"]']]) {
       await p.evaluate(h => { location.hash = h; }, h); await p.waitForTimeout(400);
       await p.locator(sel).first().click(); await p.waitForSelector("#gen-sheet:not([hidden]) [data-ajcopy]");
       assert.equal(await p.locator("#gen-body .aj-in").count(), 1, h + ": paste box");

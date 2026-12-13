@@ -5,7 +5,7 @@ const { execFileSync } = require("node:child_process");
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
 (async () => {
 if (process.argv.length === 2) {
-  for (const suite of ["workout-blank-kg.cjs", "workout-weight-controls.cjs", "workout-replace.cjs", "ux-round3.cjs", "ux-round4.cjs", "ux-round5.cjs", "pm-reorder.cjs", "home-quest.cjs", "home-figure.cjs", "workout-up.cjs", "eat-next.cjs", "bg-picker.cjs", "train-week.cjs", "new-user.cjs", "ai-json.cjs", "a11y-zoom-focus.cjs", "a11y-colors.cjs", "a11y-labels.cjs"]) {
+  for (const suite of ["workout-blank-kg.cjs", "workout-weight-controls.cjs", "workout-replace.cjs", "ux-round3.cjs", "ux-round4.cjs", "ux-round5.cjs", "ux-round6.cjs", "pm-reorder.cjs", "home-quest.cjs", "home-figure.cjs", "workout-up.cjs", "eat-next.cjs", "bg-picker.cjs", "train-week.cjs", "new-user.cjs", "ai-json.cjs", "a11y-zoom-focus.cjs", "a11y-colors.cjs", "a11y-labels.cjs"]) {
     execFileSync(process.execPath, [path.join(__dirname, suite)], { stdio: "inherit" });
   }
 }
@@ -61,7 +61,7 @@ const steps = [
   ["muscle-sheet", () => { openMuscle("calf"); if (document.getElementById("gen-sheet").hidden || !document.getElementById("gen-body").textContent.includes("program")) throw new Error("muscle sheet"); document.getElementById("gen-sheet").hidden = true; }],
   ["no-inline-gif", () => { openSheet("push"); const n = document.querySelectorAll('#prog-sheet img[src$=".gif"]').length; document.getElementById("prog-sheet").hidden = true; openLib(); const m = document.querySelectorAll('#lib-list img[src$=".gif"]:not([loading="lazy"])').length; document.getElementById("lib-modal").hidden = true; if (n || m) throw new Error("inline gif found"); }],   // library gallery: lazy GIF thumbs only
   ["howto", () => { openHowTo("chest-press", "Chest Press Machine"); document.getElementById("gen-sheet").hidden = true; }],
-  ["review-ui", () => { location.hash = "more"; if (document.querySelectorAll("#v-more .grp-h").length !== 5) throw new Error("more groups");
+  ["review-ui", () => { location.hash = "more"; if (document.querySelectorAll("#v-more .grp-h").length !== 6) throw new Error("more groups");
     document.getElementById("loc-open").click(); if (!document.querySelector("#gen-body [data-pladd]")) throw new Error("places sheet"); closeGen();
     openHowTo("chest-press", "Chest Press Machine"); if (!document.querySelector("#gen-body .sh-x") || !document.querySelector("#gen-body .sticky-b")) throw new Error("how-to close"); closeGen();
     location.hash = "stats"; renderBody(); if (!document.querySelector("#body-card .card-h #bw-add.primary") || !document.querySelector("#body-card .segc")) throw new Error("body card"); }],
@@ -181,7 +181,7 @@ const steps = [
     const r = document.querySelector('#locpick [data-pl="push"]'); if (!r || r.querySelector("[data-plloc]") || !r.querySelector(".loc-tag")) throw new Error("place in today's plan is a fixed label");
     dayPlan = {}; setDayMode("train"); pickLoc("gym"); }],
   ["home-3-questions", () => { location.hash = "home"; show("home"); const c = document.querySelectorAll("#v-home .hq-card"); if (c.length !== 3) throw new Error("three question cards");
-    if (document.querySelectorAll(".tabbar .tab").length !== 5) throw new Error("five tabs"); show("body"); if (document.getElementById("v-stats").hidden || stTab !== "body") throw new Error("body tab"); show("gym"); }],
+    if (document.querySelectorAll(".tabbar .tab").length !== 4) throw new Error("four tabs"); show("body"); if (document.getElementById("v-stats").hidden || stTab !== "body") throw new Error("body tab"); show("gym"); }],
   ["undo-setup", () => { location.hash = "gym"; dayPlan = {}; save("dayplan", dayPlan); userAt = Date.now(); planAdd("pull"); }],
   ["undo-run", () => { const b = document.getElementById("undo-bar"); if (!b || b.hidden) throw new Error("undo bar after save"); b.querySelector("[data-undo]").click(); if (planList().includes("pull") && !planKeys(DAY).includes("pull")) throw new Error("undo restores today plan");
     userAt = 0; const n = logs.length; logs.push({ date: DAY, prog: "pull", ex: { x: [{ kg: 1, reps: 1 }] } }); save("gymlog", logs); setDayMode(null); planAdd("pull"); renderGym(); const r = document.querySelector('#locpick [data-pl="pull"]'); if (!r) throw new Error("done row"); r.click();
