@@ -413,7 +413,7 @@ function openPlanAdd(keepSel){const fresh=!(keepSel instanceof Set),ks=new Set(p
       b.querySelectorAll("[data-pcnew]").forEach(x=>x.addEventListener("click",()=>quickPlace(paTab==="cardio"?"cardio":"gym",id=>{if(paTab==="cardio"){const k=x.closest(".pa-where")?.querySelector("[data-pcx]")?.dataset.pcx;if(k)paCx[k]=id}else paLoc=id;openPlanAdd(sel)},()=>openPlanAdd(sel))));
       b.querySelectorAll("[data-padd]").forEach(x=>x.addEventListener("click",()=>{const k=x.dataset.padd;if(sel.has(k))sel.delete(k);else sel.add(k);if(isCardio(PROGS[k])){openPlanAdd(sel);return}x.classList.toggle("sel",sel.has(k));x.querySelector(".pa-box").textContent=sel.has(k)?"✓":"";upd()}));
       go.addEventListener("click",()=>{let pc=false;Object.entries(paCx).forEach(([k,l])=>{if(sel.has(k)&&PROGS[k]&&PROGS[k].lastLoc!==l){PROGS[k].lastLoc=l;pc=true}});if(pc)saveProgs();
-        sel.forEach(k=>{if(!ks.has(k))planAdd(k)});ks.forEach(k=>{if(!sel.has(k))planDel(k)});closeGen();renderGym()});
+        sel.forEach(k=>{if(!ks.has(k))planAdd(k)});ks.forEach(k=>{if(!sel.has(k))planDel(k)});const nw=[...sel].find(k=>!ks.has(k)&&PROGS[k]&&!isCardio(PROGS[k]));if(nw&&window.twFocus)window.twFocus(nw);closeGen();renderGym()});
       b.querySelector("[data-pedit]")?.addEventListener("click",()=>{paEdit=!paEdit;openPlanAdd(sel)});
       b.querySelectorAll("[data-pdel]").forEach(x=>x.addEventListener("click",()=>{const k=x.dataset.pdel,p=PROGS[k];
         if(locked(k)){toast(t("โปรแกรมนี้กำลังเล่นหรือทำแล้ววันนี้"));return}if(!isCardio(p)&&p.ex.some(e=>isLocked(k,e))){toast("🔒 "+t("ท่าหลักห้ามลบหรือเปลี่ยน"));return}

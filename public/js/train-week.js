@@ -12,7 +12,7 @@
   const dayName = ds => L(...DN[new Date(ds + "T12:00:00").getDay()]);
   const placeOf = k => { try { const P = PROGS[k], l = locById(locOf(P) === "*" ? P.lastLoc : locOf(P)); return l ? t(l.name) : ""; } catch (e) { return ""; } };
   const exN = e => { try { return exOf(e.id).n || e.n; } catch (_) { return e.n || e.id; } };
-  let open = null, pickK = null, allOpen = false;
+  let open = null, pickK = null, focusK = null, allOpen = false;   // pickK = place tab chosen by hand; focusK = program just added via Pick another
   // numbers always 2 digits (02×08-12) so sets columns line up
 // rest per set as mm.ss (01.30) for the today card's REST column
 const restMS = e => { let v = 90; try { v = restFor(e); } catch (_) {} v = Math.max(0, Math.round(+v || 0)); return `${String(Math.floor(v / 60)).padStart(2, "0")}.${String(v % 60).padStart(2, "0")}`; };
@@ -66,10 +66,11 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     const st = rotState(); if (st.R.length < (SCH() ? 1 : 2)) return;   // no rotation yet (e.g. before setup): try again later today
     if (logs.some(l => l.date === TODAY && PROGS[l.prog] && !isCardio(PROGS[l.prog]))) return done();
     const nx = st.R[st.next], sched = planKeys(TODAY).filter(k => PROGS[k] && !isCardio(PROGS[k]));
-    if (nx && !sched.some(k => PROGS[k].name === nx.name)) { sched.forEach(k => planDel(k)); nx.keys.forEach(k => planAdd(k)); }
+    if (nx && !sched.some(k => PROGS[k].name === nx.name)) { sched.forEach(k => planDel(k)); nx.keys.forEach(k => planAdd(k)); focusK = null; }
     done();
   }
   window.applyRotation = applyRotation;
+  window.twFocus = k => { focusK = k || null; pickK = null; };   // "Pick another" → the program just added becomes today's card
   // the key of the program the schedule says is next (at the current place), or "" when no schedule
   window.schedGoal = () => (SCH() ? SCH().n : 0);
   window.schedNext = () => { if (!SCH()) return ""; try { const st = rotState(), r = st.R[st.next]; return r ? copiesAt(r, new Set([curLoc]))[0] || "" : ""; } catch (e) { return ""; } };
@@ -418,7 +419,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     // the rotation: one box per program, ✓ = last done, white = today's
     // a program done at one place counts as done: its other place copy must not take over the card
     const doneNames = new Set(wKs.filter(q => planItemDone(q)).map(q => PROGS[q].name));
-    const lead = wKs.find(inProg) || wKs.find(q => !planItemDone(q) && !doneNames.has(PROGS[q].name)) || wKs.find(q => planItemDone(q)) || wKs[0];
+    const lead = wKs.find(inProg) || wKs.find(q => q === focusK && !planItemDone(q)) || wKs.find(q => !planItemDone(q) && !doneNames.has(PROGS[q].name)) || wKs.find(q => planItemDone(q)) || wKs[0];
     const curIdx = lead ? rn(lead) : -1;
     // each box says when that program was last done; a caption spells out "Last … · Next …"
     const lastOf = r => logs.reduce((d, l) => norm(logName(l)) === norm(r.name) && l.date > d ? l.date : d, "");
@@ -468,7 +469,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     // tap a box: that program becomes today's weights (any place copies)
     sec.querySelectorAll("[data-twpick]").forEach(b => b.addEventListener("click", () => { if (busy) return; const r = R[+b.dataset.twpick]; if (!r) return;
       if (resting) setDayMode(null);
-      wKs.filter(q => !planItemDone(q)).forEach(q => planDel(q)); r.keys.forEach(q => planAdd(q)); pickK = null; again(); }));
+      wKs.filter(q => !planItemDone(q)).forEach(q => planDel(q)); r.keys.forEach(q => planAdd(q)); pickK = null; focusK = null; again(); }));
     // tap anywhere on today's card (not on its buttons) → the workout sheet
     sec.querySelector("[data-twcard]")?.addEventListener("click", e => { if (e.target.closest("button")) return; openSheet(e.currentTarget.dataset.twcard); });
     sec.querySelectorAll("[data-tw]").forEach(b => b.addEventListener("click", e => { const a = b.dataset.tw, k = b.dataset.k;
