@@ -41,7 +41,7 @@ test.describe("Log a workout", () => {
 
   test("finish with nothing ticked → warning, nothing saved", async ({ page }) => {
     await page.locator(".wt-fin").click();
-    await expect(page.locator("#toast")).toContainText("ยังไม่ได้ติ๊กเซ็ตไหนเลย");
+    await expect(page.locator("#toast")).toContainText("ยังไม่ได้บันทึกเซ็ตไหนเลย");
     expect(await savedLogs(page)).toHaveLength(1);              // only the seeded session
   });
 

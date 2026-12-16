@@ -22,6 +22,10 @@ const srv = http.createServer((q, r) => {
     await p.goto(`http://127.0.0.1:${srv.address().port}/`);
     await p.waitForFunction(() => typeof openOnboarding === "function" && typeof gsRefresh === "function", null, { timeout: 15000 });
     await p.evaluate(() => { document.getElementById("login").hidden = true; logs = []; PROFILE = null; openOnboarding(); });
+    // review round 2: body numbers start empty (no fake 30/170/70), Next waits for them, counter is out of 4
+    const o = await p.evaluate(() => ({ v: [...document.querySelectorAll('#onb [data-p="age"],#onb [data-p="h"],#onb [data-p="w"]')].map(x => x.value), dis: document.querySelector('#onb [data-onb="next"]').disabled, n: document.querySelector("#onb .onb-n").textContent.trim(), need: !document.getElementById("onb-need").hidden }));
+    assert.deepEqual(o.v, ["", "", ""], "empty body fields"); assert.equal(o.dis, true, "Next waits"); assert.equal(o.n, "1 / 4"); assert.ok(o.need, "says what is missing");
+    await p.fill('#onb [data-p="age"]', "28"); await p.fill('#onb [data-p="h"]', "172"); await p.fill('#onb [data-p="w"]', "68");
     for (let i = 0; i < 3; i++) { await p.locator('#onb [data-onb="next"]').click(); await p.waitForTimeout(120); }
     return { p, ctx, errs };
   };
@@ -36,9 +40,49 @@ const srv = http.createServer((q, r) => {
     assert.ok(await p.locator(".gs-tips .gs-bub").count() >= 2, "speech bubbles");
     assert.match((await p.locator(".gs-tips").innerText()), /Tap its number|แตะเลขเซ็ต/, "tip points at the set number (review round 1)");
     await p.locator(".gs-tips").click(); await p.waitForTimeout(100);
+    const hints = await p.evaluate(() => [...document.querySelectorAll("#exs>.ex")].map((c, i) => ({ first: !!c.querySelector(".mk-first"), bw: allowsBlankWorkoutWeight(sessEx()[i]), txt: (c.querySelector(".mk-first") || {}).textContent || "" })));
+    assert.ok(hints.some(h => h.first), "first-weight hint on a weighted exercise (N6)");
+    hints.forEach(h => { assert.equal(h.first, !h.bw, "hint only where a weight is picked"); if (h.first) assert.match(h.txt, /2/, "hint says ~2 reps left"); });
     assert.equal(await p.locator(".gs-tips").count(), 0, "closed");
     assert.equal(await p.evaluate(() => localStorage.getItem("tip-wo")), "1", "only once");
   });
+
+  await tc("skip on step 1 → typical numbers marked as an estimate; first-run language follows the phone", async ({ p }) => {
+    await p.evaluate(() => { PROFILE = null; openOnboarding(); });
+    await p.locator('#onb [data-onb="skip"]').click(); await p.waitForTimeout(150);
+    assert.match(await p.locator("#onb .onb-n").first().innerText(), /2 \/ 4/);
+    for (let i = 0; i < 2; i++) { await p.locator('#onb [data-onb="next"]').click(); await p.waitForTimeout(120); }
+    await p.locator('#onb [data-onb="look"]').click(); await p.waitForTimeout(500);
+    const pr = await p.evaluate(() => PROFILE && { age: PROFILE.age, h: PROFILE.h, w: PROFILE.w, est: PROFILE.est });
+    assert.deepEqual(pr, { age: 30, h: 170, w: 70, est: 1 });
+    const lg = await p.evaluate(() => { const d = Object.getOwnPropertyDescriptor(Navigator.prototype, "language"); Object.defineProperty(Navigator.prototype, "language", { get: () => "th-TH", configurable: true }); const a = devLang(); Object.defineProperty(Navigator.prototype, "language", { get: () => "en-US", configurable: true }); const b2 = devLang(); Object.defineProperty(Navigator.prototype, "language", d); return [a, b2]; });
+    assert.deepEqual(lg, ["th", "en"]);
+  });
+
+  await tc("skip, then Back and real numbers → no longer an estimate", async ({ p }) => {
+    await p.evaluate(() => { PROFILE = null; openOnboarding(); });
+    await p.locator('#onb [data-onb="skip"]').click(); await p.waitForTimeout(150);
+    await p.locator('#onb [data-onb="back"]').click(); await p.waitForTimeout(150);
+    await p.fill('#onb [data-p="age"]', "41"); await p.fill('#onb [data-p="h"]', "160"); await p.fill('#onb [data-p="w"]', "55");
+    for (let i = 0; i < 3; i++) { await p.locator('#onb [data-onb="next"]').click(); await p.waitForTimeout(120); }
+    await p.locator('#onb [data-onb="look"]').click(); await p.waitForTimeout(500);
+    assert.deepEqual(await p.evaluate(() => ({ age: PROFILE.age, h: PROFILE.h, w: PROFILE.w, est: PROFILE.est })), { age: 41, h: 160, w: 55, est: undefined });
+  });
+
+  // first-run language: a Thai phone gets Thai, but a saved choice or someone already using the app keeps theirs
+  for (const [name, seed, want] of [["new Thai phone → Thai", {}, "th"], ["saved English beats a Thai phone", { lang: "en" }, "en"], ["existing user without a saved language keeps English", { gymlog: "[]" }, "en"]]) {
+    const ctx = await b.newContext({ locale: "th-TH" }), p = await ctx.newPage();
+    try {
+      await p.addInitScript(sd => { if (!sessionStorage.getItem("seeded")) { sessionStorage.setItem("seeded", "1"); localStorage.clear(); for (const k in sd) localStorage.setItem(k, sd[k]); } }, seed);
+      await p.goto(`http://127.0.0.1:${srv.address().port}/`);
+      await p.waitForFunction(() => typeof devLang === "function", null, { timeout: 15000 });
+      assert.equal(await p.evaluate(() => lang), want);
+      await p.reload(); await p.waitForFunction(() => typeof devLang === "function", null, { timeout: 15000 });
+      assert.equal(await p.evaluate(() => lang), want, "same language after the app wrote its data and reopened");
+      if (want === "th") assert.deepEqual(await p.evaluate(() => ["ใส่น้ำหนักก่อนติ๊ก", "ยังไม่ได้ติ๊กเซ็ตไหนเลย", "เซ็ตที่ติ๊กยังไม่ได้ใส่น้ำหนัก", "เซ็ตที่ยังไม่ติ๊กจะไม่ถูกบันทึก", "ยังไม่มีเซ็ตที่ติ๊ก", "ล้างน้ำหนักและยกเลิกติ๊กเซ็ตนี้แล้ว"].filter(k => /ติ๊ก/.test(t(k)))), [], "sets are not 'ticked' any more");
+      console.log("ok", name);
+    } catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n")[0]); } finally { await ctx.close(); }
+  }
 
   await tc("look around → Getting started, Train has the first program, Stats explains", async ({ p }) => {
     await p.locator('#onb [data-onb="look"]').click(); await p.waitForTimeout(700);
