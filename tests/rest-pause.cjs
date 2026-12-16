@@ -25,7 +25,7 @@ const srv = http.createServer((q, r) => {
     catch (e) { fails.push(name); console.log("FAIL", name, "→", (process.env.FULL ? e.message : e.message.split("\n")[0])); } finally { await w.ctx.close(); } };
   const barOff = p => p.evaluate(() => document.documentElement.classList.contains("bar-off"));
 
-  const rows = p => p.evaluate(() => [...document.querySelectorAll("#gen-body .rps-in")].map(x => +x.value));
+  const rows = p => p.evaluate(() => [...document.querySelectorAll("#gen-body .rps-rows .rps-in")].map(x => +x.value));
   // set the sheet's round rows to exactly these numbers (✕ / + add round / type), like a user would
   const setRounds = (p, rs) => p.evaluate(rs => { const q = () => document.querySelectorAll("#gen-body .rps-rows li");
     while (q().length > rs.length) document.querySelector("#gen-body .rps-x[data-x]").click();
@@ -156,6 +156,60 @@ const srv = http.createServer((q, r) => {
       const m = [12, 11, 10, 10, 10, 10, 10, 10];
       try { await drawCard({ date: "2026-12-13", prog: draft.prog, dur: 0, names: { a: "A" }, ex: { a: [{ kg: 40, reps: 83, mini: m }] } }); } finally { CanvasRenderingContext2D.prototype.fillText = f; } return mw; });
     assert.ok(w > 0 && w < 540, "maxWidth = column width");
+  });
+
+  await tc("live clock hh:mm:ss on the sheet ticks every second; stops when the sheet closes", async ({ p }) => {
+    await openRp(p);
+    const a = (await p.textContent("#rps-clock")).trim();
+    assert.match(a, /^\d{2}:\d{2}:\d{2}$/, "hh:mm:ss");
+    const now = await p.evaluate(() => { const d = new Date(), z = n => String(n).padStart(2, "0"); return z(d.getHours()) + ":" + z(d.getMinutes()); });
+    assert.ok(a.startsWith(now) || a.slice(0, 5) <= now, "device local time");
+    await p.waitForTimeout(1300);
+    assert.notEqual((await p.textContent("#rps-clock")).trim(), a, "ticks");
+    await p.click('#gen-body [data-p="0"]');   // re-render keeps the clock running
+    const b = (await p.textContent("#rps-clock")).trim(); await p.waitForTimeout(1200);
+    assert.notEqual((await p.textContent("#rps-clock")).trim(), b, "still ticks after a re-render");
+    // closing: the next tick sees the sheet hidden and schedules nothing more
+    await p.evaluate(() => { window.__clk = 0; const st = window.setTimeout; window.setTimeout = function (f, ms, ...a) { if (ms >= 5 && ms <= 1005 && String(f).includes("tick")) window.__clk++; return st.call(this, f, ms, ...a); }; });
+    await p.evaluate(() => closeGen()); await p.waitForTimeout(1300); const n1 = await p.evaluate(() => window.__clk);
+    await p.waitForTimeout(2200); assert.equal(await p.evaluate(() => window.__clk), n1, "no more ticks after close");
+    assert.ok(n1 <= 1, "stops by the next second");
+  });
+
+  await tc("weight row on the sheet: prefilled, − / + by 2.5 kg, Save writes it to the set; Cancel keeps the old weight", async ({ p }) => {
+    await openRp(p);
+    const id = await p.evaluate(() => sessEx()[0].id);
+    assert.equal(await p.inputValue("#rps-kg"), "40", "prefilled from the set");
+    assert.doesNotMatch(await p.textContent("#gen-body .rps-sub"), /40/, "weight not repeated in the subtitle");
+    await p.click("#rps-kg-p"); await p.click("#rps-kg-p"); assert.equal(await p.inputValue("#rps-kg"), "45");
+    await p.click("#rps-kg-m"); assert.equal(await p.inputValue("#rps-kg"), "42.5");
+    await p.click('#gen-body [data-p="0"]'); assert.equal(await p.inputValue("#rps-kg"), "42.5", "kept across a re-render");
+    await p.click('#gen-body [data-gen-close]'); await p.waitForTimeout(200);
+    assert.equal(+(await p.evaluate(id => draft.ex[id][0].kg, id)), 40, "Cancel: unchanged");
+    await openRp(p, true); assert.equal(await p.inputValue("#rps-kg"), "40");
+    await p.click("#rps-kg-p"); await enter(p, [8, 4]); await p.waitForTimeout(500);
+    const r = await p.evaluate(id => ({ row: draft.ex[id][0], box: document.getElementById("kg-" + id + "-0").value }), id);
+    assert.equal(+r.row.kg, 42.5, "saved weight"); assert.equal(r.box, "42.5"); assert.equal(r.row.ok, true); assert.deepEqual(r.row.mini, [8, 4]); assert.equal(r.row.reps, "12");
+  });
+
+  await tc("weight row: tap value opens the number pad and its value comes back; cleared weight blocks Save; lb steps by 5", async ({ p }) => {
+    await openRp(p);
+    const id = await p.evaluate(() => sessEx()[0].id);
+    await p.click("#rps-kg"); await p.waitForFunction(() => !document.getElementById("pad").hidden);
+    await p.evaluate(() => { pad.v = 50; pad.dirty = true; padClose(); }); await p.waitForTimeout(150);
+    assert.equal(await p.inputValue("#rps-kg"), "50", "pad value lands in the row");
+    await p.click('#gen-body [data-p="0"]'); assert.equal(await p.inputValue("#rps-kg"), "50", "kept in state");
+    await p.click("#rps-kg"); await p.waitForFunction(() => !document.getElementById("pad").hidden);
+    await p.click("#pad-clear"); await p.waitForTimeout(150);
+    assert.equal(await p.inputValue("#rps-kg"), "");
+    await p.click("#rps-save"); await p.waitForTimeout(250);
+    const r = await p.evaluate(id => ({ open: !!document.querySelector("#gen-body .rps"), pad: !document.getElementById("pad").hidden, ok: !!draft.ex[id][0].ok, kg: draft.ex[id][0].kg }), id);
+    assert.equal(r.open, true, "sheet stays open"); assert.equal(r.pad, true, "asks for the weight"); assert.equal(r.ok, false); assert.equal(+r.kg, 40, "set weight untouched");
+    await p.evaluate(() => padClose()); await p.evaluate(() => closeGen());
+    await p.evaluate(() => { sessEx()[0].u = "lb"; renderEx(); }); await p.waitForTimeout(200);
+    await openRp(p, true); const v0 = +(await p.inputValue("#rps-kg")); await p.click("#rps-kg-p");
+    assert.equal(+(await p.inputValue("#rps-kg")), v0 + 5, "lb step 5");
+    assert.match(await p.textContent("#gen-body .rps-kg .rps-u"), /lb/);
   });
 
   await tc("sheet: no horizontal overflow, buttons >= 44px", async ({ p }) => {
