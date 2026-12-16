@@ -55,8 +55,8 @@ function render(){const body=document.getElementById("gen-body");if(!body||!st)r
     ${one?"":`<p class="rps-hint">${bolt}<span>${t("เล่นต่อเนื่อง พักสั้นๆ นับในใจ จนรอบไหนได้ไม่ถึง 5 ครั้งก็หยุด แล้วค่อยมากรอกทีเดียว").replace("5",MIN_REPS)}</span></p>`}
   </div>`);
   const sv=body.querySelector("#rps-save"),sync=()=>{const g=st.R.filter(x=>x>0),n=sum(g),sE=body.querySelector("#rps-sum"),nE=body.querySelector("#rps-n");if(sE)sE.textContent=n;if(nE)nE.textContent=g.length;
-    sv.disabled=!(n>0);sv.querySelector("#rps-save-t").textContent=n>0?`${t("บันทึกเซ็ต")} · ${g.length>1?g.join("+")+" = ":""}${n} ${t("ครั้ง_r")}`:t("ใส่จำนวนครั้ง")};sync();
-  const kgStep=u==="lb"?5:2.5,kgIn=body.querySelector("#rps-kg"),kgSet=v=>{st.kg=v===""?"":Math.max(0,Math.round(v*100)/100);kgIn.value=st.kg};
+    sv.disabled=!(n>0);sv.querySelector("#rps-save-t").textContent=n>0?`${t("บันทึกเซ็ต")} · ${g.length>1?g.join("+")+" = ":""}${n} ${t("ครั้ง_r")}`:t("ใส่จำนวนครั้ง");if(typeof r5Sheet==="function")r5Sheet(body,st)};sync();
+  const kgStep=u==="lb"?5:2.5,kgIn=body.querySelector("#rps-kg"),kgSet=v=>{st.kg=v===""?"":Math.max(0,Math.round(v*100)/100);kgIn.value=st.kg;sync()};
   kgIn.addEventListener("input",()=>kgSet(kgIn.value===""?"":+kgIn.value||0));
   body.querySelector("#rps-kg-m").addEventListener("click",()=>kgSet(Math.max(0,(+st.kg||0)-kgStep)));
   body.querySelector("#rps-kg-p").addEventListener("click",()=>kgSet((+st.kg||0)+kgStep));
@@ -69,14 +69,15 @@ function render(){const body=document.getElementById("gen-body");if(!body||!st)r
   sv.addEventListener("click",()=>{const g=st.R.filter(x=>x>0);if(!(sum(g)>0))return;
     if(isBlankWorkoutWeight(st.kg)&&String(st.kg)!==String(st.kg0)&&(draft.fromHist||!allowsBlankWorkoutWeight(e))){toast(t("ใส่น้ำหนักก่อนติ๊ก"));openPad(kgIn);return}   // weight cleared ON the sheet: same rule as the tick, ask here instead of after the sheet closed (an untouched blank keeps the tick's own rule, e.g. imported History rows)
     commit(g)});
-  body.querySelector("#rps-clear")?.addEventListener("click",()=>{clearTimeout(clk);clk=0;const {card,e,i}=st,ok=card.isConnected?card.querySelector(`#ok-${CSS.escape(e.id)}-${i}`):null;st=null;closeGen();const row=rowsOf(e)[i];if(row)delete row.mini;if(ok&&ok.checked)ok.click()})}
-function commit(rounds){clearTimeout(clk);clk=0;const {e,i,kg:kgv}=st,id=CSS.escape(e.id),tot=sum(rounds);
+  body.querySelector("#rps-clear")?.addEventListener("click",()=>{clearTimeout(clk);clk=0;const {card,e,i}=st,ok=card.isConnected?card.querySelector(`#ok-${CSS.escape(e.id)}-${i}`):null;st=null;closeGen();const row=rowsOf(e)[i];if(row){delete row.mini;delete row.rir}if(ok&&ok.checked)ok.click()})}
+function commit(rounds){clearTimeout(clk);clk=0;const {e,i,kg:kgv,rir}=st,id=CSS.escape(e.id),tot=sum(rounds);
   const card=[...box.querySelectorAll(":scope>.ex")][sessEx().indexOf(e)];   // re-query: the card may have been re-rendered while the sheet was open
   const rp=card?.querySelector(`#rp-${id}-${i}`),ok=card?.querySelector(`#ok-${id}-${i}`),row=rowsOf(e)[i];st=null;closeGen();
   if(!rp||!ok||!row){toast(t("ไม่พบเซ็ตนี้ ลองใหม่"));return}
   const kb=card.querySelector(`#kg-${id}-${i}`);if(kb&&kgv!==undefined&&String(kgv)!==kb.value){kb.value=String(kgv);kb.dispatchEvent(new Event("input",{bubbles:true}))}   // weight changed on the sheet → the row's own kg box (same path as typing it)
   const was=ok.checked;rp.value=String(tot);rp.dispatchEvent(new Event("input",{bubbles:true}));
   if(rounds.length>1)row.mini=rounds.slice();else delete row.mini;   // after the input event: a typed total clears mini
+  if(typeof r5Commit==="function")r5Commit(e,i,row,rir);   // optional RIR + "new best" note (review5.js)
   if(!was)ok.click();   // the app's own tick → rest timer, fold, hero
   else{save("gymdraft",draft);renderEx();try{updWoBar();renderHero()}catch(_){}}
   save("gymdraft",draft)}
@@ -94,7 +95,7 @@ function open(card,e,i,prefill){const r=rowsOf(e)[i];if(!r)return;
   const L=lastRounds(e,i),typed=clampN(r.reps);
   const kb=card.querySelector(`#kg-${CSS.escape(e.id)}-${i}`);
   const kg0=kb?kb.value:toDisp(r.kg,e.u||"kg");
-  st={card,e,i,L,kg:kg0,kg0,R:prefill&&prefill.length?prefill.map(clampN):typed>0?[typed]:[suggest(card,e,i)]};   // prefill: this set's rounds (editing) > reps typed > the row's suggestion as ONE round (a plain set; last session's rounds stay one tap away)
+  st={card,e,i,L,kg:kg0,kg0,rir:r.rir!=null&&r.rir!==""?+r.rir:null,R:prefill&&prefill.length?prefill.map(clampN):typed>0?[typed]:[suggest(card,e,i)]};   // prefill: this set's rounds (editing) > reps typed > the row's suggestion as ONE round (a plain set; last session's rounds stay one tap away)
   openGen(t("บันทึกเซ็ต_t"),"",()=>{render();startClock()})}
 window.openRestPause=open;
 })();

@@ -1,0 +1,39 @@
+/* review5 — round 4 part 2 (mock tab 74): progression line, set-sheet extras (new best, RIR, warm-up), swap suggestions, week summary */
+html body #exs .mk-t .r5-pg{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;margin-top:4px}
+html body #exs .mk-t .r5-up{display:inline-flex;align-items:center;min-height:32px;padding:0 12px;border-radius:999px;border:1px solid #FFC93C;background:rgba(255,201,60,.12);color:#FFC93C;font:inherit;font-size:13px;line-height:16px;font-weight:600;cursor:pointer;white-space:nowrap}
+html body #exs .mk-t .r5-up.on{border-color:transparent;background:none;padding:0;min-height:0}
+html body #exs .mk-t .r5-e1{font-size:12px;line-height:16px;color:#a3a5a8}
+#gen-body .r5-sh{display:flex;flex-direction:column;gap:12px}
+#gen-body .r5-sh:empty{display:none}
+#gen-body .r5-pr{margin:0;padding:8px 12px;border-radius:12px;background:rgba(255,201,60,.14);color:#FFC93C;font-size:14px;line-height:20px;font-weight:600}
+#gen-body .r5-pr span{color:#a3a5a8;font-weight:400}
+#gen-body .r5-rir-q{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#gen-body .r5-rir-q>span{font-size:14px;line-height:20px;color:#d9dadc}
+#gen-body .r5-rir-q small{display:block;font-size:12px;line-height:16px;color:#a3a5a8}
+#gen-body .r5-rir-c{display:flex;gap:8px}
+#gen-body .r5-rir-c button{min-width:44px;min-height:44px;padding:0 8px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(255,255,255,.04);color:#fff;font-family:inherit;font-size:15px;font-weight:600}
+#gen-body .r5-rir-c button[aria-pressed=true]{background:#FFC93C;border-color:#FFC93C;color:#111}
+#gen-body .r5-wub:empty{display:none}
+#gen-body .r5-wub{margin-top:-4px}
+#gen-body .r5-wu{margin:0;font-size:13px;line-height:18px;color:#d9dadc}
+#gen-body .r5-wu b{color:#fff;font-weight:600}
+#gen-body .r5-wu span{color:#a3a5a8}
+#lib-list .r5-sug{grid-column:1/-1;display:flex;flex-direction:column;gap:8px;margin:0 0 8px}
+#lib-list .r5-sug-h{margin:0;font-size:14px;line-height:20px;font-weight:600;color:#fff}
+#lib-list .r5-sug-l{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#lib-list .r5-sug-l button{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:2px;min-height:56px;padding:8px 12px;border-radius:12px;border:1px solid #FFC93C;background:rgba(255,201,60,.08);color:#fff;text-align:left;font-family:inherit}
+#lib-list .r5-sug-l b{font-size:14px;line-height:18px}
+#lib-list .r5-sug-l small{font-size:12px;line-height:16px;color:#a3a5a8}
+#sessions .r5-wk{display:flex;flex-direction:column;gap:8px;padding:16px;margin-bottom:8px}
+#sessions .r5-wk-h{margin:0;font-size:16px;line-height:22px;font-weight:700;color:#fff}
+#sessions .r5-wk-h small{font-weight:400;font-size:13px;color:#a3a5a8;margin-left:4px}
+#sessions .r5-wk-n{display:flex;gap:16px;flex-wrap:wrap;font-size:13px;color:#a3a5a8}
+#sessions .r5-wk-n b{font-size:20px;line-height:24px;color:#fff;font-weight:700;margin-right:2px}
+#sessions .r5-wk-c{margin:0;display:flex;flex-direction:column;gap:2px;font-size:13px;line-height:18px}
+#sessions .r5-wk-c small{color:#a3a5a8;font-size:12px}
+#sessions .r5-d.up{color:#FFC93C;font-weight:600}
+#sessions .r5-d.dn{color:#d9dadc;font-weight:600}
+#sessions .r5-wk-m{margin:0;display:flex;flex-wrap:wrap;gap:6px 12px;font-size:13px;line-height:18px;color:#d9dadc}
+#sessions .r5-wk-m small{flex-basis:100%;font-size:12px;color:#a3a5a8}
+#sessions .r5-wk-m b{color:#fff}
+#sessions .r5-rir,#v-stats .r5-rir{color:#a3a5a8;font-size:11px}
