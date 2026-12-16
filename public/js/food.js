@@ -24,8 +24,12 @@ const logSum=ds=>logOf(ds).reduce((a,x)=>({k:a.k+Math.round((+x.k||0)*(+x.q||1))
 let food=load("mealcheck",{}); food[TODAY]=food[TODAY]||{done:{},tags:{}};
 let DAY=TODAY;
 const fs=()=>(food[DAY]=food[DAY]||{done:{},tags:{}});
-function mealList(){const t=fs().tags;const l=MEALS.map(m=>({...m}));if(t.late){const a=l.find(x=>x.id==="m4"),b=l.find(x=>x.id==="v2");if(a)a.time="18:00";if(b)b.time="18:15"}if(t.run)l.push(EXTRAS.run);if(t.bad)l.push(EXTRAS.bad);return l}
-function dayP(day){const d=food[day];if(!d)return null;let p=logSum(day).p;[...MEALS,EXTRAS.run,EXTRAS.bad].forEach(m=>{if((d.done||{})[m.id])p+=m.p});return p}
+// "Change" on a meal swaps it for TODAY only (review round 3, U5, user choice): food[ds].swap[id] = another plan meal's id, or {name,k,p,c,f,items}; the plan itself never changes
+function swapMeal(d,m){const s=d&&d.swap&&d.swap[m.id];if(!s||m.vit)return m;const src=typeof s==="string"?MEALS.find(x=>x.id===s&&!x.vit):s;
+  return src?{...m,name:src.name||m.name,items:(src.items||[]).slice(),k:+src.k||0,p:+src.p||0,c:+src.c||0,f:+src.f||0,swapped:1}:m}
+const dayMeals=ds=>{const d=food[ds];return MEALS.map(m=>swapMeal(d,m))};
+function mealList(){const t=fs().tags;const l=MEALS.map(m=>swapMeal(fs(),{...m}));if(t.late){const a=l.find(x=>x.id==="m4"),b=l.find(x=>x.id==="v2");if(a)a.time="18:00";if(b)b.time="18:15"}if(t.run)l.push(EXTRAS.run);if(t.bad)l.push(EXTRAS.bad);return l}
+function dayP(day){const d=food[day];if(!d)return null;let p=logSum(day).p;[...dayMeals(day),EXTRAS.run,EXTRAS.bad].forEach(m=>{if((d.done||{})[m.id])p+=m.p});return p}
 let fhMetric="p",fhRange=7,fhAll=false;
 const addDays=(ds,n)=>{const d=new Date(ds+"T12:00:00");d.setDate(d.getDate()+n);return d};
 Object.assign(EN,{"มื้อถัดไป":"Next","เลยเวลา":"Overdue","ถึงเป้า":"Hit target","ยังไม่ถึง":"Below","เป้า":"Target","ดูทั้งหมด":"Show all","ย่อ":"Show less"});
@@ -34,7 +38,7 @@ function renderFoodHist(){
   const all30=Object.keys(food).filter(d=>food[d]&&(Object.values(food[d].done||{}).some(Boolean)||logOf(d).length)).sort().reverse().slice(0,60);
   if(!all30.length){box.innerHTML=emptyBox('bowl','ยังไม่มีบันทึกอาหาร','ติ๊กมื้อในหน้าอาหาร');return}
   // chart card: protein (or kcal) per day vs target, like the Stats cards
-  const tot=ds=>{const d=food[ds]||{done:{}},e=[...MEALS,EXTRAS.run,EXTRAS.bad].filter(m=>(d.done||{})[m.id]),x=logSum(ds);return{k:x.k+e.reduce((a,m)=>a+m.k,0),p:x.p+e.reduce((a,m)=>a+m.p,0)}};
+  const tot=ds=>{const d=food[ds]||{done:{}},e=[...dayMeals(ds),EXTRAS.run,EXTRAS.bad].filter(m=>(d.done||{})[m.id]),x=logSum(ds);return{k:x.k+e.reduce((a,m)=>a+m.k,0),p:x.p+e.reduce((a,m)=>a+m.p,0)}};
   const n=fhRange,days7=[...Array(n)].map((_,i)=>dkey(addDays(TODAY,i-n+1))),vals=days7.map(ds=>tot(ds)[fhMetric]),tg=fhMetric==="p"?P_TARGET:K_GOAL;
   const W=320,H=110,mx=Math.max(tg*1.15,...vals,1),gap=n>10?2:6,bw=(W-gap*(n-1))/n,Y=v=>H-v/mx*H,hit=vals.filter(v=>v>=tg).length,avg=Math.round(vals.reduce((a,b)=>a+b,0)/Math.max(1,vals.filter(Boolean).length));
   const card=document.createElement("div");card.className="card stack";card.style.gap="8px";
@@ -46,7 +50,7 @@ function renderFoodHist(){
   card.querySelectorAll("[data-fr]").forEach(b=>b.addEventListener("click",()=>{fhRange=+b.dataset.fr;renderFoodHist()}));
   box.appendChild(card);
   const days=fhAll?all30:all30.slice(0,7);
-  days.forEach(ds=>{const d=food[ds],tg=d.tags||{};const all=[...MEALS,EXTRAS.run,EXTRAS.bad];
+  days.forEach(ds=>{const d=food[ds],tg=d.tags||{};const all=[...dayMeals(ds),EXTRAS.run,EXTRAS.bad];
     const eaten=all.filter(m=>(d.done||{})[m.id]),xs=logSum(ds);const k=xs.k+eaten.reduce((a,m)=>a+m.k,0),p=xs.p+eaten.reduce((a,m)=>a+m.p,0);
     const planned=MEALS.length+(tg.run?1:0)+(tg.bad?1:0);
     const el=document.createElement("details");el.className="ex log";
