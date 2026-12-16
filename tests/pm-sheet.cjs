@@ -77,7 +77,7 @@ const srv = http.createServer((q, r) => {
     assert.ok(s0 > 0, "list is scrolled");
     const k = await p.evaluate(() => Object.keys(PROGS).find(q => q !== "free" && !isCardio(PROGS[q])));
     await p.locator(`#pm-body .pm-li .pm-open[aria-label$="${await p.evaluate(k => PROGS[k].name, k)}"]`).first().click({ force: true });
-    await p.waitForSelector('#pm-body [data-f="name"]');
+    await p.waitForSelector('#pm-body [data-f="name"]'); await p.waitForTimeout(150);   // after pm-drag's late scroll restore (rAF / 80 ms)
     assert.equal(await p.evaluate(() => document.querySelector("#pm-modal > .modal-in").scrollTop), 0);
   });
 
