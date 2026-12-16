@@ -15,7 +15,7 @@
   let open = null, pickK = null, focusK = null, allOpen = false;   // pickK = place tab chosen by hand; focusK = program just added via Pick another
 // rest per set for the today card's REST column
 const restMS = e => { let v = 90; try { v = restFor(e); } catch (_) {} v = Math.max(0, Math.round(+v || 0)); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}`; };   // 2:30, the way the rest timer shows it
-const twPad = v => String(v).replace(/(?<![\d.:])0+(?=\d)/g, "");   // plain numbers on screen (6, 8-12), never "06"
+const twPad = v => String(v).replace(/(^|[^\d.:])0+(?=\d)/g, "$1");   // plain numbers on screen (6, 8-12), never "06"
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   let exOpen = null, doneTab = "log", hs = null;   // hs = History tab state {k, sel, wk, cal, mo}   // the exercise row opened in the sheet's Exercises tab
   let sheetTab = (() => { try { return localStorage.getItem("tw-tab") === "hist" ? "hist" : "ex"; } catch (e) { return "ex"; } })();
@@ -207,7 +207,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
         const setS = v => { v = Math.max(1, Math.min(10, v)); if (v === +e.s) return; e.s = v; drop(e.id); redraw(); };
         r.querySelector('[data-sm="s"]').addEventListener("click", () => setS((+e.s || 3) - 1));
         r.querySelector('[data-sp="s"]').addEventListener("click", () => setS((+e.s || 3) + 1));
-        const setR = v => { v = String(v || "").trim().replace(/(?<![\d.:])0+(?=\d)/g, ""); if (!v || v === String(e.r)) return; e.r = v; redraw(); };
+        const setR = v => { v = String(v || "").trim().replace(/(^|[^\d.:])0+(?=\d)/g, "$1"); if (!v || v === String(e.r)) return; e.r = v; redraw(); };
         r.querySelector('[data-sm="r"]').addEventListener("click", () => setR(stepR(e.r || "8", -1)));
         r.querySelector('[data-sp="r"]').addEventListener("click", () => setR(stepR(e.r || "8", 1)));
         const ri = r.querySelector("[data-er]");

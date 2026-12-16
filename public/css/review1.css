@@ -1,5 +1,5 @@
-/* review1 — full-app review round 1 (mock tab 70): set sheet Save always visible (sticky at the sheet bottom, pulled over the sheet's
-   bottom padding so no rows show through under it), plan header holds "less" */
-html:root body #gen-sheet .sheet-in:has(.rps-act){--rps-pb:calc(18px + env(safe-area-inset-bottom,0px))}
-html:root body #gen-sheet #gen-body .rps-act{position:sticky!important;bottom:calc(0px - var(--rps-pb,18px))!important;z-index:2;margin:0!important;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px))!important;flex-wrap:nowrap!important;background:#181818!important}
+/* review1 — full-app review round 1 (mock tab 70): set sheet Save always visible (sticky at the sheet bottom; the sheet drops its bottom
+   padding so no rows show through under it, the bar keeps the safe-area inset), plan header holds "less" */
+html:root body #gen-sheet .sheet-in:has(.rps-act){padding-bottom:0!important}
+html:root body #gen-sheet #gen-body .rps-act{position:sticky!important;bottom:0!important;z-index:2;margin:0!important;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px))!important;flex-wrap:nowrap!important;background:#181818!important}
 html body #v-gym .tw-h .tw-hb{display:inline-flex;gap:16px;align-items:center}
