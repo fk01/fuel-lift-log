@@ -102,7 +102,7 @@ function exHistory(id){const u=uOf(id);
   return `<details class="log"><summary>${t("ประวัติ")} (${all.length})</summary><button class="btn sm" data-chart="${id}" style="margin-top:6px">📈 ${t("ดูกราฟ")}</button><table>${h.map(l=>`<tr><td>${thDate(l.date,{day:"numeric",month:"short"})}</td><td>${l.ex[id].map(s=>`${toDisp(s.kg,u)}×${s.reps}`).join(" · ")} ${u}</td><td>${t("สูงสุด")} ${toDisp(best(l.ex[id]),u)}</td></tr>`).join("")}</table></details>`;
 }
 function historySetsTable(log){
-  return `<table>${Object.entries(log.ex).map(([id,sets])=>`<tr><td>${esc(exName(id,log))}</td><td>${sets.map(s=>`${toDisp(s.kg,uOf(id))}×${esc(s.reps??"")}${s.rir!=null&&isFinite(+s.rir)?` <small class="r5-rir">RIR ${+s.rir}</small>`:""}`).join(" · ")} ${uOf(id)}</td></tr>`).join("")}</table>`;
+  return `<table>${Object.entries(log.ex).map(([id,sets])=>`<tr><td>${esc(exName(id,log))}</td><td>${sets.map(s=>`${toDisp(s.kg,uOf(id))}×${esc(s.reps??"")}${s.rir!=null&&isFinite(+s.rir)?` <small class="r5-rir">RIR ${+s.rir>=5?"5+":+s.rir}</small>`:""}`).join(" · ")} ${uOf(id)}</td></tr>`).join("")}</table>`;
 }
 function renderSessions(){
   if(typeof renderHistChart==="function")renderHistChart();
@@ -435,12 +435,12 @@ function mockCards(){const ex=sessEx();document.querySelectorAll("#exs>.ex").for
   const hd=document.createElement("div");hd.className="mk-h";hd.innerHTML=`<span class="ls-th"${g?` style="background-image:url('${esc(g)}')"`:""}>${g?"":licon("dumbbell")}</span><span class="mk-t"><b>${esc(e.n)}</b><small><em>${kind}</em> · ${rows.length} ${t("เซ็ต")}${L&&L.sets[0]?` · ${t("ล่าสุด")} ${toDisp(L.sets[0].kg,u)}${u} × ${repTxt(L.sets[0])}`:(kind===t("เวท")&&!allowsBlankWorkoutWeight(e)?`<span class="mk-first">${firstHint(e)}</span>`:"")}</small>${typeof r5Card==="function"?r5Card(e,L,u):""}</span><button type="button" class="mk-more" aria-label="${t("ตัวเลือก")}">⋯</button>`;
   card.prepend(hd);
   hd.querySelector(".mk-more").addEventListener("click",()=>{const q=s=>card.querySelector(s);
-    openGen(esc(e.n),`<div class="pm-menu">${[["how","▶","วิธีเล่น"],["edit","✎","แก้ไขท่า"],["load","↺","ใช้ค่าครั้งก่อน"],["memo","✎","เมโม"],["rest","⏱",`${t("เวลาพัก")} ${fmt(restFor(e))}`],["unit","⇄",`${t("หน่วย")}: ${u}`],["dels","−","ลบเซ็ต…"],["cancel","✕","ยกเลิกการออก"]].filter(([k])=>k!=="load"||q("[data-load]")).map(([k,i,l])=>`<button class="menu-row${k==="cancel"?" warn":""}" data-mk="${k}"><span class="mi">${i}</span><span class="mt"><b>${t(l)}</b></span></button>`).join("")}</div><button class="btn" data-gen-close>${t("ปิด")}</button>`,
+    openGen(esc(e.n),`<div class="pm-menu">${[["how","▶","วิธีเล่น"],["edit","✎","แก้ไขท่า"],["load","↺","ใช้ค่าครั้งก่อน"],["memo","✎","เมโม"],["rest","⏱",`${t("เวลาพัก")} ${fmt(restFor(e))}`],["unit","⇄",`${t("หน่วย")}: ${u}`],["add","+","เพิ่มเซ็ต"],["dels","−","ลบเซ็ต…"],["cancel","✕","ยกเลิกการออก"]].filter(([k])=>k!=="load"||q("[data-load]")).map(([k,i,l])=>`<button class="menu-row${k==="cancel"?" warn":""}" data-mk="${k}"><span class="mi">${i}</span><span class="mt"><b>${t(l)}</b></span></button>`).join("")}</div><button class="btn" data-gen-close>${t("ปิด")}</button>`,
       b=>b.querySelectorAll("[data-mk]").forEach(x=>x.addEventListener("click",()=>{const k=x.dataset.mk;closeGen();
         if(k==="how")openHowTo(e.id,e.n);else if(k==="edit")q("[data-edit]")?.click();else if(k==="load")q("[data-load]")?.click();else if(k==="all")q("[data-all]")?.click();
         else if(k==="memo"){const v=prompt(t("เมโม…"),(draft.memo||{})[e.id]||"");if(v!=null){draft.memo=draft.memo||{};draft.memo[e.id]=v;save("gymdraft",draft)}}
         else if(k==="rest"){const v=prompt(t("เวลาพัก (วินาที)"),restFor(e));if(v&&+v>0){restCfg[e.id]=Math.max(15,Math.min(600,+v));save("restcfg",restCfg)}}
-        else if(k==="unit")q("[data-unit]")?.click();else if(k==="dels"){const ds=[...card.querySelectorAll(".ls-del")],val=(f,i)=>card.querySelector(`#${f}-${CSS.escape(e.id)}-${i}`)?.value||"–";
+        else if(k==="unit")q("[data-unit]")?.click();else if(k==="add")q("[data-add]")?.click();else if(k==="dels"){const ds=[...card.querySelectorAll(".ls-del")],val=(f,i)=>card.querySelector(`#${f}-${CSS.escape(e.id)}-${i}`)?.value||"–";
           openGen(t("ลบเซ็ต…"),`<div class="pm-menu">${ds.map((d,i)=>`<button class="menu-row" data-ds="${i}"><span class="mt"><b>${t("เซ็ต")} ${i+1}</b><small>${esc(val("kg",i))} × ${esc(val("rp",i))}</small></span><span class="mc">✕</span></button>`).join("")}</div>`,
             g=>g.querySelectorAll("[data-ds]").forEach(x=>x.addEventListener("click",()=>{closeGen();ds[+x.dataset.ds]?.click()})))}else if(k==="cancel")document.getElementById("cancel-w").click()})))});
   /* pills: value + unit, future rows dimmed */

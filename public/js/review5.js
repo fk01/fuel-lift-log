@@ -1,6 +1,6 @@
 // review5.js — full-app review round 4, part 2 (mock tab 74): lifter tools.
 // L4 progression: "try +2.5 kg today" on the exercise card (user rule UP_REPS: every set of last time reached it) + best e1RM; "new best" note on the set sheet.
-// L5 warm-up guide on the first set's sheet (not logged, so never counted) + optional RIR ("reps left") stored on the set.
+// L5 warm-up guide on the first set's sheet (not logged, so never counted). The optional RIR ("reps left") is picked on the rest screen now (rest-adjust.js).
 // L6 replace: a short "suggested" strip on top of the swap picker (same main muscle, a real alternative).
 // L7 weekly summary on top of the workout history: days, sets, volume vs last week, sets per main muscle.
 (function () {
@@ -47,7 +47,7 @@
   }, true);
 
   /* ---------- L4 + L5: set sheet ---------- */
-  const RIR = [[0, "0"], [1, "1"], [2, "2"], [3, "3+"]];
+  const RIR = window.R5_RIR = [[0, "0"], [1, "1"], [2, "2"], [3, "3"], [4, "4"], [5, "5+"]];   // 5 = 5 or more (the coach's "add weight" line)
   window.r5Sheet = function (body, st) {
     const box = body.querySelector(".rps"); if (!box || !st) return;
     const { e, i } = st, u = e.u || "kg", weighted = !(typeof allowsBlankWorkoutWeight === "function" && allowsBlankWorkoutWeight(e));
@@ -70,7 +70,9 @@
       const best = bestBefore(e.id, i), now = e1({ kg, reps });
       if (best > 0 && now > best + 0.05) pr = `<p class="r5-pr">🏆 ${t("สถิติใหม่")} · e1RM ${toDisp(Math.round(now * 10) / 10, u)} ${esc(u)} <span>(${t("เดิม")} ${toDisp(Math.round(best * 10) / 10, u)})</span></p>`;
     }
-    const rir = `<div class="r5-rir-q"><span>${t("เหลือแรงอีกกี่ครั้ง")} <small>${t("ไม่ใส่ก็ได้")}</small></span><div class="r5-rir-c" role="group" aria-label="RIR">${RIR.map(([v, l]) => `<button type="button" data-r5rir="${v}" aria-pressed="${st.rir === v}">${l}</button>`).join("")}</div></div>`;
+    // RIR ("reps left") is asked on the rest screen right after a set (rest-adjust.js, mock tab 75); the sheet shows it only when editing a done set (no rest screen then)
+    const edit = !!(rows[i] && rows[i].ok);
+    const rir = edit ? `<div class="r5-rir-q"><span>${t("เหลือแรงอีกกี่ครั้ง")} <small>${t("ไม่ใส่ก็ได้")}</small></span><div class="r5-rir-c" role="group" aria-label="RIR">${RIR.map(([v, l]) => `<button type="button" data-r5rir="${v}" aria-pressed="${st.rir === v}">${l}</button>`).join("")}</div></div>` : "";
     ex.innerHTML = pr + rir;
     let wb = box.querySelector(".r5-wub"); if (!wb) { wb = document.createElement("div"); wb.className = "r5-wub"; box.querySelector(".rps-sub")?.after(wb); }
     wb.innerHTML = wu;

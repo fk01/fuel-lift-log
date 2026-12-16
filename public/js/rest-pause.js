@@ -67,7 +67,7 @@ function render(){const body=document.getElementById("gen-body");if(!body||!st)r
   body.querySelector("#rps-add")?.addEventListener("click",()=>{const l=st.R[st.R.length-1]||parseInt(e.r,10)||8;st.R.push(Math.max(1,Math.round(l/2)));render()});
   body.querySelector("#rps-last")?.addEventListener("click",()=>{st.R=L.slice();render()});
   sv.addEventListener("click",()=>{const g=st.R.filter(x=>x>0);if(!(sum(g)>0))return;
-    if(isBlankWorkoutWeight(st.kg)&&String(st.kg)!==String(st.kg0)&&(draft.fromHist||!allowsBlankWorkoutWeight(e))){toast(t("ใส่น้ำหนักก่อนติ๊ก"));openPad(kgIn);return}   // weight cleared ON the sheet: same rule as the tick, ask here instead of after the sheet closed (an untouched blank keeps the tick's own rule, e.g. imported History rows)
+    if(isBlankWorkoutWeight(st.kg)&&(st.askKg||String(st.kg)!==String(st.kg0)&&(draft.fromHist||!allowsBlankWorkoutWeight(e)))){toast(t("ใส่น้ำหนักก่อนติ๊ก"));openPad(kgIn);return}   // weight cleared ON the sheet: same rule as the tick, ask here instead of after the sheet closed (an untouched blank keeps the tick's own rule, e.g. imported History rows)
     commit(g)});
   body.querySelector("#rps-clear")?.addEventListener("click",()=>{clearTimeout(clk);clk=0;const {card,e,i}=st,ok=card.isConnected?card.querySelector(`#ok-${CSS.escape(e.id)}-${i}`):null;st=null;closeGen();const row=rowsOf(e)[i];if(row){delete row.mini;delete row.rir}if(ok&&ok.checked)ok.click()})}
 function commit(rounds){clearTimeout(clk);clk=0;const {e,i,kg:kgv,rir}=st,id=CSS.escape(e.id),tot=sum(rounds);
@@ -81,21 +81,22 @@ function commit(rounds){clearTimeout(clk);clk=0;const {e,i,kg:kgv,rir}=st,id=CSS
   if(!was)ok.click();   // the app's own tick → rest timer, fold, hero
   else{save("gymdraft",draft);renderEx();try{updWoBar();renderHero()}catch(_){}}
   save("gymdraft",draft)}
-// A set needs a weight before it can be ticked (same rule as the tick). Fill it the way the tick does: previous set, else the greyed suggestion; none → ask for it instead of opening the sheet.
+// A set needs a weight before it can be ticked (same rule as the tick). Fill it the way the tick does: previous set, else the greyed suggestion; none → "ask": the sheet opens with the keypad on its weight and Save waits for one.
 function ensureKg(card,e,i){const rows=rowsOf(e),r=rows[i];if(allowsBlankWorkoutWeight(e)||!isBlankWorkoutWeight(r.kg))return true;
   const kb=card.querySelector(`#kg-${CSS.escape(e.id)}-${i}`);if(!kb)return true;
-  if(draft.fromHist){toast(t("ใส่น้ำหนักก่อนติ๊ก"));openPad(kb);return false}   // history edit: the tick would refuse a blank weight after the sheet closed
+  if(draft.fromHist)return "ask";   // history edit: the tick would refuse a blank weight after the sheet closed → ask for it on the sheet
   const prev=rows.slice(0,i).reverse().find(q=>+q.kg>0),ph=+kb.placeholder,v=prev?toDisp(prev.kg,e.u||"kg"):ph>0?ph:null;
-  if(v==null){toast(t("ใส่น้ำหนักก่อนติ๊ก"));openPad(kb);return false}
+  if(v==null)return "ask";   // no weight to fill: open the sheet and ask for it there (the card has no weight box to type in any more, mock tab 75)
   kb.value=String(v);kb.dispatchEvent(new Event("input",{bubbles:true}));return true}
 // the reps the row suggests (its greyed placeholder = the target, else the program reps)
 function suggest(card,e,i){const rp=card.querySelector(`#rp-${CSS.escape(e.id)}-${i}`),ph=clampN(rp&&rp.placeholder);return ph>0?ph:parseInt(e.r,10)||8}
 function open(card,e,i,prefill){const r=rowsOf(e)[i];if(!r)return;
-  if(!ensureKg(card,e,i))return;
+  const ask=ensureKg(card,e,i)==="ask";
   const L=lastRounds(e,i),typed=clampN(r.reps);
   const kb=card.querySelector(`#kg-${CSS.escape(e.id)}-${i}`);
   const kg0=kb?kb.value:toDisp(r.kg,e.u||"kg");
   st={card,e,i,L,kg:kg0,kg0,rir:r.rir!=null&&r.rir!==""?+r.rir:null,R:prefill&&prefill.length?prefill.map(clampN):typed>0?[typed]:[suggest(card,e,i)]};   // prefill: this set's rounds (editing) > reps typed > the row's suggestion as ONE round (a plain set; last session's rounds stay one tap away)
-  openGen(t("บันทึกเซ็ต_t"),"",()=>{render();startClock()})}
+  st.askKg=ask;
+  openGen(t("บันทึกเซ็ต_t"),"",()=>{render();startClock();if(ask){toast(t("ใส่น้ำหนักก่อนติ๊ก"));const k=document.getElementById("rps-kg");if(k)openPad(k)}})}
 window.openRestPause=open;
 })();
