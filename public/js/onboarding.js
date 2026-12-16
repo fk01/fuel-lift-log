@@ -81,7 +81,7 @@ function openOnboarding(){const pr=PROFILE||{name:(ME&&ME.name)||"",sex:"m",age:
       if(f==="places")o.places=o.places.includes(v)?o.places.filter(q=>q!==v):[...o.places,v];else if(f in pr)pr[f]=v;else o[f]=+v;if(s===0)tg=calcTargets(pr);draw()}));
     m.querySelector("[data-plan]")?.addEventListener("click",e=>{o.plan=e.currentTarget.dataset.plan;draw()});
     const nx=m.querySelector('[data-onb="next"]'),gate=()=>{if(s!==0||!nx)return;const ok=bodyOk();nx.disabled=!ok;nx.setAttribute("aria-disabled",String(!ok));const n=m.querySelector("#onb-need");if(n)n.hidden=ok};
-    nx?.addEventListener("click",()=>{keepInputs();if(s===0){if(!bodyOk()){gate();return}tg=calcTargets(pr)}o.step++;draw();m.scrollTop=0});
+    nx?.addEventListener("click",()=>{keepInputs();if(s===0){if(!bodyOk()){gate();return}delete pr.est;tg=calcTargets(pr)}o.step++;draw();m.scrollTop=0});
     m.querySelector('[data-onb="back"]')?.addEventListener("click",()=>{keepInputs();o.step--;draw()});
     m.querySelector('[data-onb="skip"]')?.addEventListener("click",()=>{keepInputs();if(!bodyOk()){pr.age=pr.age||30;pr.h=pr.h||170;pr.w=pr.w||70;pr.est=1}tg=calcTargets(pr);o.step++;draw()});   // skipped: typical values, marked as an estimate (More › Profile fixes it)
     m.querySelector('[data-onb="go"]')?.addEventListener("click",()=>finishOnboarding(pr,tg,o,true));
@@ -107,7 +107,7 @@ function openProfile(){const pr={...(PROFILE||{sex:"m",age:30,h:170,w:70,goal:"k
     const keep=()=>b.querySelectorAll("[data-p]").forEach(x=>{const f=x.dataset.p;pr[f]=f==="name"||f==="bio"?x.value.trim():+x.value||pr[f]});
     b.querySelectorAll("[data-pf]").forEach(x=>x.addEventListener("click",()=>{keep();pr[x.dataset.pf]=x.dataset.v;draw(b)}));
     b.querySelectorAll("[data-p]").forEach(x=>x.addEventListener("change",()=>{keep();draw(b)}));
-    b.querySelector("[data-pfs]").addEventListener("click",()=>{keep();PROFILE={...pr,at:Date.now()};save("profile",PROFILE);
+    b.querySelector("[data-pfs]").addEventListener("click",()=>{keep();delete pr.est;PROFILE={...pr,at:Date.now()};save("profile",PROFILE);
       if(pr.name)fetch("/api/me/profile",{method:"PUT",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({name:pr.name,bio:pr.bio||""})}).then(r=>{if(r.ok&&ME){ME.name=pr.name;ME.bio=pr.bio;renderAcct()}}).catch(()=>{});
       if(b.querySelector("#pf-apply").checked){const tg2=calcTargets(pr),sk=K_GOAL||1,sp=P_TARGET||1;MP=MP||{meals:MEALS.map(x=>({...x})),run:EXTRAS.run,bad:EXTRAS.bad};
         MP.meals=(MP.meals||MEALS).map(x=>({...x,k:Math.round((+x.k||0)*tg2.k/sk),p:Math.round((+x.p||0)*tg2.p/sp)}));MP.k=tg2.k;MP.p=tg2.p;mpApply();save("mealplan",MP)}

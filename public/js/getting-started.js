@@ -74,7 +74,7 @@
     let e = v.querySelector(".gs-stats");
     if (!empty) { e?.remove(); return; }
     if (!e) { e = document.createElement("div"); e.className = "gs-stats";
-      e.innerHTML = `<b>${L("กราฟจะขึ้นหลังเล่น workout แรก", "Your charts appear after your first workout")}</b><small>${L("ทุกเซ็ตที่ติ๊กจะกลายเป็นวอลุ่ม, 1RM และกล้ามที่ได้เล่นในหน้านี้", "Every set you tick turns into volume, 1RM and muscles worked here")}</small><button type="button" class="gs-gotrain">▶ ${L("ไปที่ Train", "Go to Train")}</button>`;
+      e.innerHTML = `<b>${L("กราฟจะขึ้นหลังเล่น workout แรก", "Your charts appear after your first workout")}</b><small>${L("ทุกเซ็ตที่บันทึกจะกลายเป็นวอลุ่ม, 1RM และกล้ามที่ได้เล่นในหน้านี้", "Every set you log turns into volume, 1RM and muscles worked here")}</small><button type="button" class="gs-gotrain">▶ ${L("ไปที่ Train", "Go to Train")}</button>`;
       e.querySelector(".gs-gotrain").addEventListener("click", () => { location.hash = "gym"; });
       const s = v.querySelector(".st-pane[data-pane=\"train\"]") || v.firstElementChild; s.before(e); }
   }
