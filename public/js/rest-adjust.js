@@ -21,7 +21,12 @@ function cardOf(e){return [...document.querySelectorAll("#exs>.ex")][sessEx().in
 function setKg(v){const {e,rows,u}=S,card=cardOf(e),id=CSS.escape(e.id);v=Math.max(0,num(v));
   left().forEach(j=>{const kb=card&&card.querySelector(`#kg-${id}-${j}`);
     if(kb){kb.value=String(v);kb.dispatchEvent(new Event("input",{bubbles:true}))}else rows[j].kg=fromDisp(String(v),u)});
-  save("gymdraft",draft);render()}
+  save("gymdraft",draft);nextLine();render()}
+// the rest screen's own "Next · Set 2 · 77.5 kg" lines (rest-ui.js / rest-timer.js) were written before the change: refresh their weight
+function nextLine(){const {e,i,rows,u}=S,j=i+1,nr=rows[j];if(!nr)return;
+  const w=disp(nr.kg,u),load=w!==""?` · ${w} ${u}${nr.reps?" × "+nr.reps:""}`:"";
+  const up=document.getElementById("rv-up");if(up&&up.lastElementChild)up.lastElementChild.textContent=`${t(e.n)} · ${t("เซ็ต")} ${j+1}${load}`;
+  const rn=document.getElementById("rest-next");if(rn)rn.innerHTML=`<b>${esc(e.n)}</b> ${t("เซ็ต")} ${j+1}/${rows.length}${w!==""?` · ${w} ${esc(u)}`:""}`}
 function render(){if(!S)return;const {i,rows,u}=S,r=rows[i]||{},L=left(),s=step(u),miss=missed();
   const base=disp(r.kg,u),reps=r.reps!==""&&r.reps!=null?r.reps:"–";
   const now=L.length?(disp(rows[L[0]].kg,u)!==""?+disp(rows[L[0]].kg,u):+base||0):0;
@@ -34,12 +39,12 @@ function render(){if(!S)return;const {i,rows,u}=S,r=rows[i]||{},L=left(),s=step(
   box.querySelector("#ra-use")?.addEventListener("click",ev=>setKg(+ev.currentTarget.dataset.v));
   box.querySelector("#ra-m")?.addEventListener("click",()=>setKg(now-s));
   box.querySelector("#ra-p")?.addEventListener("click",()=>setKg(now+s));fit()}
-function open(e,i,rows){S=null;box.hidden=true;R.classList.remove("ra-on","ra-k","ra-nogif");
+function open(e,i,rows){S=null;box.hidden=true;R.classList.remove("ra-on","ra-nogif");
   if(!e||!rows||!rows[i])return;
   try{if(allowsBlankWorkoutWeight(e)||isCardio(PROGS[cur]))return}catch(_){}
   S={e,i,rows,u:e.u||"kg"};
   if(!left().length&&!missed()){S=null;return}   // last set of the exercise and nothing to say: the plain rest screen
-  box.hidden=false;R.classList.add("ra-on");R.classList.toggle("ra-k",left().length>0);render()}
+  box.hidden=false;R.classList.add("ra-on");render()}
 // leave the demo image only the room above the panel; hide it when that room is too small to show anything
 function fit(){if(box.hidden)return;R.style.setProperty("--ra-h",(box.offsetHeight+16)+"px");
   const g=document.getElementById("rest-gif");R.classList.remove("ra-nogif");if(g&&R.classList.contains("rv-b")&&g.getBoundingClientRect().height<120)R.classList.add("ra-nogif")}

@@ -14,15 +14,17 @@ function press(n){const c=rowsFor(n);if(!c)return;const i=+n.dataset.i,r=c.rows[
   window.openRestPause(c.card,c.e,i)}
 // the set's line: the row's own kg / reps boxes (value, else their greyed suggestion)
 function valOf(n,c,i){const id=CSS.escape(c.e.id),kb=c.card.querySelector(`#kg-${id}-${i}`),rb=c.card.querySelector(`#rp-${id}-${i}`),u=c.e.u||"kg";
-  const kg=kb?(kb.value!==""?kb.value:/\d/.test(kb.placeholder||"")?kb.placeholder:""):"",rp=rb?(rb.value!==""?rb.value:rb.placeholder||""):"";
-  return {kg,rp,u,typed:!!(rb&&rb.value!=="")}}
+  // a blank weight shows what the sheet will start from (rest-pause.js ensureKg): the set before it, else the greyed suggestion
+  const prev=kb&&kb.value===""?c.rows.slice(0,i).reverse().find(q=>+q.kg>0):null;
+  const kg=kb?(kb.value!==""?kb.value:prev?String(toDisp(prev.kg,u)):/\d/.test(kb.placeholder||"")?kb.placeholder:""):"",rp=rb?(rb.value!==""?rb.value:rb.placeholder||""):"";
+  return {kg,rp,u,typed:!!(rb&&rb.value!==""),kgTyped:!!(kb&&kb.value!=="")}}
 function sync(){box.querySelectorAll(".sets.st-d .st-num").forEach(n=>{const c=rowsFor(n);if(!c)return;const i=+n.dataset.i,r=c.rows[i];if(!r)return;
   const first=c.rows.findIndex(x=>!x.ok);n.classList.toggle("done",!!r.ok);n.classList.toggle("locked",!r.ok&&i!==first);
   n.setAttribute("aria-checked",r.ok?"true":"false");n.setAttribute("aria-disabled",!r.ok&&i!==first?"true":"false");
   const v=n.nextElementSibling&&n.nextElementSibling.classList.contains("st-val")?n.nextElementSibling:null;if(!v)return;
-  const {kg,rp,u,typed}=valOf(n,c,i),reps=t("ครั้ง_pm").replace(/_pm$/,"");
+  const {kg,rp,u,typed,kgTyped}=valOf(n,c,i),reps=t("ครั้ง_pm").replace(/_pm$/,"");
   v.classList.toggle("done",!!r.ok);v.classList.toggle("locked",!r.ok&&i!==first);v.classList.toggle("now",!r.ok&&i===first);
-  const h=`<span class="sv-kg"><b>${kg!==""?esc(kg):"–"}</b> ${esc(u)}</span><span class="sv-x">×</span><span class="sv-rp${typed||r.ok?"":" sv-ph"}"><b>${rp!==""?esc(rp):"–"}</b> ${esc(reps)}</span>`;if(v.innerHTML!==h)v.innerHTML=h;   // only on change: rest-pause.js observes the same box (no observer ping-pong)
+  const h=`<span class="sv-kg${kgTyped||r.ok?"":" sv-ph"}"><b>${kg!==""?esc(kg):"–"}</b> ${esc(u)}</span><span class="sv-x">×</span><span class="sv-rp${typed||r.ok?"":" sv-ph"}"><b>${rp!==""?esc(rp):"–"}</b> ${esc(reps)}</span>`;if(v.innerHTML!==h)v.innerHTML=h;   // only on change: rest-pause.js observes the same box (no observer ping-pong)
   v.setAttribute("aria-label",`${t("เซ็ต")} ${i+1} · ${kg!==""?kg:"–"} ${u} × ${rp!==""?rp:"–"} ${reps}`)})}
 function wire(){box.querySelectorAll(".sets.st-d").forEach(sets=>sets.querySelectorAll(".st-num").forEach((n,i)=>{
   if(n.dataset.tl)return;n.dataset.tl=1;n.dataset.i=i;n.setAttribute("role","checkbox");n.tabIndex=0;n.setAttribute("aria-label",`${t("เซ็ต")} ${i+1}`);

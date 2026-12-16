@@ -82,7 +82,9 @@ function commit(rounds){clearTimeout(clk);clk=0;const {e,i,kg:kgv,rir}=st,id=CSS
   else{save("gymdraft",draft);renderEx();try{updWoBar();renderHero()}catch(_){}}
   save("gymdraft",draft)}
 // A set needs a weight before it can be ticked (same rule as the tick). Fill it the way the tick does: previous set, else the greyed suggestion; none → "ask": the sheet opens with the keypad on its weight and Save waits for one.
-function ensureKg(card,e,i){const rows=rowsOf(e),r=rows[i];if(allowsBlankWorkoutWeight(e)||!isBlankWorkoutWeight(r.kg))return true;
+function ensureKg(card,e,i){const rows=rowsOf(e),r=rows[i];
+  if(draft.fromHist&&r.kg==="")return "ask";   // History edit: a cleared ("") weight is refused by the tick even for bodyweight (workout.js needsWeight) → ask on the sheet
+  if(allowsBlankWorkoutWeight(e)||!isBlankWorkoutWeight(r.kg))return true;
   const kb=card.querySelector(`#kg-${CSS.escape(e.id)}-${i}`);if(!kb)return true;
   if(draft.fromHist)return "ask";   // history edit: the tick would refuse a blank weight after the sheet closed → ask for it on the sheet
   const prev=rows.slice(0,i).reverse().find(q=>+q.kg>0),ph=+kb.placeholder,v=prev?toDisp(prev.kg,e.u||"kg"):ph>0?ph:null;

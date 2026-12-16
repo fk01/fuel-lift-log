@@ -65,6 +65,19 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.evaluate(() => "rir" in draft.ex[sessEx()[0].id][1]), false, "no RIR stored");
   });
 
+  await tc("rest screen: a rest-pause set is judged by its first round; two taps on +; the Next line follows; English has no Thai", async ({ p }) => {
+    await openSet(p);
+    await p.click('#gen-body [data-m="0"]'); await p.click("#rps-add"); await p.click("#rps-save"); await p.waitForTimeout(400);   // first round one under the target, total above it
+    const r = await p.evaluate(() => { const row = draft.ex[sessEx()[0].id][0]; return { mini: row.mini, kg: +row.kg }; });
+    assert.equal(r.mini.length, 2, "rest-pause set");
+    assert.equal(await p.locator("#ra-use").count(), 1, "first round under the target → go lighter");
+    await p.click("#ra-p"); await p.click("#ra-p"); await p.waitForTimeout(200);
+    assert.ok((await p.evaluate(() => draft.ex[sessEx()[0].id].slice(1).map(x => +x.kg))).every(v => v === r.kg + 5), "two steps on every set left");
+    assert.match(await p.locator("#rv-up").innerText(), new RegExp(`${r.kg + 5} kg`), "Next line shows the new weight");
+    await p.evaluate(() => { lang = "en"; const e = sessEx()[0]; startRest(e, 0, draft.ex[e.id]); });
+    assert.doesNotMatch(await p.locator("#ra").innerText(), /[\u0E00-\u0E7F]/, "English panel");
+  });
+
   await tc("rest screen: last set of an exercise shows no weight panel unless the target was missed ('next time')", async ({ p }) => {
     await p.evaluate(() => { const e = sessEx()[0]; draft.ex[e.id].forEach((r, i) => { if (i < draft.ex[e.id].length - 1) { r.ok = true; r.reps = "8"; r.kg = 40; } }); save("gymdraft", draft); renderEx(); });
     await p.waitForTimeout(300); await openSet(p); await p.click("#rps-save"); await p.waitForTimeout(400);
