@@ -267,6 +267,26 @@ const srv = http.createServer((q, r) => {
     assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll("#gen-body .rps-rows .rps-kgv")].map(x => +x.value)), [40, 37.5]);
   });
 
+  await tc("lb: per-round weights survive the kg↔lb round trip (round 1 = the stored kg); ✕ drops that round's weight; cancel set clears miniKg", async ({ p }) => {
+    const id = await p.evaluate(() => sessEx()[0].id);
+    await p.evaluate(id => { draft.ex[id].forEach(r => { r.kg = 40; }); sessEx()[0].u = "lb"; renderEx(); }, id); await p.waitForTimeout(200);
+    await openRp(p, true);
+    await p.click("#rps-add"); await p.click("#rps-add"); await p.click('#gen-body [data-km="1"]');
+    const k0 = +(await p.inputValue("#rps-kg"));
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll("#gen-body .rps-rows .rps-kgv")].map(x => +x.value)), [k0, k0 - 5, k0]);
+    await p.click('#gen-body [data-x="2"]');
+    assert.equal(await p.evaluate(() => document.querySelectorAll("#gen-body .rps-rows .rps-kgv").length), 2, "✕ removes the round with its weight");
+    await setRounds(p, [6, 3]); await p.click("#rps-save"); await p.waitForTimeout(400);
+    const row = await p.evaluate(id => draft.ex[id][0], id);
+    assert.equal(+row.kg, 40, "stored kg untouched"); assert.equal(row.miniKg.length, 2); assert.equal(+row.miniKg[0], 40);
+    assert.ok(row.miniKg[1] < 40, "round 2 lighter");
+    assert.equal(await p.evaluate(id => miniKgOk(draft.ex[id][0]), id), true, "valid → caption / volume / log keep the weights");
+    await p.evaluate(() => { const r = document.getElementById("rest"); if (r) r.hidden = true; });
+    await p.click("#exs .pg-on .st-num.done >> nth=0"); await p.waitForSelector("#rps-clear");
+    await p.click("#rps-clear"); await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(id => draft.ex[id][0].miniKg, id), undefined, "cancel set clears miniKg");
+  });
+
   await tc("sheet: no horizontal overflow, buttons >= 44px", async ({ p }) => {
     await openRp(p);
     const r = await p.evaluate(() => ({ hs: document.documentElement.scrollWidth > innerWidth, small: [...document.querySelectorAll("#gen-body .rps button")].filter(b => b.getBoundingClientRect().height && b.getBoundingClientRect().height < 44).map(b => b.id || b.className) }));
