@@ -103,10 +103,15 @@
     const prim = (() => { try { return new Set(musOf(EXLIB.find(q => q.id === e.id) || e)[0]); } catch (x) { return new Set(); } })();
     const eq = new Set(eqOf(EXLIB.find(q => q.id === e.id) || e));
     const inSess = new Set(sessEx().map(x => x.id));
-    let mode = "mus", q = "";
-    const pool = () => EXLIB.filter(x => !inSess.has(x.id) && (() => { try { return canDo(x); } catch (_) { return true; } })());
+    let mode = "mus", q = "", retry = 0;
+    // searching covers the whole catalog (like the add-exercise picker), not just the user's own library
+    const cat = () => { if (!q || typeof CAT === "undefined") return []; if (!CAT) { try { loadCat(); } catch (_) {} return []; }
+      const id = new Set(EXLIB.map(x => x.id)), nm = new Set(EXLIB.map(x => (x.n || "").trim().toLowerCase()));
+      return CAT.filter(c => !c.as && !id.has(c.id) && !nm.has((c.n || "").trim().toLowerCase())); };
+    const pool = () => EXLIB.concat(cat()).filter(x => !inSess.has(x.id) && (() => { try { return canDo(x); } catch (_) { return true; } })());
+    const byId = id => EXLIB.find(x => x.id === id) || (typeof CAT !== "undefined" && CAT || []).find(x => x.id === id);
     const match = x => {
-      if (q) return (x.n || "").toLowerCase().includes(q) || t(x.n || "").toLowerCase().includes(q);
+      if (q) return [x.n, t(x.n || ""), x.t, x.e].some(s => s && s.toLowerCase().includes(q));
       if (mode === "mus") { try { return musOf(x)[0].some(m => prim.has(m)); } catch (_) { return false; } }
       if (mode === "eq") return eqOf(x).some(z => eq.has(z));
       return true;
@@ -122,7 +127,11 @@
       b.querySelector(".rp-list").innerHTML = list.length
         ? list.map(x => `<button type="button" class="rp-opt" data-rp="${esc(x.id)}"><span><b>${esc(t(x.n))}</b><small>${esc(meta(x))}</small></span><i>›</i></button>`).join("")
         : `<small class="note">${L("ไม่พบท่าที่ทำได้ในสถานที่นี้", "No matching exercise for this place")}</small>`;
-      b.querySelectorAll("[data-rp]").forEach(o => o.addEventListener("click", () => pick(e, EXLIB.find(x => x.id === o.dataset.rp))));
+      b.querySelectorAll("[data-rp]").forEach(o => o.addEventListener("click", () => { const x = byId(o.dataset.rp); pick(e, x && x.id && !EXLIB.some(y => y.id === x.id) ? adoptCat(x) : x); }));
+      if (q && typeof CAT !== "undefined" && !CAT) {   // catalog still loading: redraw this same sheet once more, only while it is open
+        const ls = b.querySelector(".rp-list"); clearTimeout(retry);
+        retry = setTimeout(() => { const gs = document.getElementById("gen-sheet"); if (q && ls.isConnected && !(gs && gs.hidden)) draw(b); }, 400);
+      }
     };
     openGen(`${L("เปลี่ยน", "Replace")} ${esc(e.n)}`,
       `<small class="note rp-sub">${hist() ? L("แก้เฉพาะ workout นี้ — เซ็ตที่บันทึกย้ายไปท่าใหม่", "This workout only — its logged sets move to the new exercise") : L("เปลี่ยนเฉพาะวันนี้ โปรแกรมยังเป็นท่าเดิม", "Today only — your program keeps the original")}</small>

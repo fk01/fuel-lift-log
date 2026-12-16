@@ -17,7 +17,7 @@ function wire(){box.querySelectorAll(".ex").forEach(c=>{const add=c.querySelecto
 const mo7=new MutationObserver(()=>{mo7.disconnect();wire();mo7.observe(box,{childList:true,subtree:true})});mo7.observe(box,{childList:true,subtree:true});wire();})();
 /* 8b: replace-exercise sheet shows the same image cards as the add-exercise picker */
 (()=>{function fix(l){if(!l||l.dataset.cards)return;const os=l.querySelectorAll(".rp-opt[data-rp]");if(!os.length)return;l.dataset.cards="1";l.classList.add("lib-grid");
- os.forEach(o=>{const x=EXLIB.find(z=>z.id===o.dataset.rp);if(!x)return;o.classList.add("prog","lib-row");o.innerHTML=libCard(x,0)})}
+ os.forEach(o=>{const x=EXLIB.find(z=>z.id===o.dataset.rp)||(typeof CAT!=="undefined"&&CAT||[]).find(z=>z.id===o.dataset.rp);if(!x)return;o.classList.add("prog","lib-row");o.innerHTML=libCard(x,0)})}
 const gs=document.getElementById("gen-sheet");if(!gs)return;new MutationObserver(()=>{document.querySelectorAll(".rp-list").forEach(l=>{if(l.querySelector(".rp-opt[data-rp]")&&!l.querySelector(".rp-opt.lib-row"))delete l.dataset.cards;fix(l)})}).observe(gs,{childList:true,subtree:true});})();
 /* 10: how-to (▶) button back on the set page header (the old one sits in a hidden .row-head) */
 (()=>{const box=document.getElementById("exs");if(!box)return;
