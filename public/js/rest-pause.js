@@ -66,7 +66,7 @@ function render(){const body=document.getElementById("gen-body");if(!body||!st)r
   body.querySelector("#rps-add")?.addEventListener("click",()=>{const l=st.R[st.R.length-1]||parseInt(e.r,10)||8;st.R.push(Math.max(1,Math.round(l/2)));render()});
   body.querySelector("#rps-last")?.addEventListener("click",()=>{st.R=L.slice();render()});
   sv.addEventListener("click",()=>{const g=st.R.filter(x=>x>0);if(!(sum(g)>0))return;
-    if(isBlankWorkoutWeight(st.kg)&&(draft.fromHist||!allowsBlankWorkoutWeight(e))){toast(t("ใส่น้ำหนักก่อนติ๊ก"));openPad(kgIn);return}   // cleared weight: same rule as the tick, ask here instead of after the sheet closed
+    if(isBlankWorkoutWeight(st.kg)&&String(st.kg)!==String(st.kg0)&&(draft.fromHist||!allowsBlankWorkoutWeight(e))){toast(t("ใส่น้ำหนักก่อนติ๊ก"));openPad(kgIn);return}   // weight cleared ON the sheet: same rule as the tick, ask here instead of after the sheet closed (an untouched blank keeps the tick's own rule, e.g. imported History rows)
     commit(g)});
   body.querySelector("#rps-clear")?.addEventListener("click",()=>{clearTimeout(clk);clk=0;const {card,e,i}=st,ok=card.isConnected?card.querySelector(`#ok-${CSS.escape(e.id)}-${i}`):null;st=null;closeGen();const row=rowsOf(e)[i];if(row)delete row.mini;if(ok&&ok.checked)ok.click()})}
 function commit(rounds){clearTimeout(clk);clk=0;const {e,i,kg:kgv}=st,id=CSS.escape(e.id),tot=sum(rounds);
@@ -90,7 +90,8 @@ function open(card,e,i,prefill){const r=rowsOf(e)[i];if(!r)return;
   if(!ensureKg(card,e,i))return;
   const L=lastRounds(e,i),tg=parseInt(e.r,10)||8,typed=clampN(r.reps);   // prefill: this set's own rounds (editing) > reps typed in the row > last session > target, half, a third
   const kb=card.querySelector(`#kg-${CSS.escape(e.id)}-${i}`);
-  st={card,e,i,L,kg:kb?kb.value:toDisp(r.kg,e.u||"kg"),R:prefill&&prefill.length?prefill.map(clampN):typed>0?[typed]:L?L.slice():[tg,Math.max(1,Math.round(tg/2)),Math.max(1,Math.round(tg/3))]};
+  const kg0=kb?kb.value:toDisp(r.kg,e.u||"kg");
+  st={card,e,i,L,kg:kg0,kg0,R:prefill&&prefill.length?prefill.map(clampN):typed>0?[typed]:L?L.slice():[tg,Math.max(1,Math.round(tg/2)),Math.max(1,Math.round(tg/3))]};
   openGen(t("Rest-pause · กรอกทีเดียว"),"",()=>{render();startClock()})}
 window.openRestPause=open;
 })();
