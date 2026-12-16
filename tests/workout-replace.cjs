@@ -33,9 +33,15 @@ const srv = http.createServer((q, r) => {
     catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n")[0]); } finally { await w.ctx.close(); } };
 
   await tc("exercise search matches word starts (review round 4, L6): 'row' finds rows, not 'Throw'", async ({ p }) => {
-    const r = await p.evaluate(() => { openLib(); const q = document.getElementById("lib-q"); q.value = "row"; q.dispatchEvent(new Event("input", { bubbles: true })); libQ = "row"; renderLib();
-      const t = document.getElementById("lib-list").innerText; return { rows: (t.match(/\brow\b/gi) || []).length, thr: (t.match(/throw/gi) || []).length }; });
-    assert.ok(r.rows > 3, "rows listed"); assert.equal(r.thr, 0, "no Throw");
+    await p.evaluate(() => openLib());
+    await p.waitForFunction(() => Array.isArray(CAT) && CAT.length > 0, null, { timeout: 15000 });   // the big catalog holds the "Throw" moves
+    assert.ok(await p.evaluate(() => CAT.some(c => /throw/i.test(c.n))), "catalog has Throw moves (else this test proves nothing)");
+    const look = q => p.evaluate(q => { libQ = q; renderLib(); return document.getElementById("lib-list").innerText; }, q);
+    const t1 = await look("row");
+    assert.ok((t1.match(/\brow\b/gi) || []).length > 3, "rows listed"); assert.equal((t1.match(/throw/gi) || []).length, 0, "no Throw");
+    // a hyphenated word still finds its exercise ("one-arm", "pull-up")
+    const hy = await p.evaluate(() => { const x = EXLIB.concat(CAT || []).find(x => /[a-z]-[a-z]/i.test(x.n || "")); return x && { n: x.n, q: x.n.match(/[a-z]+-[a-z]+/i)[0] }; });
+    assert.ok(hy, "a hyphenated name exists"); assert.ok((await look(hy.q)).includes(hy.n), `"${hy.q}" finds ${hy.n}`);
     await p.evaluate(() => { try { closeLib(); } catch (e) { document.getElementById("lib-modal").hidden = true; } });
   });
 

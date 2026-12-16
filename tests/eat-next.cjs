@@ -76,9 +76,17 @@ const srv = http.createServer((q, r) => {
     await p.fill("#sw-n", "Chicken rice"); await p.fill("#sw-k", "600"); await p.fill("#sw-p", "30"); await p.click("#gen-body [data-sw-save]"); await p.waitForTimeout(300);
     r = await p.evaluate(id => ({ sw: food[DAY].swap[id], m: mealList().find(m => m.id === id) }), before.id);
     assert.deepEqual([r.sw.name, r.sw.k, r.sw.p], ["Chicken rice", 600, 30]); assert.equal(r.m.k, 600);
+    const k0 = await p.evaluate(() => dayKcal(DAY));
     await p.evaluate(id => mealTick(id), before.id); await p.waitForTimeout(200);
-    assert.ok(await p.evaluate(() => dayKcal(DAY) >= 600), "eaten kcal = the typed meal");
-    assert.equal(await p.evaluate(() => { const t = new Date(DAY + "T12:00:00"); t.setDate(t.getDate() + 1); const ds = t.toISOString().slice(0, 10); return JSON.stringify(dayMeals(ds)) === JSON.stringify(MEALS); }), true, "tomorrow = the plan");
+    assert.equal(await p.evaluate(() => dayKcal(DAY)) - k0, 600, "eating it adds the typed meal's kcal");
+    assert.deepEqual(await p.evaluate(() => Object.keys(food).filter(k => food[k].swap && Object.keys(food[k].swap).length)), [await p.evaluate(() => DAY)], "only today carries a swap");
+    // Cancel after editing a typed swap leaves it as saved; a typed name is text, never markup
+    await p.evaluate(id => mealTick(id), before.id); await p.waitForTimeout(200);
+    await p.click("#nourish [data-en-plan]"); await p.fill("#sw-n", "Edited"); await p.click(`#gen-body [data-sw="${other}"]`); await p.click("#gen-body [data-gen-close]"); await p.waitForTimeout(200);
+    assert.equal(await p.evaluate(id => food[DAY].swap[id].name, before.id), "Chicken rice", "Cancel keeps the saved swap");
+    await p.click("#nourish [data-en-plan]"); await p.fill("#sw-n", '<img id="xss" src=x onerror="window.__x=1">'); await p.click("#gen-body [data-sw-save]"); await p.waitForTimeout(400);
+    assert.equal(await p.evaluate(() => !!document.getElementById("xss") || !!window.__x), false, "typed name is escaped everywhere");
+    await p.evaluate(id => mealTick(id), before.id); await p.waitForTimeout(200);
     // back to the plan's meal
     await p.evaluate(id => mealTick(id), before.id); await p.click("#nourish [data-en-plan]"); await p.click("#gen-body [data-sw-back]"); await p.waitForTimeout(300);
     assert.equal(await p.evaluate(id => (food[DAY].swap || {})[id], before.id), undefined);

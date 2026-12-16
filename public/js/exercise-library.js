@@ -124,7 +124,7 @@ function renderLib(){
   const mine=EXLIB.filter(x=>x.id===libEdit||!libMode||!libMode.skip.has(x.id));
   const haveId=new Set(EXLIB.map(x=>x.id)),haveN=new Set(EXLIB.map(x=>(x.n||"").trim().toLowerCase()));
   const extra=(CAT||[]).filter(c=>!c.as&&!haveId.has(c.id)&&!haveN.has(c.n.toLowerCase())).map(c=>Object.assign({cat:1},c));
-  const q=libQ.trim().toLowerCase(),qw=q.split(/\s+/).filter(Boolean),TH=/[\u0E00-\u0E7F]/,wordsOf=s=>s.toLowerCase().split(/[^a-z0-9\u0E00-\u0E7F]+/);   // English: every typed word starts a word ("row" ≠ "Throw"); Thai has no spaces → contains
+  const q=libQ.trim().toLowerCase(),qw=q.split(/[^a-z0-9\u0E00-\u0E7F]+/).filter(Boolean),TH=/[\u0E00-\u0E7F]/,wordsOf=s=>s.toLowerCase().split(/[^a-z0-9\u0E00-\u0E7F]+/);   // English: every typed word starts a word ("row" ≠ "Throw"); Thai has no spaces → contains
   const hit=x=>!q||x.id===libEdit||qw.every(w=>[x.n,x.t,x.e].some(s=>s&&(TH.test(w)?s.toLowerCase().includes(w):wordsOf(s).some(p=>p.startsWith(w)))));
   const all=mine.concat(extra).filter(hit).filter(x=>Object.keys(libF).every(k=>!libF[k]||(k==="t"?(musOf(x)[0]||[]).includes(libF.t):fval(x,k)===libF[k]))).filter(x=>libEq==="all"||(libEq==="here"?canDo(x):(x.z||"🔩")===libEq));
   const count={};all.forEach(x=>{const g=groupOf(x);count[g]=(count[g]||0)+1});
