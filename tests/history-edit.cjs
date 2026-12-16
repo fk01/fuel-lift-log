@@ -32,7 +32,15 @@ module.exports = async function historyEdit(browser, url) {
     await select(index);
     await page.locator("#v-gym").waitFor();
   };
+  // reps of set 1: on the set sheet when the card shows set lines (mock tab 75), else in the row's own box (single-card layout)
   const reps = async (id, count) => {
+    const line = page.locator(`.ex:has(#rp-${id}-0) .st-val`).first();
+    if (await line.isVisible()) {
+      await line.click(); await page.locator("#rps-in-0").click();
+      await page.locator(`#pad-chips [data-v="${count}"]`).click(); await page.locator("#rps-save").click();
+      const skip = page.locator("#rest:not([hidden]) #rv-skip"); if (await skip.isVisible()) await skip.click();
+      return;
+    }
     await page.locator(`#rp-${id}-0`).click();
     await page.locator(`#pad-chips [data-v="${count}"]`).click();
   };

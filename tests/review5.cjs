@@ -1,4 +1,4 @@
-// Review round 4 part 2 (mock tab 74): progression chip + best e1RM, warm-up guide, RIR, new best, swap suggestions, week summary. Run: node tests/review5.cjs
+// Review round 4 part 2 (mock tab 74): progression chip + best e1RM, warm-up guide, new best, rest-screen weight (tab 75), swap suggestions, week summary. Run: node tests/review5.cjs
 const { chromium } = require("playwright");
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
 const assert = require("node:assert/strict");
@@ -39,23 +39,53 @@ const srv = http.createServer((q, r) => {
     assert.match(await p.evaluate(() => document.querySelector("#exs .ex .mk-h .r5-up").textContent), /✓/, "chip turns into a done mark");
   });
 
-  await tc("set sheet: warm-up guide on set 1 only, RIR optional and saved with the set and the log", async ({ p }) => {
+  await tc("set sheet: warm-up on set 1 only, no 'reps left' question; rest screen: − / + sets the weight of every set left; a missed target offers one step lighter", async ({ p }) => {
     await openSet(p);
     assert.match(await p.locator("#gen-body .r5-wu").innerText(), /20 kg × 8 → 30 kg × 3/);
-    await p.click('#gen-body [data-r5rir="2"]'); await p.click("#rps-save"); await p.waitForTimeout(400);
-    assert.equal(await p.evaluate(() => draft.ex[sessEx()[0].id][0].rir), 2);
+    assert.equal(await p.locator("#gen-body [data-r5rir]").count(), 0, "no RIR chips (cut, mock tab 75)");
+    await p.click("#rps-save"); await p.waitForTimeout(400);
+    const kg0 = await p.evaluate(() => +draft.ex[sessEx()[0].id][0].kg);
+    assert.equal(await p.evaluate(() => !document.getElementById("rest").hidden && !document.getElementById("ra").hidden), true, "rest screen shows the weight panel");
+    assert.match(await p.locator("#ra .ra-h").innerText(), new RegExp(`${kg0} kg × \\d+`));
+    assert.equal(await p.locator("#ra-use").count(), 0, "target reached: no suggestion");
+    await p.click("#ra-p"); await p.waitForTimeout(200);
+    const left = await p.evaluate(() => draft.ex[sessEx()[0].id].slice(1).map(r => +r.kg));
+    assert.ok(left.length >= 2 && left.every(v => v === kg0 + 2.5), "+ goes to every set left: " + left);
+    assert.equal(await p.locator("#ra-kgv").innerText(), String(kg0 + 2.5));
+    assert.match(await p.locator("#exs .pg-on .st-val >> nth=1").innerText(), new RegExp(String(kg0 + 2.5).replace(".", "\\.")), "card line follows");
     await p.evaluate(() => { const o = document.getElementById("rv-skip"); if (o) o.click(); });
     await openSet(p);
     assert.equal(await p.locator("#gen-body .r5-wu").count(), 0, "no warm-up once a set is done");
-    assert.equal(await p.locator('#gen-body [data-r5rir][aria-pressed="true"]').count(), 0, "RIR starts empty");
-    await p.click("#rps-save"); await p.waitForTimeout(400);
-    assert.equal(await p.evaluate(() => "rir" in draft.ex[sessEx()[0].id][1]), false, "no RIR picked → none stored");
+    await p.click('#gen-body [data-m="0"]'); await p.click("#rps-save"); await p.waitForTimeout(400);   // one rep under the target
+    assert.match(await p.locator("#ra .ra-v").innerText(), /ลดน้ำหนัก/);
+    assert.equal(await p.locator("#ra-use").getAttribute("data-v"), String(kg0), "one step lighter than that set");
+    await p.click("#ra-use"); await p.waitForTimeout(200);
+    assert.deepEqual(await p.evaluate(() => draft.ex[sessEx()[0].id].map(r => +r.kg)), [kg0, kg0 + 2.5].concat(left.slice(1).map(() => kg0)), "sets left only");
+    assert.equal(await p.locator("#ra-use").count(), 0, "used: the button goes");
+    assert.equal(await p.evaluate(() => "rir" in draft.ex[sessEx()[0].id][1]), false, "no RIR stored");
+  });
+
+  await tc("rest screen: a rest-pause set is judged by its first round; two taps on +; the Next line follows; English has no Thai", async ({ p }) => {
+    await openSet(p);
+    await p.click('#gen-body [data-m="0"]'); await p.click("#rps-add"); await p.click("#rps-save"); await p.waitForTimeout(400);   // first round one under the target, total above it
+    const r = await p.evaluate(() => { const row = draft.ex[sessEx()[0].id][0]; return { mini: row.mini, kg: +row.kg }; });
+    assert.equal(r.mini.length, 2, "rest-pause set");
+    assert.equal(await p.locator("#ra-use").count(), 1, "first round under the target → go lighter");
+    await p.click("#ra-p"); await p.click("#ra-p"); await p.waitForTimeout(200);
+    assert.ok((await p.evaluate(() => draft.ex[sessEx()[0].id].slice(1).map(x => +x.kg))).every(v => v === r.kg + 5), "two steps on every set left");
+    assert.match(await p.locator("#rv-up").innerText(), new RegExp(`${r.kg + 5} kg`), "Next line shows the new weight");
+    await p.evaluate(() => { lang = "en"; const e = sessEx()[0]; startRest(e, 0, draft.ex[e.id]); });
+    assert.doesNotMatch(await p.locator("#ra").innerText(), /[\u0E00-\u0E7F]/, "English panel");
+  });
+
+  await tc("rest screen: last set of an exercise shows no weight panel unless the target was missed ('next time')", async ({ p }) => {
+    await p.evaluate(() => { const e = sessEx()[0]; draft.ex[e.id].forEach((r, i) => { if (i < draft.ex[e.id].length - 1) { r.ok = true; r.reps = "8"; r.kg = 40; } }); save("gymdraft", draft); renderEx(); });
+    await p.waitForTimeout(300); await openSet(p); await p.click("#rps-save"); await p.waitForTimeout(400);
+    assert.equal(await p.evaluate(() => document.getElementById("ra").hidden), true, "nothing left, target met: plain rest screen");
     await p.evaluate(() => { const o = document.getElementById("rv-skip"); if (o) o.click(); });
-    await p.click(".wt-fin");
-    const ok = p.locator('#gen-sheet:not([hidden]) #fin-ok, #cf-sheet:not([hidden]) [data-cf="1"]'); await ok.first().waitFor({ timeout: 3000 }); await ok.first().click(); await p.waitForTimeout(500);
-    const l = await p.evaluate(() => { const L = JSON.parse(localStorage.getItem("gymlog") || "[]"), e = L.filter(x => x.date === DAY).pop(); return e && e.ex; });
-    const id = await p.evaluate(() => Object.keys(JSON.parse(localStorage.getItem("gymlog")).filter(x => x.date === DAY).pop().ex)[0]);
-    assert.equal(l[id][0].rir, 2, "log keeps RIR"); assert.equal("rir" in l[id][1], false);
+    await p.evaluate(() => { const e = sessEx()[0], rows = draft.ex[e.id], k = rows.length - 1; startRest(e, k, rows.map((r, i) => i === k ? { ...r, reps: "2" } : r)); });
+    assert.match(await p.locator("#ra .ra-v").innerText(), /ครั้งหน้า/);
+    assert.equal(await p.locator("#ra-kgv").count(), 0, "no − / + when no set is left");
   });
 
   await tc("new best: beating the best e1RM shows on the sheet and as a toast; a rest-pause set counts its first round", async ({ p }) => {
@@ -88,27 +118,26 @@ const srv = http.createServer((q, r) => {
     assert.ok(r, "card shown"); assert.ok(!/_[a-z0-9]/i.test(r), "no raw keys: " + r); assert.match(r, /1\s*วัน/); assert.match(r, /2\s*เซ็ต/); assert.match(r, /1,000/); assert.match(r, /↑ 100%/);
   });
 
-  await tc("cancelling a done set clears its RIR; History edit keeps, changes and clears RIR in the log", async ({ p }) => {
-    await openSet(p); await p.click('#gen-body [data-r5rir="1"]'); await p.click("#rps-save"); await p.waitForTimeout(400);
-    await p.evaluate(() => { const o = document.getElementById("rv-skip"); if (o) o.click(); });
+  await tc("a RIR stored before (no chips any more): cancelling a done set clears it; History edit keeps it in the log", async ({ p }) => {
+    await openSet(p); await p.click("#rps-save"); await p.waitForTimeout(400);
+    await p.evaluate(() => { const o = document.getElementById("rv-skip"); if (o) o.click(); draft.ex[sessEx()[0].id][0].rir = 1; save("gymdraft", draft); });
     await p.click("#exs .pg-on .st-num.done"); await p.waitForSelector("#gen-body #rps-clear");
-    assert.equal(await p.locator('#gen-body [data-r5rir="1"]').getAttribute("aria-pressed"), "true", "editing shows the stored RIR");
+    assert.equal(await p.locator("#gen-body [data-r5rir]").count(), 0, "no RIR chips when editing either");
     await p.click("#gen-body #rps-clear"); await p.waitForTimeout(300);
     assert.equal(await p.evaluate(() => "rir" in draft.ex[sessEx()[0].id][0]), false, "cancel clears RIR");
-    // History edit: a logged set with RIR 2 → change to 0 → saved; untouched set keeps none
+    // History edit: a logged set with RIR 2 → re-saved untouched → the log keeps it
     await p.evaluate(() => { cancelProg(); const e = PROGS.push.ex[0]; logs = [{ date: "2026-01-05", prog: "push", ex: { [e.id]: [{ kg: 30, reps: 8, rir: 2 }, { kg: 30, reps: 8 }] } }]; save("gymlog", logs); renderSessions(); });
     await p.locator("#tab-more").dispatchEvent("click"); await p.locator('[data-sv-go="hist"]').dispatchEvent("click");
     const row = p.locator("#sessions details").first(); if (!await row.evaluate(el => el.open)) await row.locator("summary").click();
     assert.match(await row.innerText(), /RIR 2/, "history table shows RIR");
     await row.locator("[data-ed]").click(); await p.locator("#v-gym").waitFor(); await p.waitForTimeout(800);
     await p.evaluate(() => openRestPause(document.querySelector("#exs .ex"), sessEx()[0], 0)); await p.waitForSelector("#gen-sheet:not([hidden]) #rps-save");   // a done card is folded: open set 1 the way its number does
-    assert.equal(await p.locator('#gen-body [data-r5rir="2"]').getAttribute("aria-pressed"), "true", "edit sheet shows the logged RIR");
-    await p.click('#gen-body [data-r5rir="0"]'); await p.click("#rps-save"); await p.waitForTimeout(300);
+    await p.click("#rps-save"); await p.waitForTimeout(300);
     await p.evaluate(() => { const o = document.getElementById("rv-skip"); if (o) o.click(); });
     await p.click(".wt-fin"); await p.waitForTimeout(600);
     const ok = p.locator('#gen-sheet:not([hidden]) #fin-ok, #cf-sheet:not([hidden]) [data-cf="1"]'); if (await ok.count()) { await ok.first().click(); await p.waitForTimeout(400); }
     const L = await p.evaluate(() => JSON.parse(localStorage.getItem("gymlog")).find(x => x.date === "2026-01-05").ex);
-    const s = Object.values(L)[0]; assert.equal(s[0].rir, 0, "changed RIR saved"); assert.equal("rir" in s[1], false);
+    const s = Object.values(L)[0]; assert.equal(s[0].rir, 2, "RIR kept"); assert.equal("rir" in s[1], false);
   });
 
   await tc("English: new text has no Thai; week card counts only the same weekdays of last week", async ({ p }) => {

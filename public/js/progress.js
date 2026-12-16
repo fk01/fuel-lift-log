@@ -6,7 +6,7 @@ function workoutDays(){return [...new Set(logs.map(l=>l.date))].sort()}
 function weekKey(ds){const d=new Date(ds+"T12:00:00");const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);return dkey(d)}
 function weekStreak(){const wk=new Set(logs.map(l=>weekKey(l.date)));let d=new Date(TODAY+"T12:00:00");let k=weekKey(TODAY);if(!wk.has(k)){d.setDate(d.getDate()-7);k=weekKey(dkey(d))}let n=0;while(wk.has(k)){n++;d.setDate(d.getDate()-7);k=weekKey(dkey(d))}return n}
 function bestStreak(){const wk=[...new Set(logs.map(l=>weekKey(l.date)))].sort();let best=0,c=0,prev=null;wk.forEach(w=>{if(prev){const p=new Date(prev+"T12:00:00");p.setDate(p.getDate()+7);c=dkey(p)===w?c+1:1}else c=1;best=Math.max(best,c);prev=w});return best}
-const volOf=l=>Object.values(l.ex).flat().reduce((a,s)=>a+(+s.kg||0)*(+s.reps||0),0);
+const volOf=l=>Object.values(l.ex).flat().reduce((a,s)=>a+setVol(s),0);
 // small label under a calendar day: programs logged that day (+ run/badminton); future days show the weekly plan, faded
 function calTag(ds){const tg=(food[ds]||{}).tags||{};
   const done=logs.filter(l=>l.date===ds).map(l=>progName(l.prog));if(tg.run)done.push("🏃");if(tg.bad)done.push("🏸");Object.keys(tg.cx||{}).forEach(k=>done.push((PROGS[k]||{}).icon||"🏃"));

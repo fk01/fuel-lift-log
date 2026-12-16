@@ -1,0 +1,26 @@
+/* rest-adjust — mock tab 75: on the rest screen, the set just done + − / + weight for the sets left (and "use 75 kg" after a missed target) */
+html:root body #rest#rest .ra{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;background:rgb(255 255 255/.06);color:var(--c-fg);text-align:left;pointer-events:auto}
+html:root body #rest#rest .ra[hidden]{display:none}
+#rest .ra-h{margin:0;font-size:15px;line-height:20px;color:#d9dadc}
+#rest .ra-h b{font-variant-numeric:tabular-nums}
+#rest .ra-v.dn{color:#FFC93C}
+#rest .ra-v{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0;font-size:15px;line-height:20px;font-weight:600;color:#d9dadc}
+html:root body #rest#rest .ra-use{min-height:44px;margin:0;padding:0 16px;border-radius:999px;border:1px solid #FFC93C;background:rgba(255,201,60,.14);color:#FFC93C;font:600 15px var(--f-body);cursor:pointer}
+#rest .ra-kg{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#rest .ra-l{display:flex;flex-direction:column;font-size:15px;line-height:20px}
+#rest .ra-l small{font-size:13px;line-height:18px;color:#a3a5a8}
+#rest .ra-st{display:flex;align-items:center;gap:8px}
+#rest .ra-st b{min-width:3.2em;text-align:center;font:700 26px/1 var(--f-num,var(--f-body));font-variant-numeric:tabular-nums}
+#rest .ra-u{font-size:14px;color:#a3a5a8;margin-left:-4px}
+html:root body #rest#rest .ra-pm{display:grid;place-items:center;width:48px;height:48px;margin:0;padding:0;border:0;border-radius:50%;background:rgb(255 255 255/.14);color:#fff;font-size:24px;line-height:1;cursor:pointer}
+html:root body #rest#rest .ra :is(button):focus-visible{outline:2px solid #fff;outline-offset:2px}
+/* with the panel: the demo image shrinks to the space left above it (JS sets --ra-h; .ra-nogif when too little room) */
+html:root body #rest#rest.ra-on.rv-b #rest-gif{bottom:calc(212px + var(--ra-h,0px) + env(safe-area-inset-bottom,0px))!important}
+html:root body #rest#rest.ra-on.ra-nogif #rest-gif{display:none!important}
+html:root body #rest#rest.ra-on.rv-b .rv-big{font-size:56px!important}
+/* no image (A): the big ring gives way to the plain countdown + bar so the panel fits */
+html:root body #rest#rest.ra-on.rv-a .rv-ring{display:none!important}
+html:root body #rest#rest.ra-on.rv-a .rv-big,html:root body #rest#rest.ra-on.rv-a .rv-bar{display:block!important}
+html:root body #rest#rest.ra-on.rv-a .rv{justify-content:flex-end!important;text-align:left}
+html:root body #rest#rest.ra-on.rv-a .rv-big{text-align:center;font-size:56px!important}
+html:root body #rest#rest.ra-on.rv-a .rv-next{display:block!important}
