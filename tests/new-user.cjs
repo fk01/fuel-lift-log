@@ -34,6 +34,7 @@ const srv = http.createServer((q, r) => {
     await p.locator('#onb [data-onb="go"]').click(); await p.waitForTimeout(1500);
     assert.equal(await p.evaluate(() => picked), true, "first workout started");
     assert.ok(await p.locator(".gs-tips .gs-bub").count() >= 2, "speech bubbles");
+    assert.match((await p.locator(".gs-tips").innerText()), /Tap its number|แตะเลขเซ็ต/, "tip points at the set number (review round 1)");
     await p.locator(".gs-tips").click(); await p.waitForTimeout(100);
     assert.equal(await p.locator(".gs-tips").count(), 0, "closed");
     assert.equal(await p.evaluate(() => localStorage.getItem("tip-wo")), "1", "only once");

@@ -1,6 +1,8 @@
 // core.js — storage helpers, dates, language strings, toast
 // Classic script: shares globals with the other files in /js (load order is set in index.html).
 /* ---------- storage ---------- */
+// a set's reps as text: rest-pause rounds spelled out ("8+4+3+2") instead of the bare total
+function repTxt(r){return r&&Array.isArray(r.mini)&&r.mini.length>1&&r.mini.reduce((a,b)=>a+(+b||0),0)===+r.reps?r.mini.join("+"):String(r&&r.reps!=null?r.reps:"")}
 function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
 // progsRev: when programs / exercise library were last edited on this device; the server keeps whichever copy is newer
 let progsRev=(()=>{try{return +localStorage.getItem("progsrev")||0}catch(e){return 0}})();

@@ -1,4 +1,4 @@
-// tick-left.js — the set number on the left is the ONLY way to finish a set, and it opens Rest-pause (rest-pause.js).
+// tick-left.js — the set number on the left is the ONLY way to finish a set, and it opens the set sheet (rest-pause.js: reps, optional rest-pause rounds).
 // A set can be started only when the sets before it are done; tapping a done set edits its rounds (or clears it).
 // Classic script: shares globals with the other files in /js (load order is set in index.html).
 Object.assign(EN,{"ทำเซ็ต":"Do set","ก่อน":"first","ยกเลิกเซ็ตนี้":"Clear this set"});

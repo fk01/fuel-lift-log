@@ -49,14 +49,14 @@
     const card = document.querySelector("#exs > .ex.pg-on"); if (!card || !card.getBoundingClientRect().height) return;
     if (!tips.scrolled) { tips.scrolled = 1; try { (typeof appScroll === "function" && appScroll() || document.scrollingElement).scrollTop = 0; } catch (e) {} setTimeout(tips, 250); return; }   // top bar + card in view first
     const kg = card.querySelector('.sets [data-pad="kg"]') || card.querySelector(".sets .mk-pill") || card.querySelector(".sets");
-    const tick = card.querySelector(".sets label.ls-n") || card.querySelector(".sets label");
+    const tick = card.querySelector(".sets .st-num") || card.querySelector(".sets label");   // the set number is how a set is finished (tick-left.js)
     const fin = document.querySelector("#wo-top .wt-fin");
     const ov = document.createElement("div"); ov.className = "gs-tips"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", L("วิธีใช้", "How it works"));
     const bub = (el, txt, below) => { if (!el) return ""; const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return ""; const top = Math.min(innerHeight - 140, Math.max(12, below ? r.bottom + 14 : r.top - 70));
       const left = Math.min(Math.max(12, r.left - 20), innerWidth - 232), ax = Math.min(196, Math.max(14, r.left + r.width / 2 - left));   // tail points at the control
       return `<div class="gs-bub${below ? " up" : ""}" style="top:${top}px;left:${left}px;--ax:${ax.toFixed(0)}px">${txt}</div>`; };
     ov.innerHTML = bub(kg, L("ใส่น้ำหนักกับจำนวนครั้งที่ทำได้", "Type the weight & reps you did"), true)
-      + bub(tick, L("ติ๊ก ✓ เมื่อจบเซ็ต — จับเวลาพักให้เอง", "Tick ✓ when a set is done — the rest timer starts"), false)
+      + bub(tick, L("เล่นจบเซ็ตแล้ว แตะเลขเซ็ตนี้ — จับเวลาพักให้เอง", "Finished a set? Tap its number — the rest timer starts"), false)
       + bub(fin, L("ครบทุกท่าแล้ว กด Finish มุมขวาบน", "Done with all? Tap Finish (top right)"), true)
       + `<small class="gs-close">${L("แตะที่ไหนก็ได้เพื่อปิด · ขึ้นครั้งเดียว", "Tap anywhere to close · shown once")}</small>`;
     ov.addEventListener("click", () => { ls.set("tip-wo", "1"); ov.remove(); });
