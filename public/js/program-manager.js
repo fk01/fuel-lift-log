@@ -41,7 +41,7 @@ function pmCommit(P,newLib){PROGS=P;if(newLib&&newLib.length){EXLIB.push(...newL
 function pmExRows(box,k){const list=PROGS[k].ex;box.innerHTML="";
   list.forEach((e,i)=>{const lock=isLocked(k,e);const r=document.createElement("div");r.className="pm-row";
     r.innerHTML=`<div class="pm-top"><i class="pi-no">${i+1}</i><span class="nm"><b>${lock?"🔒 ":""}${esc(e.n)}</b><button type="button" class="mg" data-mus-ed aria-label="${t("กล้ามที่โดน")}">${musOf(e)[0].map(m=>t(MUS_NAME[m])).join(", ")||groupName(groupOf(e))} ✎</button></span></div>
-      <div class="pm-ctl"><label class="pm-n"><input type="number" readonly inputmode="none" data-pad="sets" value="${e.s}" aria-label="${nU(esc(e.n),"เซ็ต")}"><small>${t("เซ็ต")}</small></label><span class="pm-x">×</span>
+      <div class="pm-ctl"><label class="pm-n"><input type="number" readonly inputmode="none" data-pad="sets" value="${e.s}" aria-label="${nU(esc(e.n),"เซ็ต")}"><small>${t("เซ็ต_w")}</small></label><span class="pm-x">×</span>
         <label class="pm-n"><input readonly inputmode="none" data-pad="rng" value="${esc(e.r)}" aria-label="${esc(e.n)} ${t("ช่วงครั้ง")}"><small>${t("ครั้ง_pm").replace(/_pm$/,"")}</small></label>
         <span class="pm-ic"><button class="ib" data-up ${i===0?"disabled":""} aria-label="${t("เลื่อนขึ้น")}">↑</button><button class="ib" data-down ${i===list.length-1?"disabled":""} aria-label="${t("เลื่อนลง")}">↓</button>${lock?"":`<button class="ib" data-swap aria-label="${t("เปลี่ยนท่า")}">⇄</button><button class="ib del" data-rm aria-label="${t("ลบท่า")}">🗑</button>`}</span></div>`;
     const q=s=>r.querySelector(s);
@@ -61,6 +61,8 @@ function pmExRows(box,k){const list=PROGS[k].ex;box.innerHTML="";
        openGen(esc(e.n),`<div class="pm-menu pm-acts">${it.map(([a,i2,l2])=>`<button class="menu-row${a==="rm"?" warn":""}" data-pmx="${a}"><span class="mi">${i2}</span><span class="mt"><b>${t(l2)}</b></span></button>`).join("")}</div>`,
          g=>g.querySelectorAll("[data-pmx]").forEach(x=>x.addEventListener("click",()=>{const a=x.dataset.pmx;closeGen();setTimeout(()=>q(`[data-${a}]`)?.click(),0)})))})}
     box.appendChild(r)})}
+// the sheet panel scrolls (pm-sheet.css), the overlay did before: reset both when the editor opens
+function pmTop(){const m=document.getElementById("pm-modal");m.scrollTop=0;const i=m.querySelector(".modal-in");if(i)i.scrollTop=0}
 function renderPM(){
   if(pmOnly&&!PROGS[pmOnly])pmOnly=null;if(pmOnly)pmTab="ui";
   document.getElementById("pm-tabs").hidden=pmTab!=="json"||!!pmOnly;document.getElementById("pm-title").textContent=pmOnly?(lang==="th"?"แก้โปรแกรม":"Edit program"):t("จัดการโปรแกรม");{const c=document.getElementById("pm-close");if(c){c.textContent=pmOnly?"✕":t("ปิด");c.setAttribute("aria-label",t("ปิด"))}}
@@ -85,14 +87,15 @@ function renderPM(){
     r.innerHTML=`<button class="pm-open" aria-label="${t("แก้โปรแกรม")} ${esc(p.name)}"><b>${esc(p.name)}</b><small>${esc(t(p.sub||""))}</small><small>${isCardio(p)?(p.icon||"🏃")+" "+t("คาร์ดิโอ"):nU(p.ex.length,"ท่า")}${(p.days||[]).length?" · "+p.days.map(d=>lang==="th"?WD[d]:WD_EN[d]).join(" "):""} ›</small></button>
       <div class="pm-li-act"><button class="btn sm pm-more" data-menu aria-label="${t("แก้โปรแกรม")} ${esc(p.name)}">•••</button></div>`;
     const on=(s,ev,fn)=>r.querySelector(s).addEventListener(ev,fn);
-    on(".pm-open","click",()=>{if(isCardio(p)){openCardioEdit(k);return}pmOnly=k;pmFromList=true;renderPM();document.getElementById("pm-modal").scrollTop=0});
+    on(".pm-open","click",()=>{if(isCardio(p)){openCardioEdit(k);return}pmOnly=k;pmFromList=true;renderPM();pmTop()});
     const move=d=>{const o={};const ks=Object.keys(PROGS),a=ks.indexOf(k),b=ks.indexOf(keys[i+d]);ks[a]=keys[i+d];ks[b]=k;ks.forEach(x=>o[x]=PROGS[x]);PROGS=o;saveProgs();renderPM();renderGym()};
-    on("[data-menu]","click",()=>openGen(esc(p.name),`<div class="pm-menu">${i>0?`<button class="menu-row" data-m="up"><span class="mi">↑</span><span class="mt">${t("เลื่อนขึ้น")}</span></button>`:""}${i<keys.length-1?`<button class="menu-row" data-m="down"><span class="mi">↓</span><span class="mt">${t("เลื่อนลง")}</span></button>`:""}
-      ${isCardio(p)?"":`<button class="menu-row" data-m="view"><span class="mi">☰</span><span class="mt"><b>${t("ดูท่าทั้งหมด")}</b><small>${nU(p.ex.length,"ท่า")}</small></span></button><button class="menu-row" data-m="edit"><span class="mi">✎</span><span class="mt"><b>${t("แก้ไขโปรแกรม")}</b></span></button>`}<button class="menu-row" data-m="share"><span class="mi">↗</span><span class="mt">${t("แชร์ลิงก์")}</span></button><button class="menu-row" data-m="copy"><span class="mi">⧉</span><span class="mt">${t("คัดลอกไป…")}</span></button><button class="menu-row" data-m="move"><span class="mi">→</span><span class="mt">${t("ย้ายไป…")}</span></button>
-      <button class="menu-row warn" data-m="del"><span class="mi">🗑</span><span class="mt">${t("ลบโปรแกรม")}</span></button></div><button class="btn" data-gen-close>${t("ปิด")}</button>`,g=>g.querySelectorAll("[data-m]").forEach(b=>b.addEventListener("click",()=>{const m=b.dataset.m;
-      if(m==="view"){closeGen();document.getElementById("pm-modal").hidden=true;openPlanItem(k);return}if(m==="edit"){closeGen();pmOnly=k;pmFromList=true;renderPM();return}if(m==="up"||m==="down"){closeGen();move(m==="up"?-1:1);return}if(m==="copy"||m==="move"){openProgMove(k,m);return}if(m==="share"){openShareLink([k],locOf(p));return}
+    on("[data-menu]","click",()=>{const row=(m,ic,lab,sub,warn)=>`<button class="menu-row${warn?" warn":""}" data-m="${m}"><span class="mi">${ic}</span><span class="mt">${t(lab)}${sub?`<small>${sub}</small>`:""}</span></button>`,grp=a=>a.length?`<div class="pm-menu pm-grp">${a.join("")}</div>`:"";
+      // grouped like an iOS action list (mock tab 76): open/edit · order · share/copy/move · delete; ✕ closes, so no extra Close button
+      openGen(esc(p.name),grp(isCardio(p)?[]:[row("view","☰","ดูท่าทั้งหมด",nU(p.ex.length,"ท่า")),row("edit","✎","แก้ไขโปรแกรม")])+grp([i>0?row("up","↑","เลื่อนขึ้น"):"",i<keys.length-1?row("down","↓","เลื่อนลง"):""].filter(Boolean))
+      +grp([row("share","↗","แชร์ลิงก์"),row("copy","⧉","คัดลอกไป…"),row("move","→","ย้ายไป…")])+grp([row("del","🗑","ลบโปรแกรม","",1)]),g=>g.querySelectorAll("[data-m]").forEach(b=>b.addEventListener("click",()=>{const m=b.dataset.m;
+      if(m==="view"){closeGen();document.getElementById("pm-modal").hidden=true;openPlanItem(k);return}if(m==="edit"){closeGen();pmOnly=k;pmFromList=true;renderPM();pmTop();return}if(m==="up"||m==="down"){closeGen();move(m==="up"?-1:1);return}if(m==="copy"||m==="move"){openProgMove(k,m);return}if(m==="share"){openShareLink([k],locOf(p));return}
       if(p.ex.some(e=>isLocked(k,e))){toast("🔒 "+t("ท่าหลักห้ามลบหรือเปลี่ยน"));return}if(Object.keys(PROGS).filter(q=>q!=="free").length<2){toast(t("ต้องมีอย่างน้อย 1 โปรแกรม"));return}
-      cfm(`${t("ลบโปรแกรม")}?<br>${esc(p.name)}`,t("ลบแล้วกู้คืนไม่ได้"),t("ลบโปรแกรม"),1).then(ok=>{if(!ok)return;closeGen();try{planDel(k)}catch(e){}const o={...PROGS};delete o[k];pmCommit(o);renderPM();renderGym()})}))));
+      cfm(`${t("ลบโปรแกรม")}?<br>${esc(p.name)}`,t("ลบแล้วกู้คืนไม่ได้"),t("ลบโปรแกรม"),1).then(ok=>{if(!ok)return;closeGen();try{planDel(k)}catch(e){}const o={...PROGS};delete o[k];pmCommit(o);renderPM();renderGym()})})))});
     box.appendChild(r)})});
   const a=document.createElement("button");a.className="btn primary";a.textContent="+ "+t("เพิ่มโปรแกรม");
   a.addEventListener("click",openAddProg);
@@ -131,7 +134,7 @@ document.getElementById("pm-open").addEventListener("click",()=>{pmOnly=null;pmF
 document.getElementById("pm-close").addEventListener("click",()=>txLeave(()=>{const was=!document.getElementById("pm-modal").hidden;document.getElementById("pm-modal").hidden=true;renderGym();if(was)pmBackOut()}));
 document.querySelectorAll("#pm-tabs .chip").forEach(c=>c.addEventListener("click",()=>{pmTab=c.dataset.tab;renderPM()}));
 
-Object.assign(EN,{"สถานที่":"Place","ครั้ง_pm":"reps","คำอธิบาย (ไม่ใส่ก็ได้)":"Note (optional)","เลื่อนขึ้น":"Move up","เลื่อนลง":"Move down"});
+Object.assign(EN,{"สถานที่":"Place","ครั้ง_pm":"reps","เซ็ต_w":"sets","คำอธิบาย (ไม่ใส่ก็ได้)":"Note (optional)","เลื่อนขึ้น":"Move up","เลื่อนลง":"Move down"});
 
 Object.assign(EN,{"ดูท่าทั้งหมด":"View exercises","แก้ไขโปรแกรม":"Edit program"});
 
