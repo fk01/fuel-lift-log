@@ -113,7 +113,7 @@ function genBack(){const sh=document.getElementById("gen-sheet"),body=document.g
   sh.classList.remove("over-lib")}   // a how-to opened from the exercise library closes back to the library (the sheet under it stays behind it)
 document.getElementById("gen-sheet").addEventListener("click",ev=>{if(ev.target.id==="gen-sheet"||ev.target.closest("[data-gen-close]"))genBack()});
 /* ---------- 1RM calculator ---------- */
-Object.assign(EN,{"คำนวณ 1RM":"1RM calculator","น้ำหนัก":"Weight","ครั้ง":"Reps","เหรียญรางวัล":"Badges","ปิด":"Close"});
+Object.assign(EN,{"น้ำหนักมากสุดที่ยกได้ 1 ครั้ง":"The most you can lift once","คำนวณ 1RM":"1RM calculator","น้ำหนัก":"Weight","ครั้ง":"Reps","เหรียญรางวัล":"Badges","ปิด":"Close"});
 function open1RM(){PAD.kg1={steps:[1,2.5,5,10],def:40};PAD.rp1={chips:Array.from({length:15},(_,i)=>i+1),cols:5};
   openGen("🧮 "+t("คำนวณ 1RM"),`<div class="rm-in"><label>${t("น้ำหนัก")} (kg)<input id="rm-kg" readonly inputmode="none" data-pad="kg1" value="40"></label><label>${t("ครั้ง")}<input id="rm-rp" readonly inputmode="none" data-pad="rp1" value="5"></label></div><div id="rm-out"></div><button class="btn" data-gen-close>${t("ปิด")}</button>`,b=>{
     const calc=()=>{const w=+b.querySelector("#rm-kg").value||0,r=+b.querySelector("#rm-rp").value||1,one=r<=1?w:w*(1+r/30);

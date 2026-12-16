@@ -177,7 +177,7 @@ window.addEventListener("DOMContentLoaded",()=>{renderWeek=trainWeek;try{renderW
 Object.assign(EN,{"วันนี้ออกกำลังอะไร":"What do I train today?"});
 
 /* BMI — Asian cut-offs (WHO Asia-Pacific, used in Thailand) + trend chart */
-const BMI_Z=[[0,18.5,"ผอม","rgba(217,218,220,.55)"],[18.5,23,"ปกติ","#FFC93C"],[23,25,"ท้วม","#D9DADC"],[25,30,"อ้วน","rgba(217,218,220,.4)"],[30,99,"อ้วนมาก","rgba(217,218,220,.25)"]];
+const BMI_Z=[[0,18.5,"ต่ำกว่าเกณฑ์_b","rgba(217,218,220,.55)"],[18.5,23,"ปกติ","#FFC93C"],[23,25,"เกินนิด","#D9DADC"],[25,30,"เกิน_b","rgba(217,218,220,.4)"],[30,99,"เกินมาก","rgba(217,218,220,.25)"]];
 const bmiOf=(kg,h)=>kg>0&&h>0?kg/((h/100)**2):0,bmiZ=b=>BMI_Z.find(z=>b>=z[0]&&b<z[1])||BMI_Z[0];
 function bmiHTML(){const h=+((typeof PROFILE!=="undefined"&&PROFILE&&PROFILE.h)||0);
   const L=(typeof BODY!=="undefined"?BODY:[]).filter(x=>x.kg>0).slice().sort((a,b)=>a.d.localeCompare(b.d));
@@ -200,7 +200,7 @@ function bmiHTML(){const h=+((typeof PROFILE!=="undefined"&&PROFILE&&PROFILE.h)|
     ${gauge}<small class="hq-s">${t("น้ำหนักปกติสำหรับส่วนสูง")} ${h} cm: <b>${lo.toFixed(1)}–${hi.toFixed(1)} kg</b> · ${t("ล่าสุด")} ${last.kg} kg</small>${chart}
     <small class="hq-s bmi-note">${t("เกณฑ์เอเชีย (WHO) · คนกล้ามเยอะ BMI อาจสูงเกินจริง")}</small>`}
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-bmih]")){try{openProfile()}catch(x){}}});
-Object.assign(EN,{"ใน_bmi":"over","ผอม":"Underweight","ปกติ":"Normal","ท้วม":"Overweight","อ้วน":"Obese I","อ้วนมาก":"Obese II","ใส่ส่วนสูงในโปรไฟล์เพื่อคำนวณ BMI":"Add your height in Profile to get BMI","ใส่ส่วนสูง":"Add height","ชั่งน้ำหนักเพื่อคำนวณ BMI":"Log your weight to get BMI","ชั่งอีกครั้งเพื่อดูกราฟ BMI":"Weigh in again to see the BMI chart","น้ำหนักปกติสำหรับส่วนสูง":"Healthy weight for","ครั้ง_bmi":"weigh-ins","ย้อนหลัง":"history","เกณฑ์เอเชีย (WHO) · คนกล้ามเยอะ BMI อาจสูงเกินจริง":"Asian cut-offs (WHO) · muscular people can read high"});
+Object.assign(EN,{"ต่ำกว่าเกณฑ์_b":"Under range","เกินนิด":"A little over","เกิน_b":"Over range","เกินมาก":"Well over","ใน_bmi":"over","ผอม":"Underweight","ปกติ":"Normal","ท้วม":"Overweight","อ้วน":"Obese I","อ้วนมาก":"Obese II","ใส่ส่วนสูงในโปรไฟล์เพื่อคำนวณ BMI":"Add your height in Profile to get BMI","ใส่ส่วนสูง":"Add height","ชั่งน้ำหนักเพื่อคำนวณ BMI":"Log your weight to get BMI","ชั่งอีกครั้งเพื่อดูกราฟ BMI":"Weigh in again to see the BMI chart","น้ำหนักปกติสำหรับส่วนสูง":"Healthy weight for","ครั้ง_bmi":"weigh-ins","ย้อนหลัง":"history","เกณฑ์เอเชีย (WHO) · คนกล้ามเยอะ BMI อาจสูงเกินจริง":"Asian cut-offs (WHO) · muscular people can read high"});
 
 Object.assign(EN,{"วันนี้ออกกำลังเสร็จแล้ว":"Workout complete","เยี่ยมมาก! ครบตามแผน":"Nice work — plan done!"});
 

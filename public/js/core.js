@@ -11,7 +11,8 @@ function save(k,v){if(typeof txOn==="function"&&txOn(k)){txTouch(k);if(k==="gymd
 const now=new Date();
 const dkey=d=>{const t=new Date(d.getTime()-d.getTimezoneOffset()*60000);return t.toISOString().slice(0,10)};
 let TODAY=dkey(now);
-let lang=(()=>{try{return localStorage.getItem("lang")||"en"}catch(e){return "en"}})();
+const devLang=()=>{try{return /^th\b/i.test(navigator.language||"")?"th":"en"}catch(e){return "en"}};   // first run: the phone's language (Thai phone → Thai)
+let lang=(()=>{try{return localStorage.getItem("lang")||devLang()}catch(e){return devLang()}})();
 const LOC=()=>lang==="th"?"th-TH":"en-GB";
 const EN={"เปิดรูปไม่ได้":"Could not open photo","สร้างการ์ดไม่สำเร็จ":"Could not create card","เลือกรูปพื้นหลัง":"Background photo","เซฟ":"Save","เวทเทรนนิ่ง":"Weight training","คาร์ดิโอ":"Cardio","ใส่ระยะ / เวลา":"Add distance / time","บันทึกการวิ่ง":"Log run","ระยะ (km)":"Distance (km)","เวลา (ชม:นาที:วิ)":"Time (h:mm:ss)","แชร์การ์ด":"Share card","แบบพื้นใส":"Transparent","ระยะทาง":"Distance","เวลา":"Time","ใส่ระยะและเวลาก่อน":"Enter distance and time first","ลบ":"Delete","บันทึกแล้ว":"Logged","แตะเพื่อบันทึก":"Tap to log","ยกเลิกแล้ว":"Removed","อาหาร":"Food","เวท":"Workout","แคลอรี":"Calories","โปรตีน":"Protein","วันนี้":"Today","วิ่ง":"Run","ตีแบด":"Badminton","เวทค่ำ":"Late workout","โปรตีน 7 วัน":"Protein · 7 days","ล้างวันนี้":"Clear today","โปรแกรม":"Program","บันทึก":"Save workout","ล้าง":"Clear","ประวัติ":"History","ข้อมูล":"Data","พัก":"Rest","พร้อม":"Ready",
 "วันนี้กินครบหรือยัง":"Meals","เวทวันนี้":"Workout",
@@ -27,7 +28,7 @@ const ICON={bar:'<path d="M2 12h20M5 8v8M8 6v12M16 6v12M19 8v8"/>',bowl:'<path d
 const emptyBox=(ic,title,hint)=>`<div class="empty"><svg viewBox="0 0 24 24" width="40" height="40" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">${ICON[ic]||ICON.chart}</svg><b>${t(title)}</b>${hint?`<small>${t(hint)}</small>`:""}</div>`;
 Object.assign(EN,{"ยังไม่มีประวัติเวท":"No workouts yet","เริ่มจากการ์ดวันนี้ในหน้าเวท":"Start from the Today card on Workout","ยังไม่มีบันทึกอาหาร":"No meals logged yet","ติ๊กมื้อในหน้าอาหาร":"Tick meals on the Meals tab","ยังไม่มีบันทึกร่างกาย":"No body logs yet","กด + บันทึกร่างกาย เพื่อเริ่ม":"Tap + Log body to start","ยังไม่มีข้อมูลการฝึก":"No training data yet"});
 // TH: Thai display text for keys that only exist to be unique (e.g. the tab "Today" vs the word "today")
-const TH={"แท็บวันนี้":"วันนี้"};
+const TH={"แท็บวันนี้":"วันนี้","ใส่น้ำหนักก่อนติ๊ก":"ใส่น้ำหนักก่อน"};   // sets are finished by tapping the set number now, not a tick
 // Thai: a "_x" suffix after a Thai word only keeps keys unique for EN (e.g. "สร้าง_h"), never shown
 const t=k=>lang==="th"?(TH[k]??k.replace(/([\u0E00-\u0E7F])_[a-z]$/,"$1")):(EN[k]??k);
 const thDate=(s,o)=>new Date(s+"T12:00:00").toLocaleDateString(LOC(),o);

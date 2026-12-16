@@ -42,18 +42,20 @@ function buildPlan(o){const locs=[],progs={free:{name:t("ออกแบบอ�
   return{locs,progs,lib}}
 // --- new-user setup (user-approved flow): 3 short steps in the app's language, each says why it asks,
 //     then a "YOUR PLAN IS READY" cover with one button: start the first workout (or look around) ---
-function openOnboarding(){const pr=PROFILE||{name:(ME&&ME.name)||"",sex:"m",age:30,h:170,w:70,goal:"keep",act:"mid"};
+function openOnboarding(){const pr=PROFILE||{name:(ME&&ME.name)||"",sex:"m",age:"",h:"",w:"",goal:"keep",act:"mid"};   // age/height/weight start empty: a prefilled 30/170/70 looked like real values and gave wrong kcal
   const o={step:0,meals:4,places:["gym"],days:4,plan:"tpl"},m=document.getElementById("onb");m.hidden=false;let tg=calcTargets(pr);
+  const bodyOk=()=>+pr.age>0&&+pr.h>0&&+pr.w>0;
   const L=(th,en)=>lang==="th"?th:en;
   const opts=(f,list,cur,multi)=>`<div class="onb-opts">${list.map(([v,l])=>`<button type="button" data-f="${f}" data-v="${v}" aria-pressed="${multi?cur.includes(v):String(v)===String(cur)}">${t(l)}</button>`).join("")}</div>`;
   const why=txt=>`<p class="onb-why">${txt}</p>`;
   const rot=()=>o.plan==="blank"||!TEMPLATES[o.days]?[]:TEMPLATES[o.days].days.map(d=>d[1]);
   const draw=()=>{const s=o.step;let body="";
-    if(s<3){const bar=[0,1,2].map(i=>`<i class="${i<=s?"on":""}"></i>`).join("");body=`<div class="onb-bar">${bar}</div><small class="onb-n">${s+1} / 3</small>`}
+    if(s<3){const bar=[0,1,2,3].map(i=>`<i class="${i<=s?"on":""}"></i>`).join("");body=`<div class="onb-bar">${bar}</div><small class="onb-n">${s+1} / 4</small>`}
     if(s===0)body+=`<h1>${L("เกี่ยวกับคุณ","About you")}</h1>${why(L("ใช้คำนวณ kcal และโปรตีนต่อวันให้ — แก้ทีหลังได้ใน More › Profile","We use this to work out your daily kcal and protein — change it later in More › Profile"))}
       <input class="le-in" data-p="name" placeholder="${t("ชื่อ")}" value="${esc(pr.name||"")}">
       ${opts("sex",[["m","ชาย"],["f","หญิง"]],pr.sex)}
-      <div class="onb-3"><label>${t("อายุ")}<input class="le-in" inputmode="numeric" data-p="age" value="${pr.age}"></label><label>${t("ส่วนสูง")} cm<input class="le-in" inputmode="numeric" data-p="h" value="${pr.h}"></label><label>${t("น้ำหนัก")} kg<input class="le-in" inputmode="decimal" data-p="w" value="${pr.w}"></label></div>
+      <div class="onb-3"><label>${t("อายุ")}<input class="le-in" inputmode="numeric" data-p="age" value="${esc(String(pr.age||""))}" placeholder="${L("เช่น 30","e.g. 30")}"></label><label>${t("ส่วนสูง")} cm<input class="le-in" inputmode="numeric" data-p="h" value="${esc(String(pr.h||""))}" placeholder="${L("เช่น 165","e.g. 165")}"></label><label>${t("น้ำหนัก")} kg<input class="le-in" inputmode="decimal" data-p="w" value="${esc(String(pr.w||""))}" placeholder="${L("เช่น 60","e.g. 60")}"></label></div>
+      <p class="onb-need" id="onb-need"${bodyOk()?" hidden":""}>${L("ใส่อายุ ส่วนสูง น้ำหนัก เพื่อให้ kcal ถูกกับตัวคุณ","Fill in age, height and weight so the kcal fit you")}</p>
       <div class="onb-lab">${t("เป้าหมาย")}</div>${opts("goal",[["cut","ลดไขมัน"],["bulk","เพิ่มกล้าม"],["keep","รักษาหุ่น"]],pr.goal)}
       <div class="onb-lab">${t("กิจกรรมต่อวัน")}</div>${opts("act",[["low","นั่งทำงาน"],["mid","ปานกลาง"],["high","ออกหนัก"]],pr.act)}`;
     if(s===1){const ms=buildMeals(o.meals,tg.k,tg.p);body+=`<h1>${L("การกิน","Food")}</h1>${why(L("แอปจะบอกทุกวันว่ามื้อต่อไปคืออะไร คุณแค่ติ๊กตอนกินแล้ว","Every day the app shows your next meal — you just tick it when you've eaten"))}
@@ -66,24 +68,25 @@ function openOnboarding(){const pr=PROFILE||{name:(ME&&ME.name)||"",sex:"m",age:
       <div class="onb-lab">${L("คิวของคุณ","Your rotation")}</div>
       ${o.plan==="blank"?`<p class="onb-rot mut">${L("เริ่มว่าง — สร้างโปรแกรมเองทีหลัง","Start empty — build your own later")}</p>`:`<p class="onb-rot">${r.map(esc).join(" → ")}<small>${o.days} ${L("วัน/สัปดาห์ · ~45 นาที · วนตามลำดับ","days / week · ~45 min · repeats in order")}</small></p>`}
       <button type="button" class="onb-link" data-plan="${o.plan==="blank"?"tpl":"blank"}">${o.plan==="blank"?L("ใช้คิวที่แนะนำ","Use the suggested rotation"):L("เริ่มว่างแทน","Start empty instead")}</button>`}
-    if(s===3){const r=rot();body=`<div class="onb-ready"><small class="onb-ch">CHAPTER 1</small><h1>${L("แผนของคุณ<br>พร้อมแล้ว","YOUR PLAN<br>IS READY")}</h1>
+    if(s===3){const r=rot();body=`<div class="onb-ready"><small class="onb-n">4 / 4</small><small class="onb-ch">CHAPTER 1</small><h1>${L("แผนของคุณ<br>พร้อมแล้ว","YOUR PLAN<br>IS READY")}</h1>
       ${r.length?`<div class="onb-lab">${L("เล่น","Train")} · ${o.days} ${L("วัน/สัปดาห์","days / week")}</div><div class="onb-q">${r.map((n,i)=>`<span class="${i===0?"nx":""}"><b>${esc(n)}</b><small>${i===0?L("แรก","first"):i===1?L("ถัดไป","next"):"&nbsp;"}</small></span>`).join("")}</div>`:""}
       <div class="onb-lab">${L("กิน","Eat")} · ${L("ทุกวัน","every day")}</div>
       <div class="onb-nums"><span><b>${tg.k.toLocaleString()}</b><small>kcal</small></span><span><b>${tg.p} g</b><small>${t("โปรตีน")}</small></span><span><b>${o.meals}</b><small>${L("มื้อ","meals")}</small></span></div>
-      ${why(L("เล่น → ติ๊กทีละเซ็ต · กิน → ติ๊กทีละมื้อ แค่นั้นพอ","Train → tick each set · Eat → tick each meal. That's all you need to do."))}</div>`}
+      ${why(L("เล่น → จบเซ็ตแล้วแตะเลขเซ็ต · กิน → ติ๊กทีละมื้อ แค่นั้นพอ","Train → tap the set number when a set is done · Eat → tick each meal. That's all you need to do."))}</div>`}
     const nav=s<3?`<div class="onb-nav2"><button type="button" class="onb-back" data-onb="${s?"back":"skip"}">${t(s?"‹ ย้อน":"ข้าม")}</button><button type="button" class="onb-next" data-onb="next">${t("ถัดไป ›")}</button></div>`
       :`<div class="onb-nav3">${rot().length?`<button type="button" class="onb-next" data-onb="go">▶ ${L("เริ่ม workout แรก","Start my first workout")}</button>`:""}<button type="button" class="onb-back" data-onb="look">${L("ดูรอบ ๆ ก่อน","Look around first")} ›</button></div>`;
     m.querySelector(".onb-in").innerHTML=body+nav;m.querySelector(".onb-in").classList.toggle("onb-cover",s===3);
-    const keepInputs=()=>{m.querySelectorAll("[data-p]").forEach(x=>{const f=x.dataset.p;pr[f]=f==="name"?x.value.trim():+x.value||pr[f]});m.querySelectorAll("[data-t]").forEach(x=>{tg[x.dataset.t]=+x.value||tg[x.dataset.t]})};
+    const keepInputs=()=>{m.querySelectorAll("[data-p]").forEach(x=>{const f=x.dataset.p;pr[f]=f==="name"?x.value.trim():+x.value>0?+x.value:""});m.querySelectorAll("[data-t]").forEach(x=>{tg[x.dataset.t]=+x.value||tg[x.dataset.t]})};
     m.querySelectorAll("[data-f]").forEach(x=>x.addEventListener("click",()=>{keepInputs();const f=x.dataset.f,v=x.dataset.v;
       if(f==="places")o.places=o.places.includes(v)?o.places.filter(q=>q!==v):[...o.places,v];else if(f in pr)pr[f]=v;else o[f]=+v;if(s===0)tg=calcTargets(pr);draw()}));
     m.querySelector("[data-plan]")?.addEventListener("click",e=>{o.plan=e.currentTarget.dataset.plan;draw()});
-    m.querySelector('[data-onb="next"]')?.addEventListener("click",()=>{keepInputs();if(s===0)tg=calcTargets(pr);o.step++;draw();m.scrollTop=0});
+    const nx=m.querySelector('[data-onb="next"]'),gate=()=>{if(s!==0||!nx)return;const ok=bodyOk();nx.disabled=!ok;nx.setAttribute("aria-disabled",String(!ok));const n=m.querySelector("#onb-need");if(n)n.hidden=ok};
+    nx?.addEventListener("click",()=>{keepInputs();if(s===0){if(!bodyOk()){gate();return}tg=calcTargets(pr)}o.step++;draw();m.scrollTop=0});
     m.querySelector('[data-onb="back"]')?.addEventListener("click",()=>{keepInputs();o.step--;draw()});
-    m.querySelector('[data-onb="skip"]')?.addEventListener("click",()=>{keepInputs();o.step++;draw()});
+    m.querySelector('[data-onb="skip"]')?.addEventListener("click",()=>{keepInputs();if(!bodyOk()){pr.age=pr.age||30;pr.h=pr.h||170;pr.w=pr.w||70;pr.est=1}tg=calcTargets(pr);o.step++;draw()});   // skipped: typical values, marked as an estimate (More › Profile fixes it)
     m.querySelector('[data-onb="go"]')?.addEventListener("click",()=>finishOnboarding(pr,tg,o,true));
     m.querySelector('[data-onb="look"]')?.addEventListener("click",()=>finishOnboarding(pr,tg,o,false));
-    m.querySelectorAll("input").forEach(x=>x.addEventListener("change",()=>{keepInputs();if(s===0)tg=calcTargets(pr)}))};
+    m.querySelectorAll("input").forEach(x=>{x.addEventListener("change",()=>{keepInputs();if(s===0)tg=calcTargets(pr)});x.addEventListener("input",()=>{keepInputs();gate()})});gate()};
   draw()}
 function finishOnboarding(pr,tg,o,go){PROFILE={...pr,at:Date.now()};save("profile",PROFILE);
   MP={meals:buildMeals(o.meals,tg.k,tg.p),run:EXTRAS_DEF.run,bad:EXTRAS_DEF.bad,k:tg.k,p:tg.p};mpApply();save("mealplan",MP);
