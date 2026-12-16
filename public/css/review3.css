@@ -1,0 +1,9 @@
+/* review3 — full-app review round 3 (mock tab 72): the licensed comic panels are gone (url → none in the old layers);
+   these rules tidy what those layers left behind; no replacement art (user: "เอาภาพออกเลย") */
+html body #login::before,html body #onb::before,html body .hq-av::before,html body #acct-menu .menu-row:first-child .mi::before,html body .st-ai::after,html body .ai-btn::after{content:none!important}
+html body .hq-av{color:var(--c-fg,#fff)!important;font-weight:700}
+html body #acct-menu .menu-row:first-child .mi svg{opacity:1!important}
+html body .st-ai,html body .ai-btn{padding-right:16px!important}
+/* U8: run sheet icons carry a word under them */
+html body #run-modal .run-ico .ri:not(#run-close){display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:auto!important;min-width:56px!important;height:auto!important;min-height:48px;padding:4px 4px}
+html body #run-modal .run-ico .ri small{font-size:11px;line-height:13px;color:rgb(var(--c-fg-rgb)/.7);white-space:nowrap}

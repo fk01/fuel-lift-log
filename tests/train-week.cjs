@@ -556,9 +556,26 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.locator("#gen-body [data-ppgo]").isDisabled(), true, "no switch mid-workout");
     assert.match(await p.locator("#gen-body [data-ppgo]").innerText(), /จบโปรแกรมที่กำลังเล่นก่อน|Finish the current/);
     await p.evaluate(() => { picked = false; closeGen(); });
-    // cardio tab still opens the old sheet
+    // cardio tab = the same tiles (review round 3, U4): tap → on for today, pick where, save adds it; Weights tab goes back
     await p.evaluate(() => { paTab = "gym"; openPlanAdd(); }); await p.locator("#gen-body [data-ppcx]").click();
-    assert.equal(await p.locator('#gen-body [data-pt="cardio"][aria-pressed="true"]').count(), 1, "cardio = old sheet");
+    assert.equal(await p.locator('#gen-body [data-pt]').count(), 0, "no old list sheet");
+    // two fresh sports each keep their own place; tapping a place changes only that sport; deselecting one already on today removes it
+    const cx = await p.evaluate(() => { const mk = (k, n, l) => { PROGS[k] = { name: n, kind: "cardio", icon: "🏃", track: "dist", ex: [], loc: "*", lastLoc: l, days: [] }; };
+      const ids = LOCS.map(l => l.id); mk("zz-run", "ZZ Run", ids[0]); mk("zz-swim", "ZZ Swim", ids[1] || ids[0]); saveProgs(); return { ids }; });
+    await p.evaluate(() => { closeGen(); paTab = "cardio"; openPlanAdd(); });
+    await p.locator('#gen-body [data-pcxk="zz-run"]').click(); await p.locator('#gen-body [data-pcxk="zz-swim"]').click();
+    assert.equal(await p.locator('#gen-body [data-pcxk="zz-run"]').getAttribute("aria-pressed"), "true");
+    assert.equal(await p.locator('#gen-body .ppk-seg [data-pcxk2]').count() > 0, true, "a place row per new sport");
+    const last = cx.ids[cx.ids.length - 1];
+    await p.locator(`#gen-body [data-pcxk2="zz-swim"][data-pcxl="${last}"]`).click();
+    await p.locator("#gen-body [data-pcxgo]").click(); await p.waitForTimeout(200);
+    const r = await p.evaluate(() => ({ on: ["zz-run", "zz-swim"].map(k => planList().includes(k)), run: PROGS["zz-run"].lastLoc, swim: PROGS["zz-swim"].lastLoc }));
+    assert.deepEqual(r.on, [true, true], "both added to today"); assert.equal(r.run, cx.ids[0], "Run keeps its own place"); assert.equal(r.swim, last, "Swim gets the tapped place");
+    await p.evaluate(() => { paTab = "cardio"; openPlanAdd(); }); await p.locator('#gen-body [data-pcxk="zz-swim"]').click(); await p.locator("#gen-body [data-pcxgo]").click(); await p.waitForTimeout(200);
+    assert.deepEqual(await p.evaluate(() => ["zz-run", "zz-swim"].map(k => planList().includes(k))), [true, false], "deselect removes from today");
+    await p.evaluate(() => { planDel("zz-run"); delete PROGS["zz-run"]; delete PROGS["zz-swim"]; saveProgs(); renderGym(); });
+    await p.evaluate(() => { paTab = "cardio"; openPlanAdd(); }); await p.locator("#gen-body [data-ppw]").click();
+    assert.ok(await p.locator("#gen-body .ppk-grid [data-ppk]").count() > 0, "Weights tab = plan tiles");
     await p.evaluate(() => { paTab = "gym"; closeGen(); });
     // names match like the Train card; a malformed first plan is skipped when active is unknown
     await p.evaluate(() => { const sl = SCHED.plans[0].slots.map(n => n.toUpperCase() + " (old)"); SCHED = { active: "nope", plans: [{ id: 5, name: "bad", n: 2, slots: [] }, { id: "p1", name: "Plan A", n: 2, slots: sl }] }; save("sched", SCHED); paTab = "gym"; openPlanAdd(); });

@@ -18,10 +18,10 @@ document.getElementById("export").addEventListener("click",async()=>{
 /* UI theme extras */
 (() => {
   const files = [
-    ["/css/comic-page-bg.css?v=6", "data-comic-page-bg"],
+    ["/css/comic-page-bg.css?v=7", "data-comic-page-bg"],
     ["/css/modal-theme.css?v=8", "data-modal-theme"],
     ["/css/clean-controls.css?v=9", "data-clean-controls"],
-    ["/css/glass-cards.css?v=157", "data-glass-cards"],
+    ["/css/glass-cards.css?v=158", "data-glass-cards"],
     ["/css/ux-fixes.css?v=4", "data-ux-fixes"],
     ["/css/apple-flat.css?v=2", "data-apple-flat"],
     ["/css/spotify-dark.css?v=2", "data-spotify-dark"],
@@ -33,7 +33,8 @@ document.getElementById("export").addEventListener("click",async()=>{
     ["/css/rest-pause.css?v=4", "data-rest-pause"],
     ["/css/tick-left.css?v=1", "data-tick-left"],
     ["/css/plan-pick.css?v=1", "data-plan-pick"],
-    ["/css/review1.css?v=3", "data-review1"]
+    ["/css/review1.css?v=3", "data-review1"],
+    ["/css/review3.css?v=1", "data-review3"]
   ];
   files.forEach(([href, attr]) => {
     if (document.querySelector(`link[${attr}]`)) return;

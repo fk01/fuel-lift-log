@@ -75,29 +75,29 @@
 }
 
 #v-home:not([hidden])::before {
-  background-image: url(/img/comic-today.jpg);
+  background-image: none;
   background-position: center 22%;
 }
 #v-food:not([hidden])::before {
-  background-image: url(/img/comic-eat.jpg);
+  background-image: none;
   background-position: center 28%;
 }
 #v-gym:not([hidden])::before {
-  background-image: url(/img/comic-active.jpg);
+  background-image: none;
   background-position: center 24%;
 }
 body.wo-focus #v-gym:not([hidden])::before {
-  background-image: url(/img/comic-active.jpg);
+  background-image: none;
   background-position: center 20%;
   background-size: cover;
   opacity: 0.18;
 }
 #v-stats:not([hidden])::before {
-  background-image: url(/img/comic-stats.jpg);
+  background-image: none;
   background-position: center 18%;
 }
 #v-more:not([hidden])::before {
-  background-image: url(/img/comic-more.jpg);
+  background-image: none;
   background-position: center 16%;
 }
 
