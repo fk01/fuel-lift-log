@@ -1,4 +1,4 @@
-// rest-pause.js — rest-pause / myo-reps set: several mini-rounds (8+4+3+2) with a short rest count as ONE set. The lifter does every round first, then enters them all at once (no timer).
+// rest-pause.js — the set sheet: tap a set number → enter the reps (a plain set, one round). Rest-pause / myo-reps = several mini-rounds (8+4+3+2) with a short rest, ONE set: add rounds or take last time's. Entered once, after the set (no timer).
 // Classic script: shares globals with the other files in /js (load order is set in index.html).
 // Row keeps `reps` = total (so volume, PR, history keep working) and `mini` = [8,4,3,2].
 Object.assign(EN,{"รอบ":"Round","ครั้ง_r":"reps","นับเป็น 1 เซ็ต":"counts as 1 set","เป้า_r":"target","ลด_r":"Less, round","เพิ่ม_r":"More, round","ลบ_r":"Remove round","เพิ่มรอบ":"Add round","ใช้แบบครั้งก่อน":"Same as last time","บันทึกเซ็ต":"Save","ใส่จำนวนครั้ง":"Enter reps","Rest-pause · กรอกทีเดียว":"Rest-pause · enter once","เล่นต่อเนื่อง พักสั้นๆ นับในใจ จนรอบไหนได้ไม่ถึง 5 ครั้งก็หยุด แล้วค่อยมากรอกทีเดียว":"Keep going with short rests, count in your head, stop when a round is under 5 reps, then enter it all at once","ไม่พบเซ็ตนี้ ลองใหม่":"Set not found, try again","เวลาตอนนี้":"Time now","น้ำหนัก_r":"Weight","ลดน้ำหนัก_r":"Less weight","เพิ่มน้ำหนัก_r":"More weight","บันทึกเซ็ต_t":"Log set","ครั้ง_d":"Reps","ลดครั้ง_r":"Fewer reps","เพิ่มครั้ง_r":"More reps","เพิ่มรอบ · Rest-pause":"Add round · Rest-pause","นับเป็น 1 เซ็ต_p":"Rest-pause · counts as 1 set"});
@@ -89,16 +89,12 @@ function ensureKg(card,e,i){const rows=rowsOf(e),r=rows[i];if(allowsBlankWorkout
   kb.value=String(v);kb.dispatchEvent(new Event("input",{bubbles:true}));return true}
 // the reps the row suggests (greyed: last time's reps, else the target)
 function suggest(card,e,i){const rp=card.querySelector(`#rp-${CSS.escape(e.id)}-${i}`),ph=clampN(rp&&rp.placeholder);return ph>0?ph:parseInt(e.r,10)||8}
-function open(card,e,i,prefill,opts){const r=rowsOf(e)[i];if(!r)return;opts=opts||{};
+function open(card,e,i,prefill){const r=rowsOf(e)[i];if(!r)return;
   if(!ensureKg(card,e,i))return;
-  const L=lastRounds(e,i),tg=parseInt(e.r,10)||8,typed=clampN(r.reps);   // prefill: this set's own rounds (editing) > reps typed in the row > last session > target, half, a third
+  const L=lastRounds(e,i),typed=clampN(r.reps);
   const kb=card.querySelector(`#kg-${CSS.escape(e.id)}-${i}`);
   const kg0=kb?kb.value:toDisp(r.kg,e.u||"kg");
-  st={card,e,i,L,kg:kg0,kg0,R:prefill&&prefill.length?prefill.map(clampN):opts.rp?(L&&L.length>1?L.slice():[tg,Math.max(1,Math.round(tg/2)),Math.max(1,Math.round(tg/3))]):typed>0?[typed]:[suggest(card,e,i)]};   // prefill: this set's rounds (editing) > rest-pause entry: last rounds else target/half/third > reps typed > the row's suggestion as ONE round (last rounds stay one tap away)
-  openGen(t(opts.rp?"Rest-pause · กรอกทีเดียว":"บันทึกเซ็ต_t"),"",()=>{render();startClock()})}
-// one tap (mock option B): save the set straight from the row (weight + reps shown there), no sheet
-function quick(card,e,i){const r=rowsOf(e)[i];if(!r)return;if(!ensureKg(card,e,i))return;
-  const reps=clampN(r.reps)||suggest(card,e,i),kb=card.querySelector(`#kg-${CSS.escape(e.id)}-${i}`),kg=kb?kb.value:toDisp(r.kg,e.u||"kg");
-  st={card,e,i,L:null,kg,kg0:kg,R:[reps]};commit([reps])}
-window.openRestPause=open;window.quickSet=quick;
+  st={card,e,i,L,kg:kg0,kg0,R:prefill&&prefill.length?prefill.map(clampN):typed>0?[typed]:[suggest(card,e,i)]};   // prefill: this set's rounds (editing) > reps typed > the row's suggestion as ONE round (a plain set; last session's rounds stay one tap away)
+  openGen(t("บันทึกเซ็ต_t"),"",()=>{render();startClock()})}
+window.openRestPause=open;
 })();

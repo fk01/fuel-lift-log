@@ -115,14 +115,14 @@ const srv = http.createServer((q, r) => {
     await p.locator('#gen-body [data-twtab="hist"]').click();
     await p.waitForSelector("#gen-sheet:not([hidden]) .tw-tb");
     const t1 = await p.evaluate(() => ({ n: document.querySelectorAll("#gen-body .tw-tb").length, first: document.querySelector("#gen-body .tw-tb table")?.innerText || "", go: !!document.querySelector("#gen-body [data-twgo]") }));
-    assert.ok(t1.n >= 3, "every exercise listed"); assert.match(t1.first, /15\.0/); assert.match(t1.first, /17\.5/); assert.ok(t1.go, "Start in the sheet");
+    assert.ok(t1.n >= 3, "every exercise listed"); assert.match(t1.first, /\b15\b/); assert.match(t1.first, /17\.5/); assert.ok(t1.go, "Start in the sheet");
     await p.evaluate(() => closeGen());
     // the same exercise done TODAY in another program → that's the latest "last time" (Push A today → Push B's sheet)
     await p.evaluate(k => { const id = PROGS[k].ex[0].id; logs.push({ date: TODAY, prog: "zz-other", loc: locOf(PROGS[k]), ex: { [id]: [{ kg: 22.5, reps: 6 }] } }); save("gymlog", logs); renderGym(); }, k);
     await p.waitForTimeout(250);
     await p.locator("#locpick .tw-card .tw-s").first().click();
     await p.waitForSelector("#gen-sheet:not([hidden]) [data-twgo]");
-    assert.match(await p.locator("#gen-body .tw-tb table").first().innerText(), /22\.5\s+06/, "today's sets from another program count");
+    assert.match(await p.locator("#gen-body .tw-tb table").first().innerText(), /22\.5\s+6\b/, "today's sets from another program count");
     await p.evaluate(() => { closeGen(); logs = logs.filter(l => l.prog !== "zz-other"); save("gymlog", logs); renderGym(); });
     await p.waitForTimeout(150);
     // finish it today → the sheet shows today's sets and Share
@@ -130,7 +130,7 @@ const srv = http.createServer((q, r) => {
     await p.waitForTimeout(250);
     await p.locator("#locpick .tw-card .tw-s").first().click();
     await p.waitForSelector("#gen-sheet:not([hidden]) [data-twsh]");
-    assert.match(await p.locator("#gen-body .tw-tb table").first().innerText(), /20\.0\s+05/);
+    assert.match(await p.locator("#gen-body .tw-tb table").first().innerText(), /20\s+5\b/);
   });
 
   await tc("History tab: week strip — dots on logged days, tap a day for its sets, ‹ › weeks, month view, edit that day", async ({ p }) => {
@@ -148,7 +148,7 @@ const srv = http.createServer((q, r) => {
     // opens on the latest day any of these exercises was done: Pull A, 3 days ago (silver dot) — 2nd exercise has sets, 1st "not done that day"
     const s1 = await p.evaluate(() => ({ sel: document.querySelector("#gen-body .tw-dd.sel")?.dataset.hday, head: document.querySelector("#gen-body .tw-hdh").innerText,
       t: [...document.querySelectorAll("#gen-body .tw-tbs .tw-tb")].slice(0, 2).map(x => x.innerText) }));
-    assert.equal(s1.sel, D.o); assert.match(s1.head, /Pull A/); assert.match(s1.t[0], /not done that day/); assert.match(s1.t[1], /45\.0\s+08/);
+    assert.equal(s1.sel, D.o); assert.match(s1.head, /Pull A/); assert.match(s1.t[0], /not done that day/); assert.match(s1.t[1], /45\s+8\b/);
     assert.equal(await p.locator(`#gen-body .tw-dd.o[data-hday="${D.o}"]`).count() + await p.locator(`#gen-body .tw-dd.sel[data-hday="${D.o}"]`).count() >= 1, true);
     // 7 day buttons; › disabled on this week; days without a workout (or only unrelated ones) can't be tapped
     assert.equal(await p.locator("#gen-body .tw-ws .tw-dd").count(), 7);
@@ -159,8 +159,8 @@ const srv = http.createServer((q, r) => {
     if (!sameWk) await p.locator('#gen-body [data-hwk="-1"]').click();
     await p.locator(`#gen-body .tw-dd.t[data-hday="${D.w1}"]`).click();
     await p.waitForTimeout(100);
-    assert.match(await p.locator("#gen-body .tw-tbs .tw-tb").first().innerText(), /14\.0\s+08[\s\S]*16\.0\s+05/);
-    assert.match(await p.locator("#gen-body .tw-tbs .tw-tb").first().locator("b small").innerText(), /^\d\d×\d\d/, "target in 2-digit form, own line");
+    assert.match(await p.locator("#gen-body .tw-tbs .tw-tb").first().innerText(), /14\s+8\b[\s\S]*16\s+5\b/);
+    assert.match(await p.locator("#gen-body .tw-tbs .tw-tb").first().locator("b small").innerText(), /^\d+×\d+/, "target as plain numbers, own line");
     // month view: dots on both logged days; tap w2 → strip jumps to that week
     await p.locator("#gen-body [data-hcal]").click();
     await p.waitForSelector("#gen-body .tw-cal");
@@ -170,7 +170,7 @@ const srv = http.createServer((q, r) => {
     await p.waitForTimeout(100);
     assert.equal(await p.locator("#gen-body .tw-cal").count(), 0, "month view folds after picking");
     assert.equal(await p.locator(`#gen-body .tw-ws .tw-dd.sel[data-hday="${D.w2}"]`).count(), 1, "strip shows that week, day picked");
-    assert.match(await p.locator("#gen-body .tw-tbs .tw-tb").first().innerText(), /12\.0\s+08/);
+    assert.match(await p.locator("#gen-body .tw-tbs .tw-tb").first().innerText(), /12\s+8\b/);
     // tap that table → Log a missed workout for that day, starting from what was logged then
     await p.locator("#gen-body .tw-tbs .tw-tb").first().click();
     await p.waitForSelector("#gen-body .tw-bfe");
@@ -207,18 +207,18 @@ const srv = http.createServer((q, r) => {
     assert.equal(r.b.length, 1, "only rows with reps are saved"); assert.deepEqual(r.b[0], { kg: 30, reps: 10 });
   });
 
-  await tc("today card: SET | REPS | REST | EXERCISE header + columns (2-digit), all lined up", async ({ p }) => {
+  await tc("today card: SET | REPS | REST | EXERCISE header + columns (plain numbers, rest m:ss), all lined up", async ({ p }) => {
     const k = await p.evaluate(() => document.querySelector("#locpick [data-twcard]").dataset.twcard);
     await p.evaluate(k => { PROGS[k].ex[0].s = 2; PROGS[k].ex[0].r = "8-12"; PROGS[k].ex[1].s = 3; PROGS[k].ex[1].r = "10-15"; renderGym(); }, k);
     await p.waitForTimeout(200);
     const r = await p.evaluate(() => [...document.querySelectorAll("#locpick .tw-card .tw-ex > div")].map(d => ({ t: [...d.querySelectorAll(".tw-xs")].map(x => x.textContent).join("|"), x: d.lastElementChild.getBoundingClientRect().left, rx: d.children[1].getBoundingClientRect().left })));
-    assert.match(r[0].t, /^02\|08-12\|\d\d\.\d\d$/); assert.match(r[1].t, /^03\|10-15\|\d\d\.\d\d$/);
+    assert.match(r[0].t, /^2\|8-12\|\d+:\d\d$/); assert.match(r[1].t, /^3\|10-15\|\d+:\d\d$/);
     assert.equal(new Set(r.map(x => Math.round(x.x))).size, 1, "names line up");
     // header SET | REPS | EXERCISE sits on the same columns
     const h = await p.evaluate(() => { const e = document.querySelector("#locpick .tw-card .tw-exh"); return e ? { t: e.innerText.replace(/\s+/g, " ").trim(), x: e.lastElementChild.getBoundingClientRect().left, rx: e.children[1].getBoundingClientRect().left } : null; });
     assert.ok(h, "column header"); assert.match(h.t, /SET REPS REST EXERCISE/i);
-    const rest = await p.evaluate(k => { const d = document.querySelector("#locpick .tw-card .tw-ex > div"); return { t: d.children[2].textContent, want: (() => { const v = restFor(PROGS[k].ex[0]); return String(Math.floor(v / 60)).padStart(2, "0") + "." + String(v % 60).padStart(2, "0"); })() }; }, k);
-    assert.match(rest.t, /^\d\d\.\d\d$/, "rest as mm.ss"); assert.equal(rest.t, rest.want);
+    const rest = await p.evaluate(k => { const d = document.querySelector("#locpick .tw-card .tw-ex > div"); return { t: d.children[2].textContent, want: (() => { const v = restFor(PROGS[k].ex[0]); return Math.floor(v / 60) + ":" + String(v % 60).padStart(2, "0"); })() }; }, k);
+    assert.match(rest.t, /^\d+:\d\d$/, "rest as m:ss"); assert.equal(rest.t, rest.want);
     assert.equal(Math.round(h.x), Math.round(r[0].x), "EXERCISE over the names"); assert.equal(Math.round(h.rx), Math.round(r[0].rx), "REPS over the reps");
   });
 
@@ -230,15 +230,15 @@ const srv = http.createServer((q, r) => {
     assert.equal(r.est, 60); assert.match(r.card, /~60 min/); assert.doesNotMatch(r.card, /~30 min/);
   });
 
-  await tc("program sheet › line chip: ▶ + sets first, numbers always 2 digits, every name starts at the same x", async ({ p }) => {
+  await tc("program sheet › line chip: ▶ + sets first, plain numbers, every name starts at the same x", async ({ p }) => {
     const k = await p.evaluate(() => document.querySelector("#locpick [data-twcard]").dataset.twcard);
     await p.evaluate(k => { PROGS[k].ex[0].s = 2; PROGS[k].ex[0].r = "8-12"; PROGS[k].ex[1].s = 3; PROGS[k].ex[1].r = "10-15"; PROGS[k].ex[1].n = "Dumbbell One Arm Hammer Preacher Curl With A Very Long Name"; }, k);
     await p.locator("#locpick .tw-card .tw-s").first().click();
     await p.waitForSelector("#gen-sheet:not([hidden]) .tw-cr");
     const r = await p.evaluate(() => [...document.querySelectorAll("#gen-body .tw-cr")].map(c => ({ t: c.querySelector(".tw-cx").textContent.trim(), how: c.querySelector(".tw-chip .how-btn") ? c.querySelector(".tw-chip .how-btn").getBoundingClientRect().left : null,
       nx: c.querySelector(".tw-ct b").getBoundingClientRect().left, cw: c.querySelector(".tw-chip").getBoundingClientRect().width, ov: c.querySelector(".tw-cx").scrollWidth > c.querySelector(".tw-cx").clientWidth })));
-    assert.equal(r[0].t, "02×08-12"); assert.equal(r[1].t, "03×10-15");
-    r.forEach(x => { assert.match(x.t, /^\d\d×\d\d(-\d\d)?$/, "two digits: " + x.t); assert.ok(!x.ov, "chip text fits: " + x.t); assert.ok(x.how !== null, "▶ in the chip"); });
+    assert.equal(r[0].t, "2×8-12"); assert.equal(r[1].t, "3×10-15");
+    r.forEach(x => { assert.match(x.t, /^\d+×\d+(-\d+)?$/, "plain numbers: " + x.t); assert.ok(!x.ov, "chip text fits: " + x.t); assert.ok(x.how !== null, "▶ in the chip"); });
     assert.equal(new Set(r.map(x => Math.round(x.nx))).size, 1, "names line up"); assert.equal(new Set(r.map(x => Math.round(x.cw))).size, 1, "chips same width");
     assert.equal(new Set(r.map(x => Math.round(x.how))).size, 1, "▶ lines up");
   });
@@ -258,7 +258,7 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.locator("#gen-body .tw-cr.open").count(), 1, "one opens");
     await row0().locator('[data-sp="s"]').click(); await p.waitForTimeout(100);
     assert.equal(await p.evaluate(k => +PROGS[k].ex[0].s, k), Math.min(10, s0 + 1), "+ sets saved");
-    assert.equal(await row0().locator("[data-es]").innerText(), String(Math.min(10, s0 + 1)).padStart(2, "0"), "stays open, shows the new value");
+    assert.equal(await row0().locator("[data-es]").innerText(), String(Math.min(10, s0 + 1)), "stays open, shows the new value");
     // rest per set: same setting as ⏱ in the workout
     const r0 = await p.evaluate(k => restFor(PROGS[k].ex[0]), k);
     await row0().locator("[data-rsp]").click(); await row0().locator("[data-rsp]").click();
@@ -269,7 +269,7 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.evaluate(k => PROGS[k].ex[0].r, k), "6-8", "reps typed");
     await row0().locator('[data-sp="r"]').click(); await p.waitForTimeout(100);
     assert.equal(await p.evaluate(k => PROGS[k].ex[0].r, k), "7-9", "+ shifts a rep range");
-    assert.equal(await row0().locator("[data-er]").inputValue(), "07-09", "reps shown 2-digit");
+    assert.equal(await row0().locator("[data-er]").inputValue(), "7-9", "reps shown as plain numbers");
     await row0().locator("[data-er]").fill("10-12"); await row0().locator("[data-er]").press("Enter"); await p.waitForTimeout(100);
     await row0().locator("[data-er]").fill("08-10"); await row0().locator("[data-er]").press("Enter"); await p.waitForTimeout(100);
     assert.equal(await p.evaluate(k => PROGS[k].ex[0].r, k), "8-10", "typed 08-10 saved as 8-10");
@@ -389,7 +389,7 @@ const srv = http.createServer((q, r) => {
     assert.equal(Object.values(after.names)[0], name0, "the log keeps the exercise's name");
     await p.locator('#gen-body [data-twtab="log"]').click();
     assert.match(await p.locator("#gen-body .tw-tb").first().innerText(), new RegExp(name0.replace(/[()]/g, ".")), "Logged still shows it by name");
-    assert.match(await p.locator("#gen-body .tw-tb table").first().innerText(), /20\.0\s+05/);
+    assert.match(await p.locator("#gen-body .tw-tb table").first().innerText(), /20\s+5\b/);
   });
 
   // ---- weekly schedule: Day 1..N slots (SCHED), queue waits, chips = today + next 2 + "+N all" ----
@@ -427,8 +427,9 @@ const srv = http.createServer((q, r) => {
     const dn = await p.locator("#locpick .tw-q .tw-dn").allInnerTexts();
     assert.deepEqual(dn.map(x => x.trim()), [1, 2, 3, 4, 5, 6, 7].map(i => "Day " + i), "all 7 days shown in plan order");
     assert.equal(await p.locator("#gen-sheet [data-pa]").count(), 0, "no Plans sheet instead");
-    assert.equal(await p.locator("#locpick .tw-q .tw-more").getAttribute("aria-expanded"), "true");
-    await p.locator("#locpick .tw-q .tw-more").click(); await p.waitForTimeout(200);
+    assert.equal(await p.locator("#locpick .tw-q .tw-more").count(), 0, "no 'less' tile in the row (it wrapped onto a line of its own)");
+    assert.equal(await p.locator("#locpick .tw-h .tw-less").getAttribute("aria-expanded"), "true", "'less' sits in the plan header");
+    await p.locator("#locpick .tw-h .tw-less").click(); await p.waitForTimeout(200);
     assert.equal(await p.locator("#locpick .tw-q > button").count(), 4, "folded: 3 chips + more");
   });
   await tc("schedule: 1 day shows one chip; no weekly goal bar (mock tab 65)", async ({ p }) => {
