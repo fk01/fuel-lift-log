@@ -102,7 +102,7 @@ function exHistory(id){const u=uOf(id);
   return `<details class="log"><summary>${t("ประวัติ")} (${all.length})</summary><button class="btn sm" data-chart="${id}" style="margin-top:6px">📈 ${t("ดูกราฟ")}</button><table>${h.map(l=>`<tr><td>${thDate(l.date,{day:"numeric",month:"short"})}</td><td>${l.ex[id].map(s=>`${toDisp(s.kg,u)}×${s.reps}`).join(" · ")} ${u}</td><td>${t("สูงสุด")} ${toDisp(best(l.ex[id]),u)}</td></tr>`).join("")}</table></details>`;
 }
 function historySetsTable(log){
-  return `<table>${Object.entries(log.ex).map(([id,sets])=>`<tr><td>${esc(exName(id,log))}</td><td>${sets.map(s=>`${toDisp(s.kg,uOf(id))}×${esc(s.reps??"")}`).join(" · ")} ${uOf(id)}</td></tr>`).join("")}</table>`;
+  return `<table>${Object.entries(log.ex).map(([id,sets])=>`<tr><td>${esc(exName(id,log))}</td><td>${sets.map(s=>`${toDisp(s.kg,uOf(id))}×${esc(s.reps??"")}${s.rir!=null&&isFinite(+s.rir)?` <small class="r5-rir">RIR ${+s.rir}</small>`:""}`).join(" · ")} ${uOf(id)}</td></tr>`).join("")}</table>`;
 }
 function renderSessions(){
   if(typeof renderHistChart==="function")renderHistChart();
@@ -251,7 +251,7 @@ function newWorkoutRecord(day,prog){
   // a replaced exercise keeps its already-ticked sets in the record next to the replacement
   const all=P.ex.flatMap(e=>{const r=sw[e.id];if(!r)return [e];return (draft.ex[e.id]||[]).some(x=>x.ok)?[e,r]:[r]}).concat(draft.extra||[]),ex={};
   if(hasMissingWorkoutWeight(all))return null;
-  all.forEach(e=>{const s=(draft.ex[e.id]||[]).filter(r=>r.ok&&r.reps!=="").map(r=>({kg:+(r.kg??0),reps:+r.reps,...(Array.isArray(r.mini)&&r.mini.length>1&&r.mini.reduce((x,y)=>x+y,0)===+r.reps?{mini:r.mini.slice()}:{})}));if(s.length)ex[e.id]=s});   // rest-pause rounds (rest-pause.js) ride along only while they still add up to reps
+  all.forEach(e=>{const s=(draft.ex[e.id]||[]).filter(r=>r.ok&&r.reps!=="").map(r=>({kg:+(r.kg??0),reps:+r.reps,...(Array.isArray(r.mini)&&r.mini.length>1&&r.mini.reduce((x,y)=>x+y,0)===+r.reps?{mini:r.mini.slice()}:{}),...(r.rir!=null&&r.rir!==""&&isFinite(+r.rir)?{rir:+r.rir}:{})}));if(s.length)ex[e.id]=s});   // rest-pause rounds (rest-pause.js) ride along only while they still add up to reps
   const names={};all.forEach(e=>{if(ex[e.id])names[e.id]=e.n});
   const memo={};Object.entries(draft.memo||{}).forEach(([k,v])=>{if(ex[k]&&v.trim())memo[k]=v.trim()});const note=(draft.note||"").trim();
   const rec={date:day,prog,ex,names,loc:draft.loc||curLoc};if(PROGS[prog]&&PROGS[prog].name)rec.pn=PROGS[prog].name;if(day===TODAY)rec.at=Date.now();if(Object.keys(memo).length)rec.memo=memo;if(note)rec.note=note;
@@ -431,7 +431,7 @@ function mockTop(){const tp=document.getElementById("wo-top");if(!tp)return;if(!
 function mockCards(){const ex=sessEx();document.querySelectorAll("#exs>.ex").forEach((card,ci)=>{const e=ex[ci];if(!e||card.dataset.mk)return;card.dataset.mk=1;
   const L=lastFor(e.id),rows=(draft.ex||{})[e.id]||[],u=e.u||"kg";const kind=(()=>{try{return isCardio(PROGS[cur])?t("คาร์ดิโอ"):t("เวท")}catch(x){return ""}})();
   const g=(()=>{try{return gifOf(EXLIB.find(q=>q.id===e.id)||e)}catch(x){return ""}})();
-  const hd=document.createElement("div");hd.className="mk-h";hd.innerHTML=`<span class="ls-th"${g?` style="background-image:url('${esc(g)}')"`:""}>${g?"":licon("dumbbell")}</span><span class="mk-t"><b>${esc(e.n)}</b><small><em>${kind}</em> · ${rows.length} ${t("เซ็ต")}${L&&L.sets[0]?` · ${t("ล่าสุด")} ${toDisp(L.sets[0].kg,u)}${u} × ${repTxt(L.sets[0])}`:(kind===t("เวท")&&!allowsBlankWorkoutWeight(e)?`<span class="mk-first">${firstHint(e)}</span>`:"")}</small></span><button type="button" class="mk-more" aria-label="${t("ตัวเลือก")}">⋯</button>`;
+  const hd=document.createElement("div");hd.className="mk-h";hd.innerHTML=`<span class="ls-th"${g?` style="background-image:url('${esc(g)}')"`:""}>${g?"":licon("dumbbell")}</span><span class="mk-t"><b>${esc(e.n)}</b><small><em>${kind}</em> · ${rows.length} ${t("เซ็ต")}${L&&L.sets[0]?` · ${t("ล่าสุด")} ${toDisp(L.sets[0].kg,u)}${u} × ${repTxt(L.sets[0])}`:(kind===t("เวท")&&!allowsBlankWorkoutWeight(e)?`<span class="mk-first">${firstHint(e)}</span>`:"")}</small>${typeof r5Card==="function"?r5Card(e,L,u):""}</span><button type="button" class="mk-more" aria-label="${t("ตัวเลือก")}">⋯</button>`;
   card.prepend(hd);
   hd.querySelector(".mk-more").addEventListener("click",()=>{const q=s=>card.querySelector(s);
     openGen(esc(e.n),`<div class="pm-menu">${[["how","▶","วิธีเล่น"],["edit","✎","แก้ไขท่า"],["load","↺","ใช้ค่าครั้งก่อน"],["memo","✎","เมโม"],["rest","⏱",`${t("เวลาพัก")} ${fmt(restFor(e))}`],["unit","⇄",`${t("หน่วย")}: ${u}`],["dels","−","ลบเซ็ต…"],["cancel","✕","ยกเลิกการออก"]].filter(([k])=>k!=="load"||q("[data-load]")).map(([k,i,l])=>`<button class="menu-row${k==="cancel"?" warn":""}" data-mk="${k}"><span class="mi">${i}</span><span class="mt"><b>${t(l)}</b></span></button>`).join("")}</div><button class="btn" data-gen-close>${t("ปิด")}</button>`,
