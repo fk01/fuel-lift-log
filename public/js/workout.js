@@ -48,7 +48,7 @@ function renderEx(){
       kgBox.addEventListener("input",ev=>{
         r.kg=fromDisp(ev.target.value,u);
         if(r.ok&&needsWeight(r.kg)){
-          r.ok=okBox.checked=false;
+          r.ok=okBox.checked=false;delete r.rir;
           delete foldPref[e.id];foldCard();updWoBar();try{renderHero()}catch(_){}
           toast(t("ล้างน้ำหนักและยกเลิกติ๊กเซ็ตนี้แล้ว"));
         }
@@ -202,7 +202,7 @@ function historyDraft(log,prior){
   for(const [id,sets] of Object.entries(prior?.ex||log.ex)){
     // Any old row could have been edited to match another saved set. Only
     // indices captured together with a verified source can carry metadata.
-    ex[id]=prior?.ex?sets.map(({kg,reps,ok})=>({kg,reps,ok})):sets.map((s,sourceIndex)=>({kg:s.kg,reps:s.reps,ok:true,sourceIndex}));
+    ex[id]=prior?.ex?sets.map(({kg,reps,ok})=>({kg,reps,ok})):sets.map((s,sourceIndex)=>({kg:s.kg,reps:s.reps,ok:true,sourceIndex,...(s.rir!=null?{rir:s.rir}:{})}));
     if(prior?.extra?.some(e=>e.id===id))continue;
     if(!log.ex[id]&&!sets.some(row=>row.ok||row.reps!==""&&row.reps!=null))continue;
     const template=PROGS[log.prog]?.ex.find(e=>e.id===id)||EXLIB.find(e=>e.id===id)||{};
@@ -227,6 +227,7 @@ function editedHistoryRecord(log,edit=draft){
         if(row.reps==="")continue;
         set.reps=+row.reps;delete set.mini;   // edited total no longer matches the rest-pause rounds
       }
+      if(row.rir!=null&&row.rir!==""&&isFinite(+row.rir))set.rir=+row.rir;else delete set.rir;   // RIR picked (or cleared) on the set sheet
       sets.push(set);
     }
     if(sets.length || log.ex[e.id]?.length===0){

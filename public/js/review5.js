@@ -28,9 +28,9 @@
     let h = "";
     if (hit) {
       const top = Math.max(...up.map(s => +s.kg || 0)), tgt = roundTo(toDisp(top, u) + step(u), step(u));
-      const rows = (draft.ex || {})[e.id] || [], set = rows.some(r => !r.ok) && rows.filter(r => !r.ok).every(r => +toDisp(r.kg, u) >= tgt);
-      h += set ? `<span class="r5-up on">✓ ${t("วันนี้")} ${tgt} ${esc(u)}</span>`
-        : `<button type="button" class="r5-up" data-r5up="${tgt}" aria-label="${t("ใช้น้ำหนักนี้กับเซ็ตที่ยังไม่ทำ")}">↑ ${t("ลอง_u")} ${tgt} ${esc(u)}</button>`;
+      const rows = (draft.ex || {})[e.id] || [], left = rows.filter(r => !r.ok), set = !left.length || left.every(r => +toDisp(r.kg, u) >= tgt);
+      h += set ? (left.length ? `<span class="r5-up on">✓ ${t("วันนี้")} ${tgt} ${esc(u)}</span>` : "")
+        : `<button type="button" class="r5-up" data-r5up="${tgt}" aria-label="${t("ลอง_u")} ${tgt} ${esc(u)} · ${t("ใช้น้ำหนักนี้กับเซ็ตที่ยังไม่ทำ")}">↑ ${t("ลอง_u")} ${tgt} ${esc(u)}</button>`;
     }
     if (best > 0) h += `<span class="r5-e1">${t("สถิติ_e")} e1RM ${toDisp(Math.round(best * 10) / 10, u)} ${esc(u)}</span>`;
     return h ? `<span class="r5-pg">${h}</span>` : "";
@@ -71,7 +71,7 @@
       if (best > 0 && now > best + 0.05) pr = `<p class="r5-pr">🏆 ${t("สถิติใหม่")} · e1RM ${toDisp(Math.round(now * 10) / 10, u)} ${esc(u)} <span>(${t("เดิม")} ${toDisp(Math.round(best * 10) / 10, u)})</span></p>`;
     }
     const rir = `<div class="r5-rir-q"><span>${t("เหลือแรงอีกกี่ครั้ง")} <small>${t("ไม่ใส่ก็ได้")}</small></span><div class="r5-rir-c" role="group" aria-label="RIR">${RIR.map(([v, l]) => `<button type="button" data-r5rir="${v}" aria-pressed="${st.rir === v}">${l}</button>`).join("")}</div></div>`;
-    ex.innerHTML = pr + (weighted ? rir : "");
+    ex.innerHTML = pr + rir;
     let wb = box.querySelector(".r5-wub"); if (!wb) { wb = document.createElement("div"); wb.className = "r5-wub"; box.querySelector(".rps-sub")?.after(wb); }
     wb.innerHTML = wu;
     ex.querySelectorAll("[data-r5rir]").forEach(c => c.addEventListener("click", () => {
@@ -81,7 +81,7 @@
   };
   window.r5Commit = function (e, i, row, rir) {
     if (rir == null) delete row.rir; else row.rir = rir;
-    if (allowsBlankWorkoutWeight(e) || !hasHist(e.id)) return;
+    if (row.ok || allowsBlankWorkoutWeight(e) || !hasHist(e.id)) return;   // row.ok = it was done before this save: an edit is not a new best
     const best = bestBefore(e.id, i), now = e1(row), u = e.u || "kg";
     if (best > 0 && now > best + 0.05) setTimeout(() => toast(`🏆 ${t("สถิติใหม่")} · ${e.n} e1RM ${toDisp(Math.round(now * 10) / 10, u)} ${u}`), 400);
   };
@@ -94,7 +94,7 @@
     const mine = new Set(lp.concat(ls || []));   // same main muscle, or works it with a shared main muscle (the catalog files hack squat / leg press under glutes)
     const fits = x => { const [p, q] = musOf(x); return p[0] === m || (p.some(k => mine.has(k)) && p.concat(q || []).includes(m)); };
     const ln = (like.n || "").toLowerCase(), words = ln.split(/[^a-z]+/).filter(w => w.length > 3), le = libEqTxt(like);
-    const pool = (window.__libAll || []).filter(x => x.id !== like.id && fits(x) && !/stretch|smr|foam|calf|clean|snatch|jerk/i.test(x.n || ""));
+    const pool = (window.__libAll || []).filter(x => x.id !== like.id && fits(x) && !/stretch|smr|foam|clean|snatch|jerk/i.test(x.n || "") && (m === "calf" || !/calf/i.test(x.n || "")));
     const sc = x => { const n = (x.n || "").toLowerCase(); let v = 0;
       if (!x.cat) v += 4;                                   // already in my library
       if (POP.test(n)) v += 3;                              // a well-known move
@@ -120,7 +120,7 @@
           const box = document.getElementById("lib-list"), L = suggestions(libMode.like);
           if (L.length) {
             const s = document.createElement("div"); s.className = "r5-sug";
-            s.innerHTML = `<p class="r5-sug-h">${t("แนะนำแทน")} ${esc(libMode.like.n || "")}</p><div class="r5-sug-l">${L.map((x, k) => `<button type="button" data-r5s="${k}"><b>${esc(x.n)}</b><small>${esc(libEqTxt(x) || "")}${canDo(x) ? "" : " · " + t("ไม่มีอุปกรณ์ที่นี่")}</small></button>`).join("")}</div>`;
+            s.innerHTML = `<p class="r5-sug-h">${t("แนะนำแทน_s")} ${esc(libMode.like.n || "")}</p><div class="r5-sug-l">${L.map((x, k) => `<button type="button" data-r5s="${k}"><b>${esc(x.n)}</b><small>${esc(libEqTxt(x) || "")}${canDo(x) ? "" : " · " + t("ไม่มีอุปกรณ์ที่นี่")}</small></button>`).join("")}</div>`;
             s.querySelectorAll("[data-r5s]").forEach(b => b.addEventListener("click", () => { const x = L[+b.dataset.r5s], y = x.cat ? adoptCat(x) : x, m = libMode; closeLib(); m.onPick(y); }));
             box.prepend(s);
           }
@@ -147,8 +147,8 @@
     const delta = pct == null ? "" : `<span class="r5-d ${pct >= 0 ? "up" : "dn"}">${pct >= 0 ? "↑" : "↓"} ${Math.abs(pct)}% ${t("จากช่วงเดียวกันสัปดาห์ก่อน")}</span>`;
     const top = Object.entries(w.mus).sort((a, b) => b[1] - a[1]).slice(0, 6);
     return `<div class="card r5-wk"><p class="r5-wk-h">${t("สัปดาห์นี้")} <small>${thDate(m0, { day: "numeric", month: "short" })} – ${thDate(TODAY, { day: "numeric", month: "short" })}</small></p>
-      <div class="r5-wk-n"><span><b>${w.days}</b> ${t("วัน_w")}</span><span><b>${w.sets}</b> ${t(w.sets===1?"เซ็ต":"เซ็ต_w")}</span><span><b>${w.vol.toLocaleString()}</b> kg</span></div>
-      <p class="r5-wk-c">${delta}<small>${t("สัปดาห์ก่อน ถึงวันเดียวกัน")} ${p.vol.toLocaleString()} kg · ${p.sets} ${t(p.sets===1?"เซ็ต":"เซ็ต_w")}</small></p>
+      <div class="r5-wk-n"><span><b>${w.days}</b> ${t(w.days === 1 ? "วัน_1" : "วัน_w")}</span><span><b>${w.sets}</b> ${t(w.sets === 1 ? "เซ็ต_1" : "เซ็ต_w")}</span><span><b>${w.vol.toLocaleString()}</b> kg</span></div>
+      <p class="r5-wk-c">${delta}<small>${t("สัปดาห์ก่อน ถึงวันเดียวกัน")} ${p.vol.toLocaleString()} kg · ${p.sets} ${t(p.sets === 1 ? "เซ็ต_1" : "เซ็ต_w")}</small></p>
       ${top.length ? `<p class="r5-wk-m"><small>${t("เซ็ตต่อกล้าม (กล้ามหลัก)")}</small>${top.map(([m, n]) => `<span>${esc(t(MUS_NAME[m] || m))} <b>${n}</b></span>`).join("")}</p>` : ""}</div>`;
   };
   if (typeof renderSessions === "function") {
@@ -161,6 +161,6 @@
   Object.assign(EN, { "ลอง_u": "Try", "สถิติ_e": "Best", "ใช้น้ำหนักนี้กับเซ็ตที่ยังไม่ทำ": "Use this weight for the sets left",
     "ใส่น้ำหนักเป้าให้เซ็ตที่ยังไม่ทำแล้ว": "Target weight set for the sets left", "วอร์มอัพก่อน": "Warm up first", "ไม่ต้องบันทึก ไม่นับเซ็ต": "not logged, not counted",
     "สถิติใหม่": "New best", "เดิม": "was", "เหลือแรงอีกกี่ครั้ง": "Reps left in the tank", "ไม่ใส่ก็ได้": "optional",
-    "แนะนำแทน": "Suggested instead of", "ไม่มีอุปกรณ์ที่นี่": "no equipment here", "สัปดาห์นี้": "This week", "จากช่วงเดียวกันสัปดาห์ก่อน": "vs the same days last week",
-    "สัปดาห์ก่อน ถึงวันเดียวกัน": "Last week, same days", "เซ็ตต่อกล้าม (กล้ามหลัก)": "Sets per main muscle", "วัน_w": "days", "เซ็ต_w": "sets" });
+    "แนะนำแทน_s": "Suggested instead of", "ไม่มีอุปกรณ์ที่นี่": "no equipment here", "สัปดาห์นี้": "This week", "จากช่วงเดียวกันสัปดาห์ก่อน": "vs the same days last week",
+    "สัปดาห์ก่อน ถึงวันเดียวกัน": "Last week, same days", "เซ็ตต่อกล้าม (กล้ามหลัก)": "Sets per main muscle", "วัน_w": "days", "วัน_1": "day", "เซ็ต_w": "sets", "เซ็ต_1": "set" });
 })();

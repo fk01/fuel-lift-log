@@ -88,6 +88,47 @@ const srv = http.createServer((q, r) => {
     assert.ok(r, "card shown"); assert.match(r, /1\s*วัน/); assert.match(r, /2\s*เซ็ต/); assert.match(r, /1,000/); assert.match(r, /↑ 100%/);
   });
 
+  await tc("cancelling a done set clears its RIR; History edit keeps, changes and clears RIR in the log", async ({ p }) => {
+    await openSet(p); await p.click('#gen-body [data-r5rir="1"]'); await p.click("#rps-save"); await p.waitForTimeout(400);
+    await p.evaluate(() => { const o = document.getElementById("rv-skip"); if (o) o.click(); });
+    await p.click("#exs .pg-on .st-num.done"); await p.waitForSelector("#gen-body #rps-clear");
+    assert.equal(await p.locator('#gen-body [data-r5rir="1"]').getAttribute("aria-pressed"), "true", "editing shows the stored RIR");
+    await p.click("#gen-body #rps-clear"); await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(() => "rir" in draft.ex[sessEx()[0].id][0]), false, "cancel clears RIR");
+    // History edit: a logged set with RIR 2 → change to 0 → saved; untouched set keeps none
+    await p.evaluate(() => { cancelProg(); const e = PROGS.push.ex[0]; logs = [{ date: "2026-01-05", prog: "push", ex: { [e.id]: [{ kg: 30, reps: 8, rir: 2 }, { kg: 30, reps: 8 }] } }]; save("gymlog", logs); renderSessions(); });
+    await p.locator("#tab-more").dispatchEvent("click"); await p.locator('[data-sv-go="hist"]').dispatchEvent("click");
+    const row = p.locator("#sessions details").first(); if (!await row.evaluate(el => el.open)) await row.locator("summary").click();
+    assert.match(await row.innerText(), /RIR 2/, "history table shows RIR");
+    await row.locator("[data-ed]").click(); await p.locator("#v-gym").waitFor(); await p.waitForTimeout(800);
+    await p.evaluate(() => openRestPause(document.querySelector("#exs .ex"), sessEx()[0], 0)); await p.waitForSelector("#gen-sheet:not([hidden]) #rps-save");   // a done card is folded: open set 1 the way its number does
+    assert.equal(await p.locator('#gen-body [data-r5rir="2"]').getAttribute("aria-pressed"), "true", "edit sheet shows the logged RIR");
+    await p.click('#gen-body [data-r5rir="0"]'); await p.click("#rps-save"); await p.waitForTimeout(300);
+    await p.evaluate(() => { const o = document.getElementById("rv-skip"); if (o) o.click(); });
+    await p.click(".wt-fin"); await p.waitForTimeout(600);
+    const ok = p.locator('#gen-sheet:not([hidden]) #fin-ok, #cf-sheet:not([hidden]) [data-cf="1"]'); if (await ok.count()) { await ok.first().click(); await p.waitForTimeout(400); }
+    const L = await p.evaluate(() => JSON.parse(localStorage.getItem("gymlog")).find(x => x.date === "2026-01-05").ex);
+    const s = Object.values(L)[0]; assert.equal(s[0].rir, 0, "changed RIR saved"); assert.equal("rir" in s[1], false);
+  });
+
+  await tc("English: new text has no Thai; week card counts only the same weekdays of last week", async ({ p }) => {
+    const r = await p.evaluate(() => { lang = "en"; applyStatic(); const id = sessEx()[0].id, d = n => { const x = new Date(TODAY + "T12:00:00"); x.setDate(x.getDate() + n); return dkey(x); };
+      const wd = (new Date(TODAY + "T12:00:00").getDay() + 6) % 7;   // 0 = Monday
+      const keep = logs.slice(); logs.length = 0;
+      logs.push({ date: TODAY, prog: cur, ex: { [id]: [{ kg: 50, reps: 10 }] } }, { date: d(-7), prog: cur, ex: { [id]: [{ kg: 50, reps: 10 }] } });
+      if (wd < 6) logs.push({ date: d(-7 + (6 - wd)), prog: cur, ex: { [id]: [{ kg: 100, reps: 10 }] } });   // last week's Sunday: after today's weekday → not counted
+      renderSessions(); const wk = document.querySelector("#sessions .r5-wk").innerText;
+      logs.length = 0; keep.forEach(x => logs.push(x)); delete draft.ex[id]; renderEx();
+      const card = document.querySelector("#exs .ex .mk-h .r5-pg").innerText;
+      openLib({ skip: new Set(sessEx().map(q => q.id)), like: sessEx()[0], onPick: () => {} }); renderLib();
+      const sug = (document.querySelector("#lib-list .r5-sug-h") || {}).textContent || ""; closeLib();
+      return { wk, card, sug }; });
+    const TH = /[\u0E00-\u0E7F]/;
+    assert.ok(!TH.test(r.wk), r.wk); assert.ok(!TH.test(r.card), r.card); assert.ok(!TH.test(r.sug), r.sug);
+    assert.match(r.wk, /1\s*day(?!s)/); assert.match(r.wk, /1\s*set(?!s)/); assert.match(r.wk, /500 kg · 1 set/, "last week up to today's weekday = 500 kg only");
+    await openSet(p); assert.ok(!TH.test(await p.locator("#gen-body .r5-sh").innerText()), "sheet extras in English");
+  });
+
   await b.close(); srv.close();
   if (fails.length) { console.log(fails.length + " failing"); process.exit(1); }
 })();
