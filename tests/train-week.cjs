@@ -33,6 +33,10 @@ const srv = http.createServer((q, r) => {
       ex: document.querySelectorAll("#locpick .tw-card .tw-ex > div").length, nx: document.querySelectorAll("#locpick .tw-q .nx").length }));
     assert.ok(s.boxes >= 2, "rotation boxes"); assert.equal(s.card, 1); assert.equal(s.old, 0, "old rows hidden");
     assert.equal(s.nx, 1, "today's box highlighted"); assert.ok(s.ex >= 3, "today's exercises listed");
+    // review round 1: today's box says "today", and rest / pick another / Start sit above the exercise list
+    const r1 = await p.evaluate(() => { const c = document.querySelector("#locpick .tw-card"), a = c.querySelector(".tw-act"), x = c.querySelector(".tw-ex");
+      return { tile: document.querySelector("#locpick .tw-q .nx small").textContent.trim(), above: !!(a && x && a.compareDocumentPosition(x) & Node.DOCUMENT_POSITION_FOLLOWING) }; });
+    assert.match(r1.tile, /^(today|วันนี้)$/); assert.ok(r1.above, "actions above the exercise list");
   });
 
   await tc("after a break, today is the next one in line; tapping a box picks another", async ({ p }) => {

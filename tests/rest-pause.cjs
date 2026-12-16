@@ -56,6 +56,15 @@ const srv = http.createServer((q, r) => {
     assert.match(r.cap, /8\+4\+3\+2/);
   });
 
+  await tc("review round 1: rounds shown as 8+4+3 only when they add up; English sheet says Log set / Reps", async ({ p }) => {
+    const r = await p.evaluate(() => [repTxt({ reps: 17, mini: [8, 4, 3, 2] }), repTxt({ reps: 20, mini: [8, 4, 3, 2] }), repTxt({ reps: 8, mini: [8] }), repTxt({ reps: 10 }), repTxt(null)]);
+    assert.deepEqual(r, ["8+4+3+2", "20", "8", "10", ""], "stale mini falls back to the total");
+    await p.evaluate(() => { lang = "en"; });
+    await openRp(p);
+    const s = await p.evaluate(() => ({ title: document.querySelector("#gen-sheet .sheet-h b, #gen-sheet h3, #gen-sheet b").innerText, body: document.getElementById("gen-body").innerText }));
+    assert.match(s.title, /Log set/); assert.match(s.body, /\bReps\b/); assert.match(s.body, /Add round · Rest-pause/);
+  });
+
   await tc("plain set by default: ONE reps row = the row's suggestion; + add round turns it into rest-pause; − / + / ✕; total and button follow", async ({ p }) => {
     await openRp(p);
     const sug = await p.evaluate(() => { const e = sessEx()[0], ph = +document.getElementById("rp-" + e.id + "-0").placeholder; return ph > 0 ? ph : parseInt(e.r, 10) || 8; });
@@ -87,11 +96,13 @@ const srv = http.createServer((q, r) => {
     assert.equal(row.reps, "11"); assert.equal(row.ok, true); assert.equal(row.mini, undefined, "a single round is a normal set");
   });
 
-  await tc("Save stays on screen with 4 rounds (sticky at the sheet bottom, 390x844 class phones)", async ({ p }) => {
+  await tc("Save stays on screen with 4 rounds (sticky at the sheet bottom, 375x812)", async ({ p }) => {
     await openRp(p); await setRounds(p, [8, 4, 3, 2]);
     await p.waitForTimeout(300);
-    const b = await p.evaluate(() => document.getElementById("rps-save").getBoundingClientRect().bottom);
-    assert.ok(b <= 812, "save bottom " + b + " inside the 812px viewport");
+    const m = await p.evaluate(() => { const bar = document.querySelector("#gen-body .rps-act"), sh = bar.closest(".sheet-in");
+      return { b: document.getElementById("rps-save").getBoundingClientRect().bottom, gap: sh.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom, sc: sh.scrollHeight > sh.clientHeight }; });
+    assert.ok(m.b <= 812, "save bottom " + m.b + " inside the 812px viewport");
+    if (m.sc) assert.ok(Math.abs(m.gap) <= 2, "bar sits on the sheet's bottom edge, no gap for rows to show through (gap " + m.gap + ")");
   });
 
   await tc("saved workout log keeps total reps and mini; editing reps drops the caption", async ({ p }) => {
