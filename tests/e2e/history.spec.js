@@ -48,7 +48,7 @@ test.describe("History (Stats tab)", () => {
     await openApp(history);
     await page.locator("#v-home .vk-pl").click();
     await page.locator("#kg-pec-fly-0").click();
-    await page.locator('#pad-steps button[data-d="10"]').click();
+    await page.locator('#pad-keys [data-k="1"]').click(); await page.locator('#pad-keys [data-k="0"]').click();   // 0–9 keypad (tab 77): 10 kg
     await page.locator("#pad-done").click();
     await page.locator("#ok-pec-fly-0").check({ force: true });
     await page.locator("#rv-skip").click();

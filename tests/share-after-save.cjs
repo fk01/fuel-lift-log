@@ -51,13 +51,13 @@ module.exports = async function shareAfterSave(browser, url) {
     if (!await page.locator("#v-gym").isVisible()) await page.locator("#tab-gym").dispatchEvent("click");
     const repInput = page.locator(`#rp-${exercise}-0`);
     await repInput.click();
-    await page.locator('#pad-chips [data-v="12"]').click();
+    for (const k of String(12)) await page.click(`#pad-keys [data-k="${k}"]`); await page.click("#pad-done");
     await checkShare(past, 12);
     console.log("ok share-after-save History edit with a workout today");
 
     await page.evaluate(() => startPlanItem("push", true));
     await repInput.click();
-    await page.locator('#pad-chips [data-v="9"]').click();
+    for (const k of String(9)) await page.click(`#pad-keys [data-k="${k}"]`); await page.click("#pad-done");
     await page.locator("#exs .pg-on .st-num").first().click();   // set number opens Rest-pause
     assert.equal(await page.locator("#rps-in-0").inputValue(), "9", "reps typed in the row prefill the one round");
     await page.locator("#rps-save").click();

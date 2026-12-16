@@ -86,16 +86,15 @@ async function tickAll(p, ex) {
     await tickBox(p, `ok-${ex}-${i}`);
   }
 }
-// keypad: kg via +10 steps then Done; reps via chip (chip tap closes the pad)
+// 0–9 keypad (tab 77): type the number, then Done
 async function padKg(p, id, kg) {
   await show(p, id); await p.click(`#${id}`); await p.waitForSelector("#pad:not([hidden])");
-  for (let left = kg; left > 0; left -= 10) await p.click(`#pad-steps button[data-d="10"]`);
-  await p.click("#pad-done"); await p.waitForSelector("#pad", { state: "hidden" });
+  for (const k of String(kg)) await p.click(`#pad-keys [data-k="${k}"]`); await p.click("#pad-done"); await p.waitForSelector("#pad", { state: "hidden" });
 }
 async function padReps(p, id, n) {
   await show(p, id);
   await p.click(`#${id}`); await p.waitForSelector("#pad:not([hidden])");
-  await p.click(`#pad-chips button[data-v="${n}"]`); await p.waitForSelector("#pad", { state: "hidden" });
+  for (const k of String(n)) await p.click(`#pad-keys [data-k="${k}"]`); await p.click("#pad-done"); await p.waitForSelector("#pad", { state: "hidden" });
 }
 async function padClear(p, id) {
   await show(p, id);

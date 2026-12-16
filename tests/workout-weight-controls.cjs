@@ -107,9 +107,11 @@ async function tickAll(page, ex) {
 }
 
 async function enterWeight(page, id, step) {
-  await page.click(`#kg-${id}`);
-  await page.click(`#pad-steps button[data-d="${step}"]`);
-  await page.click("#pad-done");
+  // the 0–9 keypad (tab 77) types a value: start from what the pad would show (value, else the grey suggestion) and add the step
+  const el = page.locator(`#kg-${id}`), raw = await el.inputValue(), ph = +(await el.getAttribute("placeholder")) || 0;
+  const v = Math.max(0, Math.round(((raw !== "" ? +raw : ph) + step) * 100) / 100);
+  await el.click(); await page.waitForSelector("#pad:not([hidden])");
+  for (const k of String(v)) await page.click(`#pad-keys [data-k="${k}"]`); await page.click("#pad-done");
 }
 
 async function finish(page) {
