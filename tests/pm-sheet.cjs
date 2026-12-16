@@ -61,6 +61,43 @@ const srv = http.createServer((q, r) => {
     assert.ok(days.length === 7 && days.every(h => h >= 44), "day chips 44 tall");
   });
 
+  await tc("while editing, the last row and + Add exercise stay above the Cancel/Save bar (clean and unsaved)", async ({ p }) => {
+    await p.locator("#pm-body .pm-li .pm-open").first().click(); await p.waitForSelector("#pm-body [data-add]");
+    const check = async label => {
+      await p.evaluate(() => { const i = document.querySelector("#pm-modal > .modal-in"); i.scrollTop = i.scrollHeight; }); await p.waitForTimeout(150);
+      const add = await p.locator("#pm-body [data-add]").boundingBox(), bar = await p.locator("#tx-bar").boundingBox();
+      assert.ok(add.y + add.height <= bar.y + 0.5, `${label}: + Add exercise ends at ${Math.round(add.y + add.height)}, bar starts at ${Math.round(bar.y)}`);
+    };
+    await check("clean");
+    await p.click('[data-tod="am"]'); await check("unsaved");
+  });
+
+  await tc("opening a program from a scrolled list starts the editor at the top", async ({ p }) => {
+    const s0 = await p.evaluate(() => { const i = document.querySelector("#pm-modal > .modal-in"); i.scrollTop = i.scrollHeight; return i.scrollTop; });
+    assert.ok(s0 > 0, "list is scrolled");
+    const k = await p.evaluate(() => Object.keys(PROGS).find(q => q !== "free" && !isCardio(PROGS[q])));
+    await p.locator(`#pm-body .pm-li .pm-open[aria-label$="${await p.evaluate(k => PROGS[k].name, k)}"]`).first().click({ force: true });
+    await p.waitForSelector('#pm-body [data-f="name"]');
+    assert.equal(await p.evaluate(() => document.querySelector("#pm-modal > .modal-in").scrollTop), 0);
+  });
+
+  await tc("⋯ menu: Move down reorders, Delete asks first then removes", async ({ p }) => {
+    const order = () => p.$$eval("#pm-body .pm-li .pm-open b", x => x.map(e => e.textContent));
+    const o0 = await order();
+    await p.locator("#pm-body .pm-li [data-menu]").first().click(); await p.click('#gen-body [data-m="down"]'); await p.waitForTimeout(200);
+    const o1 = await order(); assert.equal(o1[1], o0[0], "first moved down"); assert.equal(o1[0], o0[1]);
+    const n = await p.evaluate(() => Object.keys(PROGS).length);
+    const victim = await p.evaluate(() => Object.keys(PROGS).find(q => q !== "free" && !PROGS[q].ex.some(e => isLocked(q, e))));
+    assert.ok(victim, "a program without a locked main lift");
+    const name = await p.evaluate(k => PROGS[k].name, victim);
+    await p.locator(".pm-li", { has: p.locator(`.pm-open[aria-label$="${name}"]`) }).first().locator("[data-menu]").click();
+    await p.click('#gen-body [data-m="del"]'); await p.waitForSelector("#cf-sheet:not([hidden]) [data-cf]");
+    assert.ok(await p.evaluate(k => !!PROGS[k], victim), "nothing removed before confirming");
+    await p.click('#cf-sheet [data-cf="1"]'); await p.waitForTimeout(250);
+    assert.equal(await p.evaluate(k => !!PROGS[k], victim), false, "removed after confirm");
+    assert.equal(await p.evaluate(() => Object.keys(PROGS).length), n - 1);
+  });
+
   await tc("Thai keeps the old time-of-day words", async ({ p }) => {
     await p.locator("#pm-body .pm-li .pm-open").first().click(); await p.waitForSelector("[data-tod]");
     assert.deepEqual(await p.$$eval("[data-tod]", x => x.map(e => e.textContent)), ["เช้า", "กลางวัน", "เย็น", "ค่ำ"]);
