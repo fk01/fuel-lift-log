@@ -15,8 +15,8 @@
   let open = null, pickK = null, focusK = null, allOpen = false;   // pickK = place tab chosen by hand; focusK = program just added via Pick another
   // numbers always 2 digits (02×08-12) so sets columns line up
 // rest per set as mm.ss (01.30) for the today card's REST column
-const restMS = e => { let v = 90; try { v = restFor(e); } catch (_) {} v = Math.max(0, Math.round(+v || 0)); return `${String(Math.floor(v / 60)).padStart(2, "0")}.${String(v % 60).padStart(2, "0")}`; };
-const twPad = v => String(v).replace(/\d+/g, d => d.padStart(2, "0"));
+const restMS = e => { let v = 90; try { v = restFor(e); } catch (_) {} v = Math.max(0, Math.round(+v || 0)); return `${Math.floor(v / 60)}:${String(v % 60).padStart(2, "0")}`; };   // 2:30, the way the rest timer shows it
+const twPad = v => String(v).replace(/\b0+(\d)/g, "$1");   // plain numbers on screen (6, 8-12), never "06"
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   let exOpen = null, doneTab = "log", hs = null;   // hs = History tab state {k, sel, wk, cal, mo}   // the exercise row opened in the sheet's Exercises tab
   let sheetTab = (() => { try { return localStorage.getItem("tw-tab") === "hist" ? "hist" : "ex"; } catch (e) { return "ex"; } })();
@@ -40,7 +40,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   // weekly schedule: day slots 1..N, each holds a program name; the queue follows the slots, never the calendar
   // Train chips: today's slot + the next two, then "+N all"; tapping it shows every day of the plan (Day 1..N) + "less"
   const chipsOf = (R, f, start) => { if (!SCH()) return R.map(f);
-    if (allOpen && R.length > 3) return R.map(f).concat([`<button type="button" class="tw-more" data-tw="all" aria-expanded="true"><b>−</b><small>${L("ย่อ", "less")}</small></button>`]);
+    if (allOpen && R.length > 3) return R.map(f);   // "less" sits in the plan header, so it never wraps onto a row of its own
     const nx = start >= 0 ? start : Math.max(0, rotState().next), idx = [...Array(Math.min(3, R.length))].map((_, k) => (nx + k) % R.length), rest = R.length - idx.length;
     return idx.map(j => f(R[j], j)).concat(rest > 0 ? [`<button type="button" class="tw-more" data-tw="all" aria-expanded="false"><b>+${rest}</b><small>${L("ทั้งหมด", "all")} ›</small></button>`] : []); };
   function rotation() {
@@ -160,8 +160,8 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
      done: "Push A · 29 Nov", summary, every exercise as a SET · KG · REPS table (same look as the share card),
            Edit sets | ↗ Share image (+ Undo this entry)
      not started: every exercise with its target and the sets from the last time it was done, Close | ▶ Start */
-  const fKg = (kg, u) => (+kg || 0) > 0 ? (+toDisp(+kg, u) || 0).toFixed(1).padStart(4, "0") : "BW";
-  const fRp = r => /^\d+$/.test(String(r ?? "")) ? String(r).padStart(2, "0") : String(r ?? "");
+  const fKg = (kg, u) => (+kg || 0) > 0 ? String(+toDisp(+kg, u) || 0) : "BW";
+  const fRp = r => String(r ?? "");
   const table = (title, sub, rows, kgLab, nd) => `<div class="tw-tb"><b>${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ""}</b>${rows.length
     ? `<table><tr class="h"><td>${L("เซ็ต", "SET")}</td><td>${kgLab}</td><td>${L("ครั้ง", "REPS")}</td></tr>${rows.map((q, i) => `<tr><td>${twPad(i + 1)}</td><td>${q[0]}</td><td>${q[1]}</td></tr>`).join("")}</table>`
     : `<small class="tw-nd">${nd || L("ยังไม่เคยเล่น", "not done yet")}</small>`}</div>`;
@@ -293,7 +293,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       let cal = "";
       if (hs.cal) { const f = hs.mo + "-01", lead = (new Date(f + "T12:00:00").getDay() + 6) % 7, n = new Date(+hs.mo.slice(0, 4), +hs.mo.slice(5, 7), 0).getDate();
         cal = `<div class="tw-cal"><div class="tw-calh"><button type="button" data-hmo="-1" aria-label="${L("เดือนก่อน", "Previous month")}">‹</button><b>${esc(dFmt(f, { month: "long", year: "numeric" }))}</b><button type="button" data-hmo="1"${hs.mo >= DAY.slice(0, 7) ? " disabled" : ""} aria-label="${L("เดือนถัดไป", "Next month")}">›</button></div>
-          ${[...Array(7)].map((_, i) => `<span class="tw-cw">${wd(dayAdd(mon(DAY), i))}</span>`).join("")}${"<span></span>".repeat(lead)}${[...Array(n)].map((_, i) => dayBtn(`${hs.mo}-${twPad(i + 1)}`, "")).join("")}</div>`; }
+          ${[...Array(7)].map((_, i) => `<span class="tw-cw">${wd(dayAdd(mon(DAY), i))}</span>`).join("")}${"<span></span>".repeat(lead)}${[...Array(n)].map((_, i) => dayBtn(`${hs.mo}-${String(i + 1).padStart(2, "0")}`, "")).join("")}</div>`; }
       const strip = `<div class="tw-hw"><div class="tw-hwh"><button type="button" data-hcal aria-expanded="${hs.cal}">${moLab} ${hs.cal ? "⌃" : "▾"}</button><span>${rng}</span></div>${cal}
         <div class="tw-ws" data-hws><button type="button" class="tw-wa" data-hwk="-1" aria-label="${L("สัปดาห์ก่อน", "Previous week")}">‹</button>${days.map(ds => dayBtn(ds, wd(ds))).join("")}<button type="button" class="tw-wa" data-hwk="1"${dayAdd(hs.wk, 7) > DAY ? " disabled" : ""} aria-label="${L("สัปดาห์ถัดไป", "Next week")}">›</button></div></div>`;
       if (!hs.sel) return `${strip}<small class="tw-nd">${L("ยังไม่เคยเล่นท่าในโปรแกรมนี้", "No exercise of this program logged yet")}</small>`;
@@ -424,8 +424,8 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     // each box says when that program was last done; a caption spells out "Last … · Next …"
     const lastOf = r => logs.reduce((d, l) => norm(logName(l)) === norm(r.name) && l.date > d ? l.date : d, "");
     const nextIdx = curIdx >= 0 && lead && planItemDone(lead) ? (curIdx + 1) % R.length : st.next;
-    const boxes = R.length >= 2 || SCH() ? `<div class="tw-h"><span>${SCH() ? `${L("แผน", "Plan")} · ${esc(SCH().name)} · ${SCH().n} ${L("วัน", "days")}` : `${L("ลำดับการเล่น", "Rotation")} · ${R.length}`}</span><button type="button" class="tw-man" data-tw="manage">${SCH() ? L("แผน", "Plans") : L("สร้างแผน", "Create a plan")} ›</button></div>
-      <div class="tw-q">${chipsOf(R, (r, i) => { const ld = lastOf(r); return `<button type="button" class="${i === curIdx ? "nx" : ""}${i === st.last ? " last" : ""}${i === nextIdx && i !== curIdx ? " up" : ""}" data-twpick="${i}"${busy ? " disabled" : ""}>${r.day ? `<span class="tw-dn">${L("วัน", "Day")} ${r.day}</span>` : ""}<b>${esc(short(r.name))}</b><small>${ld ? "✓ " + when(ld) : L("ยังไม่เคย", "not yet")}</small></button>`; }, curIdx).join("")}</div>
+    const boxes = R.length >= 2 || SCH() ? `<div class="tw-h"><span>${SCH() ? `${L("แผน", "Plan")} · ${esc(SCH().name)} · ${SCH().n} ${L("วัน", "days")}` : `${L("ลำดับการเล่น", "Rotation")} · ${R.length}`}</span><span class="tw-hb">${SCH() && allOpen && R.length > 3 ? `<button type="button" class="tw-man tw-less" data-tw="all" aria-expanded="true">− ${L("ย่อ", "less")}</button>` : ""}<button type="button" class="tw-man" data-tw="manage">${SCH() ? L("แผน", "Plans") : L("สร้างแผน", "Create a plan")} ›</button></span></div>
+      <div class="tw-q">${chipsOf(R, (r, i) => { const ld = lastOf(r); return `<button type="button" class="${i === curIdx ? "nx" : ""}${i === st.last ? " last" : ""}${i === nextIdx && i !== curIdx ? " up" : ""}" data-twpick="${i}"${busy ? " disabled" : ""}>${r.day ? `<span class="tw-dn">${L("วัน", "Day")} ${r.day}</span>` : ""}<b>${esc(short(r.name))}</b><small>${i === curIdx && ld !== DAY ? L("วันนี้", "today") : ld ? "✓ " + when(ld) : L("ยังไม่เคย", "not yet")}</small></button>`; }, curIdx).join("")}</div>
       <p class="tw-cap">${st.last >= 0 ? `${L("ล่าสุด", "Last")} <b>${esc(short(R[st.last].name))}</b> · ${when(st.lastDate)}` : L("ยังไม่เคยเล่น", "Nothing logged yet")}${R[nextIdx] ? ` &nbsp;→&nbsp; ${L("ต่อไป", "Next")} <b>${esc(short(R[nextIdx].name))}</b>` : ""}${SCH() ? `<br>${L("คิวค้างที่เดิมจนทำเสร็จ ไม่ข้ามตามปฏิทิน", "The queue waits until you finish — never skipped by the calendar")}` : ""}</p>` : "";
 
     const card = () => {
@@ -443,10 +443,9 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       const lastTxt = st.last >= 0 && st.last !== curIdx ? `${L("ล่าสุด", "Last")} ${esc(short(R[st.last].name))} · ${when(st.lastDate)}` : "";
       return `<div class="tw-card" data-twcard="${esc(k)}"><span class="tw-tag">${L("วันนี้", "Today")}${R[rn(k)] && R[rn(k)].day ? ` · ${L("วัน", "Day")} ${R[rn(k)].day}/${SCH().n}` : ""} · ${rn(k) >= 0 && rn(k) === st.next ? L("ถัดไปในคิว", "next in line") : L("เลือกเอง", "your pick")}</span>
         <div class="tw-ch"><b data-tw="sheet" data-k="${esc(k)}">${nm(k)}</b>${placeOf(k) ? `<span class="tw-pl" data-layout-ignore>· ${esc(placeOf(k))}</span>` : ""}</div>${tabs}
-        <small class="tw-s">${v ? esc(planSummary(k, v)) : ip ? ipTxt() : esc(subD(k))}</small>${lastTxt && !v && !ip ? `<small class="tw-s">${lastTxt}</small>` : ""}${v ? "" : exList(k)}
-        <div class="tw-act"><span class="tw-l2">${ip
+        <small class="tw-s">${v ? esc(planSummary(k, v)) : ip ? ipTxt() : esc(subD(k))}</small>${lastTxt && !v && !ip ? `<small class="tw-s">${lastTxt}</small>` : ""}<div class="tw-act"><span class="tw-l2">${ip
           ? `<button type="button" class="tw-lnk" data-tw="discard" data-k="${esc(k)}">${L("ยกเลิกทั้งหมด", "Discard workout")}</button>`
-          : `<button type="button" class="tw-lnk" data-tw="rest">${L("พักวันนี้", "Rest today")}</button><button type="button" class="tw-lnk" data-tw="add">${L("เลือกอย่างอื่น", "Pick another")}</button>`}</span>${go}</div></div>`;
+          : `<button type="button" class="tw-lnk" data-tw="rest">${L("พักวันนี้", "Rest today")}</button><button type="button" class="tw-lnk" data-tw="add">${L("เลือกอย่างอื่น", "Pick another")}</button>`}</span>${go}</div>${v ? "" : exList(k)}</div>`;
     };
     // cardio (and anything else) planned today, one row each
     const cardName = lead && PROGS[busy || (wKs.includes(pickK) ? pickK : lead)].name;

@@ -56,24 +56,27 @@ const srv = http.createServer((q, r) => {
     assert.match(r.cap, /8\+4\+3\+2/);
   });
 
-  await tc("prefill target/half/third; − / + per round, ✕ removes, + add round; total and button follow", async ({ p }) => {
+  await tc("plain set by default: ONE reps row = the row's suggestion; + add round turns it into rest-pause; − / + / ✕; total and button follow", async ({ p }) => {
     await openRp(p);
-    const tg = await p.evaluate(() => parseInt(sessEx()[0].r, 10) || 8);
-    assert.deepEqual(await rows(p), [tg, Math.max(1, Math.round(tg / 2)), Math.max(1, Math.round(tg / 3))], "no history: target, half, a third");
-    await p.click('#gen-body [data-p="0"]'); assert.equal((await rows(p))[0], tg + 1, "+ adds one");
-    await p.click('#gen-body [data-m="1"]'); assert.equal((await rows(p))[1], Math.max(1, Math.round(tg / 2) - 1), "− takes one");
+    const sug = await p.evaluate(() => { const e = sessEx()[0], ph = +document.getElementById("rp-" + e.id + "-0").placeholder; return ph > 0 ? ph : parseInt(e.r, 10) || 8; });
+    assert.deepEqual(await rows(p), [sug], "one round = the reps the row suggests");
+    assert.equal(await p.evaluate(() => !!document.getElementById("rps-sum") || !!document.querySelector("#gen-body .rps-hint")), false, "plain set: no rest-pause total / hint");
+    await p.click("#rps-add"); let r = await rows(p); assert.deepEqual(r, [sug, Math.max(1, Math.round(sug / 2))], "new round = half of the last");
+    await p.click('#gen-body [data-p="0"]'); assert.equal((await rows(p))[0], sug + 1, "+ adds one");
+    await p.click('#gen-body [data-m="1"]'); assert.equal((await rows(p))[1], Math.max(1, Math.round(sug / 2) - 1), "− takes one");
+    await p.click("#rps-add"); assert.equal((await rows(p)).length, 3);
     await p.click('#gen-body [data-x="2"]'); assert.equal((await rows(p)).length, 2, "✕ removes the round");
-    await p.click("#rps-add"); const r = await rows(p); assert.equal(r.length, 3); assert.equal(r[2], Math.max(1, Math.round(r[1] / 2)), "new round = half of the last");
-    const sum = r.reduce((a, b) => a + b, 0);
+    r = await rows(p); const sum = r.reduce((a, b) => a + b, 0);
     assert.equal(await p.textContent("#rps-sum"), String(sum)); assert.match(await p.textContent("#rps-save"), new RegExp(r.join("\\+") + " = " + sum));
     await setRounds(p, [0]); assert.equal(await p.isDisabled("#rps-save"), true, "nothing to save at 0");
   });
 
-  await tc("last session's rounds prefill the sheet; reps typed in the row win (one round, no mini)", async ({ p }) => {
+  await tc("last session's rounds are one tap away ('same as last time'); reps typed in the row win (one round, no mini)", async ({ p }) => {
     const id = await p.evaluate(() => sessEx()[0].id);
     await p.evaluate(id => { logs.push({ date: "2026-01-01", prog: draft.prog, ex: { [id]: [{ kg: 40, reps: 17, mini: [9, 5, 3] }] }, names: {}, dur: 3000 }); }, id);
     await openRp(p);
-    assert.deepEqual(await rows(p), [9, 5, 3], "same as last time");
+    assert.equal((await rows(p)).length, 1, "starts as a plain set");
+    await p.click("#rps-last"); assert.deepEqual(await rows(p), [9, 5, 3], "same as last time");
     await p.evaluate(() => closeGen());
     await p.evaluate(id => { const i = document.getElementById("rp-" + id + "-0"); i.value = "11"; i.dispatchEvent(new Event("input", { bubbles: true })); }, id);
     await openRp(p, true);
@@ -82,6 +85,13 @@ const srv = http.createServer((q, r) => {
     await p.click("#rps-save"); await p.waitForTimeout(400);
     const row = await p.evaluate(id => draft.ex[id][0], id);
     assert.equal(row.reps, "11"); assert.equal(row.ok, true); assert.equal(row.mini, undefined, "a single round is a normal set");
+  });
+
+  await tc("Save stays on screen with 4 rounds (sticky at the sheet bottom, 390x844 class phones)", async ({ p }) => {
+    await openRp(p); await setRounds(p, [8, 4, 3, 2]);
+    await p.waitForTimeout(300);
+    const b = await p.evaluate(() => document.getElementById("rps-save").getBoundingClientRect().bottom);
+    assert.ok(b <= 812, "save bottom " + b + " inside the 812px viewport");
   });
 
   await tc("saved workout log keeps total reps and mini; editing reps drops the caption", async ({ p }) => {

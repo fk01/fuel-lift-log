@@ -1,0 +1,6 @@
+/* review1 — full-app review round 1 (mock tab 70): set sheet Save always visible (sticky at the sheet bottom), ⚡ Rest-pause in the set bar (option B),
+   plan header holds "less", History date field wide enough for the whole date */
+html:root body #gen-sheet #gen-body .rps-act{position:sticky!important;bottom:0!important;z-index:2;margin:0!important;padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px))!important;flex-wrap:nowrap!important;background:#181818!important;border-top:1px solid rgb(var(--c-fg-rgb)/.12)}
+html:root body #v-gym#v-gym#v-gym #exs .ex .ls-bar>.ls-rpx{display:inline-flex;white-space:nowrap;padding:0 8px!important;align-items:center;justify-content:center;gap:6px;color:var(--c-accent)!important}
+html body #v-gym .tw-h .tw-hb{display:inline-flex;gap:16px;align-items:center}
+html body [data-mv][type=date]{min-width:8.5em}
