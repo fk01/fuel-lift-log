@@ -271,7 +271,8 @@ function icoPick(v,set){if(!set.includes(v))set=[v,...set];return `<input type="
 document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-ico]");if(!b)return;const g=b.closest(".le")||b.parentNode.parentNode;const inp=g.querySelector('[data-f="icon"]');if(inp)inp.value=b.dataset.ico;b.parentNode.querySelectorAll("[data-ico]").forEach(c=>c.setAttribute("aria-pressed",c===b))});
 
 /* ---------- today's plan: every program scheduled today, as a checklist ---------- */
-const TOD=[["am","เช้า"],["noon","กลางวัน"],["pm","เย็น"],["night","ค่ำ"]];
+const TOD=[["am","เช้า_w"],["noon","กลางวัน_w"],["pm","เย็น_w"],["night","ค่ำ_w"]];   // own keys: "เช้า"/"เย็น" are meal names (Breakfast/Dinner) in EN
+Object.assign(EN,{"เช้า_w":"Morning","กลางวัน_w":"Midday","เย็น_w":"Evening","ค่ำ_w":"Night"});
 const todRank=k=>{const p=PROGS[k],i=TOD.findIndex(q=>q[0]===p.tod);if(i>=0)return i;return isCardio(p)?(p.tag==="run"?.5:2.5):1.5};
 let SCHED=load("sched",null);   // plans {active, plans:[{id,name,n:1-7,slots:[program name]}]}: Day 1..N queue (train-week.js)
 let dayPlan=load("dayplan",{});const dp=()=>dayPlan.date===TODAY?dayPlan:(dayPlan={date:TODAY,add:[],del:[]});

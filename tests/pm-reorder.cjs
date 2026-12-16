@@ -51,7 +51,7 @@ const srv = http.createServer((q, r) => {
     const n = await p.evaluate(k => PROGS[k].ex.length, k);
     const row = p.locator("#pm-modal .pm-row").nth(n - 1);
     await row.scrollIntoViewIfNeeded();
-    const sc = () => p.evaluate(() => { const m = document.getElementById("pm-modal"); return m.scrollTop; });
+    const sc = () => p.evaluate(() => { const m = document.getElementById("pm-modal"); return m.scrollTop + m.querySelector(".modal-in").scrollTop; });   // the sheet panel scrolls (pm-sheet.css); was the overlay
     const s0 = await sc();
     assert.ok(s0 > 0, "editor is scrolled");
     await row.locator(".pm-more2").click();

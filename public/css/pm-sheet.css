@@ -1,0 +1,106 @@
+/* pm-sheet.css — program screens in the same style as the newer sheets (Log set sheet, plan tiles; mock tab 76):
+   Manage programs + Edit program become a bottom sheet (#181818, 22px top corners, grab bar, 20px title + ✕),
+   rows sit on rgb(fg/.06) cards with 12px corners, chips are 44px squares with 12px corners (yellow when on),
+   Place and Time of day are segmented controls, the Cancel/Save bar is the Log set footer (text Cancel + yellow Save).
+   Loaded last via data-io.js. Two ids (#pm-modal#pm-modal) beat the older one-id !important layers. */
+
+/* ---------- the sheet ---------- */
+html:root body #pm-modal#pm-modal{align-items:flex-end!important;justify-content:center!important;padding:0!important}
+html:root body #pm-modal#pm-modal>.modal-in{box-sizing:border-box!important;align-self:end!important;justify-self:stretch!important;width:100%!important;max-width:560px!important;max-height:calc(100dvh - max(40px, env(safe-area-inset-top,0px) + 8px))!important;margin:0 auto!important;
+  padding:32px 16px calc(24px + env(safe-area-inset-bottom,0px))!important;border-radius:22px 22px 0 0!important;border:1px solid rgb(var(--c-fg-rgb) / .18)!important;border-bottom:0!important;
+  background:#181818!important;box-shadow:0 8px 24px rgb(0 0 0 / .5)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;overflow-y:auto!important;overscroll-behavior:contain}
+/* while Cancel/Save shows, keep room under the last row (the bar is fixed on top of the sheet; app.css:1731 lost to the rule above) */
+html:root body:has(#tx-bar:not([hidden])) #pm-modal#pm-modal>.modal-in{padding-bottom:calc(var(--txh,120px) + env(safe-area-inset-bottom,0px))!important}
+html:root body #pm-modal#pm-modal>.modal-in::before{content:"";position:absolute;top:12px;left:50%;width:40px;height:5px;margin-left:-20px;border-radius:4px;background:rgb(255 255 255 / .2)}
+html:root body #pm-modal#pm-modal .row-head{min-height:44px;margin:0 0 8px!important;padding:0 48px 0 0!important;background:none!important;border:0!important}
+html:root body #pm-modal#pm-modal #pm-body{gap:8px!important}
+
+/* ---------- Manage programs: place headings + one card per program ---------- */
+html:root body #pm-modal#pm-modal #pm-body>.pick-h{margin:16px 0 0!important;padding:0!important;font:400 14px/20px var(--f-body)!important;color:var(--c-muted)!important;letter-spacing:0!important;text-transform:none!important;border:0!important}
+html:root body #pm-modal#pm-modal #pm-body>.pick-h:first-child{margin-top:0!important}
+html:root body #pm-modal#pm-modal .pm-li{display:flex!important;align-items:center!important;gap:4px!important;min-height:72px;margin:0!important;padding:0 4px 0 0!important;border:0!important;border-radius:12px!important;background:rgb(var(--c-fg-rgb) / .06)!important;box-shadow:none!important}
+html:root body #pm-modal#pm-modal .pm-li .pm-open{flex:1 1 auto;min-width:0;display:flex!important;flex-wrap:wrap;align-items:baseline;align-content:center;column-gap:0;row-gap:2px;min-height:72px;padding:12px 8px 12px 16px!important;background:none!important;border:0!important;box-shadow:none!important;text-align:left!important;color:var(--c-fg)!important}
+html:root body #pm-modal#pm-modal .pm-li .pm-open b{flex:0 0 100%;font:700 17px/24px var(--f-body)!important;color:var(--c-white,#fff)!important;overflow-wrap:anywhere}
+html:root body #pm-modal#pm-modal .pm-li .pm-open small{display:inline!important;margin:0!important;font:400 14px/20px var(--f-body)!important;color:var(--c-muted)!important}
+html:root body #pm-modal#pm-modal .pm-li .pm-open small:empty{display:none!important}
+html:root body #pm-modal#pm-modal .pm-li .pm-open small:not(:empty)+small::before{content:"\00a0·\00a0"}
+html:root body #pm-modal#pm-modal .pm-li .pm-li-act{flex:none;display:flex;margin:0!important}
+html:root body #pm-modal#pm-modal .pm-li .pm-more{width:44px!important;min-width:44px!important;height:44px!important;min-height:44px!important;padding:0!important;border:0!important;border-radius:12px!important;background:none!important;box-shadow:none!important;color:var(--c-muted)!important;font-size:15px!important;letter-spacing:1px}
+html:root body #pm-modal#pm-modal #pm-body>.btn.primary{margin-top:16px!important;min-height:48px!important;border-radius:12px!important;background:var(--c-accent)!important;color:#111!important;border:0!important;box-shadow:none!important;font:700 17px/24px var(--f-body)!important}
+html:root body #pm-modal#pm-modal #pm-body>.btn.text{min-height:44px!important;color:var(--c-muted)!important;font:400 14px/20px var(--f-body)!important;background:none!important;border:0!important}
+
+/* ---------- Edit program ---------- */
+/* "‹ All programs" = a plain text link on the left, like "+ Add exercise" in the workout */
+html:root body #pm-modal#pm-modal #pm-body>.btn.sm:first-child{justify-self:start!important;align-self:start!important;min-height:44px!important;padding:0!important;margin:-8px 0 0!important;background:none!important;border:0!important;box-shadow:none!important;color:var(--c-accent)!important;font:400 15px/20px var(--f-body)!important}
+html:root body #pm-modal#pm-modal #pm-body>.ex{gap:16px!important}
+html:root body #pm-modal#pm-modal #pm-body input[data-f]{box-sizing:border-box;width:100%;min-height:48px!important;padding:12px 16px!important;border:0!important;border-radius:12px!important;background:rgb(var(--c-fg-rgb) / .06)!important;box-shadow:none!important;color:var(--c-white,#fff)!important}
+html:root body #pm-modal#pm-modal #pm-body input[data-f="name"]{font:700 21px/28px var(--f-body)!important;min-height:56px!important}
+html:root body #pm-modal#pm-modal #pm-body input[data-f="sub"]{font:400 17px/24px var(--f-body)!important;color:var(--c-fg)!important;margin-top:-8px!important}
+html:root body #pm-modal#pm-modal #pm-body input[data-f]::placeholder{color:var(--c-muted);opacity:1}
+html:root body #pm-modal#pm-modal #pm-body input[data-f]:focus-visible{outline:2px solid var(--c-accent)!important;outline-offset:0}
+/* stats: three small cards */
+html:root body #pm-modal#pm-modal .pm-stats{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;gap:8px!important;padding:0!important;background:none!important;border:0!important}
+html:root body #pm-modal#pm-modal .pm-stats>div{display:flex;flex-direction:column;gap:2px;min-width:0;padding:12px!important;border-radius:12px!important;background:rgb(var(--c-fg-rgb) / .06)!important;font:400 14px/20px var(--f-body)!important;color:var(--c-muted)!important;letter-spacing:0!important;text-transform:none!important}
+html:root body #pm-modal#pm-modal .pm-stats b{font:700 17px/24px var(--f-num,ui-monospace,monospace)!important;color:var(--c-white,#fff)!important;overflow-wrap:anywhere}
+/* warm-up: one card with the switch on the right */
+html:root body #pm-modal#pm-modal .pm-wu{gap:0!important;padding:0 16px!important;border-radius:12px!important;background:rgb(var(--c-fg-rgb) / .06)!important}
+html:root body #pm-modal#pm-modal .pm-wuh{min-height:56px;display:flex;align-items:center;justify-content:space-between}
+html:root body #pm-modal#pm-modal .pm-wuh b{font:400 17px/24px var(--f-body)!important;color:var(--c-white,#fff)!important}
+/* switch: same 46×28 look, 44px tall tap area (transparent border); off = grey knob, on = yellow track */
+html:root body #pm-modal#pm-modal .pm-tg{box-sizing:content-box!important;width:46px!important;height:28px!important;padding:0!important;margin-right:-8px!important;border:8px solid transparent!important;border-radius:22px!important;background-clip:padding-box!important;background-color:rgb(var(--c-fg-rgb) / .18)!important}
+html:root body #pm-modal#pm-modal .pm-tg::after{background:var(--c-muted)!important}
+html:root body #pm-modal#pm-modal .pm-tg.on{background-color:var(--c-accent)!important}
+html:root body #pm-modal#pm-modal .pm-tg.on::after{background:#111!important}
+html:root body #pm-modal#pm-modal .pm-tg:focus-visible{outline:2px solid var(--c-accent)!important;outline-offset:-6px}
+html:root body #pm-modal#pm-modal .pm-wur{min-height:48px;border-top:1px solid rgb(var(--c-fg-rgb) / .1)}
+html:root body #pm-modal#pm-modal .pm-wuadd{min-height:48px!important;padding:0!important;border-top:1px solid rgb(var(--c-fg-rgb) / .1)!important;width:100%!important;color:var(--c-accent)!important;font:400 15px/20px var(--f-body)!important}
+/* field labels: 14px muted, sentence case */
+html:root body #pm-modal#pm-modal #pm-body .label{margin:8px 0 -8px!important;font:400 14px/20px var(--f-body)!important;color:var(--c-muted)!important;letter-spacing:0!important;text-transform:none!important}
+/* Place + Time of day: segmented control (same as the plan tile picker) */
+html:root body #pm-modal#pm-modal :is(.pm-loc,[data-todc]){display:grid!important;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:4px!important;padding:4px!important;border-radius:12px!important;background:rgb(var(--c-fg-rgb) / .06)!important;flex-wrap:nowrap!important}
+html:root body #pm-modal#pm-modal :is(.pm-loc,[data-todc]) .chip{min-width:0;min-height:44px!important;padding:0 4px!important;border:0!important;border-radius:8px!important;background:none!important;box-shadow:none!important;color:var(--c-muted)!important;font:400 15px/20px var(--f-body)!important;text-decoration:none!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html:root body #pm-modal#pm-modal :is(.pm-loc,[data-todc]) .chip[aria-pressed="true"]{background:#2f3237!important;color:var(--c-white,#fff)!important;font-weight:700!important;box-shadow:inset 0 0 0 1px rgb(255 201 60 / .6)!important}
+/* 4+ places: two per row so names stay readable */
+html:root body #pm-modal#pm-modal .pm-loc:has(.chip:nth-child(4)){grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+/* Days: 7 square chips, yellow when on (like the RIR chips in Log set) */
+html:root body #pm-modal#pm-modal .chips.days{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:4px!important}
+html:root body #pm-modal#pm-modal .chips.days .chip{width:auto!important;height:44px!important;min-height:44px!important;padding:0!important;border-radius:12px!important;border:1px solid rgb(255 255 255 / .16)!important;background:rgb(255 255 255 / .04)!important;color:var(--c-white,#fff)!important;box-shadow:none!important;font:700 15px/20px var(--f-body)!important}
+html:root body #pm-modal#pm-modal .chips.days .chip[aria-pressed="true"]{background:var(--c-accent)!important;border-color:var(--c-accent)!important;color:#111!important}
+/* exercise list: one card per exercise */
+html:root body #pm-modal#pm-modal .pm-hint{margin:8px 0 -8px!important;font:400 14px/20px var(--f-body)!important;color:var(--c-muted)!important;border:0!important;padding:0!important}
+html:root body #pm-modal#pm-modal .pm-ex{gap:8px!important;border-top:0!important;padding-top:0!important}
+/* card = number + name on top, "[2] sets × [5] reps  ⋯" below the name, so long names keep one or two lines */
+html:root body #pm-modal#pm-modal .pm-row{display:grid!important;grid-template-columns:44px minmax(0,1fr)!important;align-items:start!important;gap:4px 12px!important;margin:0!important;padding:12px 4px 4px 12px!important;border:0!important;border-radius:12px!important;background:rgb(var(--c-fg-rgb) / .06)!important;box-shadow:none!important}
+html:root body #pm-modal#pm-modal .pm-row .pm-top{display:contents!important}
+html:root body #pm-modal#pm-modal .pm-row .pi-no{grid-column:1!important;grid-row:1!important;flex:none;width:44px!important;height:44px!important;min-width:44px!important;display:grid!important;place-items:center;border-radius:12px!important;border:0!important;background:rgb(var(--c-fg-rgb) / .1)!important;color:var(--c-fg)!important;font:700 15px/1 var(--f-num,ui-monospace,monospace)!important;font-style:normal!important}
+html:root body #pm-modal#pm-modal .pm-row .nm{grid-column:2!important;grid-row:1!important;padding-right:8px!important;min-width:0;display:flex!important;flex-direction:column;gap:0!important;padding-top:8px}
+html:root body #pm-modal#pm-modal .pm-row .nm b{font:700 17px/24px var(--f-body)!important;color:var(--c-white,#fff)!important;overflow-wrap:anywhere}
+html:root body #pm-modal#pm-modal .pm-row .mg{align-self:flex-start;min-height:44px!important;margin:-12px 0 -8px!important;padding:0!important;background:none!important;border:0!important;color:var(--c-muted)!important;font:400 14px/20px var(--f-body)!important;text-align:left}
+html:root body #pm-modal#pm-modal .pm-row .pm-ctl{display:flex!important;align-items:center!important;gap:8px!important;grid-column:2!important;grid-row:2!important;margin:0!important;padding:0!important;border:0!important}
+html:root body #pm-modal#pm-modal .pm-row .pm-n{display:inline-flex!important;align-items:center!important;gap:8px!important;width:auto!important;min-width:0!important;margin:0!important;padding:0!important;border:0!important;background:none!important}
+html:root body #pm-modal#pm-modal .pm-row .pm-n small{display:inline!important;font:400 14px/20px var(--f-body)!important;color:var(--c-muted)!important}
+html:root body #pm-modal#pm-modal .pm-row .pm-n input{box-sizing:border-box;width:48px!important;min-width:48px!important;height:44px!important;padding:0!important;border:0!important;border-radius:8px!important;background:rgb(var(--c-fg-rgb) / .1)!important;box-shadow:none!important;color:var(--c-white,#fff)!important;font:700 17px/44px var(--f-num,ui-monospace,monospace)!important;text-align:center!important}
+html:root body #pm-modal#pm-modal .pm-row .pm-n input[data-pad="rng"]{width:64px!important;min-width:64px!important}
+html:root body #pm-modal#pm-modal .pm-row .pm-n input:focus-visible{outline:2px solid var(--c-accent)!important;outline-offset:0}
+html:root body #pm-modal#pm-modal .pm-row .pm-x{align-self:center!important;margin:0!important;color:var(--c-muted)!important;font-size:14px!important}
+html:root body #pm-modal#pm-modal .pm-row .pm-more2{margin-left:auto!important;width:44px!important;min-width:44px!important;height:44px!important;padding:0!important;border:0!important;border-radius:12px!important;background:none!important;color:var(--c-muted)!important;font-size:17px!important}
+/* the card being dragged lifts off: opaque + shadow (glass-cards.css .pm-drag lost to the card rule above) */
+html:root body #pm-modal#pm-modal .pm-row.pm-drag{background:#2f3237!important;box-shadow:0 10px 30px rgb(0 0 0 / .45)!important}
+/* + Add exercise = the dashed "+ Add round" button of Log set */
+html:root body #pm-modal#pm-modal .ex>[data-add]{justify-self:stretch!important;width:100%!important;min-height:48px!important;height:auto!important;border:1px dashed rgb(255 255 255 / .28)!important;border-radius:12px!important;background:none!important;box-shadow:none!important;color:var(--c-fg)!important;font:400 15px/20px var(--f-body)!important}
+
+/* ---------- Cancel / Save bar while a program is edited = the Log set footer ---------- */
+html:root body:has(#pm-modal:not([hidden])) #tx-bar#tx-bar{background:#181818!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-top:1px solid rgb(var(--c-fg-rgb) / .12)!important;box-shadow:none!important;padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px))!important}
+html:root body:has(#pm-modal:not([hidden])) #tx-bar#tx-bar .tx-btns{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;max-width:528px;margin:0 auto}
+html:root body:has(#pm-modal:not([hidden])) #tx-bar#tx-bar .btn:not(.primary){min-height:48px!important;padding:0 4px!important;background:none!important;border:0!important;color:rgb(var(--c-fg-rgb) / .75)!important;font:400 15px/20px var(--f-body)!important}
+html:root body:has(#pm-modal:not([hidden])) #tx-bar#tx-bar .btn.primary{flex:0 1 200px!important;width:auto!important;min-height:48px!important;padding:0 20px!important;border:0!important;border-radius:12px!important;background:var(--c-accent)!important;color:#111!important;box-shadow:none!important;font:700 17px/24px var(--f-body)!important;opacity:1!important}
+html:root body:has(#pm-modal:not([hidden])) #tx-bar#tx-bar .btn.primary:disabled{background:#2f3237!important;color:var(--c-muted)!important}
+
+/* ---------- program ⋯ sheet: actions in grouped cards (open/edit · order · share/copy/move · delete) ---------- */
+html:root body #gen-sheet #gen-body .pm-menu.pm-grp{display:block!important;margin:0!important;padding:0 0 0 16px!important;border:0!important;border-radius:12px!important;background:rgb(var(--c-fg-rgb) / .06)!important;box-shadow:none!important;overflow:hidden}
+html:root body #gen-sheet #gen-body .pm-grp .menu-row{display:flex!important;align-items:center!important;gap:16px!important;width:100%;min-height:52px!important;margin:0!important;padding:8px 16px 8px 0!important;border:0!important;border-radius:0!important;border-top:1px solid rgb(var(--c-fg-rgb) / .1)!important;background:none!important;box-shadow:none!important;text-align:left;color:var(--c-white,#fff)!important}
+html:root body #gen-sheet #gen-body .pm-grp .menu-row:first-child{border-top:0!important}
+html:root body #gen-sheet #gen-body .pm-grp .menu-row .mi{flex:none;width:24px!important;height:24px!important;min-width:24px!important;display:grid!important;place-items:center;margin:0!important;padding:0!important;background:none!important;border:0!important;color:var(--c-muted)!important;font-size:17px!important}
+html:root body #gen-sheet #gen-body .pm-grp .menu-row .mt{flex:1 1 auto;min-width:0;display:flex!important;align-items:baseline;justify-content:space-between;gap:8px;font:400 17px/24px var(--f-body)!important;color:var(--c-white,#fff)!important}
+html:root body #gen-sheet #gen-body .pm-grp .menu-row .mt small{flex:none;font:400 14px/20px var(--f-body)!important;color:var(--c-muted)!important;margin:0!important}
+html:root body #gen-sheet #gen-body .pm-grp .menu-row:focus-visible{outline:2px solid var(--c-accent)!important;outline-offset:-2px}
