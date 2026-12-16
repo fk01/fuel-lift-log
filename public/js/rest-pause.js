@@ -65,9 +65,11 @@ function render(){const body=document.getElementById("gen-body");if(!body||!st)r
   body.querySelectorAll("[data-x]").forEach(b=>b.addEventListener("click",()=>{st.R.splice(+b.dataset.x,1);render()}));
   body.querySelector("#rps-add")?.addEventListener("click",()=>{const l=st.R[st.R.length-1]||parseInt(e.r,10)||8;st.R.push(Math.max(1,Math.round(l/2)));render()});
   body.querySelector("#rps-last")?.addEventListener("click",()=>{st.R=L.slice();render()});
-  sv.addEventListener("click",()=>{const g=st.R.filter(x=>x>0);if(sum(g)>0)commit(g)});
-  body.querySelector("#rps-clear")?.addEventListener("click",()=>{const {card,e,i}=st,ok=card.isConnected?card.querySelector(`#ok-${CSS.escape(e.id)}-${i}`):null;st=null;closeGen();const row=rowsOf(e)[i];if(row)delete row.mini;if(ok&&ok.checked)ok.click()})}
-function commit(rounds){const {e,i,kg:kgv}=st,id=CSS.escape(e.id),tot=sum(rounds);
+  sv.addEventListener("click",()=>{const g=st.R.filter(x=>x>0);if(!(sum(g)>0))return;
+    if(isBlankWorkoutWeight(st.kg)&&(draft.fromHist||!allowsBlankWorkoutWeight(e))){toast(t("ใส่น้ำหนักก่อนติ๊ก"));openPad(kgIn);return}   // cleared weight: same rule as the tick, ask here instead of after the sheet closed
+    commit(g)});
+  body.querySelector("#rps-clear")?.addEventListener("click",()=>{clearTimeout(clk);clk=0;const {card,e,i}=st,ok=card.isConnected?card.querySelector(`#ok-${CSS.escape(e.id)}-${i}`):null;st=null;closeGen();const row=rowsOf(e)[i];if(row)delete row.mini;if(ok&&ok.checked)ok.click()})}
+function commit(rounds){clearTimeout(clk);clk=0;const {e,i,kg:kgv}=st,id=CSS.escape(e.id),tot=sum(rounds);
   const card=[...box.querySelectorAll(":scope>.ex")][sessEx().indexOf(e)];   // re-query: the card may have been re-rendered while the sheet was open
   const rp=card?.querySelector(`#rp-${id}-${i}`),ok=card?.querySelector(`#ok-${id}-${i}`),row=rowsOf(e)[i];st=null;closeGen();
   if(!rp||!ok||!row){toast(t("ไม่พบเซ็ตนี้ ลองใหม่"));return}
