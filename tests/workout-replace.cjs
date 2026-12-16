@@ -91,6 +91,56 @@ const srv = http.createServer((q, r) => {
     assert.ok(rec.ex[picked], "replacement saved");
   });
 
+  await tc("search finds catalog exercises (not only the own library) and picks one", async ({ p }) => {
+    await p.waitForFunction(() => Array.isArray(CAT) && CAT.length > 100, null, { timeout: 10000 });
+    const want = await p.evaluate(() => { const own = new Set(EXLIB.map(x => x.id));
+      const c = CAT.find(x => /^barbell lunge$/i.test(x.n)); return c && !own.has(c.id) ? c.id : null; });
+    assert.ok(want, "Barbell Lunge is a catalog-only exercise in this fixture");
+    await p.click("#exs .pg-on .wl-rep");
+    await p.waitForSelector("#gen-sheet:not([hidden]) .rp-opt");
+    await p.click("#gen-sheet .rp-q");
+    await p.keyboard.type("lunge");
+    await p.waitForSelector(`#gen-sheet .rp-opt[data-rp="${want}"]`, { timeout: 3000 });
+    const s = await p.evaluate(() => [...document.querySelectorAll("#gen-sheet .rp-list .rp-opt")].map(o => ({ n: o.querySelector("b") && o.querySelector("b").textContent, card: o.classList.contains("lib-row") })));
+    assert.ok(s.length > 1, "several lunge results");
+    assert.ok(s.every(x => /lunge/i.test(x.n)), "every result matches the query: " + s.map(x => x.n).join(", "));
+    assert.ok(s.every(x => x.card), "catalog results use the image cards");
+    await p.click(`#gen-sheet .rp-opt[data-rp="${want}"]`);
+    await p.waitForTimeout(250);
+    const after = await p.evaluate(id => ({ cur: sessEx()[0].id, inLib: EXLIB.some(x => x.id === id), saved: JSON.parse(localStorage.getItem("exlib")).some(x => x.id === id) }), want);
+    assert.equal(after.cur, want, "session uses the catalog exercise");
+    assert.ok(after.inLib && after.saved, "picked catalog exercise joins the library");
+  });
+
+  await tc("search typed before the catalog loads fills in once it arrives; cancel stops it", async ({ p }) => {
+    await p.waitForFunction(() => Array.isArray(CAT) && CAT.length > 100, null, { timeout: 10000 });
+    await p.evaluate(() => { window.__cat = CAT; CAT = null; catLoading = true; });   // pretend the catalog is still loading
+    await p.click("#exs .pg-on .wl-rep");
+    await p.waitForSelector("#gen-sheet:not([hidden]) .rp-q");
+    await p.click("#gen-sheet .rp-q"); await p.keyboard.type("lunge");
+    await p.waitForTimeout(150);
+    await p.evaluate(() => { CAT = window.__cat; catLoading = false; });
+    await p.waitForFunction(() => [...document.querySelectorAll("#gen-sheet .rp-opt b")].some(b => /barbell lunge/i.test(b.textContent)), null, { timeout: 3000 });
+    await p.evaluate(() => { CAT = null; catLoading = true; });
+    await p.fill("#gen-sheet .rp-q", "squat");
+    await p.click("#gen-sheet [data-gen-close]");
+    await p.evaluate(() => { CAT = window.__cat; catLoading = false; });
+    await p.waitForTimeout(900);   // the pending redraw must not throw or reopen anything
+    assert.ok(await p.evaluate(() => document.getElementById("gen-sheet").hidden), "sheet stays closed");
+  });
+
+  await tc("search with no match shows the empty note; a chip clears the search", async ({ p }) => {
+    await p.click("#exs .pg-on .wl-rep");
+    await p.waitForSelector("#gen-sheet:not([hidden]) .rp-opt");
+    await p.fill("#gen-sheet .rp-q", "zzqxnotanexercise");
+    await p.waitForTimeout(150);
+    assert.equal(await p.locator("#gen-sheet .rp-list .rp-opt").count(), 0);
+    await p.click('#gen-sheet [data-rm="all"]');
+    await p.waitForTimeout(150);
+    assert.equal(await p.inputValue("#gen-sheet .rp-q"), "");
+    assert.ok(await p.locator("#gen-sheet .rp-list .rp-opt").count() > 0);
+  });
+
   await tc("replace while editing a past workout moves its sets", async ({ p }) => {
     await p.evaluate(() => { cancelProg(); logs = [{ date: "2026-11-12", prog: "push", loc: "gym", ex: { "chest-press": [{ kg: 40, reps: 8 }, { kg: 40, reps: 7 }], "incline-db": [{ kg: 12, reps: 8 }] } }]; save("gymlog", logs); renderSessions(); });
     await p.locator("#tab-more").dispatchEvent("click"); await p.locator('[data-sv-go="hist"]').dispatchEvent("click");
