@@ -23,3 +23,7 @@ html body #gen-body .rps-act .btn{min-height:56px!important;font-size:17px}
 #gen-body .rps-foot button{min-height:44px;padding:0 12px;border:0;background:transparent;color:rgb(var(--c-fg-rgb)/.75);font:inherit;font-size:var(--t-sm,14px);cursor:pointer}
 #gen-body .rps-hint{display:flex;gap:8px;align-items:flex-start;margin:0;padding:12px 16px;border-radius:16px;background:rgb(var(--c-fg-rgb)/.06);font-size:var(--t-sm,14px);line-height:1.45;color:rgb(var(--c-fg-rgb)/.8)}
 #gen-body .rps-hint svg{flex:none;margin-top:2px}
+#gen-body .rps-clock{margin:0;text-align:center;font-family:var(--f-num);font-size:40px;font-weight:600;line-height:1.1;letter-spacing:.02em;color:var(--c-fg);font-variant-numeric:tabular-nums}
+#gen-body .rps-clock .rps-ss{font-weight:700;color:var(--c-accent)}
+#gen-body .rps-kg{display:grid;grid-template-columns:64px minmax(0,1fr) 44px;align-items:center;gap:8px;padding:4px 8px;border-radius:12px;background:rgb(var(--c-fg-rgb)/.06)}
+#gen-body .rps-u{text-align:center;font-size:var(--t-sm,14px);color:rgb(var(--c-fg-rgb)/.75)}

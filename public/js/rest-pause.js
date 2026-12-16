@@ -1,7 +1,7 @@
 // rest-pause.js — rest-pause / myo-reps set: several mini-rounds (8+4+3+2) with a short rest count as ONE set. The lifter does every round first, then enters them all at once (no timer).
 // Classic script: shares globals with the other files in /js (load order is set in index.html).
 // Row keeps `reps` = total (so volume, PR, history keep working) and `mini` = [8,4,3,2].
-Object.assign(EN,{"รอบ":"Round","ครั้ง_r":"reps","นับเป็น 1 เซ็ต":"counts as 1 set","เป้า_r":"target","ลด_r":"Less, round","เพิ่ม_r":"More, round","ลบ_r":"Remove round","เพิ่มรอบ":"Add round","ใช้แบบครั้งก่อน":"Same as last time","บันทึกเซ็ต":"Save","ใส่จำนวนครั้ง":"Enter reps","Rest-pause · กรอกทีเดียว":"Rest-pause · enter once","เล่นต่อเนื่อง พักสั้นๆ นับในใจ จนรอบไหนได้ไม่ถึง 5 ครั้งก็หยุด แล้วค่อยมากรอกทีเดียว":"Keep going with short rests, count in your head, stop when a round is under 5 reps, then enter it all at once","ไม่พบเซ็ตนี้ ลองใหม่":"Set not found, try again"});
+Object.assign(EN,{"รอบ":"Round","ครั้ง_r":"reps","นับเป็น 1 เซ็ต":"counts as 1 set","เป้า_r":"target","ลด_r":"Less, round","เพิ่ม_r":"More, round","ลบ_r":"Remove round","เพิ่มรอบ":"Add round","ใช้แบบครั้งก่อน":"Same as last time","บันทึกเซ็ต":"Save","ใส่จำนวนครั้ง":"Enter reps","Rest-pause · กรอกทีเดียว":"Rest-pause · enter once","เล่นต่อเนื่อง พักสั้นๆ นับในใจ จนรอบไหนได้ไม่ถึง 5 ครั้งก็หยุด แล้วค่อยมากรอกทีเดียว":"Keep going with short rests, count in your head, stop when a round is under 5 reps, then enter it all at once","ไม่พบเซ็ตนี้ ลองใหม่":"Set not found, try again","เวลาตอนนี้":"Time now","น้ำหนัก_r":"Weight","ลดน้ำหนัก_r":"Less weight","เพิ่มน้ำหนัก_r":"More weight"});
 (()=>{
 const box=document.getElementById("exs");if(!box)return;
 const MIN_REPS=5,MAX_ROUNDS=8;   // a round under 5 reps = out of gas: stop there (a hint only; rounds are entered after the set)
@@ -29,13 +29,23 @@ const clampN=v=>Math.max(0,Math.min(999,Math.floor(+v||0)));
 // Rounds of this set in the last session before this workout's day (same exercise, same set number; else its last set): mini if it was a rest-pause set, else the plain reps.
 function lastRounds(e,i){const before=draft.day||DAY;let l=null;for(const x of logs)if(x&&x.ex&&x.date<before&&Array.isArray(x.ex[e.id])&&x.ex[e.id].length&&(!l||x.date>=l.date))l=x;if(!l)return null;
   const s=l.ex[e.id],r=s[i]||s[s.length-1];if(!r)return null;return Array.isArray(r.mini)&&r.mini.length>1?r.mini.map(clampN):+r.reps>0?[clampN(r.reps)]:null}
+// Live wall clock hh:mm:ss on the sheet so the lifter can count the ~10s rests between rounds (one tick per second, only while the sheet is open).
+const p2=n=>String(n).padStart(2,"0");
+function clockHtml(){const d=new Date();return `<span class="rps-hm">${p2(d.getHours())}:${p2(d.getMinutes())}:</span><b class="rps-ss">${p2(d.getSeconds())}</b>`}
+let clk=0;
+function tick(){const c=document.getElementById("rps-clock"),sh=document.getElementById("gen-sheet");
+  if(!st||!c||!sh||sh.hidden){clearTimeout(clk);clk=0;return}
+  c.innerHTML=clockHtml();clk=setTimeout(tick,1000-Date.now()%1000+5)}
+function startClock(){clearTimeout(clk);clk=setTimeout(tick,1000-Date.now()%1000+5)}
 function render(){const body=document.getElementById("gen-body");if(!body||!st)return;
-  const {e,i,R,L}=st,r=rowsOf(e)[i]||{},u=e.u||"kg",kg=+r.kg>0?`${toDisp(r.kg,u)} ${u}`:"",good=R.filter(x=>x>0),tot=sum(good);
+  const {e,i,R,L}=st,r=rowsOf(e)[i]||{},u=e.u||"kg",good=R.filter(x=>x>0),tot=sum(good);
   const rows=R.map((x,k)=>`<li><span class="rps-rl">${t("รอบ")} ${k+1}</span><div class="rps-step"><button type="button" class="rps-pm" data-m="${k}" aria-label="${t("ลด_r")} ${k+1}">−</button><input type="number" readonly inputmode="none" data-pad="reps" class="rps-in" id="rps-in-${k}" data-k="${k}" value="${x}" aria-label="${t("รอบ")} ${k+1}"><button type="button" class="rps-pm" data-p="${k}" aria-label="${t("เพิ่ม_r")} ${k+1}">+</button></div>${R.length>1?`<button type="button" class="rps-x" data-x="${k}" aria-label="${t("ลบ_r")} ${k+1}">✕</button>`:'<span class="rps-x" aria-hidden="true"></span>'}</li>`).join("");
   const last=L&&L.length>1&&L.join("+")!==R.join("+")?`<button type="button" class="rps-last" id="rps-last">${t("ใช้แบบครั้งก่อน")} <b>${L.join(" + ")}</b></button>`:"";
   body.querySelector(".rps")?.remove();
   body.insertAdjacentHTML("beforeend",`<div class="rps">
-    <p class="rps-sub"><b>${esc(e.n)}</b><span>${t("เซ็ต")} ${i+1}${kg?" · "+esc(kg):""}${e.r?` · ${t("เป้า_r")} ${esc(e.r)} ${t("ครั้ง_r")}`:""}</span></p>
+    <p class="rps-clock" id="rps-clock" role="timer" aria-label="${t("เวลาตอนนี้")}">${clockHtml()}</p>
+    <p class="rps-sub"><b>${esc(e.n)}</b><span>${t("เซ็ต")} ${i+1}${e.r?` · ${t("เป้า_r")} ${esc(e.r)} ${t("ครั้ง_r")}`:""}</span></p>
+    <div class="rps-kg"><span class="rps-rl">${t("น้ำหนัก_r")}</span><div class="rps-step"><button type="button" class="rps-pm" id="rps-kg-m" aria-label="${t("ลดน้ำหนัก_r")}">−</button><input type="number" readonly inputmode="none" data-pad="kg" class="rps-in rps-kgv" id="rps-kg" value="${st.kg}" placeholder="0" aria-label="${t("น้ำหนัก_r")} (${u})"><button type="button" class="rps-pm" id="rps-kg-p" aria-label="${t("เพิ่มน้ำหนัก_r")}">+</button></div><span class="rps-u">${esc(u)}</span></div>
     ${last}<ol class="rps-rows">${rows}</ol>
     ${R.length<MAX_ROUNDS?`<button type="button" class="rps-add" id="rps-add">+ ${t("เพิ่มรอบ")}</button>`:""}
     <p class="rps-tot"><b id="rps-sum">${tot}</b> ${t("ครั้ง_r")} · <span id="rps-n">${good.length}</span> ${typeof lang!=="undefined"&&lang!=="th"?"rounds":"รอบ"} · ${t("นับเป็น 1 เซ็ต")}</p>
@@ -45,7 +55,11 @@ function render(){const body=document.getElementById("gen-body");if(!body||!st)r
   </div>`);
   const sv=body.querySelector("#rps-save"),sync=()=>{const g=st.R.filter(x=>x>0),n=sum(g);body.querySelector("#rps-sum").textContent=n;body.querySelector("#rps-n").textContent=g.length;
     sv.disabled=!(n>0);sv.querySelector("#rps-save-t").textContent=n>0?`${t("บันทึกเซ็ต")} · ${g.length>1?g.join("+")+" = ":""}${n} ${t("ครั้ง_r")}`:t("ใส่จำนวนครั้ง")};sync();
-  body.querySelectorAll(".rps-in").forEach(inp=>inp.addEventListener("input",()=>{st.R[+inp.dataset.k]=clampN(inp.value);sync()}));
+  const kgStep=u==="lb"?5:2.5,kgIn=body.querySelector("#rps-kg"),kgSet=v=>{st.kg=v===""?"":Math.max(0,Math.round(v*100)/100);kgIn.value=st.kg};
+  kgIn.addEventListener("input",()=>kgSet(kgIn.value===""?"":+kgIn.value||0));
+  body.querySelector("#rps-kg-m").addEventListener("click",()=>kgSet(Math.max(0,(+st.kg||0)-kgStep)));
+  body.querySelector("#rps-kg-p").addEventListener("click",()=>kgSet((+st.kg||0)+kgStep));
+  body.querySelectorAll(".rps-in:not(.rps-kgv)").forEach(inp=>inp.addEventListener("input",()=>{st.R[+inp.dataset.k]=clampN(inp.value);sync()}));
   body.querySelectorAll("[data-m]").forEach(b=>b.addEventListener("click",()=>{const k=+b.dataset.m;st.R[k]=Math.max(1,st.R[k]-1);render()}));
   body.querySelectorAll("[data-p]").forEach(b=>b.addEventListener("click",()=>{const k=+b.dataset.p;st.R[k]=Math.min(999,st.R[k]+1);render()}));
   body.querySelectorAll("[data-x]").forEach(b=>b.addEventListener("click",()=>{st.R.splice(+b.dataset.x,1);render()}));
@@ -53,10 +67,11 @@ function render(){const body=document.getElementById("gen-body");if(!body||!st)r
   body.querySelector("#rps-last")?.addEventListener("click",()=>{st.R=L.slice();render()});
   sv.addEventListener("click",()=>{const g=st.R.filter(x=>x>0);if(sum(g)>0)commit(g)});
   body.querySelector("#rps-clear")?.addEventListener("click",()=>{const {card,e,i}=st,ok=card.isConnected?card.querySelector(`#ok-${CSS.escape(e.id)}-${i}`):null;st=null;closeGen();const row=rowsOf(e)[i];if(row)delete row.mini;if(ok&&ok.checked)ok.click()})}
-function commit(rounds){const {e,i}=st,id=CSS.escape(e.id),tot=sum(rounds);
+function commit(rounds){const {e,i,kg:kgv}=st,id=CSS.escape(e.id),tot=sum(rounds);
   const card=[...box.querySelectorAll(":scope>.ex")][sessEx().indexOf(e)];   // re-query: the card may have been re-rendered while the sheet was open
   const rp=card?.querySelector(`#rp-${id}-${i}`),ok=card?.querySelector(`#ok-${id}-${i}`),row=rowsOf(e)[i];st=null;closeGen();
   if(!rp||!ok||!row){toast(t("ไม่พบเซ็ตนี้ ลองใหม่"));return}
+  const kb=card.querySelector(`#kg-${id}-${i}`);if(kb&&kgv!==undefined&&String(kgv)!==kb.value){kb.value=String(kgv);kb.dispatchEvent(new Event("input",{bubbles:true}))}   // weight changed on the sheet → the row's own kg box (same path as typing it)
   const was=ok.checked;rp.value=String(tot);rp.dispatchEvent(new Event("input",{bubbles:true}));
   if(rounds.length>1)row.mini=rounds.slice();else delete row.mini;   // after the input event: a typed total clears mini
   if(!was)ok.click();   // the app's own tick → rest timer, fold, hero
@@ -72,7 +87,8 @@ function ensureKg(card,e,i){const rows=rowsOf(e),r=rows[i];if(allowsBlankWorkout
 function open(card,e,i,prefill){const r=rowsOf(e)[i];if(!r)return;
   if(!ensureKg(card,e,i))return;
   const L=lastRounds(e,i),tg=parseInt(e.r,10)||8,typed=clampN(r.reps);   // prefill: this set's own rounds (editing) > reps typed in the row > last session > target, half, a third
-  st={card,e,i,L,R:prefill&&prefill.length?prefill.map(clampN):typed>0?[typed]:L?L.slice():[tg,Math.max(1,Math.round(tg/2)),Math.max(1,Math.round(tg/3))]};
-  openGen(t("Rest-pause · กรอกทีเดียว"),"",()=>render())}
+  const kb=card.querySelector(`#kg-${CSS.escape(e.id)}-${i}`);
+  st={card,e,i,L,kg:kb?kb.value:toDisp(r.kg,e.u||"kg"),R:prefill&&prefill.length?prefill.map(clampN):typed>0?[typed]:L?L.slice():[tg,Math.max(1,Math.round(tg/2)),Math.max(1,Math.round(tg/3))]};
+  openGen(t("Rest-pause · กรอกทีเดียว"),"",()=>{render();startClock()})}
 window.openRestPause=open;
 })();
