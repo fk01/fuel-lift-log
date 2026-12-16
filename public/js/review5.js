@@ -130,7 +130,7 @@
   function weekOf(a, b) {
     const L = logs.filter(l => l && l.ex && l.date >= a && l.date <= b), mus = {};
     let sets = 0, vol = 0;
-    L.forEach(l => Object.entries(l.ex).forEach(([id, s]) => { sets += s.length; s.forEach(q => vol += (+q.kg || 0) * (+q.reps || 0));
+    L.forEach(l => Object.entries(l.ex).forEach(([id, s]) => { sets += s.length; s.forEach(q => vol += setVol(q));
       const p = musOf(exOf(id, l))[0] || []; p.forEach(m => mus[m] = (mus[m] || 0) + s.length); }));
     return { days: new Set(L.map(l => l.date)).size, sets, vol: Math.round(vol), mus };
   }

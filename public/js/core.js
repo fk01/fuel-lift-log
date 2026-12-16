@@ -3,6 +3,10 @@
 /* ---------- storage ---------- */
 // a set's reps as text: rest-pause rounds spelled out ("8+4+3+2") instead of the bare total
 function repTxt(r){return r&&Array.isArray(r.mini)&&r.mini.length>1&&r.mini.reduce((a,b)=>a+(+b||0),0)===+r.reps?r.mini.join("+"):String(r&&r.reps!=null?r.reps:"")}
+// rest-pause rounds with their own weights (drop-set style): miniKg = [kg per round], valid only next to a valid mini and with round 1 = the set's kg
+function miniKgOk(s){const m=s&&s.mini,w=s&&s.miniKg;return Array.isArray(m)&&m.length>1&&Array.isArray(w)&&w.length===m.length&&m.reduce((a,b)=>a+(+b||0),0)===+s.reps&&+w[0]===+s.kg}
+// a set's volume (kg × reps); a set with weights per round sums each round
+function setVol(s){return !s?0:miniKgOk(s)?s.mini.reduce((a,r,k)=>a+(+s.miniKg[k]||0)*(+r||0),0):(+s.kg||0)*(+s.reps||0)}
 function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
 // progsRev: when programs / exercise library were last edited on this device; the server keeps whichever copy is newer
 let progsRev=(()=>{try{return +localStorage.getItem("progsrev")||0}catch(e){return 0}})();

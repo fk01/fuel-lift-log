@@ -46,7 +46,7 @@ function renderEx(){
     rows.forEach((r,i)=>{
       const kgBox=card.querySelector(`#kg-${id}-${i}`),okBox=card.querySelector(`#ok-${id}-${i}`);
       kgBox.addEventListener("input",ev=>{
-        r.kg=fromDisp(ev.target.value,u);
+        r.kg=fromDisp(ev.target.value,u);delete r.miniKg;   // a new set weight: the per-round weights (rest-pause.js) no longer apply; the sheet writes them back after this
         if(r.ok&&needsWeight(r.kg)){
           r.ok=okBox.checked=false;delete r.rir;
           delete foldPref[e.id];foldCard();updWoBar();try{renderHero()}catch(_){}
@@ -54,7 +54,7 @@ function renderEx(){
         }
         save("gymdraft",draft);
       });
-      card.querySelector(`#rp-${id}-${i}`).addEventListener("input",ev=>{r.reps=ev.target.value;delete r.mini;save("gymdraft",draft)});   // a typed total is no longer the rest-pause rounds
+      card.querySelector(`#rp-${id}-${i}`).addEventListener("input",ev=>{r.reps=ev.target.value;delete r.mini;delete r.miniKg;save("gymdraft",draft)});   // a typed total is no longer the rest-pause rounds
       okBox.addEventListener("change",()=>{
         if(okBox.checked){
           const first=rows.findIndex(q=>!q.ok);
@@ -111,7 +111,7 @@ function renderSessions(){
   [...logs].reverse().slice(0,10).forEach((l,ri)=>{
     const idx=logs.length-1-ri;const name=l.pn||progName(l.prog);
     const d=document.createElement("details");d.className="ex log";
-    const vol=Object.values(l.ex).flat().reduce((a,s)=>a+(+s.kg||0)*(+s.reps||0),0);
+    const vol=Object.values(l.ex).flat().reduce((a,s)=>a+setVol(s),0);
     d.innerHTML=`<summary><b>${thDate(l.date,{weekday:"short",day:"numeric",month:"short"})}</b> · ${esc(name)} · ${nU(Object.keys(l.ex).length,"ท่า")} · ${t("วอลุ่ม")} ${Math.round(vol).toLocaleString()} kg</summary>
       ${historySetsTable(l)}
       <div class="actions" style="margin-top:8px;align-items:center"><label style="display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:2px 10px">📅<input type="date" data-mv value="${l.date}" max="${TODAY}" aria-label="${t("ย้ายวัน")}" style="background:none;color:var(--fg);border:0;min-width:9.5em;min-height:26px;font-family:var(--f-num);font-size:var(--t-meta)"></label>${PROGS[l.prog]?`<button class="btn sm" data-ed>✎ ${t("แก้เซ็ต")}</button>`:""}<button class="btn sm" data-sh>↗ ${t("แชร์")}</button><button class="btn sm ghost" data-rm>${t("ลบรายการนี้")}</button></div>`;
@@ -221,11 +221,11 @@ function editedHistoryRecord(log,edit=draft){
       const set={...original};
       if(row.kg!==original?.kg){
         if(row.kg==="")continue;
-        set.kg=row.kg===null?null:+row.kg;
+        set.kg=row.kg===null?null:+row.kg;delete set.miniKg;
       }
       if(row.reps!==original?.reps){
         if(row.reps==="")continue;
-        set.reps=+row.reps;delete set.mini;   // edited total no longer matches the rest-pause rounds
+        set.reps=+row.reps;delete set.mini;delete set.miniKg;   // edited total no longer matches the rest-pause rounds
       }
       if(row.rir!=null&&row.rir!==""&&isFinite(+row.rir))set.rir=+row.rir;else delete set.rir;   // RIR picked (or cleared) on the set sheet
       sets.push(set);
@@ -252,7 +252,7 @@ function newWorkoutRecord(day,prog){
   // a replaced exercise keeps its already-ticked sets in the record next to the replacement
   const all=P.ex.flatMap(e=>{const r=sw[e.id];if(!r)return [e];return (draft.ex[e.id]||[]).some(x=>x.ok)?[e,r]:[r]}).concat(draft.extra||[]),ex={};
   if(hasMissingWorkoutWeight(all))return null;
-  all.forEach(e=>{const s=(draft.ex[e.id]||[]).filter(r=>r.ok&&r.reps!=="").map(r=>({kg:+(r.kg??0),reps:+r.reps,...(Array.isArray(r.mini)&&r.mini.length>1&&r.mini.reduce((x,y)=>x+y,0)===+r.reps?{mini:r.mini.slice()}:{}),...(r.rir!=null&&r.rir!==""&&isFinite(+r.rir)?{rir:+r.rir}:{})}));if(s.length)ex[e.id]=s});   // rest-pause rounds (rest-pause.js) ride along only while they still add up to reps
+  all.forEach(e=>{const s=(draft.ex[e.id]||[]).filter(r=>r.ok&&r.reps!=="").map(r=>({kg:+(r.kg??0),reps:+r.reps,...(Array.isArray(r.mini)&&r.mini.length>1&&r.mini.reduce((x,y)=>x+y,0)===+r.reps?{mini:r.mini.slice()}:{}),...(miniKgOk(r)?{miniKg:r.miniKg.slice()}:{}),...(r.rir!=null&&r.rir!==""&&isFinite(+r.rir)?{rir:+r.rir}:{})}));if(s.length)ex[e.id]=s});   // rest-pause rounds (rest-pause.js) ride along only while they still add up to reps
   const names={};all.forEach(e=>{if(ex[e.id])names[e.id]=e.n});
   const memo={};Object.entries(draft.memo||{}).forEach(([k,v])=>{if(ex[k]&&v.trim())memo[k]=v.trim()});const note=(draft.note||"").trim();
   const rec={date:day,prog,ex,names,loc:draft.loc||curLoc};if(PROGS[prog]&&PROGS[prog].name)rec.pn=PROGS[prog].name;if(day===TODAY)rec.at=Date.now();if(Object.keys(memo).length)rec.memo=memo;if(note)rec.note=note;
@@ -327,7 +327,7 @@ document.getElementById("fold-btn").textContent="📅";document.getElementById("
 function woProgress(){const ex=draft.ex||{};let done=0,total=0;sessEx().forEach(e=>{const r=ex[e.id]||[];total+=r.length||e.s;done+=r.filter(x=>x.ok).length});return{done,total,any:Object.values(ex).some(r=>r.some(x=>x.ok||x.reps!==""&&x.reps!=null))}}
 function updWoBar(){const c=document.getElementById("wo-count");if(!c)return;const p=woProgress();c.textContent=`${p.done}/${p.total}`;
   const top=document.getElementById("wo-top");top.hidden=!picked||editing;const wl=document.getElementById("wo-loc");if(wl){const L=locById(workoutLoc());wl.textContent=`${L?.icon||"📍"} ${L?t(L.name):workoutLoc()}`}
-  const vol=Object.values(draft.ex||{}).flat().filter(r=>r.ok).reduce((a,r)=>a+(+r.kg||0)*(+r.reps||0),0);
+  const vol=Object.values(draft.ex||{}).flat().filter(r=>r.ok).reduce((a,r)=>a+setVol(r),0);
   document.getElementById("wo-vol").textContent=Math.round(vol).toLocaleString();document.getElementById("wo-sets").textContent=p.done;tickClock();
   document.getElementById("tab-gym").classList.toggle("live",picked);
   document.body.classList.toggle("wo-focus",picked&&!editing&&document.getElementById("locpick").hidden)}

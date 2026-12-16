@@ -25,7 +25,7 @@ const srv = http.createServer((q, r) => {
     catch (e) { fails.push(name); console.log("FAIL", name, "→", (process.env.FULL ? e.message : e.message.split("\n")[0])); } finally { await w.ctx.close(); } };
   const barOff = p => p.evaluate(() => document.documentElement.classList.contains("bar-off"));
 
-  const rows = p => p.evaluate(() => [...document.querySelectorAll("#gen-body .rps-rows .rps-in")].map(x => +x.value));
+  const rows = p => p.evaluate(() => [...document.querySelectorAll("#gen-body .rps-rows .rps-in:not(.rps-kgv)")].map(x => +x.value));
   // set the sheet's round rows to exactly these numbers (✕ / + add round / type), like a user would
   const setRounds = (p, rs) => p.evaluate(rs => { const q = () => document.querySelectorAll("#gen-body .rps-rows li");
     while (q().length > rs.length) document.querySelector("#gen-body .rps-x[data-x]").click();
@@ -234,6 +234,37 @@ const srv = http.createServer((q, r) => {
     await openRp(p, true); const v0 = +(await p.inputValue("#rps-kg")); await p.click("#rps-kg-p");
     assert.equal(+(await p.inputValue("#rps-kg")), v0 + 5, "lb step 5");
     assert.match(await p.textContent("#gen-body .rps-kg .rps-u"), /lb/);
+  });
+
+  await tc("each round is a pair [kg × reps]: + add round copies the last weight; different weights saved as miniKg and summed in volume", async ({ p }) => {
+    await openRp(p);
+    await p.click("#rps-add"); await p.click("#rps-add");
+    const kgs = () => p.evaluate(() => [...document.querySelectorAll("#gen-body .rps-rows .rps-kgv")].map(x => +x.value));
+    assert.deepEqual(await kgs(), [40, 40, 40], "new round copies the weight before it");
+    await p.click('#gen-body [data-km="2"]'); await p.click('#gen-body [data-km="2"]');
+    assert.deepEqual(await kgs(), [40, 40, 35], "round 3 steps down on its own");
+    await setRounds(p, [6, 3, 2]); await p.click("#rps-save"); await p.waitForTimeout(400);
+    const id = await p.evaluate(() => sessEx()[0].id);
+    const row = await p.evaluate(id => draft.ex[id][0], id);
+    assert.equal(+row.kg, 40); assert.deepEqual(row.mini, [6, 3, 2]); assert.deepEqual(row.miniKg, [40, 40, 35]);
+    assert.equal(await p.evaluate(id => setVol(draft.ex[id][0]), id), 40 * 9 + 35 * 2, "volume = sum of kg × reps per round");
+    assert.match(await p.evaluate(() => document.querySelector("#exs .pg-on .rps-cap").textContent), /40×6 \+ 40×3 \+ 35×2/);
+    const rec = await p.evaluate(id => newWorkoutRecord(DAY, draft.prog).ex[id][0], id);
+    assert.deepEqual(rec.miniKg, [40, 40, 35], "log keeps the weights per round");
+    await p.evaluate(id => { const k = document.getElementById("kg-" + id + "-0"); k.value = "45"; k.dispatchEvent(new Event("input", { bubbles: true })); }, id);
+    assert.equal(await p.evaluate(id => draft.ex[id][0].miniKg, id), undefined, "typing the set weight drops the per-round weights");
+  });
+
+  await tc("same weight in every round → no miniKg; 'same as last time' brings back the weights too", async ({ p }) => {
+    const id = await p.evaluate(() => sessEx()[0].id);
+    await openRp(p); await enter(p, [8, 4]); await p.waitForTimeout(400);
+    assert.equal(await p.evaluate(id => draft.ex[id][0].miniKg, id), undefined, "one weight for all rounds stays as kg only");
+    await p.evaluate(id => { logs.push({ date: "2026-01-01", prog: draft.prog, ex: { [id]: [{ kg: 40, reps: 12, mini: [8, 4], miniKg: [40, 37.5] }, { kg: 40, reps: 12, mini: [8, 4], miniKg: [40, 37.5] }] }, names: {}, dur: 3000 }); }, id);
+    await p.evaluate(() => { const r = document.getElementById("rest"); if (r) r.hidden = true; });
+    await openRp(p);
+    assert.match(await p.textContent("#rps-last"), /40×8 \+ 37\.5×4/);
+    await p.click("#rps-last");
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll("#gen-body .rps-rows .rps-kgv")].map(x => +x.value)), [40, 37.5]);
   });
 
   await tc("sheet: no horizontal overflow, buttons >= 44px", async ({ p }) => {
