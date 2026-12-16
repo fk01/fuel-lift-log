@@ -147,8 +147,8 @@
     const delta = pct == null ? "" : `<span class="r5-d ${pct >= 0 ? "up" : "dn"}">${pct >= 0 ? "↑" : "↓"} ${Math.abs(pct)}% ${t("จากช่วงเดียวกันสัปดาห์ก่อน")}</span>`;
     const top = Object.entries(w.mus).sort((a, b) => b[1] - a[1]).slice(0, 6);
     return `<div class="card r5-wk"><p class="r5-wk-h">${t("สัปดาห์นี้")} <small>${thDate(m0, { day: "numeric", month: "short" })} – ${thDate(TODAY, { day: "numeric", month: "short" })}</small></p>
-      <div class="r5-wk-n"><span><b>${w.days}</b> ${t(w.days === 1 ? "วัน_1" : "วัน_w")}</span><span><b>${w.sets}</b> ${t(w.sets === 1 ? "เซ็ต_1" : "เซ็ต_w")}</span><span><b>${w.vol.toLocaleString()}</b> kg</span></div>
-      <p class="r5-wk-c">${delta}<small>${t("สัปดาห์ก่อน ถึงวันเดียวกัน")} ${p.vol.toLocaleString()} kg · ${p.sets} ${t(p.sets === 1 ? "เซ็ต_1" : "เซ็ต_w")}</small></p>
+      <div class="r5-wk-n"><span><b>${w.days}</b> ${t(w.days === 1 ? "วัน_o" : "วัน_w")}</span><span><b>${w.sets}</b> ${t(w.sets === 1 ? "เซ็ต_o" : "เซ็ต_w")}</span><span><b>${w.vol.toLocaleString()}</b> kg</span></div>
+      <p class="r5-wk-c">${delta}<small>${t("สัปดาห์ก่อน ถึงวันเดียวกัน")} ${p.vol.toLocaleString()} kg · ${p.sets} ${t(p.sets === 1 ? "เซ็ต_o" : "เซ็ต_w")}</small></p>
       ${top.length ? `<p class="r5-wk-m"><small>${t("เซ็ตต่อกล้าม (กล้ามหลัก)")}</small>${top.map(([m, n]) => `<span>${esc(t(MUS_NAME[m] || m))} <b>${n}</b></span>`).join("")}</p>` : ""}</div>`;
   };
   if (typeof renderSessions === "function") {
@@ -162,5 +162,5 @@
     "ใส่น้ำหนักเป้าให้เซ็ตที่ยังไม่ทำแล้ว": "Target weight set for the sets left", "วอร์มอัพก่อน": "Warm up first", "ไม่ต้องบันทึก ไม่นับเซ็ต": "not logged, not counted",
     "สถิติใหม่": "New best", "เดิม": "was", "เหลือแรงอีกกี่ครั้ง": "Reps left in the tank", "ไม่ใส่ก็ได้": "optional",
     "แนะนำแทน_s": "Suggested instead of", "ไม่มีอุปกรณ์ที่นี่": "no equipment here", "สัปดาห์นี้": "This week", "จากช่วงเดียวกันสัปดาห์ก่อน": "vs the same days last week",
-    "สัปดาห์ก่อน ถึงวันเดียวกัน": "Last week, same days", "เซ็ตต่อกล้าม (กล้ามหลัก)": "Sets per main muscle", "วัน_w": "days", "วัน_1": "day", "เซ็ต_w": "sets", "เซ็ต_1": "set" });
+    "สัปดาห์ก่อน ถึงวันเดียวกัน": "Last week, same days", "เซ็ตต่อกล้าม (กล้ามหลัก)": "Sets per main muscle", "วัน_w": "days", "วัน_o": "day", "เซ็ต_w": "sets", "เซ็ต_o": "set" });
 })();

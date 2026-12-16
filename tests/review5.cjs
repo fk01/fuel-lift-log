@@ -85,7 +85,7 @@ const srv = http.createServer((q, r) => {
       const id = sessEx()[0].id; logs.length = 0;
       logs.push({ date: TODAY, prog: cur, ex: { [id]: [{ kg: 50, reps: 10 }, { kg: 50, reps: 10 }] } }, { date: d(-7), prog: cur, ex: { [id]: [{ kg: 50, reps: 10 }] } });
       renderSessions(); const c = document.querySelector("#sessions .r5-wk"); return c && c.innerText; });
-    assert.ok(r, "card shown"); assert.match(r, /1\s*วัน/); assert.match(r, /2\s*เซ็ต/); assert.match(r, /1,000/); assert.match(r, /↑ 100%/);
+    assert.ok(r, "card shown"); assert.ok(!/_[a-z0-9]/i.test(r), "no raw keys: " + r); assert.match(r, /1\s*วัน/); assert.match(r, /2\s*เซ็ต/); assert.match(r, /1,000/); assert.match(r, /↑ 100%/);
   });
 
   await tc("cancelling a done set clears its RIR; History edit keeps, changes and clears RIR in the log", async ({ p }) => {

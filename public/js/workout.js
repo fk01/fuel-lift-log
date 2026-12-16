@@ -202,7 +202,7 @@ function historyDraft(log,prior){
   for(const [id,sets] of Object.entries(prior?.ex||log.ex)){
     // Any old row could have been edited to match another saved set. Only
     // indices captured together with a verified source can carry metadata.
-    ex[id]=prior?.ex?sets.map(({kg,reps,ok})=>({kg,reps,ok})):sets.map((s,sourceIndex)=>({kg:s.kg,reps:s.reps,ok:true,sourceIndex,...(s.rir!=null?{rir:s.rir}:{})}));
+    ex[id]=prior?.ex?sets.map(({kg,reps,ok,rir})=>({kg,reps,ok,...(rir!=null?{rir}:{})})):sets.map((s,sourceIndex)=>({kg:s.kg,reps:s.reps,ok:true,sourceIndex,...(s.rir!=null?{rir:s.rir}:{})}));
     if(prior?.extra?.some(e=>e.id===id))continue;
     if(!log.ex[id]&&!sets.some(row=>row.ok||row.reps!==""&&row.reps!=null))continue;
     const template=PROGS[log.prog]?.ex.find(e=>e.id===id)||EXLIB.find(e=>e.id===id)||{};
