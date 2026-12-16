@@ -35,7 +35,8 @@ document.getElementById("export").addEventListener("click",async()=>{
     ["/css/plan-pick.css?v=1", "data-plan-pick"],
     ["/css/review1.css?v=3", "data-review1"],
     ["/css/review2.css?v=1", "data-review2"],
-    ["/css/review3.css?v=1", "data-review3"]
+    ["/css/review3.css?v=1", "data-review3"],
+    ["/css/review4.css?v=1", "data-review4"]
   ];
   files.forEach(([href, attr]) => {
     if (document.querySelector(`link[${attr}]`)) return;

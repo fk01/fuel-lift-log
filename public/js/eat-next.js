@@ -26,8 +26,9 @@
     const list = g => { const its = items(g); return its.length ? `<ul class="en-items">${its.map(x => `<li>${esc(t(x))}</li>`).join("")}</ul>` : ""; };
 
     const hero = next ? `<div class="en-hero"><span class="en-tag">${L("ถัดไป", "Next")} · ${esc(next.m.time || "")}</span>
+${next.m.swapped ? `<span class="en-sw">${L("เปลี่ยนแล้ว · วันนี้", "Swapped · today")}</span>` : ""}
         <b class="en-nm">${esc(t(next.m.name))}</b><small class="en-mac">${mac(next.m)}${next.vit.length ? ` · + ${L("วิตามิน", "vitamins")}` : ""}</small>${list(next)}
-        <div class="en-act"><button type="button" class="en-chg" data-en-plan>${L("เปลี่ยนเมนู", "Change")} ›</button><button type="button" class="en-ok" data-en-tick="${ids(next)}">✓ ${L("กินแล้ว", "Ate it")}</button></div></div>`
+        <div class="en-act">${DAY === TODAY ? `<button type="button" class="en-chg" data-en-plan>${L("เปลี่ยนเมนู", "Change")} ›</button>` : ""}<button type="button" class="en-ok" data-en-tick="${ids(next)}">✓ ${L("กินแล้ว", "Ate it")}</button></div></div>`
       : `<div class="en-hero en-all"><b class="en-nm">${L("ครบทุกมื้อแล้ว", "All meals done")}</b><small class="en-mac">${L("เก่งมาก", "Nice work")}</small></div>`;
     const rest = groups.filter(g => g !== next);
     const row = g => { const on = isDone(g), op = open.has(g.m.id);
@@ -44,7 +45,34 @@
       list.forEach(id => { if (mealDone(id) !== on) mealTick(id); });                 // the hidden checkbox list does the saving + re-render
     }));
     v.querySelectorAll("[data-en-open]").forEach(b => b.addEventListener("click", () => { const id = b.dataset.enOpen; open.has(id) ? open.delete(id) : open.add(id); renderNourish(); }));
-    v.querySelector("[data-en-plan]")?.addEventListener("click", () => document.getElementById("mp-open")?.click());
+    v.querySelector("[data-en-plan]")?.addEventListener("click", () => openSwap(next.m.id));
   };
+  // "Change" = swap THIS meal for today only (review round 3, U5, user choice); the meal plan itself never changes.
+  // Pick another meal of the plan, or type one; stored as food[DAY].swap[id] (food.js swapMeal/dayMeals use it everywhere).
+  function openSwap(id) {
+    const d = fs(), orig = MEALS.find(m => m.id === id); if (!orig) return;
+    const cur = d.swap && d.swap[id], opts = MEALS.filter(m => !m.vit && m.id !== id);
+    let pick = typeof cur === "string" ? cur : cur ? "own" : null;
+    const own = cur && typeof cur === "object" ? { ...cur } : { name: "", k: "", p: "" };   // a copy: Cancel must leave the saved swap alone
+    const mc = m => [+m.k > 0 ? `${m.k} kcal` : "", +m.p > 0 ? `P ${m.p}` : ""].filter(Boolean).join(" · ");
+    const draw = () => openGen(`${L("เปลี่ยน", "Swap")} ${esc(t(orig.name))} · ${L("วันนี้", "today")}`, `<div class="msw">
+      <p class="msw-note">${L("เปลี่ยนแค่วันนี้ พรุ่งนี้กลับเป็นเมนูในแผนเอง", "Today only — tomorrow it's back to your plan")}</p>
+      <div class="msw-l">${opts.map(m => `<button type="button" class="msw-o${pick === m.id ? " on" : ""}" data-sw="${esc(m.id)}" aria-pressed="${pick === m.id}"><b>${esc(t((m.items || [])[0] || m.name))}</b><small>${L("เมนูมื้อ", "From")} ${esc(t(m.name))} · ${mc(m)}</small></button>`).join("")}
+        <button type="button" class="msw-o${pick === "own" ? " on" : ""}" data-sw="own" aria-pressed="${pick === "own"}"><b>✎ ${L("พิมพ์เมนูเอง", "Type my own")}</b><small>${L("ชื่อ + kcal + โปรตีน", "name + kcal + protein")}</small></button></div>
+      ${pick === "own" ? `<div class="msw-own"><input class="le-in" id="sw-n" maxlength="80" placeholder="${L("กินอะไร เช่น ข้าวมันไก่", "What, e.g. chicken rice")}" value="${esc(own.name || "")}"><div class="le-row"><label class="fl-num"><span>kcal</span><input class="le-in" id="sw-k" type="number" inputmode="numeric" min="0" value="${esc(String(own.k ?? ""))}"></label><label class="fl-num"><span>${L("โปรตีน g", "Protein g")}</span><input class="le-in" id="sw-p" type="number" inputmode="numeric" min="0" value="${esc(String(own.p ?? ""))}"></label></div></div>` : ""}
+      ${cur ? `<button type="button" class="msw-back" data-sw-back>↺ ${L("กลับเป็นเมนูเดิม", "Back to the plan's meal")}</button>` : ""}
+      <div class="actions sheet-act"><button type="button" class="btn" data-gen-close>${L("ยกเลิก", "Cancel")}</button><button type="button" class="btn primary" data-sw-save${pick ? "" : " disabled"}>✓ ${L("ใช้เมนูนี้วันนี้", "Use it today")}</button></div></div>`, b => {
+      const keep = () => { const n = b.querySelector("#sw-n"); if (n) { own.name = n.value.trim(); own.k = b.querySelector("#sw-k").value; own.p = b.querySelector("#sw-p").value; } };
+      b.querySelectorAll("[data-sw]").forEach(x => x.addEventListener("click", () => { keep(); pick = x.dataset.sw; draw(); if (pick === "own") setTimeout(() => document.getElementById("sw-n")?.focus(), 50); }));
+      const put = v => { d.swap = d.swap || {}; if (v == null) delete d.swap[id]; else d.swap[id] = v; save("mealcheck", food); closeGen(); try { renderFood(); } catch (e) { renderNourish(); } };
+      b.querySelector("[data-sw-back]")?.addEventListener("click", () => { put(null); toast(L("กลับเป็นเมนูในแผนแล้ว", "Back to the plan's meal")); });
+      b.querySelector("[data-sw-save]").addEventListener("click", () => { keep();
+        if (pick === "own") { if (!own.name) { toast(L("ใส่ชื่อเมนูก่อน", "Name it first")); b.querySelector("#sw-n")?.focus(); return; } put({ name: own.name, k: Math.max(0, Math.round(+own.k || 0)), p: Math.max(0, Math.round(+own.p || 0)), items: [own.name] }); }
+        else put(pick);
+        toast("✓ " + L("เปลี่ยนเมนูวันนี้แล้ว", "Swapped for today")); });
+    });
+    draw();
+  }
+  window.openSwap = openSwap;
   try { if (document.getElementById("nourish")) renderNourish(); } catch (e) {}
 })();

@@ -61,6 +61,37 @@ const srv = http.createServer((q, r) => {
     assert.ok(!(await p.evaluate(id => mealDone(id), id)), "unticked");
   });
 
+  await tc("Change = swap this meal for today only (review round 3, U5): plan meal or typed; targets stay the plan's; back to plan; tomorrow untouched", async ({ p }) => {
+    const before = await p.evaluate(() => ({ id: document.querySelector("#nourish .en-ok[data-en-tick]").dataset.enTick.split(",")[0], plan: JSON.stringify(MEALS), kt: HP.kt, ct: HP.ct }));
+    await p.click("#nourish [data-en-plan]"); await p.waitForSelector("#gen-body .msw");
+    assert.equal(await p.locator("#gen-body [data-sw-save]").isDisabled(), true, "nothing picked yet");
+    const other = await p.locator("#gen-body .msw-o[data-sw]:not([data-sw=own])").first().getAttribute("data-sw");
+    await p.click(`#gen-body [data-sw="${other}"]`); await p.click("#gen-body [data-sw-save]"); await p.waitForTimeout(300);
+    let r = await p.evaluate(id => ({ sw: (food[DAY].swap || {})[id], hero: document.querySelector("#nourish .en-hero").innerText, plan: JSON.stringify(MEALS), kt: HP.kt, ct: HP.ct, items: mealList().find(m => m.id === id).items }), before.id);
+    assert.equal(r.sw, other); assert.match(r.hero, /เปลี่ยนแล้ว|Swapped/); assert.equal(r.plan, before.plan, "plan unchanged");
+    assert.equal(r.kt, before.kt, "kcal target stays the plan's"); assert.equal(r.ct, before.ct, "carb target stays the plan's");
+    assert.deepEqual(r.items, await p.evaluate(o => MEALS.find(m => m.id === o).items, other));
+    // typed meal, then eat it: today's kcal counts the typed meal
+    await p.click("#nourish [data-en-plan]"); await p.click('#gen-body [data-sw="own"]');
+    await p.fill("#sw-n", "Chicken rice"); await p.fill("#sw-k", "600"); await p.fill("#sw-p", "30"); await p.click("#gen-body [data-sw-save]"); await p.waitForTimeout(300);
+    r = await p.evaluate(id => ({ sw: food[DAY].swap[id], m: mealList().find(m => m.id === id) }), before.id);
+    assert.deepEqual([r.sw.name, r.sw.k, r.sw.p], ["Chicken rice", 600, 30]); assert.equal(r.m.k, 600);
+    const k0 = await p.evaluate(() => dayKcal(DAY));
+    await p.evaluate(id => mealTick(id), before.id); await p.waitForTimeout(200);
+    assert.equal(await p.evaluate(() => dayKcal(DAY)) - k0, 600, "eating it adds the typed meal's kcal");
+    assert.deepEqual(await p.evaluate(() => Object.keys(food).filter(k => food[k].swap && Object.keys(food[k].swap).length)), [await p.evaluate(() => DAY)], "only today carries a swap");
+    // Cancel after editing a typed swap leaves it as saved; a typed name is text, never markup
+    await p.evaluate(id => mealTick(id), before.id); await p.waitForTimeout(200);
+    await p.click("#nourish [data-en-plan]"); await p.fill("#sw-n", "Edited"); await p.click(`#gen-body [data-sw="${other}"]`); await p.click("#gen-body [data-gen-close]"); await p.waitForTimeout(200);
+    assert.equal(await p.evaluate(id => food[DAY].swap[id].name, before.id), "Chicken rice", "Cancel keeps the saved swap");
+    await p.click("#nourish [data-en-plan]"); await p.fill("#sw-n", '<img id="xss" src=x onerror="window.__x=1">'); await p.click("#gen-body [data-sw-save]"); await p.waitForTimeout(400);
+    assert.equal(await p.evaluate(() => !!document.getElementById("xss") || !!window.__x), false, "typed name is escaped everywhere");
+    await p.evaluate(id => mealTick(id), before.id); await p.waitForTimeout(200);
+    // back to the plan's meal
+    await p.evaluate(id => mealTick(id), before.id); await p.click("#nourish [data-en-plan]"); await p.click("#gen-body [data-sw-back]"); await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(id => (food[DAY].swap || {})[id], before.id), undefined);
+  });
+
   await b.close(); srv.close();
   if (fails.length) { console.log(fails.length + " failing"); process.exit(1); }
 })();

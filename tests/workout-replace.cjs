@@ -32,6 +32,20 @@ const srv = http.createServer((q, r) => {
   const tc = async (name, fn) => { const w = await fresh(); try { await fn(w); if (w.errs.length) throw new Error("page errors: " + w.errs.join(" | ")); console.log("ok", name); }
     catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n")[0]); } finally { await w.ctx.close(); } };
 
+  await tc("exercise search matches word starts (review round 4, L6): 'row' finds rows, not 'Throw'", async ({ p }) => {
+    await p.evaluate(() => openLib());
+    await p.waitForFunction(() => Array.isArray(CAT) && CAT.length > 0, null, { timeout: 15000 });   // the big catalog holds the "Throw" moves
+    assert.ok(await p.evaluate(() => CAT.some(c => /throw/i.test(c.n))), "catalog has Throw moves (else this test proves nothing)");
+    const look = q => p.evaluate(q => { libQ = q; renderLib(); return document.getElementById("lib-list").innerText; }, q);
+    await look("row");   // check the whole filtered list, not only the first 80 rows drawn
+    const all = await p.evaluate(() => (window.__libAll || []).map(x => x.n || ""));
+    assert.ok(all.filter(n => /\brow\b/i.test(n)).length > 3, "rows listed"); assert.equal(all.filter(n => /throw/i.test(n)).length, 0, "no Throw");
+    // a hyphenated word still finds its exercise ("one-arm", "pull-up")
+    const hy = await p.evaluate(() => { const x = EXLIB.concat(CAT || []).find(x => /[a-z]-[a-z]/i.test(x.n || "")); return x && { n: x.n, q: x.n.match(/[a-z]+-[a-z]+/i)[0] }; });
+    assert.ok(hy, "a hyphenated name exists"); assert.ok((await look(hy.q)).includes(hy.n), `"${hy.q}" finds ${hy.n}`);
+    await p.evaluate(() => { try { closeLib(); } catch (e) { document.getElementById("lib-modal").hidden = true; } });
+  });
+
   await tc("all exercises on one page", async ({ p }) => {
     const s = await p.evaluate(() => ({ cards: document.querySelectorAll("#exs>.ex").length, mini: document.querySelectorAll("#exs>.ex.wl-mini .wl-row").length,
       cur: document.querySelectorAll("#exs>.ex.pg-on").length, n: sessEx().length, alt: document.querySelectorAll("#exs [data-alt]").length,

@@ -52,7 +52,7 @@ function todayMeals(box){return;if(!box||box.querySelector(".eat-h"))return;cons
 Object.assign(EN,{"วันนี้กินอะไร?":"What to eat?","สำรอง / นำเข้า":"Backup / import","มื้อ เวลา เป้า kcal และโปรตีน":"Meals, times, kcal & protein targets","ท่า เซ็ต วันในตาราง":"Exercises, sets, schedule","โปรแกรม":"Programs","การกิน":"Eating","ตั้งค่า":"Settings","เปิด":"Turn on"});
 // Eat calendar: one week, each day = kcal eaten and whether it reached the kcal goal; tap a day to view it
 let eatWk=0;
-function dayKcal(ds){const d=food[ds];if(!d)return 0;const tg=d.tags||{},x=logSum(ds);return x.k+[...MEALS,EXTRAS.run,EXTRAS.bad].filter(m=>(d.done||{})[m.id]).reduce((a,m)=>a+m.k,0)}
+function dayKcal(ds){const d=food[ds];if(!d)return 0;const tg=d.tags||{},x=logSum(ds);return x.k+[...dayMeals(ds),EXTRAS.run,EXTRAS.bad].filter(m=>(d.done||{})[m.id]).reduce((a,m)=>a+m.k,0)}
 function renderEatCal(){const box=document.getElementById("eat-cal");if(!box)return;
   calCard(box,{key:"eat",sel:DAY,redraw:renderEatCal,
     cell:ds=>{const k=dayKcal(ds);return !k?{sub:"–",cls:"none"}:k>=K_GOAL?{sub:k.toLocaleString(),mark:"✓",cls:"ok"}:{sub:k.toLocaleString(),mark:"✕",cls:"low"}},
