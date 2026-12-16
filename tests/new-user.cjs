@@ -77,6 +77,8 @@ const srv = http.createServer((q, r) => {
       await p.goto(`http://127.0.0.1:${srv.address().port}/`);
       await p.waitForFunction(() => typeof devLang === "function", null, { timeout: 15000 });
       assert.equal(await p.evaluate(() => lang), want);
+      await p.reload(); await p.waitForFunction(() => typeof devLang === "function", null, { timeout: 15000 });
+      assert.equal(await p.evaluate(() => lang), want, "same language after the app wrote its data and reopened");
       if (want === "th") assert.deepEqual(await p.evaluate(() => ["ใส่น้ำหนักก่อนติ๊ก", "ยังไม่ได้ติ๊กเซ็ตไหนเลย", "เซ็ตที่ติ๊กยังไม่ได้ใส่น้ำหนัก", "เซ็ตที่ยังไม่ติ๊กจะไม่ถูกบันทึก", "ยังไม่มีเซ็ตที่ติ๊ก", "ล้างน้ำหนักและยกเลิกติ๊กเซ็ตนี้แล้ว"].filter(k => /ติ๊ก/.test(t(k)))), [], "sets are not 'ticked' any more");
       console.log("ok", name);
     } catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n")[0]); } finally { await ctx.close(); }
