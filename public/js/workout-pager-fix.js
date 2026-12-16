@@ -12,7 +12,7 @@
       "body.wo-focus #v-gym #step3{position:relative;overflow-x:hidden;overflow-y:visible}",
       "body.wo-focus #v-gym #step3::before{",
       "content:\"\"!important;position:fixed!important;inset:0!important;",
-      "background:url(/img/comic-active.jpg) center 20%/cover no-repeat!important;",
+      "background:none!important;",
       "filter:invert(1) grayscale(1) contrast(1.15)!important;",
       "mix-blend-mode:screen!important;opacity:.14!important;",
       "-webkit-mask-image:none!important;mask-image:none!important;",

@@ -43,3 +43,4 @@ document.getElementById("run-share").addEventListener("click",()=>shareRun(false
 document.getElementById("run-overlay").addEventListener("click",()=>shareRun(true));
 document.getElementById("run-del").addEventListener("click",()=>{const k=runProgK();if(k)cxSet(k,null);else{const tg=fs().tags;tg.run=false;delete tg.runData;save("mealcheck",food)}try{renderFood()}catch(e){}renderGym();document.getElementById("run-modal").hidden=true;toast(t("ยกเลิกแล้ว"))});
 ["run-close","run-cancel"].forEach(id=>document.getElementById(id).addEventListener("click",()=>document.getElementById("run-modal").hidden=true));
+Object.assign(EN,{"รูปพื้น":"Photo","แชร์_r":"Share","ภาพใส":"Clear PNG"});   // labels under the run sheet icons (review round 3, U8)

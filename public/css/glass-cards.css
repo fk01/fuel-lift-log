@@ -1167,7 +1167,7 @@ html body #v-gym #locpick.tw-on.resting-b.tw-allopen > .rb-plan ~ .pl-all { disp
 /* ===== Login — option B (user choice): manga cover. Hero art full screen + speed lines, big WEIGHT / GRAM title,
    the form is a glass sheet at the bottom; Google = white button (like Start), inputs underlined ===== */
 html body #login.modal { padding: 0 !important; align-items: stretch !important; justify-content: stretch !important; background: var(--c-card) !important; overflow: hidden !important; }
-html body #login::before { content: ""; position: absolute; inset: 0; background: url(/img/comic-login.jpg) center 18% / cover no-repeat; filter: invert(1) grayscale(1) contrast(1.15); mix-blend-mode: screen; opacity: .42; pointer-events: none; }
+html body #login::before { content: ""; position: absolute; inset: 0; background: none center 18% / cover no-repeat; filter: invert(1) grayscale(1) contrast(1.15); mix-blend-mode: screen; opacity: .42; pointer-events: none; }
 html body #login::after { content: ""; position: absolute; inset: 0; pointer-events: none;
   background: repeating-conic-gradient(from 0deg at 50% 38%, rgb(var(--c-fg-rgb) / 0.22) 0deg .5deg, transparent .5deg 7.5deg);
   -webkit-mask-image: radial-gradient(circle at 50% 38%, transparent 0 14%, var(--c-black) 34%, var(--c-black) 60%, transparent 85%); mask-image: radial-gradient(circle at 50% 38%, transparent 0 14%, var(--c-black) 34%, var(--c-black) 60%, transparent 85%); }
@@ -1290,7 +1290,7 @@ html body #onb .onb-back { background: none; border: 0; color: rgb(var(--c-fg-rg
 html body #onb .onb-nav3 .onb-back { justify-self: center; }
 /* plan-ready cover */
 html body #onb .onb-in.onb-cover { position: relative; }
-html body #onb::before { content: ""; position: fixed; inset: 0; background: url(/img/comic-login.jpg) center 18% / cover no-repeat; filter: invert(1) grayscale(1); mix-blend-mode: screen; opacity: .12; pointer-events: none; }
+html body #onb::before { content: ""; position: fixed; inset: 0; background: none center 18% / cover no-repeat; filter: invert(1) grayscale(1); mix-blend-mode: screen; opacity: .12; pointer-events: none; }
 html body #onb .onb-ready { display: grid; gap: var(--sp-8); }
 html body #onb .onb-ch { font-size: 12px; letter-spacing: .35em; color: var(--c-muted); margin-top: 18px; }
 html body #onb .onb-ready h1 { font-size: 40px; font-weight: 900; line-height: .95; letter-spacing: -1px; text-shadow: 3px 3px 0 var(--c-black); }

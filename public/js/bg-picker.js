@@ -1,6 +1,6 @@
 /* bg-picker.js — More → Background (user choice, 4 steps):
    1. a "Background" row in More → Settings shows what is in use
-   2. pick a manga panel that ships with the app (or "one per tab" = the default, or none), strength, which tab
+   2. plain (the default; the old licensed manga panels were removed) or your own photo, strength, which tab
    3. or your own photo: it is turned into black & white manga line art on the device (Pencil / Ink / Screentone),
       drag the preview to place it; the result is kept in this browser only (IndexedDB), never uploaded
    4. the chosen image replaces the page background (the same ::before layer comic-page-bg.css draws)
@@ -8,13 +8,13 @@
 (() => {
   const L = (th, en) => (typeof lang !== "undefined" && lang === "th" ? th : en);
   const TABS = [["home", "วันนี้", "Today"], ["food", "กิน", "Eat"], ["gym", "ออกกำลัง", "Train"], ["more", "เพิ่มเติม", "More"]];   // no Stats tab any more (its history/body pages live under More)
-  const PANELS = [["today", "วันนี้", "Today"], ["eat", "กิน", "Eat"], ["active", "ออกกำลัง", "Train"], ["stats", "สถิติ", "Stats"], ["more", "เพิ่มเติม", "More"], ["login", "ฮีโร่", "Hero"], ["badges", "เหรียญ", "Badges"]];
   const OPA = { subtle: 0.14, normal: 0.34, strong: 0.4 };
   const STYLES = [["pencil", "ดินสอ", "Pencil"], ["ink", "หมึก", "Ink"], ["tone", "สกรีนโทน", "Screentone"]];
 
   /* ---------- prefs ---------- */
-  const DEF = { def: "tab", tabs: {}, strength: "normal", style: "ink", x: 50, y: 30 };
-  let pref = (() => { try { return { ...DEF, ...JSON.parse(localStorage.getItem("bgpref") || "{}") }; } catch (e) { return { ...DEF }; } })();
+  const DEF = { def: "none", tabs: {}, strength: "normal", style: "ink", x: 50, y: 30 };
+  const gone = c => c === "tab" || (typeof c === "string" && c.startsWith("p:"));   // a manga panel saved before they were removed → plain
+  let pref = (() => { try { const p = { ...DEF, ...JSON.parse(localStorage.getItem("bgpref") || "{}") }; if (gone(p.def)) p.def = "none"; p.tabs = Object.fromEntries(Object.entries(p.tabs || {}).filter(([, c]) => !gone(c))); return p; } catch (e) { return { ...DEF }; } })();
   const savePref = () => { try { localStorage.setItem("bgpref", JSON.stringify(pref)); } catch (e) {} };
 
   /* ---------- photo store (IndexedDB) ---------- */
@@ -25,7 +25,7 @@
   const loadPhoto = async () => { const b = await idbGet("photo"); if (photoURL) URL.revokeObjectURL(photoURL); photoURL = b ? URL.createObjectURL(b) : null; return photoURL; };
 
   /* ---------- apply ---------- */
-  const imgFor = c => c === "photo" ? (photoURL ? `url("${photoURL}")` : null) : c === "none" ? "none" : c && c.startsWith("p:") ? `url(/img/comic-${c.slice(2)}.jpg)` : null;
+  const imgFor = c => c === "photo" ? (photoURL ? `url("${photoURL}")` : null) : "none";
   function applyBg() {
     let st = document.getElementById("bg-user"); if (!st) { st = document.createElement("style"); st.id = "bg-user"; document.head.appendChild(st); }
     const op = OPA[pref.strength] || OPA.normal;
@@ -33,13 +33,12 @@
       const c = pref.tabs[tab] || pref.def, img = imgFor(c);
       const pos = c === "photo" ? `background-position:${pref.x}% ${pref.y}% !important;` : c && c.startsWith("p:") ? "background-position:center 25% !important;" : "";
       const sel = `html body #v-${tab}:not([hidden])::before` + (tab === "gym" ? `, html body.wo-focus #v-gym:not([hidden])::before` : "") + (tab === "more" ? `, html body #v-stats:not([hidden])::before` : "");
-      return `${sel}{${img ? `background-image:${img} !important;` : ""}${pos}opacity:${tab === "gym" && c === "tab" ? op * 1.15 : op} !important}`;
+      return `${sel}{${img ? `background-image:${img} !important;` : ""}${pos}opacity:${op} !important}`;
     }).join("\n");
     document.documentElement.dataset.bg = pref.def;
     const s = document.getElementById("bg-sum"); if (s) s.textContent = summary();
   }
-  const nameOf = c => c === "tab" ? L("ภาพมังงะ · แท็บละภาพ", "Manga panels · one per tab") : c === "none" ? L("ไม่มี", "None")
-    : c === "photo" ? `${L("รูปของฉัน", "Your photo")} · ${L(...STYLES.find(s => s[0] === pref.style).slice(1))}` : (p => p ? L(p[1], p[2]) : c)(PANELS.find(p => "p:" + p[0] === c));
+  const nameOf = c => c === "photo" ? `${L("รูปของฉัน", "Your photo")} · ${L(...STYLES.find(s => s[0] === pref.style).slice(1))}` : L("พื้นเรียบ", "Plain");
   const summary = () => { const n = Object.keys(pref.tabs).filter(k => TABS.some(t => t[0] === k)).length; /* ignore a saved override for a tab that no longer exists (e.g. stats) */ return nameOf(pref.def) + (pref.def !== "tab" && pref.def !== "none" && pref.def !== "photo" ? ` · ${L("ทุกแท็บ", "every tab")}` : "") + (n ? ` · +${n} ${L("แท็บ", n > 1 ? "tabs" : "tab")}` : ""); };
 
   /* ---------- manga filter (same recipe as the mockup: local contrast → dodge sketch → ink / screentone) ---------- */
@@ -95,10 +94,9 @@
     let sel = pref.def, str = pref.strength, on = "all";
     const tile = (c, lab, img) => `<button type="button" class="bgp-t${img ? "" : " bgp-plain"}" data-bgc="${c}" aria-pressed="false" aria-label="${esc(lab)}">${img ? `<i style="background-image:${img}"></i>` : ""}<span>${esc(lab)}</span></button>`;
     const html = `<div class="bgp">
-      <div class="bgp-lab">${L("ภาพมังงะ", "Manga panels")}</div>
-      <div class="bgp-grid">${tile("tab", L("แท็บละภาพ", "Per tab"), "url(/img/comic-today.jpg)")}${PANELS.map(([k, th, en]) => tile("p:" + k, L(th, en), `url(/img/comic-${k}.jpg)`)).join("")}
+      <div class="bgp-grid">${tile("none", L("พื้นเรียบ", "Plain"), "")}
         <button type="button" class="bgp-t bgp-add" data-bgc="photo" aria-pressed="false">${photoURL ? `<i style="background-image:url('${photoURL}')"></i>` : ""}<span>${photoURL ? L("รูปของฉัน", "Your photo") : "+ " + L("รูปของฉัน", "Your photo")}</span></button>
-        ${tile("none", L("ไม่มี", "None"), "")}</div>
+</div>
       ${photoURL ? `<button type="button" class="bgp-link" data-bgnew>${L("เลือกรูปใหม่", "Choose another photo")} ›</button>` : ""}
       <div class="bgp-lab">${L("ความเข้ม", "Strength")}</div>
       <div class="bgp-opts" data-grp="str">${[["subtle", "จาง", "Subtle"], ["normal", "ปกติ", "Normal"], ["strong", "ชัด", "Strong"]].map(([k, th, en]) => `<button type="button" data-v="${k}">${L(th, en)}</button>`).join("")}</div>

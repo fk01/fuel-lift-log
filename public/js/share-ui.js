@@ -1,21 +1,11 @@
 /* share-ui.js — share sheet + run card, option A (user choice):
-   the app's comic art as background (or the chosen photo), big distance bottom-left, pace · time under it,
+   a plain dark background (or the chosen photo), big distance bottom-left, pace · time under it,
    white WEIGHTGRAM wordmark. Formats as labels: Story 9:16 · Square · Transparent. Bar: Close | ↓ Save image.
    Loads after run.js and share-card.js; replaces drawRun() and wraps shareRun2()/openShare(). */
 (() => {
   const L = (th, en) => (typeof lang !== "undefined" && lang === "th" ? th : en);
   const sans = '"IBM Plex Sans Thai",system-ui,sans-serif', mono = '"IBM Plex Mono",ui-monospace,monospace';
-  let comic = null;
-  const comicImg = () => comic || (comic = new Promise(r => { const im = new Image(); im.onload = () => r(im); im.onerror = () => r(null); im.src = "/img/comic-share.jpg"; }));
-
-  // comic art as white lines on black. iOS Safari ignores ctx.filter, so invert with a "difference" fill instead.
-  const drawArt = (x, bg, W, H, alpha) => {
-    const o = document.createElement("canvas"); o.width = W; o.height = H; const g = o.getContext("2d");
-    const s = Math.max(W / bg.width, H / bg.height); g.drawImage(bg, (W - bg.width * s) / 2, (H - bg.height * s) / 2, bg.width * s, bg.height * s);
-    g.globalCompositeOperation = "difference"; g.fillStyle = "#fff"; g.fillRect(0, 0, W, H);
-    g.globalCompositeOperation = "saturation"; g.fillStyle = "#808080"; g.fillRect(0, 0, W, H);   // greyscale
-    x.save(); x.globalAlpha = alpha; x.drawImage(o, 0, 0); x.restore();
-  };
+  // no character art on the cards (user, review round 3: "เอาภาพออกเลย") — plain dark background
 
   // fmt: "story" 1080×1920 · "square" 1080×1080 · "clear" (transparent PNG, 1080×1920)
   window.drawRun = async function (d, clear, fmt) {
@@ -31,9 +21,6 @@
         const px = x.getImageData(0, 0, W, H), q = px.data;
         for (let i = 0; i < q.length; i += 4) { let v = q[i] * .3 + q[i + 1] * .59 + q[i + 2] * .11; v = Math.max(0, Math.min(255, (v - 128) * 1.1 + 128)) * .8; q[i] = q[i + 1] = q[i + 2] = v; }
         x.putImageData(px, 0, 0);
-      } else {
-        const bg = await comicImg();
-        if (bg) drawArt(x, bg, W, H, .38);
       }
       const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "rgba(0,0,0,0)"); g.addColorStop(.38, "rgba(0,0,0,.05)"); g.addColorStop(1, "rgba(0,0,0,.86)");
       x.fillStyle = g; x.fillRect(0, 0, W, H);
@@ -56,14 +43,13 @@
     return new Promise((r, no) => c.toBlob(b => b ? r(b) : no(new Error("toBlob")), jpg ? "image/jpeg" : "image/png", .9));
   };
 
-  /* ---- workout card (user choice C): comic art clearly visible on top, big total volume, sets · exercises,
+  /* ---- workout card (user choice C): plain dark card, big total volume, sets · exercises,
      then every exercise as a small table SET · KG · REPS (+ a "REST-PAUSE 8+4+3+2" line under a rest-pause set), two columns. Too many → shrink to 72%, then "+n more". ---- */
   window.drawCard = async function (l) {
     try { await document.fonts.ready; } catch (e) {}
     const W = 1080, H = 1920, P = 84, ids = Object.keys(l.ex || {}).filter(id => (l.ex[id] || []).length);
     const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
     x.fillStyle = "#121418"; x.fillRect(0, 0, W, H);
-    const bg = await comicImg(); if (bg) drawArt(x, bg, W, H, .6);
     const sets = Object.values(l.ex || {}).flat().length, vol = Math.round(volOf(l)), dur = +l.dur > 0 ? fmtDur(+l.dur) : null;
     const items = ids.map(id => { const u = uOf(id); return { n: exName(id, l), u: (u || "kg").toUpperCase(), rows: (l.ex[id] || []).map((q, i) => [String(i + 1), (+q.kg || 0) > 0 ? (+toDisp(+q.kg, u) || 0).toFixed(1).padStart(4, "0") : "BW", /^\d+$/.test(String(q.reps ?? "")) ? String(q.reps).padStart(2, "0") : String(q.reps ?? ""), Array.isArray(q.mini) && q.mini.length > 1 && q.mini.reduce((p, v) => p + v, 0) === +q.reps ? q.mini.join("+") : ""]) }; });   // 4th = rest-pause rounds "8+4+3+2" (mock tab 67 B)
     const GAP = 44, colW = (W - P * 2 - GAP) / 2, listBottom = H - P - 30 - 70, headH = 470, headTop = Math.round(H * .3);

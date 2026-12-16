@@ -29,7 +29,7 @@ Everything not listed here: **design/base.DESIGN.md**. References the user chose
 - **Theme:** dark only. Canvas #0b0c0e, cards #181a1d at 62%, text #d9dadc, accent #ffc93c (text on accent: black). 12 color tokens in `public/css/tokens.css`; alpha = `rgb(var(--c-x-rgb) / a)`.
 - **Status colors** (orange, red, cyan, green) mark state only, never decoration.
 - **Fonts:** IBM Plex Sans Thai (Thai + English), IBM Plex Mono (tabular numbers: kg, sets, kcal, time).
-- **Imagery:** per-page cartoon pattern (`img/comic-*.jpg`), inverted, screen blend, 34% opacity (Normal; picker: Subtle 14%, Strong 40%) behind every main page; muscle-map figure; WG barbell mark.
+- **Imagery:** plain dark page backgrounds (no licensed characters — the old `img/comic-*.jpg` panels were removed in review round 3); no character art on login or share cards (plain, user choice); a user photo as background stays optional (More › Background); muscle-map figure; WG bar
 - **Voice:** Thai first; English the same length or shorter.
 
 ## Deviations from base (each with why)

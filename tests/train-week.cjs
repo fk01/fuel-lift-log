@@ -556,9 +556,20 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.locator("#gen-body [data-ppgo]").isDisabled(), true, "no switch mid-workout");
     assert.match(await p.locator("#gen-body [data-ppgo]").innerText(), /จบโปรแกรมที่กำลังเล่นก่อน|Finish the current/);
     await p.evaluate(() => { picked = false; closeGen(); });
-    // cardio tab still opens the old sheet
+    // cardio tab = the same tiles (review round 3, U4): tap → on for today, pick where, save adds it; Weights tab goes back
     await p.evaluate(() => { paTab = "gym"; openPlanAdd(); }); await p.locator("#gen-body [data-ppcx]").click();
-    assert.equal(await p.locator('#gen-body [data-pt="cardio"][aria-pressed="true"]').count(), 1, "cardio = old sheet");
+    assert.equal(await p.locator('#gen-body [data-pt]').count(), 0, "no old list sheet");
+    const cx = await p.evaluate(() => Object.keys(PROGS).find(k => isCardio(PROGS[k]) && !planList().includes(k)));
+    if (cx) {
+      await p.locator(`#gen-body [data-pcxk="${cx}"]`).click();
+      assert.equal(await p.locator(`#gen-body [data-pcxk="${cx}"]`).getAttribute("aria-pressed"), "true");
+      assert.equal(await p.locator("#gen-body [data-pcxgo]").isDisabled(), false);
+      await p.locator("#gen-body [data-pcxgo]").click(); await p.waitForTimeout(200);
+      assert.ok(await p.evaluate(k => planList().includes(k), cx), "cardio added to today");
+      await p.evaluate(k => { planDel(k); renderGym(); }, cx);
+    }
+    await p.evaluate(() => { paTab = "cardio"; openPlanAdd(); }); await p.locator("#gen-body [data-ppw]").click();
+    assert.ok(await p.locator("#gen-body .ppk-grid [data-ppk]").count() > 0, "Weights tab = plan tiles");
     await p.evaluate(() => { paTab = "gym"; closeGen(); });
     // names match like the Train card; a malformed first plan is skipped when active is unknown
     await p.evaluate(() => { const sl = SCHED.plans[0].slots.map(n => n.toUpperCase() + " (old)"); SCHED = { active: "nope", plans: [{ id: 5, name: "bad", n: 2, slots: [] }, { id: "p1", name: "Plan A", n: 2, slots: sl }] }; save("sched", SCHED); paTab = "gym"; openPlanAdd(); });

@@ -27,20 +27,23 @@ const srv = http.createServer((q, r) => {
   const tc = async (name, fn) => { const w = await fresh(); try { await fn(w); if (w.errs.length) throw new Error("page errors: " + w.errs.join(" | ")); console.log("ok", name); }
     catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n")[0]); } finally { await w.ctx.close(); } };
 
-  await tc("panel on every tab + strength", async ({ p }) => {
-    await p.click("#bg-open"); await p.waitForSelector('#gen-body [data-bgc="p:eat"]');
-    await p.click('#gen-body [data-bgc="p:eat"]'); await p.click('#gen-body [data-grp="str"] [data-v="strong"]');
-    await p.click("#gen-body [data-bgsave]"); await p.waitForTimeout(200);
-    for (const v of ["more", "stats"]) { await show(p, v); const s = await before(p, v); assert.match(s.img, /comic-eat/, v + " uses the Eat panel"); assert.ok(Math.abs(s.op - 0.4) < 0.01, "strong = .40"); }
-    assert.match(await p.locator("#bg-sum").innerText(), /Eat/);
+  await tc("review round 3: no licensed comic art — default plain, old saved panels fall back to plain, picker offers Plain + your photo", async ({ p }) => {
+    for (const v of ["home", "food", "gym", "more"]) { await show(p, v); assert.equal((await before(p, v)).img, "none", v + " is plain"); }
+    await p.evaluate(() => { localStorage.setItem("bgpref", JSON.stringify({ def: "p:eat", tabs: { food: "tab", more: "p:more" } })); }); await p.reload();
+    await p.waitForFunction(() => document.getElementById("bg-open")); await p.evaluate(() => { document.getElementById("login").hidden = true; }); await p.waitForTimeout(400);
+    for (const v of ["food", "more"]) { await show(p, v); assert.equal((await before(p, v)).img, "none", v + ": saved panel → plain"); }
+    await show(p, "more"); await p.click("#bg-open"); await p.waitForSelector('#gen-body [data-bgc="none"]');
+    assert.equal(await p.locator('#gen-body [data-bgc^="p:"], #gen-body [data-bgc="tab"]').count(), 0, "no manga panels offered");
+    const css = await p.evaluate(() => [...document.styleSheets].flatMap(s => { try { return [...s.cssRules].map(r => r.cssText); } catch (e) { return []; } }).join(" "));
+    assert.doesNotMatch(css, /comic-[a-z]+\.jpg/, "no stylesheet points at a comic panel");
   });
 
-  await tc("only one tab", async ({ p }) => {
+  await tc("only one tab gets your choice", async ({ p }) => {
     await p.click("#bg-open"); await p.waitForSelector('#gen-body [data-bgc="none"]');
-    await p.click('#gen-body [data-bgc="none"]'); await p.click('#gen-body [data-grp="on"] [data-v="more"]');
+    await p.click('#gen-body [data-bgc="none"]'); await p.click('#gen-body [data-grp="str"] [data-v="strong"]'); await p.click('#gen-body [data-grp="on"] [data-v="more"]');
     await p.click("#gen-body [data-bgsave]"); await p.waitForTimeout(200);
-    await show(p, "more"); assert.equal((await before(p, "more")).img, "none", "More has none");
-    await show(p, "food"); assert.match((await before(p, "food")).img, /comic-eat/, "Eat keeps its own panel");
+    await show(p, "more"); const s = await before(p, "more"); assert.equal(s.img, "none"); assert.ok(Math.abs(s.op - 0.4) < 0.01, "strong = .40");
+    assert.match(await p.locator("#bg-sum").innerText(), /Plain|พื้นเรียบ/);
   });
 
   await tc("your photo → manga, saved and kept after reload", async ({ p }) => {

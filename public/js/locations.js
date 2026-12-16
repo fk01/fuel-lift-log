@@ -393,7 +393,7 @@ const planNorm=n=>(String(n||"").replace(/\s*\(.*\)\s*$/,"")||String(n||"")).tri
 const activePlan=()=>{if(typeof SCHED==="undefined"||!SCHED||!Array.isArray(SCHED.plans))return null;
   const ps=SCHED.plans.filter(q=>q&&typeof q.id==="string"&&typeof q.name==="string"&&Array.isArray(q.slots)).map(q=>{const n=Math.max(1,Math.min(7,Math.round(+q.n)||1));return {id:q.id,name:q.name.slice(0,30),slots:q.slots.slice(0,n).map(x=>typeof x==="string"?planNorm(x):"")}});
   return ps.find(q=>q.id===SCHED.active)||ps[0]||null};
-function openPlanAdd(keepSel){if(paTab!=="cardio"&&activePlan())return openPlanPick();const fresh=!(keepSel instanceof Set),ks=new Set(planList()),sel=fresh?new Set(ks):keepSel,locked=k=>!!planItemDone(k)||inProg(k);if(fresh){paCx={};paEdit=false}
+function openPlanAdd(keepSel){if(activePlan())return paTab==="cardio"?openCxPick(keepSel):openPlanPick();const fresh=!(keepSel instanceof Set),ks=new Set(planList()),sel=fresh?new Set(ks):keepSel,locked=k=>!!planItemDone(k)||inProg(k);if(fresh){paCx={};paEdit=false}
   const gymLocs=LOCS.filter(l=>hasType(l,"gym")),cxLocs=LOCS.filter(l=>hasType(l,"cardio"));
   if(!paLoc||!gymLocs.some(l=>l.id===paLoc))paLoc=(gymLocs.find(l=>l.id===curLoc)||gymLocs[0]||{}).id;
   const row=k=>{const p=PROGS[k],cx=isCardio(p),on=sel.has(k),lk=locked(k);
@@ -447,6 +447,23 @@ function openPlanPick(keep){const p=activePlan(),gymLocs=LOCS.filter(l=>hasType(
     b.querySelector("[data-ppcx]").addEventListener("click",()=>{paTab="cardio";openPlanAdd()});
     b.querySelector("[data-ppgo]").addEventListener("click",()=>{if(!ppPick||same||busy||!PROGS[ppPick])return;
       ks.forEach(k=>{if(PROGS[k]&&!isCardio(PROGS[k])&&k!==ppPick&&!locked(k))planDel(k)});planAdd(ppPick);if(window.twFocus)window.twFocus(ppPick);closeGen();renderGym();toast(t("เปลี่ยนเป็น")+" "+nm)})})}
+Object.assign(EN,{"อยู่ในวันนี้":"On today"});
+// Pick another › Cardio with a plan on (review round 3, U4): the same tiles as weights; tap = on/off for today, then where.
+function openCxPick(keepSel){const ks=new Set(planList()),sel=keepSel instanceof Set?keepSel:new Set(ks),locked=k=>!!planItemDone(k)||inProg(k);if(!(keepSel instanceof Set))paCx={};
+  const cxLocs=LOCS.filter(l=>hasType(l,"cardio")),keys=Object.keys(PROGS).filter(k=>k!=="free"&&isCardio(PROGS[k]));
+  const fresh=[...sel].filter(k=>!ks.has(k)&&PROGS[k]),where=fresh[0]?(paCx[fresh[0]]||(locById(PROGS[fresh[0]].lastLoc)?PROGS[fresh[0]].lastLoc:curLoc)):null;
+  const add=fresh.length,del=[...ks].filter(k=>PROGS[k]&&isCardio(PROGS[k])&&!sel.has(k)).length,ch=add||del;
+  const tag=k=>locked(k)?t(planItemDone(k)?"ทำแล้ววันนี้":"กำลังเล่น"):sel.has(k)?(ks.has(k)?t("อยู่ในวันนี้"):"+ "+t("วันนี้")):(p=>p&&p.lastLoc&&locById(p.lastLoc)?t(locById(p.lastLoc).name):"")(PROGS[k]);
+  openGen(t("เลือกโปรแกรมวันนี้"),`<div class="ppk"><div class="ppk-tabs" role="tablist"><button type="button" role="tab" aria-selected="false" data-ppw>${t("เวท")}</button><button type="button" role="tab" aria-selected="true">${t("คาร์ดิโอ")}</button></div>
+    <div class="ppk-h">${t("กีฬาอะไร?")}</div>
+    ${keys.length?`<div class="ppk-grid">${keys.map(k=>{const p=PROGS[k],on=sel.has(k);return `<button type="button" class="ppk-tile${on?" on":""}" data-pcxk="${esc(k)}"${locked(k)?" disabled":""} aria-pressed="${on}"><small>${licon(LI[EMO[p.icon]]?EMO[p.icon]:"run")}</small><b>${esc(p.name)}</b><span>${esc(tag(k))}</span></button>`}).join("")}</div>`:`<p class="note">${t("ยังไม่มีโปรแกรม")}</p>`}
+    ${add&&cxLocs.length?`<div class="ppk-h">${t("ที่ไหน?")}</div><div class="ppk-seg" role="tablist">${cxLocs.map(l=>`<button type="button" role="tab" aria-selected="${l.id===where}" data-pcxl="${esc(l.id)}">${esc(l.icon||"📍")} ${esc(t(l.name))}</button>`).join("")}</div>`:""}
+    <button type="button" class="btn primary ppk-go" data-pcxgo${ch?"":" disabled"}>${ch?(lang==="th"?`บันทึก · วันนี้ ${[...sel].filter(k=>PROGS[k]&&isCardio(PROGS[k])).length} คาร์ดิโอ`:`Save · ${[...sel].filter(k=>PROGS[k]&&isCardio(PROGS[k])).length} cardio today`):t("เลือกโปรแกรม")}</button></div>`,b=>{
+    b.querySelector("[data-ppw]").addEventListener("click",()=>{paTab="gym";openPlanPick()});
+    b.querySelectorAll("[data-pcxk]").forEach(x=>x.addEventListener("click",()=>{const k=x.dataset.pcxk;if(sel.has(k))sel.delete(k);else sel.add(k);openCxPick(sel)}));
+    b.querySelectorAll("[data-pcxl]").forEach(x=>x.addEventListener("click",()=>{fresh.forEach(k=>paCx[k]=x.dataset.pcxl);openCxPick(sel)}));
+    b.querySelector("[data-pcxgo]").addEventListener("click",()=>{if(!ch)return;let pc=false;fresh.forEach(k=>{const l=paCx[k]||where;if(l&&PROGS[k].lastLoc!==l){PROGS[k].lastLoc=l;pc=true}});if(pc)saveProgs();
+      fresh.forEach(k=>planAdd(k));ks.forEach(k=>{if(PROGS[k]&&isCardio(PROGS[k])&&!sel.has(k))planDel(k)});closeGen();renderGym()})})}
 // Add to today → "+ New place": only a place (name + icon); "+ New": only a program under the chosen place (name).
 // Both return to the Add sheet with the new item picked; details (equipment, exercises) are edited later.
 function quickPlace(type,done,back){let ic=type==="cardio"?"🏃":"🏢";const ics=["🏢","🏠","🏸","🏊","🏃","🌳","📍"];
