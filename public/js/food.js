@@ -26,9 +26,9 @@ let DAY=TODAY;
 const fs=()=>(food[DAY]=food[DAY]||{done:{},tags:{}});
 // "Change" on a meal swaps it for TODAY only (review round 3, U5, user choice): food[ds].swap[id] = another plan meal's id, or {name,k,p,c,f,items}; the plan itself never changes
 function swapMeal(d,m){const s=d&&d.swap&&d.swap[m.id];if(!s||m.vit)return m;const src=typeof s==="string"?MEALS.find(x=>x.id===s&&!x.vit):s;
-  return src?{...m,name:src.name||m.name,items:(src.items||[]).slice(),k:+src.k||0,p:+src.p||0,c:+src.c||0,f:+src.f||0,swapped:1}:m}
+  return src?{...m,items:(src.items||[]).slice(),k:+src.k||0,p:+src.p||0,c:+src.c||0,f:+src.f||0,swapped:1}:m}
 const dayMeals=ds=>{const d=food[ds];return MEALS.map(m=>swapMeal(d,m))};
-function mealList(){const t=fs().tags;const l=MEALS.map(m=>swapMeal(fs(),{...m}));if(t.late){const a=l.find(x=>x.id==="m4"),b=l.find(x=>x.id==="v2");if(a)a.time="18:00";if(b)b.time="18:15"}if(t.run)l.push(EXTRAS.run);if(t.bad)l.push(EXTRAS.bad);return l}
+function mealList(plan){const t=fs().tags;const l=MEALS.map(m=>plan?{...m}:swapMeal(fs(),{...m}));/* plan=true: the plan as written (targets); default: today with swaps */if(t.late){const a=l.find(x=>x.id==="m4"),b=l.find(x=>x.id==="v2");if(a)a.time="18:00";if(b)b.time="18:15"}if(t.run)l.push(EXTRAS.run);if(t.bad)l.push(EXTRAS.bad);return l}
 function dayP(day){const d=food[day];if(!d)return null;let p=logSum(day).p;[...dayMeals(day),EXTRAS.run,EXTRAS.bad].forEach(m=>{if((d.done||{})[m.id])p+=m.p});return p}
 let fhMetric="p",fhRange=7,fhAll=false;
 const addDays=(ds,n)=>{const d=new Date(ds+"T12:00:00");d.setDate(d.getDate()+n);return d};
@@ -79,10 +79,10 @@ function renderFood(){renderFoodHist();
     const xs=logOf(DAY).filter(x=>x.slot===m.id);if(xs.length)box.appendChild(logRows(xs));
   });
   const sn=logOf(DAY).filter(x=>!meals.some(m=>m.id===x.slot));if(sn.length){const h=document.createElement("div");h.className="label";h.style.margin="6px 0 -6px";h.textContent=t("ของว่าง");box.appendChild(h);box.appendChild(logRows(sn))}
-  const xs0=logSum(DAY);let k=xs0.k,p=xs0.p,kt=0;meals.forEach(m=>{kt+=m.k;if(fs().done[m.id]){k+=m.k;p+=m.p}});
+  const xs0=logSum(DAY);let k=xs0.k,p=xs0.p,kt=0;mealList(true).forEach(m=>{kt+=m.k});meals.forEach(m=>{if(fs().done[m.id]){k+=m.k;p+=m.p}});/* target = the plan, eaten = today (a swapped meal counts what was eaten) */
   {const c=document.getElementById("mp-cur");if(c){const n=(MP&&MP.name)||t("แผนหลัก"),many=MP&&MP.saved&&MP.saved.length>1;c.innerHTML=`<small>${t("แผนที่ใช้")}</small><b>${esc(n)}</b>${many?`<small>${MP.saved.length} ${t("แผน_n").replace(/_n$/,"")}</small>`:""}`}}
   document.getElementById("kcal-t").textContent=`${k} / ${kt}`;drawFoodRing(k,kt,p);
-  {let c=0,f=0,ct=0,ft=0;meals.forEach(m=>{ct+=+m.c||0;ft+=+m.f||0;if(fs().done[m.id]){c+=+m.c||0;f+=+m.f||0}});ct=+(MP&&MP.c)||ct;ft=+(MP&&MP.f)||ft;
+  {let c=0,f=0,ct=0,ft=0;mealList(true).forEach(m=>{ct+=+m.c||0;ft+=+m.f||0});meals.forEach(m=>{if(fs().done[m.id]){c+=+m.c||0;f+=+m.f||0}});ct=+(MP&&MP.c)||ct;ft=+(MP&&MP.f)||ft;
    const fr=document.getElementById("food-ring");let mb=document.getElementById("macro-bars");if(fr&&!mb){mb=document.createElement("div");mb.id="macro-bars";fr.after(mb)}
    const bar=(ic,l,v,g,col)=>`<div class="mb"><span class="mb-ic" aria-hidden="true">${ic}</span><small class="mb-n">${l}</small><span class="mb-v"><b>${v}</b><small> / ${g||"–"} g</small></span><i><i style="width:${g?Math.min(100,v/g*100):0}%;background:${col}"></i></i></div>`;
    if(mb)mb.innerHTML=bar(MAC_IC.p,t("โปรตีน"),p,P_TARGET,"#FFC93C")+bar(MAC_IC.c,t("คาร์บ"),c,ct,"#FFC93C")+bar(MAC_IC.f,t("ไขมัน"),f,ft,"#FFC93C")}
@@ -204,7 +204,7 @@ function drawHp(){const el=document.getElementById("food-ring");if(!el)return;
 drawFoodRing=function(k,kt,p){HP.k=k;HP.kt=kt;HP.p=p;drawHp()};
 {const ob=document.getElementById("macro-bars");}
 function macroTiles(){const fr=document.getElementById("food-ring");if(!fr)return;let mb=document.getElementById("macro-bars");if(!mb){mb=document.createElement("div");mb.id="macro-bars";fr.after(mb)}
-  const ms=mealList(),dn=(fs().done||{});let c=0,f=0,p=0,ct=0,ft=0;ms.forEach(m=>{ct+=+m.c||0;ft+=+m.f||0;if(dn[m.id]){c+=+m.c||0;f+=+m.f||0;p+=+m.p||0}});ct=+(MP&&MP.c)||ct;ft=+(MP&&MP.f)||ft;
+  const ms=mealList(),dn=(fs().done||{});let c=0,f=0,p=0,ct=0,ft=0;mealList(true).forEach(m=>{ct+=+m.c||0;ft+=+m.f||0});ms.forEach(m=>{if(dn[m.id]){c+=+m.c||0;f+=+m.f||0;p+=+m.p||0}});ct=+(MP&&MP.c)||ct;ft=+(MP&&MP.f)||ft;
   const tile=(cls,ic,l,v,g)=>`<div class="mtl ${cls}"><span class="mtl-h"><i>${ic}</i>${t(l)}</span><span class="mtl-tr"><i style="width:${g?Math.min(100,v/g*100):0}%"></i><b style="left:${g?Math.min(100,v/g*100):0}%"></b></span><span class="mtl-n"><small>${v}</small><small>${g||"–"} g</small></span></div>`;
   HP.c=c;HP.f=f;HP.ct=ct;HP.ft=ft;mb.innerHTML="";drawHp()}
 const MEAL_SUB={เช้า:"มื้อเช้าเติมพลังเริ่มวัน",กลางวัน:"เติมพลังระหว่างวัน",บ่าย:"กันหิวช่วงบ่าย",เย็น:"ช่วยฟื้นตัวและพักผ่อน"};

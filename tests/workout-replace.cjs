@@ -32,6 +32,13 @@ const srv = http.createServer((q, r) => {
   const tc = async (name, fn) => { const w = await fresh(); try { await fn(w); if (w.errs.length) throw new Error("page errors: " + w.errs.join(" | ")); console.log("ok", name); }
     catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n")[0]); } finally { await w.ctx.close(); } };
 
+  await tc("exercise search matches word starts (review round 4, L6): 'row' finds rows, not 'Throw'", async ({ p }) => {
+    const r = await p.evaluate(() => { openLib(); const q = document.getElementById("lib-q"); q.value = "row"; q.dispatchEvent(new Event("input", { bubbles: true })); libQ = "row"; renderLib();
+      const t = document.getElementById("lib-list").innerText; return { rows: (t.match(/\brow\b/gi) || []).length, thr: (t.match(/throw/gi) || []).length }; });
+    assert.ok(r.rows > 3, "rows listed"); assert.equal(r.thr, 0, "no Throw");
+    await p.evaluate(() => { try { closeLib(); } catch (e) { document.getElementById("lib-modal").hidden = true; } });
+  });
+
   await tc("all exercises on one page", async ({ p }) => {
     const s = await p.evaluate(() => ({ cards: document.querySelectorAll("#exs>.ex").length, mini: document.querySelectorAll("#exs>.ex.wl-mini .wl-row").length,
       cur: document.querySelectorAll("#exs>.ex.pg-on").length, n: sessEx().length, alt: document.querySelectorAll("#exs [data-alt]").length,
