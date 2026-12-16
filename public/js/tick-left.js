@@ -22,7 +22,7 @@ function sync(){box.querySelectorAll(".sets.st-d .st-num").forEach(n=>{const c=r
   const v=n.nextElementSibling&&n.nextElementSibling.classList.contains("st-val")?n.nextElementSibling:null;if(!v)return;
   const {kg,rp,u,typed}=valOf(n,c,i),reps=t("ครั้ง_pm").replace(/_pm$/,"");
   v.classList.toggle("done",!!r.ok);v.classList.toggle("locked",!r.ok&&i!==first);v.classList.toggle("now",!r.ok&&i===first);
-  v.innerHTML=`<span class="sv-kg"><b>${kg!==""?esc(kg):"–"}</b> ${esc(u)}</span><span class="sv-x">×</span><span class="sv-rp${typed||r.ok?"":" sv-ph"}"><b>${rp!==""?esc(rp):"–"}</b> ${esc(reps)}</span>`;
+  const h=`<span class="sv-kg"><b>${kg!==""?esc(kg):"–"}</b> ${esc(u)}</span><span class="sv-x">×</span><span class="sv-rp${typed||r.ok?"":" sv-ph"}"><b>${rp!==""?esc(rp):"–"}</b> ${esc(reps)}</span>`;if(v.innerHTML!==h)v.innerHTML=h;   // only on change: rest-pause.js observes the same box (no observer ping-pong)
   v.setAttribute("aria-label",`${t("เซ็ต")} ${i+1} · ${kg!==""?kg:"–"} ${u} × ${rp!==""?rp:"–"} ${reps}`)})}
 function wire(){box.querySelectorAll(".sets.st-d").forEach(sets=>sets.querySelectorAll(".st-num").forEach((n,i)=>{
   if(n.dataset.tl)return;n.dataset.tl=1;n.dataset.i=i;n.setAttribute("role","checkbox");n.tabIndex=0;n.setAttribute("aria-label",`${t("เซ็ต")} ${i+1}`);

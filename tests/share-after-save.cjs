@@ -49,17 +49,22 @@ module.exports = async function shareAfterSave(browser, url) {
     await pastRow.locator("summary").click();
     await pastRow.locator("[data-ed]").click();
     if (!await page.locator("#v-gym").isVisible()) await page.locator("#tab-gym").dispatchEvent("click");
-    const repInput = page.locator(`#rp-${exercise}-0`);
-    await repInput.click();
-    await page.locator('#pad-chips [data-v="12"]').click();
+    // reps: on the set sheet when the card shows set lines (mock tab 75), else in the row's own box (a one-exercise History edit)
+    const line = page.locator("#exs .pg-on .st-val").first();
+    if (await line.isVisible()) {
+      await line.click(); await page.locator("#rps-in-0").click();
+      await page.locator('#pad-chips [data-v="12"]').click(); await page.locator("#rps-save").click();
+    } else {
+      await page.locator(`#rp-${exercise}-0`).click(); await page.locator('#pad-chips [data-v="12"]').click();
+    }
     await checkShare(past, 12);
     console.log("ok share-after-save History edit with a workout today");
 
     await page.evaluate(() => startPlanItem("push", true));
-    await repInput.click();
+    await page.locator("#exs .pg-on .st-num").first().click();   // set number opens the set sheet
+    await page.locator("#rps-in-0").click();
     await page.locator('#pad-chips [data-v="9"]').click();
-    await page.locator("#exs .pg-on .st-num").first().click();   // set number opens Rest-pause
-    assert.equal(await page.locator("#rps-in-0").inputValue(), "9", "reps typed in the row prefill the one round");
+    assert.equal(await page.locator("#rps-in-0").inputValue(), "9");
     await page.locator("#rps-save").click();
     await page.locator("#rv-skip").click();   // end rest with Skip
     await checkShare(today, 9);

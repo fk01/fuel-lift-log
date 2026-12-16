@@ -129,13 +129,16 @@ const srv = http.createServer((q, r) => {
     assert.equal(row.ok, false); assert.equal(row.mini, undefined);
   });
 
-  await tc("blank weight: suggestion (greyed last weight) is used so the set still ticks; no suggestion → asks for weight first", async ({ p }) => {
+  await tc("blank weight: suggestion (greyed last weight) is used so the set still ticks; no suggestion → the sheet asks for the weight first", async ({ p }) => {
     const id = await p.evaluate(() => sessEx()[0].id);
-    // no history, no weight: the weight pad opens instead of a sheet that cannot tick
-    await p.click("#exs .pg-on .st-num:not(.done)"); await p.waitForTimeout(300);
+    // no history, no weight: the sheet opens with the keypad on ITS weight (the card has no weight box to type in, mock tab 75); Save waits for a weight
+    await p.click("#exs .pg-on .st-num:not(.done)"); await p.waitForTimeout(400);
+    assert.equal(await p.evaluate(() => !document.getElementById("gen-sheet").hidden && !!document.getElementById("rps-kg")), true, "sheet opens");
     assert.equal(await p.evaluate(() => !document.getElementById("pad").hidden), true, "weight pad opens");
-    assert.equal(await p.evaluate(() => document.getElementById("gen-sheet").hidden || !document.querySelector("#gen-body .rps-in")), true, "no sheet");
-    await p.evaluate(() => { padClose(); });
+    await p.evaluate(() => { padClose(); }); await p.click("#rps-save"); await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(id => draft.ex[id][0].ok, id), false, "blank weight: Save refused");
+    assert.equal(await p.evaluate(() => !document.getElementById("pad").hidden), true, "pad asks again");
+    await p.evaluate(() => { padClose(); closeGen(); }); await p.waitForTimeout(200);
     // with a last session the blank box shows a suggestion: use it
     await p.evaluate(id => { const d = new Date(); d.setDate(d.getDate() - 5); localStorage.setItem("gymlog", JSON.stringify([{ date: d.toISOString().slice(0, 10), prog: draft.prog, ex: { [id]: [{ kg: 14, reps: 8 }, { kg: 16, reps: 8 }] }, names: {}, dur: 3000 }])); }, id);
     await p.reload(); await p.waitForFunction(() => typeof startPlanItem === "function");
