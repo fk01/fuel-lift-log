@@ -38,6 +38,13 @@ const srv = http.createServer((q, r) => {
     assert.doesNotMatch(css, /comic-[a-z]+\.jpg/, "no stylesheet points at a comic panel");
   });
 
+  await tc("run sheet icons carry a word that fits its button (review round 3, U8)", async ({ p }) => {
+    const r = await p.evaluate(() => { lang = "en"; applyStatic(); document.getElementById("run-modal").hidden = false;
+      return [...document.querySelectorAll("#run-modal .run-ico .ri:not(#run-close)")].map(b => { const s = b.querySelector("small"), br = b.getBoundingClientRect(), sr = s && s.getBoundingClientRect();
+        return { t: s && s.textContent, fits: !!s && sr.left >= br.left - 0.5 && sr.right <= br.right + 0.5, h: br.height }; }); });
+    assert.deepEqual(r.map(x => x.t), ["Photo", "Share", "Clear PNG"]); r.forEach(x => { assert.ok(x.fits, x.t + " inside its button"); assert.ok(x.h >= 44, "44px target"); });
+  });
+
   await tc("only one tab gets your choice", async ({ p }) => {
     await p.click("#bg-open"); await p.waitForSelector('#gen-body [data-bgc="none"]');
     await p.click('#gen-body [data-bgc="none"]'); await p.click('#gen-body [data-grp="str"] [data-v="strong"]'); await p.click('#gen-body [data-grp="on"] [data-v="more"]');

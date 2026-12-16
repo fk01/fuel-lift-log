@@ -31,7 +31,7 @@
     const op = OPA[pref.strength] || OPA.normal;
     st.textContent = TABS.map(([tab]) => {
       const c = pref.tabs[tab] || pref.def, img = imgFor(c);
-      const pos = c === "photo" ? `background-position:${pref.x}% ${pref.y}% !important;` : c && c.startsWith("p:") ? "background-position:center 25% !important;" : "";
+      const pos = c === "photo" ? `background-position:${pref.x}% ${pref.y}% !important;` : "";
       const sel = `html body #v-${tab}:not([hidden])::before` + (tab === "gym" ? `, html body.wo-focus #v-gym:not([hidden])::before` : "") + (tab === "more" ? `, html body #v-stats:not([hidden])::before` : "");
       return `${sel}{${img ? `background-image:${img} !important;` : ""}${pos}opacity:${op} !important}`;
     }).join("\n");

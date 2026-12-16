@@ -451,18 +451,18 @@ Object.assign(EN,{"อยู่ในวันนี้":"On today"});
 // Pick another › Cardio with a plan on (review round 3, U4): the same tiles as weights; tap = on/off for today, then where.
 function openCxPick(keepSel){const ks=new Set(planList()),sel=keepSel instanceof Set?keepSel:new Set(ks),locked=k=>!!planItemDone(k)||inProg(k);if(!(keepSel instanceof Set))paCx={};
   const cxLocs=LOCS.filter(l=>hasType(l,"cardio")),keys=Object.keys(PROGS).filter(k=>k!=="free"&&isCardio(PROGS[k]));
-  const fresh=[...sel].filter(k=>!ks.has(k)&&PROGS[k]),where=fresh[0]?(paCx[fresh[0]]||(locById(PROGS[fresh[0]].lastLoc)?PROGS[fresh[0]].lastLoc:curLoc)):null;
+  const fresh=[...sel].filter(k=>!ks.has(k)&&PROGS[k]);fresh.forEach(k=>{if(!paCx[k])paCx[k]=locById(PROGS[k].lastLoc)?PROGS[k].lastLoc:curLoc});   // each new sport keeps its own place
   const add=fresh.length,del=[...ks].filter(k=>PROGS[k]&&isCardio(PROGS[k])&&!sel.has(k)).length,ch=add||del;
   const tag=k=>locked(k)?t(planItemDone(k)?"ทำแล้ววันนี้":"กำลังเล่น"):sel.has(k)?(ks.has(k)?t("อยู่ในวันนี้"):"+ "+t("วันนี้")):(p=>p&&p.lastLoc&&locById(p.lastLoc)?t(locById(p.lastLoc).name):"")(PROGS[k]);
   openGen(t("เลือกโปรแกรมวันนี้"),`<div class="ppk"><div class="ppk-tabs" role="tablist"><button type="button" role="tab" aria-selected="false" data-ppw>${t("เวท")}</button><button type="button" role="tab" aria-selected="true">${t("คาร์ดิโอ")}</button></div>
     <div class="ppk-h">${t("กีฬาอะไร?")}</div>
     ${keys.length?`<div class="ppk-grid">${keys.map(k=>{const p=PROGS[k],on=sel.has(k);return `<button type="button" class="ppk-tile${on?" on":""}" data-pcxk="${esc(k)}"${locked(k)?" disabled":""} aria-pressed="${on}"><small>${licon(LI[EMO[p.icon]]?EMO[p.icon]:"run")}</small><b>${esc(p.name)}</b><span>${esc(tag(k))}</span></button>`}).join("")}</div>`:`<p class="note">${t("ยังไม่มีโปรแกรม")}</p>`}
-    ${add&&cxLocs.length?`<div class="ppk-h">${t("ที่ไหน?")}</div><div class="ppk-seg" role="tablist">${cxLocs.map(l=>`<button type="button" role="tab" aria-selected="${l.id===where}" data-pcxl="${esc(l.id)}">${esc(l.icon||"📍")} ${esc(t(l.name))}</button>`).join("")}</div>`:""}
+    ${cxLocs.length?fresh.map(k=>`<div class="ppk-h">${esc(PROGS[k].name)} · ${t("ที่ไหน?")}</div><div class="ppk-seg" role="tablist">${cxLocs.map(l=>`<button type="button" role="tab" aria-selected="${l.id===paCx[k]}" data-pcxk2="${esc(k)}" data-pcxl="${esc(l.id)}">${esc(l.icon||"📍")} ${esc(t(l.name))}</button>`).join("")}</div>`).join(""):""}
     <button type="button" class="btn primary ppk-go" data-pcxgo${ch?"":" disabled"}>${ch?(lang==="th"?`บันทึก · วันนี้ ${[...sel].filter(k=>PROGS[k]&&isCardio(PROGS[k])).length} คาร์ดิโอ`:`Save · ${[...sel].filter(k=>PROGS[k]&&isCardio(PROGS[k])).length} cardio today`):t("เลือกโปรแกรม")}</button></div>`,b=>{
     b.querySelector("[data-ppw]").addEventListener("click",()=>{paTab="gym";openPlanPick()});
     b.querySelectorAll("[data-pcxk]").forEach(x=>x.addEventListener("click",()=>{const k=x.dataset.pcxk;if(sel.has(k))sel.delete(k);else sel.add(k);openCxPick(sel)}));
-    b.querySelectorAll("[data-pcxl]").forEach(x=>x.addEventListener("click",()=>{fresh.forEach(k=>paCx[k]=x.dataset.pcxl);openCxPick(sel)}));
-    b.querySelector("[data-pcxgo]").addEventListener("click",()=>{if(!ch)return;let pc=false;fresh.forEach(k=>{const l=paCx[k]||where;if(l&&PROGS[k].lastLoc!==l){PROGS[k].lastLoc=l;pc=true}});if(pc)saveProgs();
+    b.querySelectorAll("[data-pcxl]").forEach(x=>x.addEventListener("click",()=>{paCx[x.dataset.pcxk2]=x.dataset.pcxl;openCxPick(sel)}));
+    b.querySelector("[data-pcxgo]").addEventListener("click",()=>{if(!ch)return;let pc=false;fresh.forEach(k=>{const l=paCx[k];if(l&&PROGS[k].lastLoc!==l){PROGS[k].lastLoc=l;pc=true}});if(pc)saveProgs();
       fresh.forEach(k=>planAdd(k));ks.forEach(k=>{if(PROGS[k]&&isCardio(PROGS[k])&&!sel.has(k))planDel(k)});closeGen();renderGym()})})}
 // Add to today → "+ New place": only a place (name + icon); "+ New": only a program under the chosen place (name).
 // Both return to the Add sheet with the new item picked; details (equipment, exercises) are edited later.
