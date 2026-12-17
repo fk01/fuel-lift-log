@@ -37,12 +37,12 @@ module.exports = async function historyEdit(browser, url) {
     const line = page.locator(`.ex:has(#rp-${id}-0) .st-val`).first();
     if (await line.isVisible()) {
       await line.click(); await page.locator("#rps-in-0").click();
-      await page.locator(`#pad-chips [data-v="${count}"]`).click(); await page.locator("#rps-save").click();
+      for (const k of String(count)) await page.click(`#pad-keys [data-k="${k}"]`); await page.click("#pad-done"); await page.locator("#rps-save").click();
       const skip = page.locator("#rest:not([hidden]) #rv-skip"); if (await skip.isVisible()) await skip.click();
       return;
     }
     await page.locator(`#rp-${id}-0`).click();
-    await page.locator(`#pad-chips [data-v="${count}"]`).click();
+    for (const k of String(count)) await page.click(`#pad-keys [data-k="${k}"]`); await page.click("#pad-done");   // 0–9 keypad (tab 77)
   };
   const finish = async () => {
     await page.locator(".wt-fin").click();
@@ -201,7 +201,7 @@ module.exports = async function historyEdit(browser, url) {
       await page.locator("#exs .pg-on .mk-more").click();
       await page.locator('[data-mk="edit"]').click();
       await page.locator("#es-chest-press").click();
-      await page.locator(`#pad-chips [data-v="${n}"]`).click();
+      for (const k of String(n)) await page.click(`#pad-keys [data-k="${k}"]`); await page.click("#pad-done");
     };
     const rows = page.locator("#exs .pg-on input[data-pad=reps]");
     await count(1);

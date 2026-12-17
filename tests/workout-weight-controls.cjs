@@ -123,7 +123,11 @@ async function sheetWeight(page, id, fn) {
   const rest = page.locator("#rest:not([hidden]) #rv-skip");
   if (await rest.isVisible()) await rest.click();
 }
-const enterWeight = (page, id, step) => sheetWeight(page, id, () => page.click(`#pad-steps button[data-d="${step}"]`));
+// 0–9 keypad (tab 77): type the sheet weight + step (the first key replaces the old value)
+const enterWeight = (page, id, step) => sheetWeight(page, id, async () => {
+  const v = Math.max(0, Math.round(((+(await page.inputValue("#rps-kg")) || 0) + step) * 100) / 100);
+  for (const k of String(v)) await page.click(`#pad-keys [data-k="${k}"]`);
+});
 const clearWeight = (page, id) => sheetWeight(page, id, () => page.click("#pad-clear"));
 
 async function finish(page) {

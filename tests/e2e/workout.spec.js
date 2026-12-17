@@ -2,16 +2,14 @@ import { test, expect, sets, logOf, YESTERDAY } from "./fixtures.js";
 
 const trained = { gymlog: [logOf(YESTERDAY, { "lat-pulldown": sets(50, 8, 8, 9), squat: sets(60, 5, 5, 5) })] };
 
-// number pad: kg uses +/- steps, reps uses chips (a chip commits and closes the pad)
+// number pad = 0–9 keypad (tab 77): kg steps add up to the value typed; reps typed then Done
+async function typePad(page, v) { for (const k of String(v)) await page.locator(`#pad-keys [data-k="${k}"]`).click(); await page.locator("#pad-done").click(); }
 async function setKg(page, id, ...steps) {
-  await page.locator(`#${id}`).click();
-  for (const d of steps) await page.locator(`#pad-steps button[data-d="${d}"]`).click();
-  await page.locator("#pad-done").click();
+  const el = page.locator(`#${id}`), raw = await el.inputValue(), ph = +(await el.getAttribute("placeholder")) || 0;
+  await el.click(); await typePad(page, Math.max(0, steps.reduce((a, d) => a + d, raw !== "" ? +raw : ph)));
 }
 async function setReps(page, id, n) {
-  await page.locator(`#${id}`).click();
-  await page.locator(`#pad-chips button[data-v="${n}"]`).click();
-  if (await page.locator("#pad").isVisible()) await page.locator("#pad-done").click();
+  await page.locator(`#${id}`).click(); await typePad(page, n);
 }
 const savedLogs = page => page.evaluate(() => JSON.parse(localStorage.getItem("gymlog")));
 

@@ -53,9 +53,9 @@ module.exports = async function shareAfterSave(browser, url) {
     const line = page.locator("#exs .pg-on .st-val").first();
     if (await line.isVisible()) {
       await line.click(); await page.locator("#rps-in-0").click();
-      await page.locator('#pad-chips [data-v="12"]').click(); await page.locator("#rps-save").click();
+      for (const k of String(12)) await page.click(`#pad-keys [data-k="${k}"]`); await page.click("#pad-done"); await page.locator("#rps-save").click();
     } else {
-      await page.locator(`#rp-${exercise}-0`).click(); await page.locator('#pad-chips [data-v="12"]').click();
+      await page.locator(`#rp-${exercise}-0`).click(); for (const k of String(12)) await page.click(`#pad-keys [data-k="${k}"]`); await page.click("#pad-done");
     }
     await checkShare(past, 12);
     console.log("ok share-after-save History edit with a workout today");
@@ -63,7 +63,7 @@ module.exports = async function shareAfterSave(browser, url) {
     await page.evaluate(() => startPlanItem("push", true));
     await page.locator("#exs .pg-on .st-num").first().click();   // set number opens the set sheet
     await page.locator("#rps-in-0").click();
-    await page.locator('#pad-chips [data-v="9"]').click();
+    for (const k of String(9)) await page.click(`#pad-keys [data-k="${k}"]`); await page.click("#pad-done");
     assert.equal(await page.locator("#rps-in-0").inputValue(), "9");
     await page.locator("#rps-save").click();
     await page.locator("#rv-skip").click();   // end rest with Skip
