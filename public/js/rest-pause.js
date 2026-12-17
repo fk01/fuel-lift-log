@@ -97,7 +97,7 @@ function commit(rounds,kgs){clearTimeout(clk);clk=0;const {e,i,rir}=st,kgv=kgs&&
   if(!was)ok.click();   // the app's own tick → rest timer, fold, hero
   else{save("gymdraft",draft);renderEx();try{updWoBar();renderHero()}catch(_){}}
   save("gymdraft",draft)}
-// A set needs a weight before it can be ticked (same rule as the tick). Fill it the way the tick does: previous set, else the greyed suggestion; none → "ask": the sheet opens with the keypad on its weight and Save waits for one.
+// A set needs a weight before it can be ticked (same rule as the tick). Fill it the way the tick does: previous set, else the greyed suggestion; none → "ask": Save waits for a weight (tapping it with none shows the keypad).
 function ensureKg(card,e,i){const rows=rowsOf(e),r=rows[i];
   if(draft.fromHist&&r.kg==="")return "ask";   // History edit: a cleared ("") weight is refused by the tick even for bodyweight (workout.js needsWeight) → ask on the sheet
   if(allowsBlankWorkoutWeight(e)||!isBlankWorkoutWeight(r.kg))return true;
@@ -116,6 +116,6 @@ function open(card,e,i,prefill){const r=rowsOf(e)[i];if(!r)return;
   const RR=prefill&&prefill.length?prefill.map(clampN):typed>0?[typed]:[suggest(card,e,i)];
   st={card,e,i,L,LK:L&&L.length>1?lastKg(e,i):null,K:prefill&&prefill.length>1&&miniKgOk(r)&&r.miniKg.length===RR.length?r.miniKg.map(v=>toDisp(v,e.u||"kg")):RR.map(()=>kg0),kg:kg0,kg0,rir:r.rir!=null&&r.rir!==""?+r.rir:null,R:RR};   // prefill: this set's rounds (editing) > reps typed > the row's suggestion as ONE round (a plain set; last session's rounds stay one tap away)
   st.askKg=ask;
-  openGen(t("บันทึกเซ็ต_t"),"",()=>{render();startClock();if(ask){toast(t("ใส่น้ำหนักก่อนติ๊ก"));const k=document.getElementById("rps-kg");if(k)openPad(k)}})}
+  openGen(t("บันทึกเซ็ต_t"),"",()=>{render();startClock()})}   // no keypad on open (user 2026-12-17: it popped up before they could see the sheet); a blank weight is asked for when Save is tapped
 window.openRestPause=open;
 })();

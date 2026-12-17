@@ -131,11 +131,11 @@ const srv = http.createServer((q, r) => {
 
   await tc("blank weight: suggestion (greyed last weight) is used so the set still ticks; no suggestion → the sheet asks for the weight first", async ({ p }) => {
     const id = await p.evaluate(() => sessEx()[0].id);
-    // no history, no weight: the sheet opens with the keypad on ITS weight (the card has no weight box to type in, mock tab 75); Save waits for a weight
+    // no history, no weight: the sheet opens WITHOUT a keypad on top (user 2026-12-17: it popped up at once); Save waits for a weight and asks for it
     await p.click("#exs .pg-on .st-num:not(.done)"); await p.waitForTimeout(400);
     assert.equal(await p.evaluate(() => !document.getElementById("gen-sheet").hidden && !!document.getElementById("rps-kg")), true, "sheet opens");
-    assert.equal(await p.evaluate(() => !document.getElementById("pad").hidden), true, "weight pad opens");
-    await p.evaluate(() => { padClose(); }); await p.click("#rps-save"); await p.waitForTimeout(300);
+    assert.equal(await p.evaluate(() => document.getElementById("pad").hidden), true, "no keypad pops up on open");
+    await p.click("#rps-save"); await p.waitForTimeout(300);
     assert.equal(await p.evaluate(id => draft.ex[id][0].ok, id), false, "blank weight: Save refused");
     assert.equal(await p.evaluate(() => !document.getElementById("pad").hidden), true, "pad asks again");
     await p.evaluate(() => { padClose(); closeGen(); }); await p.waitForTimeout(200);
