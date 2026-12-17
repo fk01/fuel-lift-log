@@ -30,14 +30,15 @@ document.getElementById("export").addEventListener("click",async()=>{
     ["/css/ux-round5.css?v=1", "data-ux-round5"],
     ["/css/ux-round6.css?v=1", "data-ux-round6"],
     ["/css/ux-round7.css?v=2", "data-ux-round7"],
-    ["/css/rest-pause.css?v=4", "data-rest-pause"],
-    ["/css/tick-left.css?v=1", "data-tick-left"],
+    ["/css/rest-pause.css?v=5", "data-rest-pause"],
+    ["/css/tick-left.css?v=2", "data-tick-left"],
     ["/css/plan-pick.css?v=1", "data-plan-pick"],
     ["/css/review1.css?v=3", "data-review1"],
     ["/css/review2.css?v=1", "data-review2"],
     ["/css/review3.css?v=1", "data-review3"],
     ["/css/review4.css?v=1", "data-review4"],
     ["/css/review5.css?v=1", "data-review5"],
+    ["/css/rest-adjust.css?v=1", "data-rest-adjust"],
     ["/css/pm-sheet.css?v=2", "data-pm-sheet"],
     ["/css/number-keys.css?v=1", "data-number-keys"]
   ];

@@ -1,6 +1,6 @@
 // review5.js — full-app review round 4, part 2 (mock tab 74): lifter tools.
 // L4 progression: "try +2.5 kg today" on the exercise card (user rule UP_REPS: every set of last time reached it) + best e1RM; "new best" note on the set sheet.
-// L5 warm-up guide on the first set's sheet (not logged, so never counted) + optional RIR ("reps left") stored on the set.
+// L5 warm-up guide on the first set's sheet (not logged, so never counted). The "reps left" (RIR) chips were cut (mock tab 75); a RIR already stored stays on its set and in History.
 // L6 replace: a short "suggested" strip on top of the swap picker (same main muscle, a real alternative).
 // L7 weekly summary on top of the workout history: days, sets, volume vs last week, sets per main muscle.
 (function () {
@@ -47,7 +47,6 @@
   }, true);
 
   /* ---------- L4 + L5: set sheet ---------- */
-  const RIR = [[0, "0"], [1, "1"], [2, "2"], [3, "3+"]];
   window.r5Sheet = function (body, st) {
     const box = body.querySelector(".rps"); if (!box || !st) return;
     const { e, i } = st, u = e.u || "kg", weighted = !(typeof allowsBlankWorkoutWeight === "function" && allowsBlankWorkoutWeight(e));
@@ -70,14 +69,9 @@
       const best = bestBefore(e.id, i), now = e1({ kg, reps });
       if (best > 0 && now > best + 0.05) pr = `<p class="r5-pr">🏆 ${t("สถิติใหม่")} · e1RM ${toDisp(Math.round(now * 10) / 10, u)} ${esc(u)} <span>(${t("เดิม")} ${toDisp(Math.round(best * 10) / 10, u)})</span></p>`;
     }
-    const rir = `<div class="r5-rir-q"><span>${t("เหลือแรงอีกกี่ครั้ง")} <small>${t("ไม่ใส่ก็ได้")}</small></span><div class="r5-rir-c" role="group" aria-label="RIR">${RIR.map(([v, l]) => `<button type="button" data-r5rir="${v}" aria-pressed="${st.rir === v}">${l}</button>`).join("")}</div></div>`;
-    ex.innerHTML = pr + rir;
+    ex.innerHTML = pr;   // the "reps left" (RIR) chips were cut (mock tab 75, user); a RIR stored earlier stays on its set
     let wb = box.querySelector(".r5-wub"); if (!wb) { wb = document.createElement("div"); wb.className = "r5-wub"; box.querySelector(".rps-sub")?.after(wb); }
     wb.innerHTML = wu;
-    ex.querySelectorAll("[data-r5rir]").forEach(c => c.addEventListener("click", () => {
-      const v = +c.dataset.r5rir; st.rir = st.rir === v ? null : v;
-      ex.querySelectorAll("[data-r5rir]").forEach(x => x.setAttribute("aria-pressed", String(+x.dataset.r5rir === st.rir)));
-    }));
   };
   window.r5Commit = function (e, i, row, rir) {
     if (rir == null) delete row.rir; else row.rir = rir;
@@ -136,7 +130,7 @@
   function weekOf(a, b) {
     const L = logs.filter(l => l && l.ex && l.date >= a && l.date <= b), mus = {};
     let sets = 0, vol = 0;
-    L.forEach(l => Object.entries(l.ex).forEach(([id, s]) => { sets += s.length; s.forEach(q => vol += (+q.kg || 0) * (+q.reps || 0));
+    L.forEach(l => Object.entries(l.ex).forEach(([id, s]) => { sets += s.length; s.forEach(q => vol += setVol(q));
       const p = musOf(exOf(id, l))[0] || []; p.forEach(m => mus[m] = (mus[m] || 0) + s.length); }));
     return { days: new Set(L.map(l => l.date)).size, sets, vol: Math.round(vol), mus };
   }

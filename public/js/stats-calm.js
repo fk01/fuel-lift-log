@@ -17,7 +17,7 @@ function aiReport(){const L=[],d0=new Date(TODAY+"T12:00:00"),ago=n=>{const d=ne
   L.push("## Body");if(B.length){const z=B[B.length-1],w4=B.filter(x=>x.d>=ago(28))[0]||B[0];L.push(`- Latest weight: ${z.kg} kg (${z.d})${z.mm?` · muscle ${z.mm} kg`:""}${z.fat?` · body fat ${z.fat}%`:""}`,`- 4-week change: ${r1(z.kg-w4.kg)>0?"+":""}${r1(z.kg-w4.kg)} kg (from ${w4.kg} kg on ${w4.d})`);
     if(P.h){try{const b=bmiOf(z.kg,P.h);L.push(`- BMI: ${b.toFixed(1)} (${EN[bmiZ(b)[2]]||bmiZ(b)[2]}, Asian cut-offs)`)}catch(e){}}
     L.push("","| Date | Weight kg | Muscle kg | Fat % |","|---|---|---|---|",...B.slice(-12).map(x=>`| ${x.d} | ${x.kg} | ${x.mm||""} | ${x.fat||""} |`))}else L.push("- No weigh-ins logged");L.push("");
-  const days=[...new Set(logs.map(l=>l.date))].sort(),vol=l=>Object.values(l.ex||{}).flat().filter(s=>s.ok!==false).reduce((a,s)=>a+(+s.kg||0)*(+s.reps||0),0);
+  const days=[...new Set(logs.map(l=>l.date))].sort(),vol=l=>Object.values(l.ex||{}).flat().filter(s=>s.ok!==false).reduce((a,s)=>a+setVol(s),0);
   L.push("## Training summary",`- Days trained: ${days.length} total · last 4 weeks ${days.filter(d=>d>=ago(28)).length} · this week ${days.filter(d=>d>=ago((d0.getDay()+6)%7)).length}`);
   try{L.push(`- Week streak: ${weekStreak()} (best ${bestStreak()})`)}catch(e){}
   L.push(`- Total volume lifted: ${Math.round(logs.reduce((a,l)=>a+vol(l),0)).toLocaleString("en")} kg`,"");

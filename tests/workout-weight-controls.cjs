@@ -87,10 +87,14 @@ async function tickRow(page, id) {
   if (await page.locator(`#ok-${id}`).isChecked()) return true;
   const [, ex, i] = id.match(/^(.+)-(\d+)$/);
   await page.locator(`.ex:has(#ok-${id}) .st-num`).nth(+i).click();
-  if (!(await page.locator("#rps-save").isVisible().catch(() => false))) return false;   // refused (weight pad opened)
+  if (!(await page.locator("#rps-save").isVisible().catch(() => false))) return false;   // refused
+  await page.waitForTimeout(150);
   const reps = await page.locator(`#rp-${id}`).inputValue();
   await page.evaluate(n => { const q = () => document.querySelectorAll("#gen-body .rps-rows li"); while (q().length > 1) [...document.querySelectorAll("#gen-body .rps-x[data-x]")].pop().click(); const x = document.getElementById("rps-in-0"); if (n) x.value = n; x.dispatchEvent(new Event("input", { bubbles: true })); }, reps);   // one round (row reps, else the target) = a normal set
   await page.click("#rps-save");
+  if (await page.locator("#pad:not([hidden])").isVisible()) {   // no weight to fill: Save asks for one (keypad, no keypad on open) → treat as refused
+    await page.click("#pad-done"); await page.evaluate(() => closeGen()); return false;
+  }
   const rest = page.locator("#rest:not([hidden]) #rv-skip");
   if (await rest.isVisible()) await rest.click();
   return true;
@@ -106,13 +110,25 @@ async function tickAll(page, ex) {
   for (let k = 0; k < n; k++) if (!(await tickRow(page, `${ex}-${k}`))) { if (await page.locator("#pad:not([hidden])").isVisible()) await page.click("#pad-done"); return; }
 }
 
-async function enterWeight(page, id, step) {
-  // the 0–9 keypad (tab 77) types a value: start from what the pad would show (value, else the grey suggestion) and add the step
-  const el = page.locator(`#kg-${id}`), raw = await el.inputValue(), ph = +(await el.getAttribute("placeholder")) || 0;
-  const v = Math.max(0, Math.round(((raw !== "" ? +raw : ph) + step) * 100) / 100);
-  await el.click(); await page.waitForSelector("#pad:not([hidden])");
-  for (const k of String(v)) await page.click(`#pad-keys [data-k="${k}"]`); await page.click("#pad-done");
+// the card has no weight box any more (mock tab 75): the weight is set on the set sheet (tap the set line → weight → Save), which also ticks the set
+async function sheetWeight(page, id, fn) {
+  const [, , i] = id.match(/^(.+)-(\d+)$/);
+  await page.locator(`.ex:has(#ok-${id}) .st-val`).nth(+i).click();
+  await page.locator("#rps-save").waitFor();
+  await page.waitForTimeout(150);
+  if (!(await page.locator("#pad:not([hidden])").isVisible())) await page.click("#rps-kg");
+  await fn();
+  if (await page.locator("#pad:not([hidden])").isVisible()) await page.click("#pad-done");   // Clear closes the pad itself
+  await page.click("#rps-save");
+  const rest = page.locator("#rest:not([hidden]) #rv-skip");
+  if (await rest.isVisible()) await rest.click();
 }
+// 0–9 keypad (tab 77): type the sheet weight + step (the first key replaces the old value)
+const enterWeight = (page, id, step) => sheetWeight(page, id, async () => {
+  const v = Math.max(0, Math.round(((+(await page.inputValue("#rps-kg")) || 0) + step) * 100) / 100);
+  for (const k of String(v)) await page.click(`#pad-keys [data-k="${k}"]`);
+});
+const clearWeight = (page, id) => sheetWeight(page, id, () => page.click("#pad-clear"));
 
 async function finish(page) {
   await page.click(".wt-fin");
@@ -192,8 +208,8 @@ test("bodyweight with blank or cleared kg ticks and saves as zero load", async t
   await tick(page, "crunch-0");
   assert.equal(await page.locator("#ok-crunch-0").isChecked(), true);
   await enterWeight(page, "crunch-0", 10);
-  await kg.click();
-  await page.click("#pad-clear");
+  assert.equal(await kg.inputValue(), "10");
+  await clearWeight(page, "crunch-0");
   assert.equal(await kg.inputValue(), "");
   assert.equal(await page.locator("#ok-crunch-0").isChecked(), true);
   await tickAll(page, "crunch");

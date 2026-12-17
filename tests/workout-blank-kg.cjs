@@ -55,7 +55,7 @@ async function freshWorkout(browser, base) {
 async function show(p, id) {
   for (let n = 0; n < 12; n++) {
     const want = id.match(/^(?:kg|rp|ok)-(.+)-\d+$/)[1];
-    if (await p.locator(`#kg-${want}-0`).isVisible()) return;
+    if (await p.locator(`.ex:has(#kg-${want}-0) .st-val`).first().isVisible()) return;   // the card shows set lines; its kg/reps boxes are hidden (mock tab 75)
     if (await p.evaluate(w => sessEx().map(e => e.id).indexOf(w) < woIdx, want))
       throw new Error(`card for ${id} is behind the shown card; the visible UI only moves forward`);
     await p.click("#exs .wl-next");   // next exercise row (one-page list)
@@ -73,6 +73,7 @@ async function tickBox(p, id) {
   const m = id.match(/^ok-(.+)-(\d+)$/), ex = m[1], i = +m[2];
   await p.locator(`.ex:has(#${id}) .st-num`).nth(i).click();
   if (!(await p.locator("#gen-sheet:not([hidden]) #rps-save").isVisible().catch(() => false))) return;   // refused (keypad opened)
+  await p.waitForTimeout(150);
   const reps = await p.evaluate(([ex, i]) => (document.getElementById(`rp-${ex}-${i}`) || {}).value, [ex, i]);
   await p.evaluate(n => { const q = () => document.querySelectorAll("#gen-body .rps-rows li"); while (q().length > 1) [...document.querySelectorAll("#gen-body .rps-x[data-x]")].pop().click(); const x = document.getElementById("rps-in-0"); if (n) x.value = n; x.dispatchEvent(new Event("input", { bubbles: true })); }, reps);   // one round (row reps, else the target) = a normal set
   await p.click("#rps-save"); await closeRest(p);
@@ -86,20 +87,19 @@ async function tickAll(p, ex) {
     await tickBox(p, `ok-${ex}-${i}`);
   }
 }
-// 0–9 keypad (tab 77): type the number, then Done
-async function padKg(p, id, kg) {
-  await show(p, id); await p.click(`#${id}`); await p.waitForSelector("#pad:not([hidden])");
-  for (const k of String(kg)) await p.click(`#pad-keys [data-k="${k}"]`); await p.click("#pad-done"); await p.waitForSelector("#pad", { state: "hidden" });
+// weight and reps live on the set sheet now (mock tab 75): tap the set line, type kg (and reps), Save = the tick
+async function openSheet(p, ex, i) {
+  await show(p, `ok-${ex}-${i}`);
+  await p.locator(`.ex:has(#ok-${ex}-${i}) .st-val`).nth(i).click();
+  await p.waitForSelector("#gen-sheet:not([hidden]) #rps-save"); await p.waitForTimeout(150);
+  if (await p.isVisible("#pad")) { await p.click("#pad-done"); await p.waitForSelector("#pad", { state: "hidden" }); }
 }
-async function padReps(p, id, n) {
-  await show(p, id);
-  await p.click(`#${id}`); await p.waitForSelector("#pad:not([hidden])");
-  for (const k of String(n)) await p.click(`#pad-keys [data-k="${k}"]`); await p.click("#pad-done"); await p.waitForSelector("#pad", { state: "hidden" });
-}
-async function padClear(p, id) {
-  await show(p, id);
-  await p.click(`#${id}`); await p.waitForSelector("#pad:not([hidden])");
-  await p.click("#pad-clear"); await p.waitForSelector("#pad", { state: "hidden" });
+const typeIn = (p, sel, v) => p.evaluate(([sel, v]) => { const x = document.querySelector(sel); x.value = String(v); x.dispatchEvent(new Event("input", { bubbles: true })); }, [sel, v]);
+async function logSet(p, ex, i, kg, reps) {
+  await openSheet(p, ex, i);
+  if (kg != null) await typeIn(p, "#rps-kg", kg);
+  if (reps != null) await typeIn(p, "#rps-in-0", reps);
+  await p.click("#rps-save"); await closeRest(p);
 }
 // visible state of one row, plus the draft row behind it
 const rowState = (p, ex, i) => p.evaluate(([ex, i]) => {
@@ -156,7 +156,7 @@ const cases = [
       toast: document.getElementById("toast").hidden ? null : document.getElementById("toast").textContent,
       want: t("ใส่น้ำหนักก่อนติ๊ก"),
       padOpen: !document.getElementById("pad").hidden,
-      padTarget: pad && pad.el ? pad.el.id : null, wantTarget: `kg-${A}-0`,
+      padTarget: pad && pad.el ? pad.el.id : null, wantTarget: "rps-kg",   // the sheet asks for its own weight (mock tab 75)
     }), w.A);
     const bad = [];
     if (s1.checked || s1.dok) bad.push(`ticked with blank kg (checked=${s1.checked}, row.ok=${s1.dok}, kg="${s1.dkg}") — set will be dropped on save`);
@@ -168,8 +168,8 @@ const cases = [
   ["save keeps every ticked set", async w => {
     await tickBox(w.p, `ok-${w.A}-0`);
     if (await w.p.isVisible("#pad")) { await w.p.click("#pad-done"); await w.p.waitForSelector("#pad", { state: "hidden" }); }
-    await padKg(w.p, `kg-${w.B}-0`, 20); await padReps(w.p, `rp-${w.B}-0`, 10);
-    await tickBox(w.p, `ok-${w.B}-0`);
+    if (await w.p.isVisible("#gen-sheet:not([hidden]) #rps-save")) await w.p.evaluate(() => closeGen());
+    await logSet(w.p, w.B, 0, 20, 10);
     const b = await rowState(w.p, w.B, 0);
     if (!b.checked || b.kg !== "20" || b.reps !== "10" || !b.dok) return `set B not visibly ticked as 20×10: ${JSON.stringify(b)}`;
     const ticked = await checkedOnScreen(w.p);
@@ -182,8 +182,7 @@ const cases = [
     await tickAll(w.p, w.A);
     const blank = await blankTicked(w.p);
     if (blank.length) return `tick all ticked ${blank.length} blank-kg set(s): ${JSON.stringify(blank)}`;
-    for (let i = 0; i < w.Bs; i++) await padKg(w.p, `kg-${w.B}-${i}`, 20);
-    await tickAll(w.p, w.B);
+    for (let i = 0; i < w.Bs; i++) await logSet(w.p, w.B, i, i ? null : 20, null);   // set 1 typed; later sets take the weight before them
     for (let i = 0; i < w.Bs; i++) { const r = await rowState(w.p, w.B, i);
       if (!r.checked || r.kg !== "20" || r.reps === "") return `tick all on filled B: row ${i} not ticked as 20×reps: ${JSON.stringify(r)}`; }
     const ticked = await checkedOnScreen(w.p);
@@ -193,13 +192,17 @@ const cases = [
   // 4: clearing kg on an already ticked row (~L36-39) must not leave a ticked blank-kg set
   ["clear kg on ticked row", async w => {
     for (const i of [0, 1]) {
-      await padKg(w.p, `kg-${w.B}-${i}`, 20); await padReps(w.p, `rp-${w.B}-${i}`, 10); await tickBox(w.p, `ok-${w.B}-${i}`);
+      await logSet(w.p, w.B, i, 20, 10);
       const r = await rowState(w.p, w.B, i);
       if (!r.checked || r.kg !== "20" || r.reps !== "10") return `set B row ${i} not visibly ticked as 20×10: ${JSON.stringify(r)}`;
     }
-    await padClear(w.p, `kg-${w.B}-1`);
-    const c1 = await rowState(w.p, w.B, 1);   // Clear must really empty the target row, on screen and in the draft
-    if (c1.kg !== "" || c1.dkg !== "") return `Clear did not empty row 1 kg (box="${c1.kg}", draft=${JSON.stringify(c1.dkg)})`;
+    // clearing the weight of a done set on its sheet: Save is refused (asks for a weight), the set stays 20 × 10
+    await openSheet(w.p, w.B, 1); await w.p.click("#rps-kg"); await w.p.waitForSelector("#pad:not([hidden])");
+    await w.p.click("#pad-clear"); await w.p.waitForSelector("#pad", { state: "hidden" }); await w.p.click("#rps-save"); await w.p.waitForTimeout(200);
+    if (!(await w.p.isVisible("#pad"))) return "cleared weight: Save did not ask for a weight";
+    await w.p.click("#pad-done"); await w.p.evaluate(() => closeGen()); await w.p.waitForTimeout(200);
+    const c1 = await rowState(w.p, w.B, 1);
+    if (!c1.checked || c1.kg !== "20" || c1.dkg !== 20) return `refused clear still changed row 1 (box="${c1.kg}", draft=${JSON.stringify(c1.dkg)}, checked=${c1.checked})`;
     const r0 = await rowState(w.p, w.B, 0);
     if (!r0.checked || r0.kg !== "20" || r0.reps !== "10") return `untouched row 0 changed: ${JSON.stringify(r0)}`;
     const blank = await blankTicked(w.p);
