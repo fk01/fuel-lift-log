@@ -20,12 +20,12 @@ const srv = http.createServer((q, r) => {
     await p.waitForFunction(() => typeof openPad === "function" && document.querySelector('link[data-number-keys]'), null, { timeout: 15000 });
     await p.evaluate(() => { document.getElementById("login").hidden = true;
       const box = document.createElement("div"); box.id = "nk-test"; box.style.cssText = "position:fixed;top:0;left:0;z-index:1";
-      box.innerHTML = ["kg", "sets", "reps", "rng", "km", "time"].map(k => `<input data-pad="${k}" id="nk-${k}" aria-label="${k}" readonly>`).join("");
-      document.body.append(box); });
+      box.innerHTML = ["kg", "sets", "reps", "rng", "km", "time", "bw"].map(k => `<input data-pad="${k}" id="nk-${k}" aria-label="${k}" readonly>`).join("");
+      document.body.append(box); PAD.bw = { steps: [.1, .5, 1, 5], def: 70, fix: 1 }; });
     return { p, ctx, errs };
   };
   const tc = async (name, fn, lang) => { const w = await fresh(lang); try { await fn(w); if (w.errs.length) throw new Error("page errors: " + w.errs.join(" | ")); console.log("ok", name); }
-    catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n")[0]); } finally { await w.ctx.close(); } };
+    catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n").slice(0,6).join(" ")); } finally { await w.ctx.close(); } };
   const open = async (p, k, v) => { await p.evaluate(([k, v]) => { const i = document.getElementById("nk-" + k); i.value = v ?? ""; openPad(i); }, [k, v]); await p.waitForSelector("#pad-keys button"); };
   const keys = p => p.$$eval("#pad-keys > *", x => x.map(e => e.dataset.k || "_"));
   const type = async (p, s) => { for (const k of s) await p.click(`#pad-keys [data-k="${k === "x" ? "del" : k}"]`); };
@@ -81,6 +81,30 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.getAttribute('#pad-keys [data-k="del"]', "aria-label"), "ลบตัวท้าย");
     assert.equal(await p.textContent("#pad-done"), "เสร็จ");
   }, "th");
+
+  await tc("edge cases: 22. → 22, 8- → 8, 10230 → 1:02:30, body weight 1 decimal, refused first key still replaces", async ({ p }) => {
+    await open(p, "kg", "20"); await type(p, "22."); await p.click("#pad-done"); assert.equal(await val(p, "kg"), "22");
+    await open(p, "rng", "10"); await type(p, "8-"); await p.click("#pad-done"); assert.equal(await val(p, "rng"), "8");
+    await open(p, "time", ""); await type(p, "10230"); assert.equal(await p.textContent("#pad-v"), "1:02:30"); await p.click("#pad-done");
+    await open(p, "bw", "70"); await type(p, "72.55"); assert.equal(await p.textContent("#pad-v"), "72.5"); await p.click("#pad-done"); assert.equal(await val(p, "bw"), "72.5");
+    await open(p, "rng", "10"); await p.keyboard.press("-"); await type(p, "8"); assert.equal(await p.textContent("#pad-v"), "8", "a refused – does not eat the first-key replace");
+    await p.click("#pad-done");
+    await open(p, "kg", "20"); await p.keyboard.press("-"); await p.keyboard.press("5"); assert.equal(await p.textContent("#pad-v"), "5"); await p.click("#pad-done");
+  });
+
+  await tc("keyboard: Backspace / comma / Escape; Enter on a focused Clear clears; backdrop closes", async ({ p }) => {
+    await open(p, "kg", "");
+    for (const k of ["1", "2", ",", "5", "Backspace"]) await p.keyboard.press(k);
+    assert.equal(await p.textContent("#pad-v"), "12.");
+    await p.keyboard.press("Escape"); assert.ok(await p.$eval("#pad", e => e.hidden), "Escape closes"); assert.equal(await val(p, "kg"), "12");
+    await open(p, "kg", "40");
+    await p.focus('#pad-keys [data-k="del"]'); await p.keyboard.press("Tab");
+    assert.equal(await p.evaluate(() => document.activeElement?.id), "pad-clear", "Tab reaches Clear");
+    await p.keyboard.press("Enter");
+    assert.ok(await p.$eval("#pad", e => e.hidden)); assert.equal(await val(p, "kg"), "", "Enter on Clear clears");
+    await open(p, "sets", "3"); await type(p, "4"); await p.mouse.click(5, 5); await p.waitForTimeout(100);
+    assert.ok(await p.$eval("#pad", e => e.hidden), "backdrop tap closes"); assert.equal(await val(p, "sets"), "4");
+  });
 
   await b.close(); srv.close();
   if (fails.length) { console.log("FAIL", fails.length); process.exit(1); } console.log("PASS");
