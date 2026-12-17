@@ -73,7 +73,7 @@ async function tickBox(p, id) {
   const m = id.match(/^ok-(.+)-(\d+)$/), ex = m[1], i = +m[2];
   await p.locator(`.ex:has(#${id}) .st-num`).nth(i).click();
   if (!(await p.locator("#gen-sheet:not([hidden]) #rps-save").isVisible().catch(() => false))) return;   // refused (keypad opened)
-  await p.waitForTimeout(150); if (await p.isVisible("#pad")) return;   // no weight to fill: the sheet asks for one with its keypad (refused for now)
+  await p.waitForTimeout(150);
   const reps = await p.evaluate(([ex, i]) => (document.getElementById(`rp-${ex}-${i}`) || {}).value, [ex, i]);
   await p.evaluate(n => { const q = () => document.querySelectorAll("#gen-body .rps-rows li"); while (q().length > 1) [...document.querySelectorAll("#gen-body .rps-x[data-x]")].pop().click(); const x = document.getElementById("rps-in-0"); if (n) x.value = n; x.dispatchEvent(new Event("input", { bubbles: true })); }, reps);   // one round (row reps, else the target) = a normal set
   await p.click("#rps-save"); await closeRest(p);

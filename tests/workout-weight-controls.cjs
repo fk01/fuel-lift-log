@@ -89,12 +89,12 @@ async function tickRow(page, id) {
   await page.locator(`.ex:has(#ok-${id}) .st-num`).nth(+i).click();
   if (!(await page.locator("#rps-save").isVisible().catch(() => false))) return false;   // refused
   await page.waitForTimeout(150);
-  if (await page.locator("#pad:not([hidden])").isVisible()) {   // no weight to fill: the sheet asks for one first (mock tab 75) → treat as refused
-    await page.click("#pad-done"); await page.evaluate(() => closeGen()); return false;
-  }
   const reps = await page.locator(`#rp-${id}`).inputValue();
   await page.evaluate(n => { const q = () => document.querySelectorAll("#gen-body .rps-rows li"); while (q().length > 1) [...document.querySelectorAll("#gen-body .rps-x[data-x]")].pop().click(); const x = document.getElementById("rps-in-0"); if (n) x.value = n; x.dispatchEvent(new Event("input", { bubbles: true })); }, reps);   // one round (row reps, else the target) = a normal set
   await page.click("#rps-save");
+  if (await page.locator("#pad:not([hidden])").isVisible()) {   // no weight to fill: Save asks for one (keypad, no keypad on open) → treat as refused
+    await page.click("#pad-done"); await page.evaluate(() => closeGen()); return false;
+  }
   const rest = page.locator("#rest:not([hidden]) #rv-skip");
   if (await rest.isVisible()) await rest.click();
   return true;
