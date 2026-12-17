@@ -158,6 +158,15 @@ const srv = http.createServer((q, r) => {
     assert.equal(txt.filter(x => x.startsWith("REST-PAUSE")).length, 1, "only sets whose rounds add up get the line");
   });
 
+  await tc("share card: rounds with their own weights show kg×reps per round", async ({ p }) => {
+    const txt = await p.evaluate(async () => { const seen = [], f = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { seen.push(String(t)); return f.call(this, t, ...a); };
+      try { await drawCard({ date: "2026-12-13", prog: draft.prog, dur: 0, names: { a: "A" }, ex: { a: [{ kg: 40, reps: 10, mini: [5, 3, 2], miniKg: [40, 40, 35] }, { kg: 40, reps: 10, mini: [5, 3, 2], miniKg: [40, 37.5, 35] }] } }); }
+      finally { CanvasRenderingContext2D.prototype.fillText = f; } return seen; });
+    assert.ok(txt.includes("REST-PAUSE 40×5 + 40×3 + 35×2"), txt.filter(x => x.startsWith("REST")).join(" | "));
+    assert.ok(txt.includes("REST-PAUSE 40×5 + 37.5×3 + 35×2"));
+  });
+
   await tc("Cancel | ✓ Save bar stays after edits; max 8 rounds; shared EN words untouched", async ({ p }) => {
     await openRp(p);
     const bar = () => p.evaluate(() => { const b = document.querySelector("#gen-body .sheet-act"); return b ? { n: b.querySelectorAll("button").length, cancel: !!b.querySelector("[data-gen-close]"), tick: /^\s*✓/.test(document.getElementById("rps-save").textContent) } : null; });
