@@ -96,7 +96,9 @@ const srv = http.createServer((q, r) => {
     await open(p, "kg", "");
     for (const k of ["1", "2", ",", "5", "Backspace"]) await p.keyboard.press(k);
     assert.equal(await p.textContent("#pad-v"), "12.");
-    await p.keyboard.press("Escape"); assert.ok(await p.$eval("#pad", e => e.hidden), "Escape closes"); assert.equal(await val(p, "kg"), "12");
+    await p.evaluate(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "/", code: "Digit2", bubbles: true })));   // Thai layout: number row 2 sends "/"
+    assert.equal(await p.textContent("#pad-v"), "12.2");
+    await p.keyboard.press("Escape"); assert.ok(await p.$eval("#pad", e => e.hidden), "Escape closes"); assert.equal(await val(p, "kg"), "12.2");
     await open(p, "kg", "40");
     await p.focus('#pad-keys [data-k="del"]'); await p.keyboard.press("Tab");
     assert.equal(await p.evaluate(() => document.activeElement?.id), "pad-clear", "Tab reaches Clear");

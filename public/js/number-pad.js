@@ -32,7 +32,7 @@ function padKey(k){if(!pad)return;const c=pad.c,dp=padDp(c);let s=pad.fresh&&k!=
     s=(s==="0"?"":s.endsWith("-0")?s.slice(0,-1):s)+k}
   pad.fresh=false;pad.s=s;pad.v=s===""?null:c.time?padTimeOf(s):c.text?s.replace(/-$/,""):+s;if(c.text&&pad.v==="")pad.v=null;if(!c.text&&pad.v!==null&&!isFinite(pad.v))pad.v=null;
   pad.dirty=true;padShow()}
-function openPad(el){const c=PAD[el.dataset.pad];if(!c)return;el.blur();
+function openPad(el){const c=PAD[el.dataset.pad];if(!c)return;el.blur();padTab=false;
   const raw=el.value.trim();let v=raw===""?null:c.text?raw:c.time?parseDur(raw):+raw;if(!c.text&&v!==null&&(!isFinite(v)||v<0))v=null;
   pad={el,c,v,dirty:false,fresh:true};if(v===null&&c.def!=null){pad.v=c.def;pad.dirty=true}if(v===null&&el.dataset.pad==="kg"&&+el.placeholder>0){pad.v=+el.placeholder;pad.dirty=true}
   pad.s=pad.v===null?"":c.time?(()=>{const t=Math.round(pad.v),h=Math.floor(t/3600),m=Math.floor(t%3600/60),q=t%60;return String(h?h:"")+(h?String(m).padStart(2,"0"):m?String(m):"")+(h||m?String(q).padStart(2,"0"):String(q))})():c.fix&&!c.text?(+pad.v).toFixed(c.fix).replace(/\.?0+$/,""):String(pad.v);
@@ -46,11 +46,11 @@ function openPad(el){const c=PAD[el.dataset.pad];if(!c)return;el.blur();
     +`<button type="button" data-k="0">0</button><button type="button" data-k="del" class="pad-del" aria-label="${L?"ลบตัวท้าย":"Delete last digit"}"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 5H9l-6 7 6 7h12z"/><path d="M17 9l-5 6M12 9l5 6"/></svg></button>`;
   padShow();document.getElementById("pad").hidden=false}
 document.addEventListener("click",ev=>{const el=ev.target.closest&&ev.target.closest("input[data-pad]");if(el){ev.preventDefault();openPad(el)}});
-document.addEventListener("keydown",ev=>{if(!pad||document.getElementById("pad").hidden||ev.ctrlKey||ev.metaKey||ev.altKey)return;const k=ev.key,m=k.length===1&&/[^\x20-\x7e]/.test(k)?/^(?:Digit|Numpad)([0-9])$/.exec(ev.code||""):null;   // Thai layout: the number row sends Thai letters, use the key position
+document.addEventListener("keydown",ev=>{if(!pad||document.getElementById("pad").hidden||ev.ctrlKey||ev.metaKey||ev.altKey)return;const k=ev.key,m=!ev.shiftKey&&!/^[0-9]$/.test(k)?/^(?:Digit|Numpad)([0-9])$/.exec(ev.code||""):null;   // Thai layout: the number row sends Thai letters, use the key position
   if(k==="Tab"){padTab=true;return}
   if((k==="Enter"||k===" ")&&padTab&&ev.target.closest&&ev.target.closest("#pad button"))return;   // a pad button reached with Tab does its own action (after a tap/click, Enter = Done)
-  if(/^[0-9]$/.test(k)||m)padKey(m?m[1]:k);else if(k==="Backspace")padKey("del");else if(k==="."||k===",")padKey(".");else if(k==="-")padKey("-");else if(k==="Enter")padClose();
-  else if(k==="Escape"){padClose();ev.stopImmediatePropagation()}else return;ev.preventDefault()},true);   // capture: Escape closes the pad before the sheet under it
+  if(/^[0-9]$/.test(k)||m)padKey(m?m[1]:k);else if(k==="Backspace")padKey("del");else if(k==="."||k===",")padKey(".");else if(k==="-"&&(!ev.code||/^(?:Minus|NumpadSubtract)$/.test(ev.code)))padKey("-");else if(k==="Enter")padClose();
+  else if(k==="Escape"){padClose();ev.stopImmediatePropagation()}else return;ev.preventDefault();ev.stopPropagation()},true);   // capture: Escape closes the pad before the sheet under it
 document.getElementById("pad-clear").addEventListener("click",()=>{if(!pad)return;pad.v=null;pad.dirty=true;padClose()});
 document.getElementById("pad-done").addEventListener("click",padClose);
 document.getElementById("pad").addEventListener("click",ev=>{if(ev.target.id==="pad")padClose()});
