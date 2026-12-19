@@ -2,7 +2,7 @@
 // The bot token is a Worker secret (TELEGRAM_BOT_TOKEN); it never leaves the server.
 
 import "../public/js/rot-core.js";   // sets globalThis.ROT (the training queue, same code as the app)
-import { TZ_HOURS } from "./config.js";
+import { TG_CARD_V, TZ_HOURS } from "./config.js";
 import { conf } from "./db.js";
 import { enc } from "./utils.js";
 
@@ -50,6 +50,8 @@ export async function rememberOrigin(env, origin) {
 // point the bot's webhook and its chat menu button (opens the app as a Mini App) at this app, each checked against Telegram's
 // actual setting (called when someone starts linking and hourly from the cron). Production and preview share the bot: a link
 // started on a preview moves both there until production's next hourly check.
+// bump when the webhook / menu settings change: the next cron run (≤ 5 min after deploy) applies them instead of waiting for the hour
+export const HOOK_V = "2";
 export async function ensureWebhook(env) {
   const token = await tgToken(env), origin = await appOrigin(env);
   if (!token || !origin) return false;
@@ -57,9 +59,13 @@ export async function ensureWebhook(env) {
   if (!(b && b.type === "web_app" && b.web_app && b.web_app.url === origin + "/"))
     await tgCall(env, "setChatMenuButton", { menu_button: { type: "web_app", text: "WeightGram", web_app: { url: origin + "/" } } });
   const info = await tgCall(env, "getWebhookInfo", {}), w = info.ok && info.result;
-  if (w && w.url === origin + "/api/tg/webhook" && (w.allowed_updates || []).includes("callback_query")) return true;
-  const r = await tgCall(env, "setWebhook", { url: origin + "/api/tg/webhook", secret_token: await hookSecret(token), allowed_updates: ["message", "my_chat_member", "callback_query"], drop_pending_updates: false });
-  return r.ok;
+  let ok = !!(w && w.url === origin + "/api/tg/webhook" && (w.allowed_updates || []).includes("callback_query"));
+  if (!ok) ok = (await tgCall(env, "setWebhook", { url: origin + "/api/tg/webhook", secret_token: await hookSecret(token), allowed_updates: ["message", "my_chat_member", "callback_query"], drop_pending_updates: false })).ok;
+  if (ok && (await conf(env)).TG_HOOK_V !== HOOK_V) {
+    await env.DB.prepare("INSERT INTO config (k, v) VALUES ('TG_HOOK_V', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(HOOK_V).run();
+    if (env.__conf) env.__conf.TG_HOOK_V = HOOK_V;
+  }
+  return ok;
 }
 export async function botName(env) {
   const c = await conf(env); if (c.TELEGRAM_BOT_USERNAME) return c.TELEGRAM_BOT_USERNAME;
@@ -79,17 +85,21 @@ export const tgRow = (env, uid) => env.DB.prepare("SELECT * FROM tg WHERE uid = 
 export const unlinkTg = (env, uid) => env.DB.prepare("DELETE FROM tg WHERE uid = ?1").bind(uid).run();
 
 // send to a linked user; the bot blocked (403) → unlink so reminders fall back to web push
-// buttons: one button, or a row of buttons (array). via = "sent" | "gone" (bot blocked → unlinked) | "failed"; mid = message id
-export async function tgSendMsg(env, row, text, buttons) {
-  const body = { chat_id: row.chat, text, disable_web_page_preview: true };
+// buttons: one button, or a row of buttons (array). via = "sent" | "gone" (bot blocked → unlinked) | "failed"; mid = message id.
+// photo (URL) → sent as a photo with text as its HTML caption; if Telegram cannot take the photo, the text goes alone
+export async function tgSendMsg(env, row, text, buttons, photo) {
   const rowBtns = (Array.isArray(buttons) ? buttons : [buttons]).filter(Boolean);
-  if (rowBtns.length) body.reply_markup = { inline_keyboard: [rowBtns] };
-  const r = await tgCall(env, "sendMessage", body);
+  const markup = rowBtns.length ? { reply_markup: { inline_keyboard: [rowBtns] } } : {};
+  let r = photo ? await tgCall(env, "sendPhoto", { chat_id: row.chat, photo, caption: text, parse_mode: "HTML", ...markup }) : null;
+  if (!r || (!r.ok && r.status !== 403)) r = await tgCall(env, "sendMessage", { chat_id: row.chat, text, ...(photo ? { parse_mode: "HTML" } : {}), disable_web_page_preview: true, ...markup });
   if (!r.ok && r.status === 403) { await unlinkTg(env, row.uid); return { via: "gone" }; }
   return r.ok ? { via: "sent", mid: r.result && r.result.message_id } : { via: "failed" };
 }
 export const tgSend = async (env, row, text, buttons) => (await tgSendMsg(env, row, text, buttons)).via;
 // "eaten" button under a meal / vitamin reminder (callback data ≤ 64 bytes)
+// card image of a meal reminder (scripts/tg-cards.mjs): st = due | late | done
+export const cardUrl = (origin, id, st) => (origin ? `${origin}/img/tg/${id}-${st}.jpg?v=${TG_CARD_V}` : "");
+export const escHtml = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
 export const eatButton = (lang, date, id) => ({ text: lang === "en" ? "✅ Done" : "✅ กินแล้ว", callback_data: `eat:${date}:${id}` });
 // tick a meal from Telegram: done[id] = true in that day's food doc; tgDone keeps when, so an app that has not seen
 // this tick yet cannot drop it when it saves the day (see the f- merge in routes/docs.js)

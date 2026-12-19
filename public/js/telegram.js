@@ -60,7 +60,7 @@ Object.assign(EN,{"ยังไม่เชื่อม":"Not linked","เชื
   "ทุก":"Every","เวลา_a":"at","Telegram ถูกเชื่อมกับบัญชีอื่นอยู่":"This Telegram is linked to another account"});
 let TG={ready:false,linked:false,username:"",days:[],time:"18:00"},tgPoll=null;
 const tgEsc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function tgRefresh(){try{const r=await fetch("/api/tg",{credentials:"same-origin"});if(r.ok)TG=await r.json()}catch(e){}tgRow();return TG}
+async function tgRefresh(){try{const r=await fetch("/api/tg?lang="+(typeof lang!=="undefined"&&lang==="en"?"en":"th"),{credentials:"same-origin"});if(r.ok)TG=await r.json()}catch(e){}tgRow();return TG}
 function tgRow(){const r=document.querySelector('#v-more [data-act="tg"]');if(!r)return;r.style.display=TG.ready?"":"none";
   const st=document.getElementById("tg-state"),mc=document.getElementById("tg-mc");
   if(st)st.textContent=TG.linked?t("เชื่อมแล้ว")+" · @"+TG.username:t("ยังไม่เชื่อม");
