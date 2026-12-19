@@ -32,6 +32,7 @@ const user = JSON.stringify({ id: 42, first_name: "Fk", username: "fk01" });
   // 2026-12-19 is a Saturday; 11:00 UTC = 18:00 Bangkok
   const t = Date.UTC(2026, 11, 19, 11, 0, 0);
   assert.deepEqual(bkk(t), { date: "2026-12-19", wd: 6, hhmm: "18:00" });
+  assert.equal(bkk(t + 5 * 60e3).hhmm, "18:05"); assert.equal(dueTraining(t + 5 * 60e3, { days: "[6]", time: "18:00" }), false);
   assert.equal(dueTraining(t, { days: "[6]", time: "18:00" }), true);
   assert.equal(dueTraining(t, { days: "[1,5]", time: "18:00" }), false);
   assert.equal(dueTraining(t, { days: "[6]", time: "18:15" }), false);

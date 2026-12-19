@@ -57,11 +57,13 @@ ok((await c(`/api/plans/${pid}`, null, "DELETE")).s === 200 && (await b("/api/pl
 // ---- Telegram (bot API faked on :8798; token 123456:TEST-token set by api-run.sh) ----
 {
   const http = await import("node:http"), { createHmac } = await import("node:crypto");
-  const TOKEN = "123456:TEST-token", sent = [];
+  const TOKEN = "123456:TEST-token", sent = [], calls = []; let mids = 100;
   const mock = http.createServer((q, r) => { let b = ""; q.on("data", (c) => (b += c)); q.on("end", () => { const m = q.url.split("/").pop(), j = b ? JSON.parse(b) : {};
     r.setHeader("content-type", "application/json");
     if (m === "getMe") return r.end(JSON.stringify({ ok: true, result: { username: "wg_bot" } }));
-    if (m === "sendMessage") { sent.push(j); if (String(j.chat_id) === "999") { r.statusCode = 403; return r.end(JSON.stringify({ ok: false, description: "Forbidden: bot was blocked by the user" })); } }
+    calls.push([m, j]);
+    if (m === "sendMessage") { sent.push(j); if (String(j.chat_id) === "999") { r.statusCode = 403; return r.end(JSON.stringify({ ok: false, description: "Forbidden: bot was blocked by the user" })); }
+      j.mid = ++mids; return r.end(JSON.stringify({ ok: true, result: { message_id: j.mid } })); }
     r.end(JSON.stringify({ ok: true, result: true })); }); });
   await new Promise((res) => mock.listen(8798, "127.0.0.1", res));
   const secret = createHmac("sha256", TOKEN).update("weightgram-webhook").digest("hex").slice(0, 48);
@@ -101,23 +103,24 @@ ok((await c(`/api/plans/${pid}`, null, "DELETE")).s === 200 && (await b("/api/pl
   // cron: a training reminder on a picked day/time = the next program in the queue, sent once
   const g = jar(); ok((await g("/api/auth/signup", { email: email("g"), password: "password-g", name: "Gee" })).s === 200, "sign up G");
   ok((await start(7777, "/start " + (await codeOf(g)))).s === 200, "tg: G linked");
-  const bk = new Date(Date.now() + 7 * 3600e3), q = Math.round((bk.getUTCHours() * 60 + bk.getUTCMinutes()) / 15) * 15 % 1440;
+  const tAt = Math.floor(Date.now() / 900e3) * 900e3, cronAt = BASE + `/cdn-cgi/local/scheduled?cron=*/5+*+*+*+*&time=${tAt}`;
+  const bk = new Date(tAt + 7 * 3600e3), q = (bk.getUTCHours() * 60 + bk.getUTCMinutes()) % 1440;
   const hm = `${String(Math.floor(q / 60)).padStart(2, "0")}:${String(q % 60).padStart(2, "0")}`;
   const E = (id, n, s, r) => ({ id, n, s, r: String(r) });
   await g("/api/docs/settings", { progs: { a: { name: "Push A", ex: [E("bench", "Bench Press", 3, 5)] }, b: { name: "Pull A", ex: [E("row", "Barbell Row", 3, 8)] } }, sched: { active: "p", plans: [{ id: "p", name: "P", n: 2, slots: ["Push A", "Pull A"] }] } }, "PUT");
   await g("/api/docs/g-2026-01-01-a", { date: "2026-01-01", prog: "a", ex: {} }, "PUT");
   ok((await g("/api/tg/prefs", { days: [bk.getUTCDay()], time: hm }, "PUT")).s === 200, "tg: G picks today at this time");
-  sent.length = 0; await fetch(BASE + "/__scheduled?cron=*/15+*+*+*+*"); await new Promise((r) => setTimeout(r, 800));
+  sent.length = 0; await fetch(cronAt); await new Promise((r) => setTimeout(r, 800));
   const tr = sent.filter((m) => String(m.chat_id) === "7777" && /วันนี้เทรน/.test(m.text));
   ok(tr.length === 1 && tr[0].text.includes("Pull A · Day 2 จาก 2") && tr[0].text.includes("Barbell Row 3×8"), "cron: training reminder = next program in the queue");
-  sent.length = 0; await fetch(BASE + "/__scheduled?cron=*/15+*+*+*+*"); await new Promise((r) => setTimeout(r, 800));
+  sent.length = 0; await fetch(cronAt); await new Promise((r) => setTimeout(r, 800));
   ok(!sent.some((m) => String(m.chat_id) === "7777" && /วันนี้เทรน/.test(m.text)), "cron: not sent twice the same day");
   const today = bk.toISOString().slice(0, 10), h2 = jar(); ok((await h2("/api/auth/signup", { email: email("h"), password: "password-h", name: "Aitch" })).s === 200, "sign up H");
   ok((await start(8888, "/start " + (await codeOf(h2)))).s === 200, "tg: H linked");
   await h2("/api/docs/settings", { progs: { a: { name: "Push A", ex: [E("bench", "Bench Press", 3, 5)] } } }, "PUT");
   await h2(`/api/docs/g-${today}-a`, { date: today, prog: "a", ex: {} }, "PUT");
   await h2("/api/tg/prefs", { days: [bk.getUTCDay()], time: hm }, "PUT");
-  sent.length = 0; await fetch(BASE + "/__scheduled?cron=*/15+*+*+*+*"); await new Promise((r) => setTimeout(r, 800));
+  sent.length = 0; await fetch(cronAt); await new Promise((r) => setTimeout(r, 800));
   ok(!sent.some((m) => String(m.chat_id) === "8888" && /วันนี้เทรน/.test(m.text)), "cron: no training reminder after training today");
   // meal reminders at 08:00 Bangkok: linked → Telegram only; unlinked with web push → web push path as before (claimed in `sent`)
   const { execFileSync } = await import("node:child_process");
@@ -127,7 +130,7 @@ ok((await c(`/api/plans/${pid}`, null, "DELETE")).s === 200 && (await b("/api/pl
   const nn = jar(); ok((await nn("/api/auth/signup", { email: email("n"), password: "password-n", name: "En" })).s === 200, "sign up N");
   await nn("/api/push/subscribe", { endpoint: "https://push.example/n", keys: { p256dh: "x", auth: "y" } });
   const day = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), at8 = Date.parse(day + "T01:00:00Z");
-  sent.length = 0; await fetch(BASE + `/cdn-cgi/local/scheduled?cron=*/15+*+*+*+*&time=${at8}`); await new Promise((r) => setTimeout(r, 1000));
+  sent.length = 0; await fetch(BASE + `/cdn-cgi/local/scheduled?cron=*/5+*+*+*+*&time=${at8}`); await new Promise((r) => setTimeout(r, 1000));
   const mMsgs = sent.filter((m) => String(m.chat_id) === "6161");
   ok(mMsgs.length === 1 && mMsgs[0].text.startsWith("🍳 มื้อเช้า"), "cron 08:00: linked M gets breakfast once, via Telegram");
   const sq = (q) => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "fuel-lift-log", "--local", "--json", "--command", q], { encoding: "utf8", env: { ...process.env, WRANGLER_HIDE_BANNER: "true" } }))[0].results;
@@ -135,8 +138,39 @@ ok((await c(`/api/plans/${pid}`, null, "DELETE")).s === 200 && (await b("/api/pl
   const keys = sq(`SELECT key FROM sent WHERE key LIKE '%-${day}-m1'`).map((r) => r.key);
   ok(keys.includes(`${mid}-${day}-m1`) && keys.includes(`${nid}-${day}-m1`), "cron 08:00: both reminders claimed once (M by Telegram, N by web push)");
   ok(sent.filter((m) => /มื้อเช้า/.test(m.text)).every((m) => ["6161", "7777", "8888"].includes(String(m.chat_id))), "cron 08:00: Telegram breakfast only to linked chats");
-  sent.length = 0; await fetch(BASE + `/cdn-cgi/local/scheduled?cron=*/15+*+*+*+*&time=${at8}`); await new Promise((r) => setTimeout(r, 800));
+  sent.length = 0; await fetch(BASE + `/cdn-cgi/local/scheduled?cron=*/5+*+*+*+*&time=${at8}`); await new Promise((r) => setTimeout(r, 800));
   ok(!sent.some((m) => String(m.chat_id) === "6161"), "cron 08:00 again: not sent twice");
+  // "✅ eaten" button + repeat every 5 minutes until tapped (Telegram only)
+  const kb = mMsgs[0].reply_markup.inline_keyboard[0];
+  // (no APP_ORIGIN on the local http server, so the open-app button is left out here; tests/tg-unit.mjs covers it)
+  ok(kb[0].text === "✅ กินแล้ว" && kb[0].callback_data === `eat:${day}:m1`, "meal reminder: ✅ eaten button");
+  const cron = async (ms) => { sent.length = 0; calls.length = 0; await fetch(BASE + `/cdn-cgi/local/scheduled?cron=*/5+*+*+*+*&time=${ms}`); await new Promise((r) => setTimeout(r, 900)); };
+  await cron(at8 + 5 * 60e3);
+  const rep = sent.filter((m) => String(m.chat_id) === "6161");
+  ok(rep.length === 1 && rep[0].text.startsWith("⏰ 🍳 มื้อเช้า · เลยเวลามา 5 นาที"), "08:05: not ticked → reminded again");
+  ok(calls.some(([m, j]) => m === "deleteMessage" && String(j.chat_id) === "6161" && j.message_id === mMsgs[0].mid), "08:05: the earlier reminder is deleted (chat keeps the latest)");
+  ok(!calls.some(([m, j]) => m === "sendMessage" && j.text.includes("🍳") && !["6161", "7777", "8888", "4242"].includes(String(j.chat_id))), "08:05: no repeat for web-push-only accounts");
+  await cron(at8 + 65 * 60e3);
+  ok(sent.some((m) => String(m.chat_id) === "6161" && m.text.includes("เลยเวลามา 1 ชม. 5 นาที")), "09:05: still reminding, time shown in hours");
+  const cb = (from, data) => hook({ update_id: 9, callback_query: { id: "cq" + from, from: { id: from }, data, message: { message_id: rep[0].mid, chat: { id: from, type: "private" }, text: rep[0].text } } });
+  const tap = await cb(6161, `eat:${day}:m1`);
+  ok(tap.j.method === "answerCallbackQuery" && tap.j.text === "บันทึกแล้ว ✓", "tap ✅: answered in the webhook response");
+  const ed = calls.find(([m]) => m === "editMessageText");
+  ok(ed && ed[1].message_id === rep[0].mid && /✅ กินแล้ว \d\d:\d\d$/.test(ed[1].text) && !(ed[1].reply_markup && ed[1].reply_markup.inline_keyboard[0].some((b) => b.callback_data)), "tap ✅: message shows the time, eaten button gone");
+  const fday = async () => ((await mm("/api/docs")).j.find((x) => x.id === "f-" + day) || {}).value;
+  const fv = await fday();
+  ok(fv && fv.done && fv.done.m1 === true && fv.tgDone && fv.tgDone.m1 > 0, "tap ✅: breakfast ticked in the app's day");
+  ok((await cb(6161, `eat:${day}:m1`)).j.text === "ติ๊กไว้แล้ว ✓", "tap ✅ again: already ticked");
+  ok((await cb(6161, `eat:${day}:zz`)).j.text === "ปุ่มนี้ใช้ไม่ได้แล้ว" && (await cb(5555, `eat:${day}:m1`)).j.text === "ปุ่มนี้ใช้ไม่ได้แล้ว", "tap ✅: unknown meal / unlinked user refused");
+  await cron(at8 + 70 * 60e3);
+  ok(!sent.some((m) => String(m.chat_id) === "6161" && m.text.includes("🍳")) && sent.some((m) => String(m.chat_id) === "6161" && m.text.includes("💊 วิตามินหลังมื้อเช้า")), "after ✅: no more breakfast repeats (unticked vitamins still remind)");
+  // an app that has not loaded the Telegram tick cannot drop it; once it has, its own undo wins
+  await mm(`/api/docs/f-${day}`, { date: day, done: { v1: true }, tags: {} }, "PUT");
+  const v1 = await fday();
+  ok(v1.done && v1.done.m1 === true && v1.done.v1 === true, "stale app save keeps the Telegram tick");
+  await mm(`/api/docs/f-${day}`, { date: day, done: { v1: true }, tags: {}, tgDone: v1.tgDone }, "PUT");
+  const v2 = await fday();
+  ok(!(v2.done && v2.done.m1) && v2.done.v1 === true, "app that saw the tick can untick it");
   mock.close();
 }
 console.log("API PASS");

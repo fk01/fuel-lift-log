@@ -27,6 +27,19 @@ export async function docsRoutes(req, env, url, uid) {
           value = JSON.stringify(doc);
         }
       }
+      // a food day: a meal ticked from Telegram (tgDone) that this device has not loaded yet stays ticked;
+      // once the app has it (tgDone carried back), the app's own done / undone wins
+      if (/^f-\d{4}-\d\d-\d\d$/.test(id) && doc && typeof doc === "object" && !Array.isArray(doc)) {
+        const cur = await env.DB.prepare("SELECT value FROM udocs WHERE uid = ?2 AND id = ?1").bind(id, uid).first();
+        let old = null; try { old = cur ? JSON.parse(cur.value) : null; } catch (e) {}
+        const seen = doc.tgDone && typeof doc.tgDone === "object" ? doc.tgDone : {};
+        const miss = old && old.tgDone && typeof old.tgDone === "object" ? Object.keys(old.tgDone).filter((k) => !(k in seen)) : [];
+        if (miss.length) {
+          doc = { ...doc, done: { ...(doc.done && typeof doc.done === "object" ? doc.done : {}) }, tgDone: { ...seen } };
+          for (const k of miss) { doc.done[k] = true; doc.tgDone[k] = old.tgDone[k]; }
+          value = JSON.stringify(doc);
+        }
+      }
       await env.DB.prepare("INSERT INTO udocs (uid, id, value, updated) VALUES (?4, ?1, ?2, ?3) ON CONFLICT(uid, id) DO UPDATE SET value = ?2, updated = ?3")
         .bind(id, value, Date.now(), uid).run();
       return json({ ok: true });

@@ -3,12 +3,14 @@
 import { REMINDERS, TZ_HOURS } from "./config.js";
 import { conf } from "./db.js";
 import { sendPush } from "./webpush.js";
-import { appButton, appOrigin, dueTraining, ensureWebhook, tgSend, tgToken, trainingFor } from "./telegram.js";
+import { appButton, appOrigin, dueTraining, eatButton, ensureWebhook, tgCall, tgSend, tgSendMsg, tgToken, trainingFor } from "./telegram.js";
+
+const toMin = (hhmm) => +hhmm.slice(0, 2) * 60 + +hhmm.slice(3, 5);
 
 export async function remind(env, nowMs = Date.now()) {
   const now = new Date(nowMs + TZ_HOURS * 3600e3);
   const date = now.toISOString().slice(0, 10);
-  const mins = Math.round((now.getUTCHours() * 60 + now.getUTCMinutes()) / 15) * 15;
+  const mins = Math.round((now.getUTCHours() * 60 + now.getUTCMinutes()) / 5) * 5;   // cron runs every 5 minutes
   const hhmm = `${String(Math.floor(mins / 60) % 24).padStart(2, "0")}:${String(mins % 60).padStart(2, "0")}`;
 
   // each user with a push subscription or a linked Telegram gets reminders for the meals they haven't ticked yet;
@@ -28,12 +30,17 @@ export async function remind(env, nowMs = Date.now()) {
 
   for (const r of REMINDERS) {
     const t = late && r.late ? r.late : r.time;
-    if (t !== hhmm) continue;
     if (day.done && day.done[r.id]) continue;
-    if (!(await once(`${uid}-${date}-${r.id}`))) continue;
-    // Telegram blocked just now → this reminder still goes out by web push; other send errors are not retried (same as web push)
-    const via = tg ? await tgSend(env, tg, `${r.title}\n${r.body}`, appButton(tg.lang === "en" ? "Open WeightGram" : "เปิด WeightGram", origin, "food")) : "";
-    if (!tg || via === "gone") await broadcast(env, uid, { title: r.title, body: r.body, url: "/#food", tag: r.id });
+    const over = mins - toMin(t);
+    if (over === 0) {
+      if (!(await once(`${uid}-${date}-${r.id}`))) continue;
+      // Telegram blocked just now → this reminder still goes out by web push; other send errors are not retried (same as web push)
+      const via = tg ? await tgMeal(env, tg, date, r, 0, origin) : "";
+      if (!tg || via === "gone") await broadcast(env, uid, { title: r.title, body: r.body, url: "/#food", tag: r.id });
+    } else if (tg && over > 0 && over % 5 === 0 && (await once(`${uid}-${date}-${r.id}-${hhmm}`))) {
+      // not ticked yet: remind again every 5 minutes until "eaten" is tapped (here or in the app), until the day ends (Telegram only)
+      await tgMeal(env, tg, date, r, over, origin);
+    }
   }
   // training reminder (Telegram only): picked weekday + time, next program in the queue, not if already trained today
   if (tg && dueTraining(nowMs, tg)) {
@@ -45,8 +52,24 @@ export async function remind(env, nowMs = Date.now()) {
   }
   // keep the bot's webhook pointed at the app (self-heals if it was moved), once an hour
   if (tgOn && origin && hhmm.endsWith(":00")) { try { await ensureWebhook(env); } catch (e) {} }
+  if (tgOn) await env.DB.prepare("DELETE FROM tgmsg WHERE k < ?1").bind(date).run();
   // ล้างประวัติการส่งที่เก่ากว่า 7 วัน
   await env.DB.prepare("DELETE FROM sent WHERE ts < ?1").bind(Date.now() - 7 * 864e5).run();
+}
+
+// a meal / vitamin reminder in Telegram with "eaten" + open-app buttons; a repeat replaces the previous one (deleted),
+// so the chat keeps only the latest reminder for each meal
+const overText = (lang, m) => { const h = Math.floor(m / 60), mm = m % 60;
+  return lang === "en" ? `${h ? h + " h " : ""}${mm ? mm + " min" : ""}`.trim() + " late" : `เลยเวลามา ${h ? h + " ชม. " : ""}${mm ? mm + " นาที" : ""}`.trim(); };
+async function tgMeal(env, tg, date, r, over, origin) {
+  const en = tg.lang === "en", k = `${date}:${r.id}`;
+  const text = over ? `⏰ ${r.title} · ${overText(tg.lang, over)}\n${r.body}` : `${r.title}\n${r.body}`;
+  const res = await tgSendMsg(env, tg, text, [eatButton(tg.lang, date, r.id), appButton(en ? "Open WeightGram" : "เปิด WeightGram", origin, "food")]);
+  if (res.via !== "sent" || !res.mid) return res.via;
+  const prev = await env.DB.prepare("SELECT mid FROM tgmsg WHERE uid = ?1 AND k = ?2").bind(tg.uid, k).first();
+  await env.DB.prepare("INSERT INTO tgmsg (uid, k, mid) VALUES (?1, ?2, ?3) ON CONFLICT(uid, k) DO UPDATE SET mid = ?3").bind(tg.uid, k, res.mid).run();
+  if (prev && prev.mid !== res.mid) await tgCall(env, "deleteMessage", { chat_id: tg.chat, message_id: prev.mid });
+  return res.via;
 }
 
 export async function broadcast(env, uid, msg) {
