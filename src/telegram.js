@@ -57,12 +57,13 @@ export async function ensureWebhook(env) {
   if (!token || !origin) return false;
   const force = (await conf(env)).TG_HOOK_V !== HOOK_V;   // settings changed in code → set them even if Telegram's look the same
   const mb = await tgCall(env, "getChatMenuButton", {}), b = mb.ok && mb.result;
+  let menuOk = true;
   if (force || !(b && b.type === "web_app" && b.web_app && b.web_app.url === origin + "/"))
-    await tgCall(env, "setChatMenuButton", { menu_button: { type: "web_app", text: "WeightGram", web_app: { url: origin + "/" } } });
+    menuOk = (await tgCall(env, "setChatMenuButton", { menu_button: { type: "web_app", text: "WeightGram", web_app: { url: origin + "/" } } })).ok;
   const info = await tgCall(env, "getWebhookInfo", {}), w = info.ok && info.result;
   let ok = !force && !!(w && w.url === origin + "/api/tg/webhook" && (w.allowed_updates || []).includes("callback_query"));
   if (!ok) ok = (await tgCall(env, "setWebhook", { url: origin + "/api/tg/webhook", secret_token: await hookSecret(token), allowed_updates: ["message", "my_chat_member", "callback_query"], drop_pending_updates: false })).ok;
-  if (ok && force) {
+  if (ok && menuOk && force) {
     await env.DB.prepare("INSERT INTO config (k, v) VALUES ('TG_HOOK_V', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(HOOK_V).run();
     if (env.__conf) env.__conf.TG_HOOK_V = HOOK_V;
   }

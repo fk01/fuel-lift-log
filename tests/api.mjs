@@ -62,7 +62,7 @@ ok((await c(`/api/plans/${pid}`, null, "DELETE")).s === 200 && (await b("/api/pl
     r.setHeader("content-type", "application/json");
     if (m === "getMe") return r.end(JSON.stringify({ ok: true, result: { username: "wg_bot" } }));
     calls.push([m, j]);
-    if (m === "sendPhoto") { j.text = j.caption; if (failPhoto) { calls.push([m, j]); r.statusCode = 400; return r.end(JSON.stringify({ ok: false, description: "Bad Request: wrong file identifier/HTTP URL specified" })); } }
+    if (m === "sendPhoto") { j.text = j.caption; if (failPhoto) { r.statusCode = 400; return r.end(JSON.stringify({ ok: false, description: "Bad Request: wrong file identifier/HTTP URL specified" })); } }
     if (m === "sendMessage" || m === "sendPhoto") { sent.push(j); if (String(j.chat_id) === "999") { r.statusCode = 403; return r.end(JSON.stringify({ ok: false, description: "Forbidden: bot was blocked by the user" })); }
       j.mid = ++mids; return r.end(JSON.stringify({ ok: true, result: { message_id: j.mid } })); }
     r.end(JSON.stringify({ ok: true, result: true })); }); });
@@ -175,10 +175,15 @@ ok((await c(`/api/plans/${pid}`, null, "DELETE")).s === 200 && (await b("/api/pl
   const v2 = await fday();
   ok(!(v2.done && v2.done.m1) && v2.done.v1 === true, "app that saw the tick can untick it");
   // Telegram refuses the photo → the reminder still arrives as text (HTML, same buttons)
-  failPhoto = true; await cron(at8 + 7 * 3600e3); failPhoto = false;   // 15:00 afternoon snack (breakfast / vitamins already ticked)
+  failPhoto = true; await cron(at8 + 7 * 3600e3); failPhoto = false;   // 15:00 afternoon snack
   const fb = sent.filter((m) => String(m.chat_id) === "6161" && !m.photo && m.text.includes("🥤"));
   ok(calls.some(([m, j]) => m === "sendPhoto" && String(j.chat_id) === "6161") && fb.length === 1 && fb[0].parse_mode === "HTML" && fb[0].text.startsWith("<b>🥤 มื้อบ่าย</b> · 15:00\nIso Soy")
     && fb[0].reply_markup.inline_keyboard[0][0].callback_data === `eat:${day}:m3`, "photo refused → text reminder with the same buttons");
+  // a "late" day moves dinner to 18:00: the card shows that time
+  const cur = await fday(); await mm(`/api/docs/f-${day}`, { ...cur, tags: { late: true } }, "PUT");
+  await cron(at8 + 10 * 3600e3);
+  const dn = sent.find((m) => String(m.chat_id) === "6161" && m.text.includes("🍽️"));
+  ok(dn && dn.photo === "https://wg.test/img/tg/m4-due-late.jpg?v=2" && dn.text.endsWith("· 18:00"), "late day: dinner at 18:00 with the 18:00 card");
   { const r = await fetch(BASE + "/img/tg/m1-due.jpg"); ok(r.status === 200 && /image\/jpeg/.test(r.headers.get("content-type") || ""), "card images are served for Telegram to fetch"); }
   await mm("/api/tg?lang=en"); const lr = sq(`SELECT lang FROM tg WHERE tid = '6161'`); ok(lr[0] && lr[0].lang === "en", "the app's language becomes the bot's language");
   mock.close();
