@@ -4,7 +4,8 @@
 
 import { authed, newSession, sessionCookie } from "../auth.js";
 import { limited } from "../ratelimit.js";
-import { appButton, appOrigin, bkk, botName, ensureWebhook, hookSecret, linkTg, rememberOrigin, tgRow, tgSend, tgToken, trainingFor, unlinkTg, verifyInitData } from "../telegram.js";
+import { REMINDERS, TZ_HOURS } from "../config.js";
+import { appButton, appOrigin, bkk, botName, ensureWebhook, hookSecret, linkTg, markEaten, rememberOrigin, tgCall, tgRow, tgSend, tgToken, trainingFor, unlinkTg, verifyInitData } from "../telegram.js";
 import { b64u, json } from "../utils.js";
 
 const CODE_MS = 10 * 60e3;
@@ -24,6 +25,25 @@ export async function tgPublicRoutes(req, env, url) {
     if (cm && cm.chat && cm.chat.type === "private" && cm.new_chat_member && cm.new_chat_member.status === "kicked") {
       await env.DB.prepare("DELETE FROM tg WHERE chat = ?1").bind(String(cm.chat.id)).run();
       return json({});
+    }
+    // "✅ eaten" under a meal reminder → tick that meal for the linked account, then the message shows it
+    const cq = up.callback_query;
+    if (cq && cq.id) {
+      const ans = (text) => json({ method: "answerCallbackQuery", callback_query_id: cq.id, text });
+      const row = cq.from && Number.isSafeInteger(cq.from.id) ? await env.DB.prepare("SELECT * FROM tg WHERE tid = ?1").bind(String(cq.from.id)).first() : null;
+      const lang = row && row.lang === "en" ? "en" : "th";
+      const em = /^eat:(\d{4}-\d\d-\d\d):([\w-]{1,20})$/.exec(typeof cq.data === "string" ? cq.data : "");
+      const r = em && REMINDERS.find((x) => x.id === em[2]);
+      if (!row || !r || em[1] > bkk(Date.now()).date) return ans(T(lang, "ปุ่มนี้ใช้ไม่ได้แล้ว", "This button no longer works"));
+      const already = await markEaten(env, row.uid, em[1], r.id);
+      const cm = cq.message;
+      if (cm && cm.chat && String(cm.chat.id) === String(row.chat)) {
+        const d = new Date(Date.now() + TZ_HOURS * 3600e3), at = `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
+        const open = appButton(T(lang, "เปิด WeightGram", "Open WeightGram"), await appOrigin(env), "food");
+        await tgCall(env, "editMessageText", { chat_id: cm.chat.id, message_id: cm.message_id, text: `${(cm.text || r.title).slice(0, 3500)}\n\n✅ ${T(lang, "กินแล้ว", "Eaten")} ${at}`,
+          disable_web_page_preview: true, ...(open ? { reply_markup: { inline_keyboard: [[open]] } } : {}) });
+      }
+      return ans(already ? T(lang, "ติ๊กไว้แล้ว ✓", "Already ticked ✓") : T(lang, "บันทึกแล้ว ✓", "Saved ✓"));
     }
     const msg = up.message;
     if (!msg || !msg.chat || msg.chat.type !== "private" || !msg.from || typeof msg.text !== "string") return json({});

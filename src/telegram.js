@@ -56,9 +56,9 @@ export async function ensureWebhook(env) {
   const mb = await tgCall(env, "getChatMenuButton", {}), b = mb.ok && mb.result;
   if (!(b && b.type === "web_app" && b.web_app && b.web_app.url === origin + "/"))
     await tgCall(env, "setChatMenuButton", { menu_button: { type: "web_app", text: "WeightGram", web_app: { url: origin + "/" } } });
-  const info = await tgCall(env, "getWebhookInfo", {});
-  if (info.ok && info.result && info.result.url === origin + "/api/tg/webhook") return true;
-  const r = await tgCall(env, "setWebhook", { url: origin + "/api/tg/webhook", secret_token: await hookSecret(token), allowed_updates: ["message", "my_chat_member"], drop_pending_updates: false });
+  const info = await tgCall(env, "getWebhookInfo", {}), w = info.ok && info.result;
+  if (w && w.url === origin + "/api/tg/webhook" && (w.allowed_updates || []).includes("callback_query")) return true;
+  const r = await tgCall(env, "setWebhook", { url: origin + "/api/tg/webhook", secret_token: await hookSecret(token), allowed_updates: ["message", "my_chat_member", "callback_query"], drop_pending_updates: false });
   return r.ok;
 }
 export async function botName(env) {
@@ -79,18 +79,39 @@ export const tgRow = (env, uid) => env.DB.prepare("SELECT * FROM tg WHERE uid = 
 export const unlinkTg = (env, uid) => env.DB.prepare("DELETE FROM tg WHERE uid = ?1").bind(uid).run();
 
 // send to a linked user; the bot blocked (403) → unlink so reminders fall back to web push
-export async function tgSend(env, row, text, button) {
+// buttons: one button, or a row of buttons (array). via = "sent" | "gone" (bot blocked → unlinked) | "failed"; mid = message id
+export async function tgSendMsg(env, row, text, buttons) {
   const body = { chat_id: row.chat, text, disable_web_page_preview: true };
-  if (button) body.reply_markup = { inline_keyboard: [[button]] };
+  const rowBtns = (Array.isArray(buttons) ? buttons : [buttons]).filter(Boolean);
+  if (rowBtns.length) body.reply_markup = { inline_keyboard: [rowBtns] };
   const r = await tgCall(env, "sendMessage", body);
-  if (!r.ok && r.status === 403) { await unlinkTg(env, row.uid); return "gone"; }
-  return r.ok ? "sent" : "failed";
+  if (!r.ok && r.status === 403) { await unlinkTg(env, row.uid); return { via: "gone" }; }
+  return r.ok ? { via: "sent", mid: r.result && r.result.message_id } : { via: "failed" };
+}
+export const tgSend = async (env, row, text, buttons) => (await tgSendMsg(env, row, text, buttons)).via;
+// "eaten" button under a meal / vitamin reminder (callback data ≤ 64 bytes)
+export const eatButton = (lang, date, id) => ({ text: lang === "en" ? "✅ Done" : "✅ กินแล้ว", callback_data: `eat:${date}:${id}` });
+// tick a meal from Telegram: done[id] = true in that day's food doc; tgDone keeps when, so an app that has not seen
+// this tick yet cannot drop it when it saves the day (see the f- merge in routes/docs.js)
+export async function markEaten(env, uid, date, id, nowMs = Date.now()) {
+  const k = "f-" + date;
+  const cur = await env.DB.prepare("SELECT value FROM udocs WHERE uid = ?1 AND id = ?2").bind(uid, k).first();
+  let d = {}; try { d = cur ? JSON.parse(cur.value) : {}; } catch (e) {}
+  if (!d || typeof d !== "object" || Array.isArray(d)) d = {};
+  const already = !!(d.done && d.done[id]);
+  d = { ...d, date, done: { ...(d.done || {}), [id]: true }, tags: d.tags || {}, tgDone: { ...(d.tgDone || {}), [id]: nowMs } };
+  await env.DB.batch([
+    env.DB.prepare("INSERT INTO udocs (uid, id, value, updated) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(uid, id) DO UPDATE SET value = ?3, updated = ?4").bind(uid, k, JSON.stringify(d), nowMs),
+    env.DB.prepare("DELETE FROM tgmsg WHERE uid = ?1 AND k = ?2").bind(uid, `${date}:${id}`),
+  ]);
+  return already;
 }
 export const appButton = (text, origin, go) => (origin ? { text, web_app: { url: origin + "/" + (go ? "?go=" + go : "") } } : null);
 
 // ---- training reminder ----
 export const round15 = (hhmm) => { const m = /^(\d\d):(\d\d)$/.exec(hhmm || ""); if (!m) return ""; const t = Math.round((+m[1] * 60 + +m[2]) / 15) * 15 % 1440; return `${String(Math.floor(t / 60)).padStart(2, "0")}:${String(t % 60).padStart(2, "0")}`; };
-export const bkk = (nowMs) => { const d = new Date(nowMs + TZ_HOURS * 3600e3); const m = Math.round((d.getUTCHours() * 60 + d.getUTCMinutes()) / 15) * 15; return { date: d.toISOString().slice(0, 10), wd: d.getUTCDay(), hhmm: `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}` }; };
+// Bangkok date / weekday / time rounded to the 5-minute cron step
+export const bkk = (nowMs) => { const d = new Date(nowMs + TZ_HOURS * 3600e3); const m = Math.round((d.getUTCHours() * 60 + d.getUTCMinutes()) / 5) * 5; return { date: d.toISOString().slice(0, 10), wd: d.getUTCDay(), hhmm: `${String(Math.floor(m / 60) % 24).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}` }; };
 const parseDays = (s) => { try { const a = JSON.parse(s || "[]"); return Array.isArray(a) ? a.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6) : []; } catch (e) { return []; } };
 // is a training reminder due for this row at this time (before checking logs)?
 export function dueTraining(nowMs, row) {
