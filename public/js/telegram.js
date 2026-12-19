@@ -6,15 +6,17 @@ const TG_LAUNCH=/[#&]tgWebAppData=/.test(location.hash);
 let TGWA=TG_LAUNCH;try{if(TG_LAUNCH)sessionStorage.setItem("tgwa","1");else TGWA=sessionStorage.getItem("tgwa")==="1"}catch(e){}
 // the SDK must read the hash before app.js does: load it right here, synchronously, then clean the URL
 if(TGWA)document.write('<script src="https://telegram.org/js/telegram-web-app.js"><\/script><script>tgStart()<\/script>');
-function tgApp(){return TGWA&&window.Telegram&&Telegram.WebApp&&Telegram.WebApp.initData?Telegram.WebApp:null}
-function tgInit(){const w=tgApp();if(w&&w.initData)return w.initData;try{return sessionStorage.getItem("tginit")||""}catch(e){return ""}}
+function tgApp(){return TGWA&&window.Telegram&&Telegram.WebApp&&tgInit()?Telegram.WebApp:null}
+function tgInit(){const w=window.Telegram&&Telegram.WebApp;if(TGWA&&w&&w.initData)return w.initData;try{return TGWA&&sessionStorage.getItem("tginit")||""}catch(e){return ""}}
 function tgStart(){
   const w=window.Telegram&&Telegram.WebApp;
   // deep link from a bot button (?go=food|gym) → that tab; Telegram's own #tgWebAppData… never reaches the app's hash routing
   const go=new URLSearchParams(location.search).get("go"),tab=["home","food","gym","more"].includes(go)?go:"";
   if(TG_LAUNCH||go)history.replaceState(null,"",location.pathname+(tab?"#"+tab:""));
-  if(!w||!w.initData){TGWA=false;try{sessionStorage.removeItem("tgwa")}catch(e){}return}   // opened some other way: plain web mode
-  try{sessionStorage.setItem("tginit",w.initData)}catch(e){}
+  // after a reload inside Telegram the launch data may only be in this tab's storage
+  let saved="";try{saved=TG_LAUNCH?"":sessionStorage.getItem("tginit")||""}catch(e){}
+  if(!w||!(w.initData||saved)){TGWA=false;try{sessionStorage.removeItem("tgwa")}catch(e){}return}   // opened some other way: plain web mode
+  if(w.initData)try{sessionStorage.setItem("tginit",w.initData)}catch(e){}
   const h=document.documentElement;h.classList.add("tg");
   const v=x=>w.isVersionAtLeast&&w.isVersionAtLeast(x);
   try{w.ready();w.expand()}catch(e){}
@@ -24,7 +26,7 @@ function tgStart(){
   fit();try{w.onEvent("viewportChanged",e=>{if(!e||e.isStateStable!==false)fit()})}catch(e){}
   // Back: close the open sheet first, then go back a tab
   if(v("6.1")){const B=w.BackButton,shown=()=>[...document.querySelectorAll(".modal:not(.pad)")].filter(m=>!m.hidden&&!["login","onb","claim"].includes(m.id));
-    const upd=()=>{try{(shown().length||(location.hash.slice(1)||"home")!=="home")?B.show():B.hide()}catch(e){}};
+    let vis=null;const upd=()=>{const want=!!(shown().length||(location.hash.slice(1)||"home")!=="home");if(want===vis)return;vis=want;try{want?B.show():B.hide()}catch(e){}};
     B.onClick(()=>{const open=shown();if(open.length){const m=open[open.length-1],x=m.querySelector(".sh-x,[data-gen-close],.rest-x,[aria-label='ปิด'],[aria-label='Close']");
         if(x)x.click();else document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));setTimeout(upd,50);return}
       const at=location.hash;history.back();setTimeout(()=>{if(location.hash===at&&at&&at!=="#home")location.hash="home"},300)});
@@ -34,12 +36,15 @@ function tgStart(){
 }
 // sign-in inside Telegram: a linked Telegram account signs straight in; an unlinked one signs in normally, then gets linked
 if(typeof acctBoot==="function"){const boot0=acctBoot;
-  acctBoot=async function(){const init=tgInit();
-    if(TGWA&&init){let tried=false;try{tried=sessionStorage.getItem("tgauth")==="1";sessionStorage.setItem("tgauth","1")}catch(e){}
-      if(!tried)try{const r=await post("/api/tg/auth",{initData:init}),j=await r.json().catch(()=>({}));if(j.linked===false)sessionStorage.setItem("tglink","1")}catch(e){}}
+  acctBoot=async function(){const init=tgInit(),lu0=localUid();
+    if(TGWA&&init){let tried=false;try{tried=sessionStorage.getItem("tgauth")==="1"}catch(e){}
+      if(!tried)try{const r=await post("/api/tg/auth",{initData:init}),j=await r.json().catch(()=>({}));
+        if(r.ok||r.status===401)sessionStorage.setItem("tgauth","1");if(r.ok&&j.linked===false)sessionStorage.setItem("tglink","1")}catch(e){}}   // 401 = stale launch data: retrying won't help until Telegram reopens the app
     await boot0.apply(this,arguments);
-    if(ME&&TGWA&&init){let want=false;try{want=sessionStorage.getItem("tglink")==="1";sessionStorage.removeItem("tglink")}catch(e){}
-      if(want)try{const r=await post("/api/tg/link",{initData:init});if(r.ok)toast(t("เชื่อม Telegram แล้ว"))}catch(e){}}
+    // link only on a page that booted as this account (a first sign-in on the device wipes and reloads first); keep the flag until the server answers
+    if(ME&&TGWA&&init&&lu0===ME.id){let want=false;try{want=sessionStorage.getItem("tglink")==="1"}catch(e){}
+      if(want)try{const r=await post("/api/tg/link",{initData:init});
+        if(r.ok||r.status===409||r.status===401){sessionStorage.removeItem("tglink");toast(t(r.ok?"เชื่อม Telegram แล้ว":r.status===409?"Telegram ถูกเชื่อมกับบัญชีอื่นอยู่":"เชื่อมไม่ได้ตอนนี้ ลองใหม่อีกครั้ง"))}}catch(e){}}
     if(ME)tgRefresh()}}
 
 /* ---------- More › Telegram ---------- */
@@ -63,7 +68,7 @@ function tgRow(){const r=document.querySelector('#v-more [data-act="tg"]');if(!r
   tgPushVia()}
 // a linked Telegram replaces web push for this account
 function tgPushVia(){const row=document.querySelector('#v-more [data-act="push"]'),st=document.getElementById("push-state");if(!row)return;
-  row.classList.toggle("tg-via",!!(TG.ready&&TG.linked));if(TG.ready&&TG.linked&&st)st.textContent=t("ส่งทาง Telegram แทน")}
+  const via=!!(TG.ready&&TG.linked),was=row.classList.contains("tg-via");row.classList.toggle("tg-via",via);if(via&&st)st.textContent=t("ส่งทาง Telegram แทน");else if(was&&!via)try{pushState()}catch(e){}}
 if(typeof pushState==="function"){const ps0=pushState;pushState=async function(){const r=await ps0.apply(this,arguments);try{tgPushVia()}catch(e){}return r}}
 const tgDaysLine=()=>{const d=TG.days.slice().sort((a,b)=>((a+6)%7)-((b+6)%7));if(!d.length)return t("ยังไม่เลือกวัน = ไม่เตือนเทรน");
   return `${t("ทุก")} ${d.map(x=>lang==="th"?WD[x]:WD_EN[x]).join(" ")} ${t("เวลา_a")} ${TG.time} · ${t("ส่งโปรแกรมถัดไปในคิว · วันที่เทรนแล้วไม่ส่ง")}`};
@@ -105,9 +110,13 @@ async function openTg(){tgStopPoll();
       const q=Math.round((+m[1]*60+ +m[2])/15)*15%1440;TG.time=`${String(Math.floor(q/60)).padStart(2,"0")}:${String(q%60).padStart(2,"0")}`;e.target.value=TG.time;   // reminders run every 15 minutes
       b.querySelector("#tg-line").textContent=tgDaysLine();save()});
     const tb=b.querySelector("#tg-test");tb.addEventListener("click",async()=>{if(tb.disabled)return;tb.disabled=true;tb.setAttribute("aria-busy","true");
-      try{const r=await post("/api/tg/test",{});if(r.status===410){await tgRefresh();closeGen();toast(t("Telegram บล็อก bot อยู่ เลยเลิกเชื่อมให้แล้ว"));return}
+      try{const r=await post("/api/tg/test",{});if(r.status===410){await tgRefresh();closeGen();toast(t("Telegram บล็อก bot อยู่ เลยเลิกเชื่อมให้แล้ว"));try{pushState()}catch(e){}tb.disabled=false;tb.removeAttribute("aria-busy");return}
         toast(t(r.ok?"ส่งข้อความทดสอบไป Telegram แล้ว":"ส่งไม่สำเร็จ ลองใหม่อีกครั้ง"))}catch(e){toast(t("ส่งไม่สำเร็จ ลองใหม่อีกครั้ง"))}
       tb.disabled=false;tb.removeAttribute("aria-busy")});
     b.querySelector("#tg-off").addEventListener("click",async()=>{if(!await cfm(t("เลิกเชื่อม Telegram?"),t("แจ้งเตือนจะกลับมาที่เครื่องนี้ (ถ้าเปิดไว้)"),t("เลิกเชื่อม"),1))return;
       try{const r=await fetch("/api/tg",{method:"DELETE",credentials:"same-origin"});if(!r.ok)throw 0;TG.linked=false;tgRow();closeGen();toast(t("เลิกเชื่อมแล้ว"));try{pushState()}catch(e){}}catch(e){toast(t("บันทึกไม่สำเร็จ"))}})})}
 document.querySelector('#v-more [data-act="tg"]')?.addEventListener("click",ev=>{ev.stopPropagation();openTg()});
+// while Telegram carries the reminders, the Notifications row opens the Telegram sheet instead of switching web push
+document.querySelector('#v-more [data-act="push"]')?.addEventListener("click",ev=>{if(!ev.currentTarget.classList.contains("tg-via"))return;ev.stopPropagation();openTg()});
+// language switch redraws the Telegram texts (renderAll lives in app.js, which loads after this file)
+addEventListener("DOMContentLoaded",()=>{if(typeof renderAll!=="function")return;const ra0=renderAll;renderAll=function(){const r=ra0.apply(this,arguments);try{tgRow()}catch(e){}return r}});

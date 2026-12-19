@@ -25,7 +25,6 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   /* ---- option D: rotation. The weights programs form a queue in weekday order (Push A → Pull A → Push B → Pull B);
      today's weights = the one after the last one done, whatever day it is, so a break never makes you repeat one.
      Gym / Condo copies of a program share a name and count as one step. ---- */
-  // stored plans are untrusted (sync, old versions): keep only well-formed ones, n clamped to 1-7, slots = strings
   const cleanPlans = () => ROT.cleanPlans(typeof SCHED !== "undefined" ? SCHED : null);   // pure queue logic lives in rot-core.js (shared with the Worker)
   const SCH = () => { const ps = cleanPlans(), p = ps.find(q => q.id === SCHED.active) || ps[0]; return p || null; };
   const legacyRotation = () => ROT.legacyRotation(PROGS, typeof WEEK !== "undefined" ? WEEK : undefined);
@@ -38,11 +37,8 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const rotation = () => ROT.rotation(PROGS, SCH() ? { active: SCH().id, plans: [SCH()] } : null, typeof WEEK !== "undefined" ? WEEK : undefined);
   const norm = n => short(n).trim().toLowerCase();
   const logName = l => (PROGS[l.prog] && PROGS[l.prog].name) || l.pn || (typeof progName === "function" ? progName(l.prog) : "") || "";
-  function rotState() {
-    const R = rotation(); let last = -1, lastDate = "";
-    logs.forEach(l => { const n = norm(logName(l)), j = R.findIndex(r => norm(r.name) === n); if (j >= 0 && l.date >= lastDate) { last = j; lastDate = l.date; } });
-    return { R, last, lastDate, next: R.length ? (last + 1) % R.length : -1 };
-  }
+  // where the queue stands (shared with the Worker's training reminder)
+  const rotState = () => ROT.rotState(PROGS, SCH() ? { active: SCH().id, plans: [SCH()] } : null, logs, typeof WEEK !== "undefined" ? WEEK : undefined, typeof progName === "function" ? progName : null);
   const copiesAt = (r, locs) => { const at = r.keys.filter(k => locs.has(locOf(PROGS[k]))); return at.length ? at : [r.keys.find(k => locOf(PROGS[k]) === curLoc) || r.keys[0]]; };
   // once a day: swap today's scheduled weights for the next one in line (Change today / Skip still win afterwards)
   function applyRotation() {

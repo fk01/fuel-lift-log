@@ -19,6 +19,6 @@ export default {
     return env.ASSETS.fetch(req);
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(init(env).then(() => remind(env)));
+    ctx.waitUntil(init(env).then(() => remind(env, +event.scheduledTime || Date.now())));
   },
 };

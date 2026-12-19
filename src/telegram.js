@@ -47,10 +47,14 @@ export async function rememberOrigin(env, origin) {
   await env.DB.prepare("INSERT INTO config (k, v) VALUES ('APP_ORIGIN', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(origin).run();
   if (env.__conf) env.__conf.APP_ORIGIN = origin;
 }
-// point the bot's webhook at this app (idempotent; called when someone starts linking and hourly from the cron)
+// point the bot's webhook at this app, checked against Telegram's actual setting (called when someone starts linking and
+// hourly from the cron). Production and preview share the bot: a link started on a preview moves the webhook there until
+// production's next hourly check.
 export async function ensureWebhook(env) {
   const token = await tgToken(env), origin = await appOrigin(env);
   if (!token || !origin) return false;
+  const info = await tgCall(env, "getWebhookInfo", {});
+  if (info.ok && info.result && info.result.url === origin + "/api/tg/webhook") return true;
   const r = await tgCall(env, "setWebhook", { url: origin + "/api/tg/webhook", secret_token: await hookSecret(token), allowed_updates: ["message", "my_chat_member"], drop_pending_updates: false });
   return r.ok;
 }
@@ -71,7 +75,7 @@ export async function linkTg(env, uid, user, chat) {
 export const tgRow = (env, uid) => env.DB.prepare("SELECT * FROM tg WHERE uid = ?1").bind(uid).first();
 export const unlinkTg = (env, uid) => env.DB.prepare("DELETE FROM tg WHERE uid = ?1").bind(uid).run();
 
-// send to a linked user; the bot blocked or the chat gone (403/400 chat not found) → unlink so reminders fall back to web push
+// send to a linked user; the bot blocked (403) → unlink so reminders fall back to web push
 export async function tgSend(env, row, text, button) {
   const body = { chat_id: row.chat, text, disable_web_page_preview: true };
   if (button) body.reply_markup = { inline_keyboard: [[button]] };

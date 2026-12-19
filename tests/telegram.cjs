@@ -20,13 +20,14 @@ const SDK = `(()=>{const h=new URLSearchParams(location.hash.slice(1)),calls=win
   const base = `http://127.0.0.1:${srv.address().port}/`;
   const b = await chromium.launch(), fails = [];
   const fresh = async (o = {}) => {
-    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(), errs = [], api = [], sdk = [];
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(), errs = [], api = [], sdk = [], loads = [];
+    p.on("request", q => { if (q.resourceType() === "document" && q.frame() === p.mainFrame()) loads.push(1); });
     p.on("pageerror", e => errs.push(e.message));
     const st = { ready: o.ready !== false, linked: !!o.linked, username: "fk01", days: o.days || [], time: "18:00" };
     await p.route("https://telegram.org/**", r => { sdk.push(r.request().url()); r.fulfill({ contentType: "text/javascript", body: SDK }); });
     await p.route("**/api/**", async r => {
       const u = new URL(r.request().url()), m = r.request().method(), body = r.request().postData();
-      api.push(m + " " + u.pathname + (body ? " " + body : ""));
+      api.push(m + " " + u.pathname + (body ? " " + body : "")); if (u.pathname === "/api/tg/link") api.linkLoad = loads.length;
       const j = (v, s) => r.fulfill({ status: s || 200, contentType: "application/json", body: JSON.stringify(v) });
       if (u.pathname === "/api/auth/status") return j({ me: o.signedOut ? null : { id: "u1", name: "Fk", owner: true }, googleClientId: "", legacy: false });
       if (u.pathname === "/api/docs") return j([]);
@@ -39,11 +40,11 @@ const SDK = `(()=>{const h=new URLSearchParams(location.hash.slice(1)),calls=win
       if (u.pathname === "/api/tg/link") return j({ ok: true });
       return j({});
     });
-    await p.addInitScript(l => { localStorage.setItem("scheme", "4"); localStorage.setItem("lang", l); localStorage.setItem("uid", "u1"); }, o.lang || "en");
+    await p.addInitScript(([l, noUid]) => { localStorage.setItem("scheme", "4"); if (!localStorage.getItem("lang")) localStorage.setItem("lang", l); if (!noUid) localStorage.setItem("uid", "u1"); }, [o.lang || "en", !!o.noUid]);
     await p.goto(base + (o.url || ""));
     await p.waitForFunction(() => typeof openTg === "function" && document.querySelector("link[data-telegram]"), null, { timeout: 15000 });
     await p.waitForTimeout(600);
-    return { p, ctx, errs, api, sdk, st };
+    return { p, ctx, errs, api, sdk, st, loads };
   };
   const tc = async (name, o, fn) => { const w = await fresh(o); try { await fn(w); if (w.errs.length) throw new Error("page errors: " + w.errs.join(" | ")); console.log("ok", name); }
     catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n")[0]); } finally { await w.ctx.close(); } };
@@ -161,6 +162,27 @@ const SDK = `(()=>{const h=new URLSearchParams(location.hash.slice(1)),calls=win
     await p.waitForTimeout(400);
     assert.ok(api.some(x => x.startsWith("POST /api/tg/auth")));
     assert.ok(api.some(x => x.startsWith("POST /api/tg/link")), "linked after boot with a signed-in account");
+  });
+
+  await tc("Mini App, first sign-in on this device (boot reloads): auto-link still happens, once", { url: LAUNCH, noUid: true }, async ({ p, api, loads }) => {
+    await p.waitForFunction(() => localStorage.getItem("uid") === "u1", null, { timeout: 10000 });
+    await p.waitForTimeout(1500);
+    assert.equal(api.filter(x => x.startsWith("POST /api/tg/link")).length, 1);
+    assert.ok(loads.length >= 2 && api.linkLoad === loads.length, `linked on the page after the reload (loads ${loads.length}, link at ${api.linkLoad}, api ${api.filter(x=>!x.includes("docs")).join(", ")})`);
+    assert.equal(await p.evaluate(() => sessionStorage.getItem("tglink")), null, "flag cleared after the server answered");
+  });
+
+  await tc("linked: the Notifications row opens the Telegram sheet (web push stays off)", { linked: true }, async ({ p, api }) => {
+    await openMore(p); await p.waitForFunction(() => document.querySelector('#v-more [data-act="push"]').classList.contains("tg-via"));
+    await p.click('#v-more [data-act="push"]'); await p.waitForSelector("#gen-sheet:not([hidden]) .tg-sh");
+    assert.ok(!api.some(x => x.includes("/api/push/")));
+  });
+
+  await tc("language switch redraws the Telegram texts", { linked: true }, async ({ p }) => {
+    await openMore(p); assert.equal((await p.textContent("#tg-state")).trim(), "Linked · @fk01");
+    await p.click('#v-more [data-act="lang"]'); await p.waitForTimeout(300);
+    assert.equal((await p.textContent("#tg-state")).trim(), "เชื่อมแล้ว · @fk01");
+    assert.equal(await p.textContent("#push-state"), "ส่งทาง Telegram แทน");
   });
 
   await b.close(); srv.close();

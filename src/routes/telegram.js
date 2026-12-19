@@ -4,7 +4,7 @@
 
 import { authed, newSession, sessionCookie } from "../auth.js";
 import { limited } from "../ratelimit.js";
-import { appButton, appOrigin, botName, ensureWebhook, hookSecret, linkTg, rememberOrigin, tgRow, tgSend, tgToken, trainingFor, unlinkTg, verifyInitData, bkk } from "../telegram.js";
+import { appButton, appOrigin, bkk, botName, ensureWebhook, hookSecret, linkTg, rememberOrigin, tgRow, tgSend, tgToken, trainingFor, unlinkTg, verifyInitData } from "../telegram.js";
 import { b64u, json } from "../utils.js";
 
 const CODE_MS = 10 * 60e3;
@@ -67,14 +67,14 @@ export async function tgRoutes(req, env, url, uid) {
     const r = await tgRow(env, uid);
     return json({ ready: !!token, linked: !!r, username: r ? r.uname : "", days: r ? JSON.parse(r.days || "[]") : [], time: r ? r.time : "18:00" });
   }
+  if (p === "/api/tg" && m === "DELETE") { await unlinkTg(env, uid); return json({ ok: true }); }
   if (!token) return json({ error: "telegram not set up" }, 503);
 
   if (p === "/api/tg/code" && m === "POST") {
     await rememberOrigin(env, url.origin);
     const bot = await botName(env);
     if (!bot) return json({ error: "bot unavailable" }, 502);
-    const hook = await env.DB.prepare("SELECT v FROM config WHERE k = 'TG_HOOK'").first();
-    if (!hook || hook.v !== url.origin) { if (await ensureWebhook(env)) await env.DB.prepare("INSERT INTO config (k, v) VALUES ('TG_HOOK', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(url.origin).run(); }
+    await ensureWebhook(env);
     const code = b64u(crypto.getRandomValues(new Uint8Array(16)));
     await env.DB.batch([
       env.DB.prepare("DELETE FROM tgcodes WHERE uid = ?1 OR ts < ?2").bind(uid, Date.now() - CODE_MS),
@@ -102,7 +102,6 @@ export async function tgRoutes(req, env, url, uid) {
     if (res === "gone") return json({ unlinked: true }, 410);
     return res === "sent" ? json({ ok: true }) : json({ error: "send failed" }, 502);
   }
-  if (p === "/api/tg" && m === "DELETE") { await unlinkTg(env, uid); return json({ ok: true }); }
 
   // signed in inside the Mini App with an unlinked Telegram account → link it to this account (never take it from another one)
   if (p === "/api/tg/link" && m === "POST") {
@@ -111,7 +110,16 @@ export async function tgRoutes(req, env, url, uid) {
     if (!user) return json({ error: "bad init data" }, 401);
     const other = await env.DB.prepare("SELECT uid FROM tg WHERE tid = ?1").bind(String(user.id)).first();
     if (other && other.uid !== uid) return json({ error: "linked to another account" }, 409);
-    if (!other) await linkTg(env, uid, user, user.id);
+    if (!other) {
+      try {
+        await env.DB.batch([
+          env.DB.prepare("DELETE FROM tg WHERE uid = ?1").bind(uid),
+          env.DB.prepare("INSERT INTO tg (uid, tid, chat, uname, created) VALUES (?1, ?2, ?3, ?4, ?5)").bind(uid, String(user.id), String(user.id), user.username || user.first_name || "", Date.now()),
+        ]);
+      } catch (e) {   // someone linked it in between: UNIQUE(tid); any other database error can be retried
+        return /UNIQUE|constraint/i.test(String(e && e.message)) ? json({ error: "linked to another account" }, 409) : json({ error: "try again" }, 500);
+      }
+    }
     return json({ ok: true });
   }
   return null;

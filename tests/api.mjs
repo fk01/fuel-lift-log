@@ -119,6 +119,24 @@ ok((await c(`/api/plans/${pid}`, null, "DELETE")).s === 200 && (await b("/api/pl
   await h2("/api/tg/prefs", { days: [bk.getUTCDay()], time: hm }, "PUT");
   sent.length = 0; await fetch(BASE + "/__scheduled?cron=*/15+*+*+*+*"); await new Promise((r) => setTimeout(r, 800));
   ok(!sent.some((m) => String(m.chat_id) === "8888" && /วันนี้เทรน/.test(m.text)), "cron: no training reminder after training today");
+  // meal reminders at 08:00 Bangkok: linked → Telegram only; unlinked with web push → web push path as before (claimed in `sent`)
+  const { execFileSync } = await import("node:child_process");
+  const mm = jar(); ok((await mm("/api/auth/signup", { email: email("m"), password: "password-m", name: "Em" })).s === 200, "sign up M");
+  ok((await start(6161, "/start " + (await codeOf(mm)))).s === 200, "tg: M linked");
+  await mm("/api/push/subscribe", { endpoint: "https://push.example/m", keys: { p256dh: "x", auth: "y" } });
+  const nn = jar(); ok((await nn("/api/auth/signup", { email: email("n"), password: "password-n", name: "En" })).s === 200, "sign up N");
+  await nn("/api/push/subscribe", { endpoint: "https://push.example/n", keys: { p256dh: "x", auth: "y" } });
+  const day = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), at8 = Date.parse(day + "T01:00:00Z");
+  sent.length = 0; await fetch(BASE + `/cdn-cgi/local/scheduled?cron=*/15+*+*+*+*&time=${at8}`); await new Promise((r) => setTimeout(r, 1000));
+  const mMsgs = sent.filter((m) => String(m.chat_id) === "6161");
+  ok(mMsgs.length === 1 && mMsgs[0].text.startsWith("🍳 มื้อเช้า"), "cron 08:00: linked M gets breakfast once, via Telegram");
+  const sq = (q) => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "fuel-lift-log", "--local", "--json", "--command", q], { encoding: "utf8", env: { ...process.env, WRANGLER_HIDE_BANNER: "true" } }))[0].results;
+  const mid = (await mm("/api/auth/status")).j.me.id, nid = (await nn("/api/auth/status")).j.me.id;
+  const keys = sq(`SELECT key FROM sent WHERE key LIKE '%-${day}-m1'`).map((r) => r.key);
+  ok(keys.includes(`${mid}-${day}-m1`) && keys.includes(`${nid}-${day}-m1`), "cron 08:00: both reminders claimed once (M by Telegram, N by web push)");
+  ok(sent.filter((m) => /มื้อเช้า/.test(m.text)).every((m) => ["6161", "7777", "8888"].includes(String(m.chat_id))), "cron 08:00: Telegram breakfast only to linked chats");
+  sent.length = 0; await fetch(BASE + `/cdn-cgi/local/scheduled?cron=*/15+*+*+*+*&time=${at8}`); await new Promise((r) => setTimeout(r, 800));
+  ok(!sent.some((m) => String(m.chat_id) === "6161"), "cron 08:00 again: not sent twice");
   mock.close();
 }
 console.log("API PASS");
