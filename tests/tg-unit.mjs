@@ -2,7 +2,7 @@
 // Run: node tests/tg-unit.mjs
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { verifyInitData, dueTraining, round15, bkk, nextTrainingText, trainedOn, hookSecret } from "../src/telegram.js";
+import { verifyInitData, dueTraining, round15, bkk, nextTrainingText, trainedOn, hookSecret, ensureWebhook } from "../src/telegram.js";
 const ROT = globalThis.ROT;
 const ok = (m) => console.log("ok", m);
 const TOKEN = "123456:TEST-token";
@@ -64,4 +64,21 @@ const sched = { active: "p1", plans: [{ id: "p1", name: "Plan 1", n: 4, slots: [
   assert.equal(nextTrainingText({ progs, sched: { active: "x", plans: [{ id: 5 }] }, lib: [], logs: [] }, "th").split("\n")[0], "🏋️ วันนี้เทรน PSH-SUN · Day 1 จาก 3"); ok("no programs → no message; broken plan → falls back to the program queue");
   // pn-only logs (program deleted since) still move the queue
   assert.equal(ROT.rotState(progs, sched, [{ date: "2026-12-18", prog: "gone", pn: "LWR-TUE" }]).next, 2); ok("a log of a deleted program counts by its saved name"); }
+
+{ // chat menu button: opens the app as a Mini App; set only when Telegram's current one differs
+  const calls = [], real = globalThis.fetch; let menu = { type: "commands" };
+  const hookUrl = "https://wg.example.dev/api/tg/webhook";
+  globalThis.fetch = async (u, o) => { const m = String(u).split("/").pop(), j = JSON.parse(o.body); calls.push([m, j]);
+    if (m === "setChatMenuButton") menu = j.menu_button;
+    const result = m === "getChatMenuButton" ? menu : m === "getWebhookInfo" ? { url: hookUrl } : true;
+    return new Response(JSON.stringify({ ok: true, result }), { headers: { "content-type": "application/json" } }); };
+  try {
+    const env = { __conf: { TELEGRAM_BOT_TOKEN: TOKEN, APP_ORIGIN: "https://wg.example.dev" } };
+    assert.equal(await ensureWebhook(env), true);
+    const set = calls.find((c) => c[0] === "setChatMenuButton");
+    assert.deepEqual(set && set[1], { menu_button: { type: "web_app", text: "WeightGram", web_app: { url: "https://wg.example.dev/" } } });
+    calls.length = 0; await ensureWebhook(env);
+    assert.ok(calls.some((c) => c[0] === "getChatMenuButton") && !calls.some((c) => c[0] === "setChatMenuButton"));
+    ok("menu button: set to open the app (web_app), left alone once it matches");
+  } finally { globalThis.fetch = real; } }
 console.log("tg-unit: all passed");
