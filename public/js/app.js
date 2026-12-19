@@ -36,7 +36,8 @@ document.querySelectorAll(".modal").forEach(m=>mo.observe(m,{attributes:true,att
 /* ---------- app height: home-screen iOS can report a viewport shorter than the screen, so size the shell from the screen itself ---------- */
 (()=>{const st=navigator.standalone===true||matchMedia("(display-mode: standalone)").matches;document.documentElement.classList.toggle("standalone",st);
   // use the visible height; if iOS already keeps a strip below the web view (home-screen apps), skip our own home-indicator padding
-  const fit=()=>{const r=document.documentElement,full=innerHeight>=innerWidth?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width);
+  const fit=()=>{if(document.documentElement.classList.contains("tg"))return;   // inside Telegram, telegram.js sizes the shell from Telegram's stable viewport
+    const r=document.documentElement,full=innerHeight>=innerWidth?Math.max(screen.height,screen.width):Math.min(screen.height,screen.width);
     r.style.setProperty("--app-h",innerHeight+"px");r.classList.toggle("reserved-bottom",st&&full-innerHeight>40);};
   fit();addEventListener("resize",fit);addEventListener("orientationchange",()=>setTimeout(fit,300))})();
 /* ---------- hide the tab bar while scrolling, show it again when scrolling stops ---------- */
