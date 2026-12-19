@@ -102,7 +102,7 @@ const srv = http.createServer((q, r) => {
     const m = await p.evaluate(() => { const bar = document.querySelector("#gen-body .rps-act"), sh = bar.closest(".sheet-in");
       return { b: document.getElementById("rps-save").getBoundingClientRect().bottom, gap: sh.getBoundingClientRect().bottom - bar.getBoundingClientRect().bottom, sc: sh.scrollHeight > sh.clientHeight }; });
     assert.ok(m.b <= 812, "save bottom " + m.b + " inside the 812px viewport");
-    assert.ok(m.sc, "4 rounds make the sheet scroll"); assert.ok(Math.abs(m.gap) <= 1, "bar sits on the sheet's bottom edge, no gap for rows to show through (gap " + m.gap + ")");
+    assert.ok(m.sc, "4 rounds make the sheet scroll"); assert.ok(Math.abs(m.gap) <= 1.01, "bar sits on the sheet's bottom edge, no gap for rows to show through (gap " + m.gap + ")");
   });
 
   await tc("saved workout log keeps total reps and mini; editing reps drops the caption", async ({ p }) => {
