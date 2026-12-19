@@ -1,0 +1,31 @@
+/* Telegram sheet (More › Telegram, mock tab 79) — same parts as the program editor sheet */
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-sh{display:flex;flex-direction:column;gap:16px}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-lead{margin:0;font:400 17px/24px var(--f-body);color:var(--c-fg)}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-steps{margin:0;padding:12px 16px 12px 32px;border-radius:12px;background:rgb(var(--c-fg-rgb) / .06);font:400 15px/22px var(--f-body);color:var(--c-fg)}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-steps li{margin:4px 0}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-note{margin:0;font:400 14px/20px var(--f-body);color:var(--c-muted)}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-go{width:100%;min-height:48px}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-st{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:rgb(var(--c-fg-rgb) / .06)}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-st>span:last-child{display:flex;flex-direction:column;min-width:0}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-st b{font:700 17px/24px var(--f-body);color:var(--c-white,#fff);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-st small{font:400 14px/20px var(--f-body);color:var(--c-muted)}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-ok{flex:none;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;background:rgb(61 255 140 / .12);color:var(--c-green,#3dff8c)}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-sh .pa-step{margin:8px 0 -8px!important}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-sh .chips.days{display:grid!important;grid-template-columns:repeat(7,minmax(0,1fr))!important;gap:4px!important;margin:0!important}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-sh .chips.days .chip{width:auto!important;min-width:0!important;height:44px!important;min-height:44px!important;padding:0!important;border-radius:12px!important;border:1px solid rgb(255 255 255 / .16)!important;background:rgb(255 255 255 / .04)!important;color:var(--c-white,#fff)!important;box-shadow:none!important;font:700 15px/20px var(--f-body)!important}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-sh .chips.days .chip[aria-pressed="true"]{background:var(--c-accent)!important;border-color:var(--c-accent)!important;color:#111!important}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-time{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:52px;padding:4px 4px 4px 16px;border-radius:12px;background:rgb(var(--c-fg-rgb) / .06);font:400 17px/24px var(--f-body);color:var(--c-fg)}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-time input{min-height:44px;padding:0 12px;border:0;border-radius:8px;background:rgb(var(--c-fg-rgb) / .1);color:var(--c-white,#fff);font:700 17px/24px var(--f-num,ui-monospace,monospace);color-scheme:dark}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-act{display:flex;align-items:center;justify-content:space-between;gap:12px}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-test{min-height:44px}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-off{min-height:44px;padding:0 8px;color:var(--c-muted)!important}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-sh :is(button,input):focus-visible{outline:2px solid var(--c-accent)!important;outline-offset:2px}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-go{background:var(--c-accent)!important;color:#111!important;border:0!important;border-radius:500px!important;font:700 17px/24px var(--f-body)!important}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-test{padding:0 16px!important;border:1px solid rgb(255 255 255 / .24)!important;border-radius:500px!important;background:rgb(255 255 255 / .06)!important;color:var(--c-white,#fff)!important;font:700 15px/20px var(--f-body)!important}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-test{min-height:44px!important;height:44px!important}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-time input{flex:none;width:auto!important;min-width:0}
+html:root body #v-more#v-more [data-act="push"].tg-via :is(#push-on,#push-test){display:none!important}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-go[aria-disabled="true"]{opacity:.6}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-go{display:flex!important;align-items:center;justify-content:center;text-decoration:none!important}
+/* inside Telegram: keep clear of Telegram's own controls (0 unless Telegram is full screen) */
+html.tg body{padding-top:var(--tg-content-safe-area-inset-top,0px);padding-bottom:var(--tg-content-safe-area-inset-bottom,0px)}

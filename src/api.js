@@ -8,13 +8,16 @@ import { pushRoutes } from "./routes/push.js";
 import { sessionRoutes } from "./routes/session.js";
 import { socialRoutes } from "./routes/social.js";
 import { communityRoutes } from "./routes/community.js";
+import { tgPublicRoutes, tgRoutes } from "./routes/telegram.js";
 import { json } from "./utils.js";
 
-const PRIVATE_ROUTES = [passkeyRoutes, docsRoutes, pushRoutes, communityRoutes, socialRoutes];
+const PRIVATE_ROUTES = [passkeyRoutes, docsRoutes, pushRoutes, communityRoutes, socialRoutes, tgRoutes];
 
 export async function api(req, env, url) {
   const open = await sessionRoutes(req, env, url);
   if (open) return open;
+  const tg = await tgPublicRoutes(req, env, url);
+  if (tg) return tg;
 
   const uid = await authed(req, env);
   if (!uid) return json({ error: "unauthorized" }, 401);

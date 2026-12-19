@@ -26,30 +26,16 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
      today's weights = the one after the last one done, whatever day it is, so a break never makes you repeat one.
      Gym / Condo copies of a program share a name and count as one step. ---- */
   // stored plans are untrusted (sync, old versions): keep only well-formed ones, n clamped to 1-7, slots = strings
-  const cleanPlans = () => (typeof SCHED !== "undefined" && SCHED && Array.isArray(SCHED.plans) ? SCHED.plans : []).filter(q => q && typeof q.id === "string" && typeof q.name === "string" && Array.isArray(q.slots))
-    .map(q => ({ id: q.id, name: q.name.slice(0, 30), n: Math.max(1, Math.min(7, Math.round(+q.n) || 1)), slots: q.slots.map(x => (typeof x === "string" ? x : "")) }));
+  const cleanPlans = () => ROT.cleanPlans(typeof SCHED !== "undefined" ? SCHED : null);   // pure queue logic lives in rot-core.js (shared with the Worker)
   const SCH = () => { const ps = cleanPlans(), p = ps.find(q => q.id === SCHED.active) || ps[0]; return p || null; };
-  function legacyRotation() {
-    const ks = Object.keys(PROGS).filter(k => k !== "free" && PROGS[k] && !isCardio(PROGS[k]) && (PROGS[k].ex || []).length);
-    const sched = ks.filter(k => daysOf(k).length), use = sched.length ? sched : ks;
-    const ord = k => { const d = daysOf(k).map(x => (x + 6) % 7); return d.length ? Math.min(...d) : 9; };
-    const m = new Map(); use.slice().sort((a, b) => ord(a) - ord(b)).forEach(k => { const n = PROGS[k].name; if (!m.has(n)) m.set(n, []); m.get(n).push(k); });
-    return [...m.entries()].map(([name, keys]) => ({ name, keys }));
-  }
+  const legacyRotation = () => ROT.legacyRotation(PROGS, typeof WEEK !== "undefined" ? WEEK : undefined);
   // weekly schedule: day slots 1..N, each holds a program name; the queue follows the slots, never the calendar
   // Train chips: today's slot + the next two, then "+N all"; tapping it shows every day of the plan (Day 1..N) + "less"
   const chipsOf = (R, f, start) => { if (!SCH()) return R.map(f);
     if (allOpen && R.length > 3) return R.map(f);   // "less" sits in the plan header, so it never wraps onto a row of its own
     const nx = start >= 0 ? start : Math.max(0, rotState().next), idx = [...Array(Math.min(3, R.length))].map((_, k) => (nx + k) % R.length), rest = R.length - idx.length;
     return idx.map(j => f(R[j], j)).concat(rest > 0 ? [`<button type="button" class="tw-more" data-tw="all" aria-expanded="false"><b>+${rest}</b><small>${L("ทั้งหมด", "all")} ›</small></button>`] : []); };
-  function rotation() {
-    const sc = SCH(); if (!sc) return legacyRotation();
-    const out = [];
-    for (let i = 0; i < sc.n; i++) { const nm = sc.slots[i]; if (!nm) continue;
-      const keys = Object.keys(PROGS).filter(k => k !== "free" && PROGS[k] && !isCardio(PROGS[k]) && (PROGS[k].ex || []).length && norm(PROGS[k].name) === norm(nm));
-      if (keys.length) out.push({ name: PROGS[keys[0]].name, keys, day: i + 1 }); }
-    return out;
-  }
+  const rotation = () => ROT.rotation(PROGS, SCH() ? { active: SCH().id, plans: [SCH()] } : null, typeof WEEK !== "undefined" ? WEEK : undefined);
   const norm = n => short(n).trim().toLowerCase();
   const logName = l => (PROGS[l.prog] && PROGS[l.prog].name) || l.pn || (typeof progName === "function" ? progName(l.prog) : "") || "";
   function rotState() {

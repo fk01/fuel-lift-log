@@ -40,7 +40,8 @@ document.getElementById("export").addEventListener("click",async()=>{
     ["/css/review5.css?v=1", "data-review5"],
     ["/css/rest-adjust.css?v=1", "data-rest-adjust"],
     ["/css/pm-sheet.css?v=2", "data-pm-sheet"],
-    ["/css/number-keys.css?v=1", "data-number-keys"]
+    ["/css/number-keys.css?v=1", "data-number-keys"],
+    ["/css/telegram.css?v=1", "data-telegram"]
   ];
   files.forEach(([href, attr]) => {
     if (document.querySelector(`link[${attr}]`)) return;
