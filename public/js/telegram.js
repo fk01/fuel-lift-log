@@ -119,4 +119,4 @@ document.querySelector('#v-more [data-act="tg"]')?.addEventListener("click",ev=>
 // while Telegram carries the reminders, the Notifications row opens the Telegram sheet instead of switching web push
 document.querySelector('#v-more [data-act="push"]')?.addEventListener("click",ev=>{if(!ev.currentTarget.classList.contains("tg-via"))return;ev.stopPropagation();openTg()});
 // language switch redraws the Telegram texts (renderAll lives in app.js, which loads after this file)
-addEventListener("DOMContentLoaded",()=>{if(typeof renderAll!=="function")return;const ra0=renderAll;renderAll=function(){const r=ra0.apply(this,arguments);try{tgRow()}catch(e){}return r}});
+addEventListener("DOMContentLoaded",()=>{const vm=document.getElementById("v-more");if(vm)vm.addEventListener("click",e=>{if(e.target.closest('[data-act="lang"]')&&TG.linked)setTimeout(tgRefresh,0)});if(typeof renderAll!=="function")return;const ra0=renderAll;renderAll=function(){const r=ra0.apply(this,arguments);try{tgRow()}catch(e){}return r}});

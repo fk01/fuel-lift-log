@@ -5,7 +5,7 @@ export const COOKIE = "fl_auth";
 
 // มื้อและวิตามินที่จะเตือน (ตรงกับ MEALS ใน public/js/food.js)
 // rows = what the Telegram card image shows (scripts/tg-cards.mjs renders public/img/tg/*.jpg from them)
-export const TG_CARD_V = 1;   // bump after re-rendering the card images (Telegram caches them by URL)
+export const TG_CARD_V = 2;   // bump after re-rendering the card images (Telegram caches them by URL)
 export const REMINDERS = [
   { id: "m1", time: "08:00", title: "🍳 มื้อเช้า", body: "Iso Soy 2 + Mass 2 สกู๊ป · กล้วย 2 ลูก", rows: [["Iso Soy + Mass", "2+2 สกู๊ป"], ["กล้วย", "2 ลูก"]] },
   { id: "v1", time: "08:15", title: "💊 วิตามินหลังมื้อเช้า", body: "อย่าลืมวิตามินชุดเช้า", rows: [["วิตามินชุดเช้า", "1 ชุด"]] },

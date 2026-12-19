@@ -55,13 +55,14 @@ export const HOOK_V = "2";
 export async function ensureWebhook(env) {
   const token = await tgToken(env), origin = await appOrigin(env);
   if (!token || !origin) return false;
+  const force = (await conf(env)).TG_HOOK_V !== HOOK_V;   // settings changed in code → set them even if Telegram's look the same
   const mb = await tgCall(env, "getChatMenuButton", {}), b = mb.ok && mb.result;
-  if (!(b && b.type === "web_app" && b.web_app && b.web_app.url === origin + "/"))
+  if (force || !(b && b.type === "web_app" && b.web_app && b.web_app.url === origin + "/"))
     await tgCall(env, "setChatMenuButton", { menu_button: { type: "web_app", text: "WeightGram", web_app: { url: origin + "/" } } });
   const info = await tgCall(env, "getWebhookInfo", {}), w = info.ok && info.result;
-  let ok = !!(w && w.url === origin + "/api/tg/webhook" && (w.allowed_updates || []).includes("callback_query"));
+  let ok = !force && !!(w && w.url === origin + "/api/tg/webhook" && (w.allowed_updates || []).includes("callback_query"));
   if (!ok) ok = (await tgCall(env, "setWebhook", { url: origin + "/api/tg/webhook", secret_token: await hookSecret(token), allowed_updates: ["message", "my_chat_member", "callback_query"], drop_pending_updates: false })).ok;
-  if (ok && (await conf(env)).TG_HOOK_V !== HOOK_V) {
+  if (ok && force) {
     await env.DB.prepare("INSERT INTO config (k, v) VALUES ('TG_HOOK_V', ?1) ON CONFLICT(k) DO UPDATE SET v = ?1").bind(HOOK_V).run();
     if (env.__conf) env.__conf.TG_HOOK_V = HOOK_V;
   }
@@ -86,12 +87,13 @@ export const unlinkTg = (env, uid) => env.DB.prepare("DELETE FROM tg WHERE uid =
 
 // send to a linked user; the bot blocked (403) → unlink so reminders fall back to web push
 // buttons: one button, or a row of buttons (array). via = "sent" | "gone" (bot blocked → unlinked) | "failed"; mid = message id.
-// photo (URL) → sent as a photo with text as its HTML caption; if Telegram cannot take the photo, the text goes alone
-export async function tgSendMsg(env, row, text, buttons, photo) {
+// opts: html (text / caption are Telegram HTML), photo (URL) + caption → sent as a photo; if Telegram cannot take the
+// photo (any error but a block), the text goes alone instead
+export async function tgSendMsg(env, row, text, buttons, opts = {}) {
   const rowBtns = (Array.isArray(buttons) ? buttons : [buttons]).filter(Boolean);
-  const markup = rowBtns.length ? { reply_markup: { inline_keyboard: [rowBtns] } } : {};
-  let r = photo ? await tgCall(env, "sendPhoto", { chat_id: row.chat, photo, caption: text, parse_mode: "HTML", ...markup }) : null;
-  if (!r || (!r.ok && r.status !== 403)) r = await tgCall(env, "sendMessage", { chat_id: row.chat, text, ...(photo ? { parse_mode: "HTML" } : {}), disable_web_page_preview: true, ...markup });
+  const markup = rowBtns.length ? { reply_markup: { inline_keyboard: [rowBtns] } } : {}, pm = opts.html ? { parse_mode: "HTML" } : {};
+  let r = opts.photo ? await tgCall(env, "sendPhoto", { chat_id: row.chat, photo: opts.photo, caption: opts.caption || text, ...pm, ...markup }) : null;
+  if (!r || (!r.ok && r.status !== 403)) r = await tgCall(env, "sendMessage", { chat_id: row.chat, text, ...pm, disable_web_page_preview: true, ...markup });
   if (!r.ok && r.status === 403) { await unlinkTg(env, row.uid); return { via: "gone" }; }
   return r.ok ? { via: "sent", mid: r.result && r.result.message_id } : { via: "failed" };
 }

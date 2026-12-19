@@ -61,8 +61,9 @@ export async function remind(env, nowMs = Date.now()) {
 // replaces the previous one (deleted), so the chat keeps only the latest reminder for each meal
 async function tgMeal(env, tg, date, r, t, over, origin) {
   const en = tg.lang === "en", k = `${date}:${r.id}`;
-  const res = await tgSendMsg(env, tg, `<b>${escHtml(r.title)}</b> · ${t}\n${escHtml(r.body)}`,
-    [eatButton(tg.lang, date, r.id), appButton(en ? "Open WeightGram" : "เปิด WeightGram", origin, "food")], cardUrl(origin, r.id, over ? "late" : "due"));
+  const head = `<b>${escHtml(r.title)}</b> · ${t}`, st = over ? "late" : t === r.time ? "due" : "due-late";
+  const res = await tgSendMsg(env, tg, `${head}\n${escHtml(r.body)}`, [eatButton(tg.lang, date, r.id), appButton(en ? "Open WeightGram" : "เปิด WeightGram", origin, "food")],
+    { html: true, photo: cardUrl(origin, r.id, st), caption: head });
   if (res.via !== "sent" || !res.mid) return res.via;
   const prev = await env.DB.prepare("SELECT mid FROM tgmsg WHERE uid = ?1 AND k = ?2").bind(tg.uid, k).first();
   await env.DB.prepare("INSERT INTO tgmsg (uid, k, mid) VALUES (?1, ?2, ?3) ON CONFLICT(uid, k) DO UPDATE SET mid = ?3").bind(tg.uid, k, res.mid).run();

@@ -42,9 +42,11 @@ export async function tgPublicRoutes(req, env, url) {
         const origin = await appOrigin(env), open = appButton(T(lang, "เปิด WeightGram", "Open WeightGram"), origin, "food");
         const markup = open ? { reply_markup: { inline_keyboard: [[open]] } } : {}, done = `✅ ${T(lang, "กินแล้ว", "Eaten")} ${at}`;
         // a card reminder turns into the "eaten" card; an older text reminder gets the line appended
-        if (cm.photo && origin) await tgCall(env, "editMessageMedia", { chat_id: cm.chat.id, message_id: cm.message_id,
-          media: { type: "photo", media: cardUrl(origin, r.id, "done"), caption: `<b>${escHtml(r.title)}</b> · ${done}`, parse_mode: "HTML" }, ...markup });
-        else await tgCall(env, "editMessageText", { chat_id: cm.chat.id, message_id: cm.message_id, text: `${(cm.text || cm.caption || r.title).slice(0, 3500)}\n\n${done}`,
+        const cap = `<b>${escHtml(r.title)}</b> · ${done}`;
+        if (cm.photo) {
+          const e = origin ? await tgCall(env, "editMessageMedia", { chat_id: cm.chat.id, message_id: cm.message_id, media: { type: "photo", media: cardUrl(origin, r.id, "done"), caption: cap, parse_mode: "HTML" }, ...markup }) : { ok: false };
+          if (!e.ok) await tgCall(env, "editMessageCaption", { chat_id: cm.chat.id, message_id: cm.message_id, caption: cap, parse_mode: "HTML", ...markup });
+        } else await tgCall(env, "editMessageText", { chat_id: cm.chat.id, message_id: cm.message_id, text: `${(cm.text || cm.caption || r.title).slice(0, 3500)}\n\n${done}`,
           disable_web_page_preview: true, ...markup });
       }
       return ans(already ? T(lang, "ติ๊กไว้แล้ว ✓", "Already ticked ✓") : T(lang, "บันทึกแล้ว ✓", "Saved ✓"));
