@@ -57,12 +57,13 @@ ok((await c(`/api/plans/${pid}`, null, "DELETE")).s === 200 && (await b("/api/pl
 // ---- Telegram (bot API faked on :8798; token 123456:TEST-token set by api-run.sh) ----
 {
   const http = await import("node:http"), { createHmac } = await import("node:crypto");
-  const TOKEN = "123456:TEST-token", sent = [], calls = []; let mids = 100;
+  const TOKEN = "123456:TEST-token", sent = [], calls = []; let mids = 100, failPhoto = false;
   const mock = http.createServer((q, r) => { let b = ""; q.on("data", (c) => (b += c)); q.on("end", () => { const m = q.url.split("/").pop(), j = b ? JSON.parse(b) : {};
     r.setHeader("content-type", "application/json");
     if (m === "getMe") return r.end(JSON.stringify({ ok: true, result: { username: "wg_bot" } }));
     calls.push([m, j]);
-    if (m === "sendMessage") { sent.push(j); if (String(j.chat_id) === "999") { r.statusCode = 403; return r.end(JSON.stringify({ ok: false, description: "Forbidden: bot was blocked by the user" })); }
+    if (m === "sendPhoto") { j.text = j.caption; if (failPhoto) { r.statusCode = 400; return r.end(JSON.stringify({ ok: false, description: "Bad Request: wrong file identifier/HTTP URL specified" })); } }
+    if (m === "sendMessage" || m === "sendPhoto") { sent.push(j); if (String(j.chat_id) === "999") { r.statusCode = 403; return r.end(JSON.stringify({ ok: false, description: "Forbidden: bot was blocked by the user" })); }
       j.mid = ++mids; return r.end(JSON.stringify({ ok: true, result: { message_id: j.mid } })); }
     r.end(JSON.stringify({ ok: true, result: true })); }); });
   await new Promise((res) => mock.listen(8798, "127.0.0.1", res));
@@ -132,7 +133,7 @@ ok((await c(`/api/plans/${pid}`, null, "DELETE")).s === 200 && (await b("/api/pl
   const day = new Date(Date.now() + 7 * 3600e3).toISOString().slice(0, 10), at8 = Date.parse(day + "T01:00:00Z");
   sent.length = 0; await fetch(BASE + `/cdn-cgi/local/scheduled?cron=*/5+*+*+*+*&time=${at8}`); await new Promise((r) => setTimeout(r, 1000));
   const mMsgs = sent.filter((m) => String(m.chat_id) === "6161");
-  ok(mMsgs.length === 1 && mMsgs[0].text.startsWith("🍳 มื้อเช้า"), "cron 08:00: linked M gets breakfast once, via Telegram");
+  ok(mMsgs.length === 1 && mMsgs[0].text === "<b>🍳 มื้อเช้า</b> · 08:00" && mMsgs[0].parse_mode === "HTML" && mMsgs[0].photo === "https://wg.test/img/tg/m1-due.jpg?v=2", "cron 08:00: linked M gets breakfast once, via Telegram, as the card image");
   const sq = (q) => JSON.parse(execFileSync("npx", ["wrangler", "d1", "execute", "fuel-lift-log", "--local", "--json", "--command", q], { encoding: "utf8", env: { ...process.env, WRANGLER_HIDE_BANNER: "true" } }))[0].results;
   const mid = (await mm("/api/auth/status")).j.me.id, nid = (await nn("/api/auth/status")).j.me.id;
   const keys = sq(`SELECT key FROM sent WHERE key LIKE '%-${day}-m1'`).map((r) => r.key);
@@ -142,17 +143,17 @@ ok((await c(`/api/plans/${pid}`, null, "DELETE")).s === 200 && (await b("/api/pl
   ok(!sent.some((m) => String(m.chat_id) === "6161"), "cron 08:00 again: not sent twice");
   // "✅ eaten" button + repeat every 5 minutes until tapped (Telegram only)
   const kb = mMsgs[0].reply_markup.inline_keyboard[0];
-  // (no APP_ORIGIN on the local http server, so the open-app button is left out here; tests/tg-unit.mjs covers it)
-  ok(kb[0].text === "✅ กินแล้ว" && kb[0].callback_data === `eat:${day}:m1`, "meal reminder: ✅ eaten button");
+  ok(kb.length === 2 && kb[0].text === "✅ กินแล้ว" && kb[0].callback_data === `eat:${day}:m1` && /\?go=food$/.test(kb[1].web_app.url), "meal reminder: ✅ eaten + open-app buttons");
   const cron = async (ms) => { sent.length = 0; calls.length = 0; await fetch(BASE + `/cdn-cgi/local/scheduled?cron=*/5+*+*+*+*&time=${ms}`); await new Promise((r) => setTimeout(r, 900)); };
   await cron(at8 + 5 * 60e3);
   const rep = sent.filter((m) => String(m.chat_id) === "6161");
-  ok(rep.length === 1 && rep[0].text.startsWith("⏰ 🍳 มื้อเช้า · เลยเวลามา 5 นาที"), "08:05: not ticked → reminded again");
+  ok(rep.length === 1 && rep[0].photo.includes("/m1-late.jpg") && !/นาที|min/.test(rep[0].text), "08:05: not ticked → reminded again with the late card (no minutes shown)");
   ok(calls.some(([m, j]) => m === "deleteMessage" && String(j.chat_id) === "6161" && j.message_id === mMsgs[0].mid), "08:05: the earlier reminder is deleted (chat keeps the latest)");
-  ok(!calls.some(([m, j]) => m === "sendMessage" && j.text.includes("🍳") && !["6161", "7777", "8888", "4242"].includes(String(j.chat_id))), "08:05: no repeat for web-push-only accounts");
+  ok(!calls.some(([m, j]) => ["sendMessage", "sendPhoto"].includes(m) && j.text.includes("🍳") && !["6161", "7777", "8888", "4242"].includes(String(j.chat_id))), "08:05: no repeat for web-push-only accounts");
   await cron(at8 + 65 * 60e3);
-  ok(sent.some((m) => String(m.chat_id) === "6161" && m.text.includes("เลยเวลามา 1 ชม. 5 นาที")), "09:05: still reminding, time shown in hours");
+  ok(sent.some((m) => String(m.chat_id) === "6161" && m.text.includes("🍳 มื้อเช้า")), "09:05: still reminding");
   const cb = (from, data) => hook({ update_id: 9, callback_query: { id: "cq" + from, from: { id: from }, data, message: { message_id: rep[0].mid, chat: { id: from, type: "private" }, text: rep[0].text } } });
+  const tapPhoto = (from, data) => hook({ update_id: 10, callback_query: { id: "cp" + from, from: { id: from }, data, message: { message_id: 77, chat: { id: from, type: "private" }, photo: [{ file_id: "x" }], caption: "x" } } });
   const tap = await cb(6161, `eat:${day}:m1`);
   ok(tap.j.method === "answerCallbackQuery" && tap.j.text === "บันทึกแล้ว ✓", "tap ✅: answered in the webhook response");
   const ed = calls.find(([m]) => m === "editMessageText");
@@ -160,7 +161,9 @@ ok((await c(`/api/plans/${pid}`, null, "DELETE")).s === 200 && (await b("/api/pl
   const fday = async () => ((await mm("/api/docs")).j.find((x) => x.id === "f-" + day) || {}).value;
   const fv = await fday();
   ok(fv && fv.done && fv.done.m1 === true && fv.tgDone && fv.tgDone.m1 > 0, "tap ✅: breakfast ticked in the app's day");
-  ok((await cb(6161, `eat:${day}:m1`)).j.text === "ติ๊กไว้แล้ว ✓", "tap ✅ again: already ticked");
+  calls.length = 0; ok((await tapPhoto(6161, `eat:${day}:m1`)).j.text === "ติ๊กไว้แล้ว ✓", "tap ✅ again: already ticked");
+  const em = calls.find(([m]) => m === "editMessageMedia");
+  ok(em && em[1].message_id === 77 && em[1].media.media === "https://wg.test/img/tg/m1-done.jpg?v=2" && /✅ กินแล้ว \d\d:\d\d$/.test(em[1].media.caption), "tap ✅ on a card: it becomes the eaten card");
   ok((await cb(6161, `eat:${day}:zz`)).j.text === "ปุ่มนี้ใช้ไม่ได้แล้ว" && (await cb(5555, `eat:${day}:m1`)).j.text === "ปุ่มนี้ใช้ไม่ได้แล้ว", "tap ✅: unknown meal / unlinked user refused");
   await cron(at8 + 70 * 60e3);
   ok(!sent.some((m) => String(m.chat_id) === "6161" && m.text.includes("🍳")) && sent.some((m) => String(m.chat_id) === "6161" && m.text.includes("💊 วิตามินหลังมื้อเช้า")), "after ✅: no more breakfast repeats (unticked vitamins still remind)");
@@ -171,6 +174,18 @@ ok((await c(`/api/plans/${pid}`, null, "DELETE")).s === 200 && (await b("/api/pl
   await mm(`/api/docs/f-${day}`, { date: day, done: { v1: true }, tags: {}, tgDone: v1.tgDone }, "PUT");
   const v2 = await fday();
   ok(!(v2.done && v2.done.m1) && v2.done.v1 === true, "app that saw the tick can untick it");
+  // Telegram refuses the photo → the reminder still arrives as text (HTML, same buttons)
+  failPhoto = true; await cron(at8 + 7 * 3600e3); failPhoto = false;   // 15:00 afternoon snack
+  const fb = sent.filter((m) => String(m.chat_id) === "6161" && !m.photo && m.text.includes("🥤"));
+  ok(calls.some(([m, j]) => m === "sendPhoto" && String(j.chat_id) === "6161") && fb.length === 1 && fb[0].parse_mode === "HTML" && fb[0].text.startsWith("<b>🥤 มื้อบ่าย</b> · 15:00\nIso Soy")
+    && fb[0].reply_markup.inline_keyboard[0][0].callback_data === `eat:${day}:m3`, "photo refused → text reminder with the same buttons");
+  // a "late" day moves dinner to 18:00: the card shows that time
+  const cur = await fday(); await mm(`/api/docs/f-${day}`, { ...cur, tags: { late: true } }, "PUT");
+  await cron(at8 + 10 * 3600e3);
+  const dn = sent.find((m) => String(m.chat_id) === "6161" && m.text.includes("🍽️"));
+  ok(dn && dn.photo === "https://wg.test/img/tg/m4-due-late.jpg?v=2" && dn.text.endsWith("· 18:00"), "late day: dinner at 18:00 with the 18:00 card");
+  { const r = await fetch(BASE + "/img/tg/m1-due.jpg"); ok(r.status === 200 && /image\/jpeg/.test(r.headers.get("content-type") || ""), "card images are served for Telegram to fetch"); }
+  await mm("/api/tg?lang=en"); const lr = sq(`SELECT lang FROM tg WHERE tid = '6161'`); ok(lr[0] && lr[0].lang === "en", "the app's language becomes the bot's language");
   mock.close();
 }
 console.log("API PASS");

@@ -5,7 +5,7 @@
 import { authed, newSession, sessionCookie } from "../auth.js";
 import { limited } from "../ratelimit.js";
 import { REMINDERS, TZ_HOURS } from "../config.js";
-import { appButton, appOrigin, bkk, botName, ensureWebhook, hookSecret, linkTg, markEaten, rememberOrigin, tgCall, tgRow, tgSend, tgToken, trainingFor, unlinkTg, verifyInitData } from "../telegram.js";
+import { appButton, appOrigin, bkk, botName, cardUrl, escHtml, ensureWebhook, hookSecret, linkTg, markEaten, rememberOrigin, tgCall, tgRow, tgSend, tgToken, trainingFor, unlinkTg, verifyInitData } from "../telegram.js";
 import { b64u, json } from "../utils.js";
 
 const CODE_MS = 10 * 60e3;
@@ -39,9 +39,15 @@ export async function tgPublicRoutes(req, env, url) {
       const cm = cq.message;
       if (cm && cm.chat && String(cm.chat.id) === String(row.chat)) {
         const d = new Date(Date.now() + TZ_HOURS * 3600e3), at = `${String(d.getUTCHours()).padStart(2, "0")}:${String(d.getUTCMinutes()).padStart(2, "0")}`;
-        const open = appButton(T(lang, "เปิด WeightGram", "Open WeightGram"), await appOrigin(env), "food");
-        await tgCall(env, "editMessageText", { chat_id: cm.chat.id, message_id: cm.message_id, text: `${(cm.text || r.title).slice(0, 3500)}\n\n✅ ${T(lang, "กินแล้ว", "Eaten")} ${at}`,
-          disable_web_page_preview: true, ...(open ? { reply_markup: { inline_keyboard: [[open]] } } : {}) });
+        const origin = await appOrigin(env), open = appButton(T(lang, "เปิด WeightGram", "Open WeightGram"), origin, "food");
+        const markup = open ? { reply_markup: { inline_keyboard: [[open]] } } : {}, done = `✅ ${T(lang, "กินแล้ว", "Eaten")} ${at}`;
+        // a card reminder turns into the "eaten" card; an older text reminder gets the line appended
+        const cap = `<b>${escHtml(r.title)}</b> · ${done}`;
+        if (cm.photo) {
+          const e = origin ? await tgCall(env, "editMessageMedia", { chat_id: cm.chat.id, message_id: cm.message_id, media: { type: "photo", media: cardUrl(origin, r.id, "done"), caption: cap, parse_mode: "HTML" }, ...markup }) : { ok: false };
+          if (!e.ok) await tgCall(env, "editMessageCaption", { chat_id: cm.chat.id, message_id: cm.message_id, caption: cap, parse_mode: "HTML", ...markup });
+        } else await tgCall(env, "editMessageText", { chat_id: cm.chat.id, message_id: cm.message_id, text: `${(cm.text || cm.caption || r.title).slice(0, 3500)}\n\n${done}`,
+          disable_web_page_preview: true, ...markup });
       }
       return ans(already ? T(lang, "ติ๊กไว้แล้ว ✓", "Already ticked ✓") : T(lang, "บันทึกแล้ว ✓", "Saved ✓"));
     }
@@ -84,7 +90,9 @@ export async function tgRoutes(req, env, url, uid) {
 
   if (p === "/api/tg" && m === "GET") {
     await rememberOrigin(env, url.origin);
-    const r = await tgRow(env, uid);
+    const r = await tgRow(env, uid), ql = url.searchParams.get("lang");
+    // the bot speaks the app's language (the app sends it here), not the Telegram app's
+    if (r && (ql === "th" || ql === "en") && r.lang !== ql) await env.DB.prepare("UPDATE tg SET lang = ?2 WHERE uid = ?1").bind(uid, ql).run();
     return json({ ready: !!token, linked: !!r, username: r ? r.uname : "", days: r ? JSON.parse(r.days || "[]") : [], time: r ? r.time : "18:00" });
   }
   if (p === "/api/tg" && m === "DELETE") { await unlinkTg(env, uid); return json({ ok: true }); }

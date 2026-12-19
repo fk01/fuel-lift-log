@@ -74,12 +74,20 @@ const sched = { active: "p1", plans: [{ id: "p1", name: "Plan 1", n: 4, slots: [
     const result = m === "getChatMenuButton" ? menu : m === "getWebhookInfo" ? { url: hookUrl } : true;
     return new Response(JSON.stringify({ ok: true, result }), { headers: { "content-type": "application/json" } }); };
   try {
-    const env = { __conf: { TELEGRAM_BOT_TOKEN: TOKEN, APP_ORIGIN: "https://wg.example.dev" } };
+    const saved = []; const env = { __conf: { TELEGRAM_BOT_TOKEN: TOKEN, APP_ORIGIN: "https://wg.example.dev" }, DB: { prepare: (q) => ({ bind: (...a) => ({ run: async () => { saved.push([q, a]); return {}; } }) }) } };
     assert.equal(await ensureWebhook(env), true);
     const set = calls.find((c) => c[0] === "setChatMenuButton");
     assert.deepEqual(set && set[1], { menu_button: { type: "web_app", text: "WeightGram", web_app: { url: "https://wg.example.dev/" } } });
     calls.length = 0; await ensureWebhook(env);
     assert.ok(calls.some((c) => c[0] === "getChatMenuButton") && !calls.some((c) => c[0] === "setChatMenuButton"));
-    ok("menu button: set to open the app (web_app), left alone once it matches");
+    assert.ok(saved.some(([q, a]) => q.includes("TG_HOOK_V") && a[0] === "2") && env.__conf.TG_HOOK_V === "2");
+    saved.length = 0; calls.length = 0; await ensureWebhook(env); assert.equal(saved.length, 0);
+    ok("menu button: set to open the app (web_app), left alone once it matches; webhook version saved once");
+    // settings changed in code (stored version stale) → set again even though Telegram already matches
+    env.__conf.TG_HOOK_V = "1"; calls.length = 0; saved.length = 0;
+    const realF = globalThis.fetch; globalThis.fetch = async (u, o) => { const m = String(u).split("/").pop(); if (m === "getWebhookInfo") { calls.push([m, {}]); return new Response(JSON.stringify({ ok: true, result: { url: hookUrl, allowed_updates: ["message", "my_chat_member", "callback_query"] } })); } return realF(u, o); };
+    await ensureWebhook(env); globalThis.fetch = realF;
+    assert.ok(calls.some((c) => c[0] === "setChatMenuButton") && calls.some((c) => c[0] === "setWebhook") && env.__conf.TG_HOOK_V === "2");
+    ok("stale webhook version: menu + webhook set again, version saved");
   } finally { globalThis.fetch = real; } }
 console.log("tg-unit: all passed");

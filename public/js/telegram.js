@@ -60,7 +60,7 @@ Object.assign(EN,{"ยังไม่เชื่อม":"Not linked","เชื
   "ทุก":"Every","เวลา_a":"at","Telegram ถูกเชื่อมกับบัญชีอื่นอยู่":"This Telegram is linked to another account"});
 let TG={ready:false,linked:false,username:"",days:[],time:"18:00"},tgPoll=null;
 const tgEsc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-async function tgRefresh(){try{const r=await fetch("/api/tg",{credentials:"same-origin"});if(r.ok)TG=await r.json()}catch(e){}tgRow();return TG}
+async function tgRefresh(){try{const r=await fetch("/api/tg?lang="+(typeof lang!=="undefined"&&lang==="en"?"en":"th"),{credentials:"same-origin"});if(r.ok)TG=await r.json()}catch(e){}tgRow();return TG}
 function tgRow(){const r=document.querySelector('#v-more [data-act="tg"]');if(!r)return;r.style.display=TG.ready?"":"none";
   const st=document.getElementById("tg-state"),mc=document.getElementById("tg-mc");
   if(st)st.textContent=TG.linked?t("เชื่อมแล้ว")+" · @"+TG.username:t("ยังไม่เชื่อม");
@@ -119,4 +119,4 @@ document.querySelector('#v-more [data-act="tg"]')?.addEventListener("click",ev=>
 // while Telegram carries the reminders, the Notifications row opens the Telegram sheet instead of switching web push
 document.querySelector('#v-more [data-act="push"]')?.addEventListener("click",ev=>{if(!ev.currentTarget.classList.contains("tg-via"))return;ev.stopPropagation();openTg()});
 // language switch redraws the Telegram texts (renderAll lives in app.js, which loads after this file)
-addEventListener("DOMContentLoaded",()=>{if(typeof renderAll!=="function")return;const ra0=renderAll;renderAll=function(){const r=ra0.apply(this,arguments);try{tgRow()}catch(e){}return r}});
+addEventListener("DOMContentLoaded",()=>{const vm=document.getElementById("v-more");if(vm)vm.addEventListener("click",e=>{if(e.target.closest('[data-act="lang"]')&&TG.linked)setTimeout(tgRefresh,0)});if(typeof renderAll!=="function")return;const ra0=renderAll;renderAll=function(){const r=ra0.apply(this,arguments);try{tgRow()}catch(e){}return r}});
