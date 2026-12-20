@@ -149,13 +149,13 @@ const srv = http.createServer((q, r) => {
     assert.equal(r.row.ok, true, "ticked"); assert.equal(+r.row.kg, 14, "suggested weight used"); assert.equal(r.row.reps, "15"); assert.equal(r.chk, true);
   });
 
-  await tc("share card: total stays in REPS, a 'REST-PAUSE 8+4+3+2' line under the rest-pause set only", async ({ p }) => {
+  await tc("share card: a rest-pause set reads 'kg × 8+4+3+2'; rounds only when they add up to the total", async ({ p }) => {
     const txt = await p.evaluate(async () => { const seen = [], f = CanvasRenderingContext2D.prototype.fillText;
       CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { seen.push(String(t)); return f.call(this, t, ...a); };
       try { await drawCard({ date: "2026-12-13", prog: draft.prog, dur: 0, names: { a: "A", b: "B" }, ex: { a: [{ kg: 40, reps: 17, mini: [8, 4, 3, 2] }, { kg: 40, reps: 9, mini: [5, 3] }], b: [{ kg: 20, reps: 12 }, { kg: 20, reps: 12, mini: [6, 5] }] } }); }
       finally { CanvasRenderingContext2D.prototype.fillText = f; } return seen; });
-    assert.ok(txt.includes("17"), "total in REPS"); assert.ok(txt.includes("REST-PAUSE 8+4+3+2"));
-    assert.equal(txt.filter(x => x.startsWith("REST-PAUSE")).length, 1, "only sets whose rounds add up get the line");
+    assert.ok(txt.includes("40 × 8+4+3+2"), txt.join(" | ")); assert.ok(txt.includes("40 × 9"), "rounds 5+3 ≠ 9 → plain total");
+    assert.ok(txt.includes("20 × 12")); assert.equal(txt.filter(x => /^20 × /.test(x)).length, 2, "6+5 ≠ 12 → both sets plain");
   });
 
   await tc("share card: rounds with their own weights show kg×reps per round", async ({ p }) => {
@@ -163,21 +163,49 @@ const srv = http.createServer((q, r) => {
       CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { seen.push(String(t)); return f.call(this, t, ...a); };
       try { await drawCard({ date: "2026-12-13", prog: draft.prog, dur: 0, names: { a: "A" }, ex: { a: [{ kg: 40, reps: 10, mini: [5, 3, 2], miniKg: [40, 40, 35] }, { kg: 40, reps: 10, mini: [5, 3, 2], miniKg: [40, 37.5, 35] }] } }); }
       finally { CanvasRenderingContext2D.prototype.fillText = f; } return seen; });
-    assert.ok(txt.includes("REST-PAUSE 40×5 + 40×3 + 35×2"), txt.filter(x => x.startsWith("REST")).join(" | "));
-    assert.ok(txt.includes("REST-PAUSE 40×5 + 37.5×3 + 35×2"));
-    assert.ok(txt.includes("35–40"), "KG column shows the range when the rounds change weight");
-    assert.ok(!txt.includes("40.0"), "not just the first weight");
+    assert.ok(txt.includes("40×5 + 40×3 + 35×2"), txt.join(" | "));
+    assert.ok(txt.includes("40×5 + 37.5×3 + 35×2"));
+    assert.ok(!txt.some(x => /^40 × 10$/.test(x)), "not just the first weight");
   });
 
-  await tc("share card: big numbers use a shipped font weight; no zero padding; rounds at one weight keep one kg", async ({ p }) => {
+  await tc("share card: shipped font weights only; no zero padding; one weight in every round → 'kg × rounds'; bars + time", async ({ p }) => {
     const r = await p.evaluate(async () => { const fonts = [], seen = [], f = CanvasRenderingContext2D.prototype.fillText;
       CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { seen.push(String(t)); fonts.push(this.font); return f.call(this, t, ...a); };
-      try { await drawCard({ date: "2026-12-13", prog: draft.prog, dur: 1800, names: { a: "A" }, ex: { a: [{ kg: 5, reps: 9 }, { kg: 40, reps: 7, mini: [5, 2], miniKg: [40, 40] }] } }); }
-      finally { CanvasRenderingContext2D.prototype.fillText = f; } return { fonts, seen }; });
-    assert.equal(r.fonts.filter(x => /\b(600|700|800)\b.*Plex Mono/.test(x)).length, 0, "no Plex Mono weight above 500 (only 400/500 ship)");
-    assert.ok(r.seen.includes("5.0") && r.seen.includes("9") && !r.seen.includes("09") && !r.seen.includes("05.0"), r.seen.join(" | "));
-    assert.ok(r.seen.includes("40.0") && r.seen.includes("REST-PAUSE 40×5 + 40×2"));
-    assert.ok(r.seen.includes("2") && r.seen.includes("1") && r.seen.includes("30:00"), "sets, exercises and time all shown");
+      const rr = CanvasRenderingContext2D.prototype.roundRect, bars = [];
+      CanvasRenderingContext2D.prototype.roundRect = function (X, Y, w, h, r) { if (this.fillStyle === "#ffc93c") bars.push(Math.round(w)); return rr.call(this, X, Y, w, h, r); };
+      try { await drawCard({ date: "2026-12-13", prog: draft.prog, dur: 1800, names: { a: "A", b: "B" }, ex: { a: [{ kg: 5, reps: 9 }, { kg: 40, reps: 7, mini: [5, 2], miniKg: [40, 40] }], b: [{ kg: 20, reps: 5 }] } }); }
+      finally { CanvasRenderingContext2D.prototype.fillText = f; CanvasRenderingContext2D.prototype.roundRect = rr; } return { fonts, seen, bars }; });
+    assert.equal(r.fonts.filter(x => /\b(bold|bolder|[6-9]00)\b.*Plex Mono/.test(x)).length, 0, "no Plex Mono weight above 500 (only 400/500 ship)");
+    assert.ok(r.seen.includes("5 × 9") && !r.seen.some(x => /\b0\d/.test(x) && / × /.test(x)), r.seen.join(" | "));
+    assert.ok(r.seen.includes("40 × 5+2"), "same weight every round → kg × rounds");
+    assert.ok(r.seen.includes("3") && r.seen.includes("2") && r.seen.includes("30:00"), "sets, exercises and time all shown");
+    assert.ok(r.seen.includes("325 kg") && r.seen.includes("100 kg"), "each exercise shows its volume");
+    assert.deepEqual(r.bars, [912, Math.round(912 * 100 / 325)], "bar length = share of the biggest exercise");
+  });
+
+  await tc("share card: lb sets carry the unit (rounds too); bodyweight reads BW", async ({ p }) => {
+    const txt = await p.evaluate(async () => { const seen = [], f = CanvasRenderingContext2D.prototype.fillText, u0 = window.uOf;
+      CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { seen.push(String(t)); return f.call(this, t, ...a); };
+      window.uOf = id => (id === "a" ? "lb" : "kg");
+      try { await drawCard({ date: "2026-12-13", prog: draft.prog, dur: 0, names: { a: "A", b: "B" }, ex: { a: [{ kg: 45.36, reps: 5 }, { kg: 45.36, reps: 10, mini: [5, 5], miniKg: [45.36, 40.82] }], b: [{ kg: 0, reps: 12 }, { kg: 0, reps: 7, mini: [5, 2] }] } }); }
+      finally { CanvasRenderingContext2D.prototype.fillText = f; window.uOf = u0; } return seen; });
+    assert.ok(txt.includes("100 lb × 5"), txt.join(" | ")); assert.ok(txt.includes("100×5 + 90×5 lb"), "per-round weights keep the unit");
+    assert.ok(txt.includes("BW × 12") && txt.includes("BW × 5+2"));
+  });
+
+  await tc("share card: a long session shrinks and stays above the wordmark; '+n more' only when it cannot fit", async ({ p }) => {
+    const r = await p.evaluate(async () => { const ys = [], f = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (t, x, y, ...a) { ys.push([String(t), y]); return f.call(this, t, x, y, ...a); };
+      const mk = (n, sets) => { const ex = {}, names = {}; for (let i = 0; i < n; i++) { names["e" + i] = "Exercise number " + i + " with a fairly long name"; ex["e" + i] = Array.from({ length: sets }, () => ({ kg: 60, reps: 8 })); } return { date: "2026-12-13", prog: draft.prog, dur: 3600, names, ex }; };
+      const out = {};
+      try { for (const [k, n, sets] of [["mid", 9, 4], ["huge", 30, 6]]) { ys.length = 0; await drawCard(mk(n, sets)); out[k] = ys.slice(); } }
+      finally { CanvasRenderingContext2D.prototype.fillText = f; } return out; });
+    for (const k of ["mid", "huge"]) {
+      const body = r[k].filter(([t]) => t !== "WEIGHTGRAM"), wm = r[k].find(([t]) => t === "WEIGHTGRAM");
+      assert.equal(wm[1], 1710, "wordmark at H-210"); assert.ok(Math.max(...body.map(([, y]) => y)) <= 1620, k + ": content ends above the wordmark");
+    }
+    assert.ok(!r.mid.some(([t]) => /^\+\d+ more$/.test(t)), "9 exercises fit");
+    assert.ok(r.huge.some(([t]) => /^\+\d+ more$/.test(t)), "30 exercises → +n more");
   });
 
   await tc("Cancel | ✓ Save bar stays after edits; max 8 rounds; shared EN words untouched", async ({ p }) => {
@@ -196,12 +224,13 @@ const srv = http.createServer((q, r) => {
     assert.match(th, /เป้า \d/); assert.match(th, / ครั้ง/); assert.doesNotMatch(th, /_r|ครั้งรวม|เป้าครั้ง/);
   });
 
-  await tc("share card: a long rounds line is squeezed into its column", async ({ p }) => {
+  await tc("share card: a long rounds line wraps after a \" +\" instead of squeezing", async ({ p }) => {
     const w = await p.evaluate(async () => { let mw = null; const f = CanvasRenderingContext2D.prototype.fillText;
-      CanvasRenderingContext2D.prototype.fillText = function (t, x, y, m) { if (String(t).startsWith("REST-PAUSE")) mw = m; return f.apply(this, arguments); };
+      const seen = []; CanvasRenderingContext2D.prototype.fillText = function (t, x, y, m) { if (/×\d+( \+)?$/.test(String(t))) seen.push([String(t), this.measureText(String(t)).width, m]); return f.apply(this, arguments); };
       const m = [12, 11, 10, 10, 10, 10, 10, 10];
-      try { await drawCard({ date: "2026-12-13", prog: draft.prog, dur: 0, names: { a: "A" }, ex: { a: [{ kg: 40, reps: 83, mini: m }] } }); } finally { CanvasRenderingContext2D.prototype.fillText = f; } return mw; });
-    assert.ok(w > 0 && w < 540, "maxWidth = column width");
+      try { await drawCard({ date: "2026-12-13", prog: draft.prog, dur: 0, names: { a: "A" }, ex: { a: [{ kg: 40, reps: 83, mini: m, miniKg: [40, 37.5, 35, 32.5, 30, 27.5, 25, 22.5] }] } }); } finally { CanvasRenderingContext2D.prototype.fillText = f; } return seen; });
+    assert.ok(w.length > 1, "8 rounds at their own weights wrap instead of squeezing: " + w.map(q => q[0]).join(" | "));
+    assert.ok(w.every(([, tw, m]) => tw <= m + 0.5), "no piece is wider than its line");
   });
 
   await tc("live clock hh:mm:ss on the sheet ticks every second; stops when the sheet closes", async ({ p }) => {
