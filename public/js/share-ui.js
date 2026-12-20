@@ -1,7 +1,7 @@
 /* share-ui.js — share sheet + run card, option A (user choice):
    a plain dark background (or the chosen photo), big distance bottom-left, pace · time under it,
    white WEIGHTGRAM wordmark. Formats as labels: Story 9:16 · Square · Transparent. Bar: Close | ↓ Save image.
-   Loads after run.js and share-card.js; replaces drawRun() and drawCard() (workout card, mock tab 82 design 5) and wraps shareRun2()/openShare(). */
+   Loads after run.js and share-card.js; replaces drawRun() and drawCard() (workout card, mock tab 82 design 4 receipt) and wraps shareRun2()/openShare(). */
 (() => {
   const L = (th, en) => (typeof lang !== "undefined" && lang === "th" ? th : en);
   const sans = '"IBM Plex Sans Thai",system-ui,sans-serif', mono = '"IBM Plex Mono",ui-monospace,monospace';
@@ -43,68 +43,84 @@
     return new Promise((r, no) => c.toBlob(b => b ? r(b) : no(new Error("toBlob")), jpg ? "image/jpeg" : "image/png", .9));
   };
 
-  /* ---- workout card (user choice: mock tab 82 design 5 "bars"): plain dark card, label + big total volume, sets · exercises (· time),
-     then per exercise its name + volume, a yellow bar as long as its share of the session's work (longest = full width),
-     and every set under it as "kg × reps" (rest-pause "14 × 5+3+1"; rounds at their own weights "10×5 + 12×5 + 14×5").
+  /* ---- workout card (user choice: mock tab 82 design 4 "receipt"; replaced design 5 bars): the session printed as a till receipt —
+     cream paper with a torn bottom edge on the dark card; WEIGHTGRAM, program, date · time; per exercise its name + volume and
+     one line per set "  1  14 kg × 9" with the rest-pause rounds right-aligned ("RP 5+3+1"; rounds at their own weights
+     "RP 10×5+12×5+14×5", on their own line(s) when they do not fit); then SETS · EXERCISES · TOTAL, a barcode and a thank-you.
      Fonts only in weights we ship (Plex Mono 400/500, Plex Sans 400/500/700): a missing weight is faked by iOS and smears.
-     Content is centred inside the Story safe area; the list grows up to 140% or shrinks to 64%, then "+n more". ---- */
+     Paper is centred inside the Story safe area; the list shrinks to 58%, then "+n more". ---- */
   window.drawCard = async function (l) {
-    try { await Promise.all([`700 60px ${sans}`, `500 28px ${sans}`, `500 26px ${mono}`].map(f => document.fonts.load(f, "Aก1"))); await document.fonts.ready; } catch (e) {}   // load the faces the card uses even if the screen never showed them
-    const W = 1080, H = 1920, P = 84, TOP = 210, BOT = H - 300, BW = W - P * 2, AC = "#ffc93c";
+    const rm = `"IBM Plex Mono","IBM Plex Sans Thai",ui-monospace,monospace`;   // Thai words (program, date, labels) fall back to Plex Sans Thai, not a system font
+    try { await Promise.all([`700 44px ${sans}`, `500 28px ${rm}`, `400 28px ${rm}`, `500 28px ${sans}`, `400 28px ${sans}`].map(f => document.fonts.load(f, "Aก1"))); await document.fonts.ready; } catch (e) {}   // load the faces the card uses even if the screen never showed them
+    const W = 1080, H = 1920, TOP = 210, BOT = H - 210, PW = 960, PX = (W - PW) / 2, IN = 56, TW = PW - IN * 2;
+    const INK = "#1b1b1b", DIM = "#6b665c", RP = "#8a5f00", PAPER = "#f3efe6";
     const ids = Object.keys(l.ex || {}).filter(id => (l.ex[id] || []).length);
     const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
-    const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#121418"); bg.addColorStop(1, "#0b0c0e"); x.fillStyle = bg; x.fillRect(0, 0, W, H);
+    x.fillStyle = "#0b0c0e"; x.fillRect(0, 0, W, H);
     const sets = Object.values(l.ex || {}).flat().length, vol = Math.round(volOf(l)), dur = +l.dur > 0 ? fmtDur(+l.dur) : null;
-    const num = (v, u) => (+v || 0) > 0 ? String(+(+toDisp(+v, u) || 0).toFixed(1)) : "BW", LB = u => (u === "lb" ? " lb" : "");
-    const setTx = (q, u) => {
-      const kg = (+q.kg || 0) > 0 ? num(q.kg, u) + LB(u) : "BW";
-      if (miniKgOk(q)) { const w = q.miniKg.map(Number); return Math.min(...w) === Math.max(...w) ? `${kg} × ${q.mini.join("+")}` : q.mini.map((r, k) => num(w[k], u) + "×" + r).join(" + ") + LB(u); }
-      if (Array.isArray(q.mini) && q.mini.length > 1 && q.mini.reduce((p, v) => p + (+v || 0), 0) === +q.reps) return `${kg} × ${q.mini.join("+")}`;   // rounds only when they add up to the total
-      return `${kg} × ${q.reps ?? ""}`;
+    const num = (v, u) => (+v || 0) > 0 ? String(+(+toDisp(+v, u) || 0).toFixed(1)) : "BW", unit = u => (u === "lb" ? "lb" : "kg");
+    const row = (q, i, u) => {   // { n: set number, left: "14 kg × 9", rp: "RP 5+3+1" or "" }
+      const kg = v => { const n = num(v, u); return n === "BW" ? "BW" : `${n} ${unit(u)}`; };
+      let left = `${kg(q.kg)} × ${q.reps ?? ""}`, rp = "";
+      if (miniKgOk(q)) { const w = q.miniKg.map(Number), lo = Math.min(...w), hi = Math.max(...w);
+        if (lo === hi) rp = q.mini.join("+"); else { left = `${num(lo, u)}–${num(hi, u)} ${unit(u)} × ${q.reps}`; rp = q.mini.map((r, k) => num(w[k], u) + "×" + r).join("+"); } }   // weights change → range in the line, every round on the right
+      else if (Array.isArray(q.mini) && q.mini.length > 1 && q.mini.reduce((p, v) => p + (+v || 0), 0) === +q.reps) rp = q.mini.join("+");   // rounds only when they add up to the total
+      return { n: String(i + 1), left, rp: rp ? "RP " + rp : "" };
     };
-    const items = ids.map(id => { const u = uOf(id), s = l.ex[id]; return { n: exName(id, l), v: s.reduce((a, q) => a + setVol(q), 0), sets: s.map(q => setTx(q, u)) }; });
-    const max = Math.max(1, ...items.map(it => it.v));
-    // sets wrap onto as many lines as they need; a set too wide for one line (many rounds at their own weights) breaks after a " +"
-    const setFont = s => { x.font = `500 ${Math.round(26 * s)}px ${mono}`; };
-    const lines = (it, s) => { setFont(s); const gapW = Math.round(30 * s), sp = x.measureText(" ").width, out = [[]]; let w = 0;
-      const toks = it.sets.flatMap(t => x.measureText(t).width <= BW ? [{ t, g: gapW }] : t.split(" + ").map((p, i, a) => ({ t: i < a.length - 1 ? p + " +" : p, g: i ? sp : gapW })));
-      for (const { t, g } of toks) { const tw = Math.min(BW, x.measureText(t).width); if (out[out.length - 1].length && w + g + tw > BW) { out.push([]); w = 0; }
-        const cur = out[out.length - 1], dx = cur.length ? w + g : 0; cur.push({ t, dx }); w = dx + tw; } return out; };
-    const nameH = s => Math.round(48 * s), barH = s => Math.round(22 * s), lineH = s => Math.round(40 * s), gap = s => Math.round(34 * s);
-    const blockH = (it, s) => nameH(s) + barH(s) + Math.round(14 * s) + lines(it, s).length * lineH(s) + gap(s);
-    const HEAD = 120 + 170 + 76 + 64 + 56, listH = (s, n) => items.slice(0, n).reduce((a, it) => a + blockH(it, s), 0) + (n < items.length ? Math.round(44 * s) : 0);
-    const room = BOT - TOP - HEAD; let pick = null;
-    for (const s of [1.4, 1.3, 1.2, 1.1, 1, .9, .8, .72, .64]) if (listH(s, items.length) <= room) { pick = { s, n: items.length }; break; }
-    if (!pick) { const s = .64; let n = items.length; while (n > 1 && listH(s, n) > room) n--; pick = { s, n }; }
-    const { s, n } = pick; let y = TOP + Math.max(0, Math.round((room - listH(s, n)) / 2)) + 32;   // whole block centred in the safe area
+    const items = ids.map(id => { const u = uOf(id), s = l.ex[id]; return { n: exName(id, l), v: s.reduce((a, q) => a + setVol(q), 0), rows: s.map((q, i) => row(q, i, u)) }; });
+    // a long session: identical sets in a row share one line "1–3  80 kg × 5", like a receipt's quantity, so every exercise still fits
+    const grouped = items.map(it => ({ ...it, rows: it.rows.reduce((o, r) => { const p = o[o.length - 1]; if (p && p.left === r.left && p.rp === r.rp) { p.n = p.n.split("–")[0] + "–" + r.n; return o; } o.push({ ...r }); return o; }, []) }));
+    let wide = false; const useList = ls => { wide = ls === grouped && grouped.some(it => it.rows.some(r => r.n.includes("–"))); return ls; };
+    const lh = s => Math.round(40 * s), nameH = s => Math.round(50 * s), gap = s => Math.round(18 * s), numW = s => Math.round((wide ? 140 : 90) * s);   // grouped labels "  10–12" need a wider number column
+    const rowFont = s => { x.font = `500 ${Math.round(28 * s)}px ${rm}`; }, rpFont = s => { x.font = `500 ${Math.round(24 * s)}px ${rm}`; };
+    // rounds sit beside the set when they fit; else on their own line(s) under it, broken after a "+"
+    const rpLines = (r, s) => { if (!r.rp) return []; rowFont(s); const lw = numW(s) + x.measureText(r.left).width; rpFont(s);
+      if (lw + 24 + x.measureText(r.rp).width <= TW) return [];
+      const max = TW - numW(s), out = [""]; for (const part of r.rp.split("+").map((q, i, a) => (i < a.length - 1 ? q + "+" : q))) { const cur = out[out.length - 1]; if (cur && x.measureText(cur + part).width > max) out.push(part); else out[out.length - 1] = cur + part; } return out; };
+    const rowsH = (it, s) => it.rows.reduce((a, r) => a + lh(s) + rpLines(r, s).length * Math.round(lh(s) * .85), 0);
+    const HEAD = 260, FOOT = 430, listH = (ls, s, n) => ls.slice(0, n).reduce((a, it) => a + nameH(s) + rowsH(it, s) + gap(s), 0) + (n < ls.length ? Math.round(44 * s) : 0);
+    const room = BOT - TOP - HEAD - FOOT - 60; let pick = null;
+    for (const [ls, sc] of [[items, [1.2, 1.1, 1, .9, .8, .72]], [grouped, [1.2, 1.1, 1, .9, .8, .72, .64, .58]]]) {
+      useList(ls); for (const s of sc) if (listH(ls, s, ls.length) <= room) { pick = { ls, s, n: ls.length }; break; }
+      if (pick) break; }
+    if (!pick) { useList(grouped); const s = .58; let n = grouped.length; while (n > 1 && listH(grouped, s, n) > room) n--; pick = { ls: grouped, s, n }; }
+    useList(pick.ls); const { ls: list, s, n } = pick, PH = HEAD + listH(list, s, n) + FOOT, PY = TOP + Math.max(0, Math.round((BOT - TOP - PH) / 2));
+    // paper with a torn bottom edge
+    x.fillStyle = PAPER; x.beginPath(); x.moveTo(PX, PY); x.lineTo(PX + PW, PY); x.lineTo(PX + PW, PY + PH);
+    for (let i = PW; i >= 0; i -= 40) x.lineTo(PX + i, PY + PH + ((i / 40) % 2 ? 18 : 0));
+    x.closePath(); x.fill();
+    const dash = y => { x.fillStyle = DIM; x.font = `400 28px ${rm}`; x.textAlign = "left"; x.fillText("- ".repeat(Math.floor((TW + x.measureText(" ").width) / x.measureText("- ").width)).trimEnd(), PX + IN, y); };
     const date = new Date(l.date + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short", year: "numeric" });
-    x.textAlign = "left"; x.fillStyle = "rgba(255,255,255,.72)"; x.font = `500 32px ${sans}`;
-    x.fillText(`${String(progName(l.prog) || l.prog || "").toUpperCase()} · ${date.toUpperCase()}`, P, y, BW);
-    y += 88; x.fillStyle = "rgba(255,255,255,.6)"; x.font = `500 28px ${sans}`; x.fillText(L("น้ำหนักรวม", "TOTAL VOLUME"), P, y);
-    y += 170; x.fillStyle = "#fff"; x.font = `700 170px ${sans}`; const vs = vol.toLocaleString(); x.fillText(vs, P, y);
-    const vw = x.measureText(vs).width; x.fillStyle = "rgba(255,255,255,.72)"; x.font = `500 56px ${sans}`; x.fillText("kg", P + vw + 20, y);
-    y += 76;
-    const st = [[L("เซ็ต", "Sets"), String(sets)], [L("ท่า", "Exercises"), String(ids.length)]]; if (dur) st.push([L("เวลา", "Time"), dur]);
-    st.forEach(([lab, val], i) => { const cx = P + i * 300; x.fillStyle = "rgba(255,255,255,.6)"; x.font = `500 28px ${sans}`; x.fillText(lab, cx, y); x.fillStyle = "#fff"; x.font = `700 60px ${sans}`; x.fillText(val, cx, y + 64); });
-    y += 64 + 56;
-    for (const it of items.slice(0, n)) {
-      y += nameH(s) - 14; const vt = Math.round(it.v).toLocaleString() + " kg";
-      x.font = `500 ${Math.round(28 * s)}px ${mono}`; const room2 = BW - x.measureText(vt).width - Math.round(24 * s);   // the name never runs into the volume
-      x.textAlign = "right"; x.fillStyle = "rgba(255,255,255,.72)"; x.fillText(vt, W - P, y);
-      x.textAlign = "left"; x.fillStyle = "#fff"; x.font = `700 ${Math.round(34 * s)}px ${sans}`;
-      let nm = it.n; if (x.measureText(nm).width > room2) {   // cut whole graphemes so a Thai vowel/tone mark never loses its consonant
+    let y = PY + 90; x.textAlign = "center"; x.fillStyle = INK; x.font = `700 italic 52px ${sans}`; x.fillText("WEIGHTGRAM", W / 2, y);
+    y += 56; x.font = `500 28px ${rm}`; x.fillStyle = DIM; x.fillText(String(progName(l.prog) || l.prog || "").toUpperCase(), W / 2, y, TW);
+    y += 42; x.fillText(date.toUpperCase() + (dur ? "  ·  " + dur : ""), W / 2, y, TW);
+    y += 48; dash(y); y += 10;
+    for (const it of list.slice(0, n)) {
+      y += nameH(s) - 6; const vt = Math.round(it.v).toLocaleString() + " kg";
+      x.textAlign = "right"; x.fillStyle = DIM; x.font = `500 ${Math.round(26 * s)}px ${rm}`; const vw = x.measureText(vt).width; x.fillText(vt, PX + PW - IN, y);
+      x.textAlign = "left"; x.fillStyle = INK; x.font = `700 ${Math.round(32 * s)}px ${sans}`;
+      const room2 = TW - vw - Math.round(24 * s); let nm = it.n.toUpperCase();
+      if (x.measureText(nm).width > room2) {   // cut whole graphemes so a Thai vowel/tone mark never loses its consonant
         const g = typeof Intl !== "undefined" && Intl.Segmenter ? [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(nm)].map(q => q.segment) : Array.from(nm);
-        while (g.length > 1 && x.measureText(g.join("") + "…").width > room2) g.pop(); nm = g.join("").trimEnd() + "…"; } x.fillText(nm, P, y);
-      y += 14; const bh = barH(s);
-      x.fillStyle = "rgba(255,255,255,.1)"; x.beginPath(); x.roundRect ? x.roundRect(P, y, BW, bh, bh / 2) : x.rect(P, y, BW, bh); x.fill();
-      x.fillStyle = AC; x.beginPath(); x.roundRect ? x.roundRect(P, y, Math.max(bh, BW * it.v / max), bh, bh / 2) : x.rect(P, y, Math.max(bh, BW * it.v / max), bh); x.fill();
-      y += bh + Math.round(14 * s) - 6;
-      const ls = lines(it, s); setFont(s); x.fillStyle = "rgba(255,255,255,.78)";
-      for (const ln of ls) { y += lineH(s); for (const { t, dx } of ln) x.fillText(t, P + dx, y, BW - dx); }
+        while (g.length > 1 && x.measureText(g.join("") + "…").width > room2) g.pop(); nm = g.join("").trimEnd() + "…"; }
+      x.fillText(nm, PX + IN, y); y += 6;
+      for (const r of it.rows) {
+        const own = rpLines(r, s); y += lh(s); rowFont(s); x.textAlign = "left";
+        x.fillStyle = DIM; x.fillText(`  ${r.n}`, PX + IN, y); x.fillStyle = INK; x.fillText(r.left, PX + IN + numW(s), y, TW - numW(s));
+        if (r.rp) { rpFont(s); x.textAlign = "right"; x.fillStyle = RP;
+          if (!own.length) x.fillText(r.rp, PX + PW - IN, y, TW - numW(s)); else for (const t of own) { y += Math.round(lh(s) * .85); x.fillText(t, PX + PW - IN, y, TW - numW(s)); }
+          x.textAlign = "left"; }
+      }
       y += gap(s);
     }
-    if (n < items.length) { x.fillStyle = "rgba(255,255,255,.6)"; x.font = `500 ${Math.round(30 * s)}px ${sans}`; x.fillText(`+${items.length - n} ${L("ท่า", "more")}`, P, y + Math.round(10 * s)); }
-    x.fillStyle = "#fff"; x.font = `700 italic 40px ${sans}`; x.fillText("WEIGHTGRAM", P, H - 210);
+    if (n < items.length) { y += Math.round(36 * s); x.fillStyle = DIM; x.font = `500 ${Math.round(28 * s)}px ${rm}`; x.textAlign = "left"; x.fillText(`+${items.length - n} ${L("ท่า", "more")}`, PX + IN, y); }
+    y += 24; dash(y); y += 56;
+    const tot = (a, b, big) => { x.textAlign = "left"; x.fillStyle = INK; x.font = big ? `700 44px ${sans}` : `500 30px ${rm}`; x.fillText(a, PX + IN, y); x.textAlign = "right"; x.fillText(b, PX + PW - IN, y); y += big ? 70 : 48; };
+    tot(L("เซ็ต", "SETS"), String(sets)); tot(L("ท่า", "EXERCISES"), String(ids.length)); y += 10; tot(L("น้ำหนักรวม", "TOTAL"), vol.toLocaleString() + " KG", true);
+    dash(y - 20); y += 40;
+    let bx = PX + IN; const seed = vol + sets * 7;   // barcode: stripes from the session numbers, decoration only
+    for (let i = 0; bx < PX + PW - IN; i++) { const w = 2 + ((seed * (i + 3) + i * i) % 5); x.fillStyle = INK; if (i % 2 === 0) x.fillRect(bx, y, Math.min(w, PX + PW - IN - bx), 64); bx += w + 2; }
+    y += 104; x.textAlign = "center"; x.fillStyle = DIM; x.font = `500 26px ${rm}`; x.fillText(L("ขอบคุณที่มายก", "THANK YOU FOR LIFTING"), W / 2, y); x.textAlign = "left";
     return new Promise(r => c.toBlob(b => r(b), "image/png"));
   };
 
