@@ -165,6 +165,19 @@ const srv = http.createServer((q, r) => {
       finally { CanvasRenderingContext2D.prototype.fillText = f; } return seen; });
     assert.ok(txt.includes("REST-PAUSE 40×5 + 40×3 + 35×2"), txt.filter(x => x.startsWith("REST")).join(" | "));
     assert.ok(txt.includes("REST-PAUSE 40×5 + 37.5×3 + 35×2"));
+    assert.ok(txt.includes("35–40"), "KG column shows the range when the rounds change weight");
+    assert.ok(!txt.includes("40.0"), "not just the first weight");
+  });
+
+  await tc("share card: big numbers use a shipped font weight; no zero padding; rounds at one weight keep one kg", async ({ p }) => {
+    const r = await p.evaluate(async () => { const fonts = [], seen = [], f = CanvasRenderingContext2D.prototype.fillText;
+      CanvasRenderingContext2D.prototype.fillText = function (t, ...a) { seen.push(String(t)); fonts.push(this.font); return f.call(this, t, ...a); };
+      try { await drawCard({ date: "2026-12-13", prog: draft.prog, dur: 1800, names: { a: "A" }, ex: { a: [{ kg: 5, reps: 9 }, { kg: 40, reps: 7, mini: [5, 2], miniKg: [40, 40] }] } }); }
+      finally { CanvasRenderingContext2D.prototype.fillText = f; } return { fonts, seen }; });
+    assert.equal(r.fonts.filter(x => /\b(600|700|800)\b.*Plex Mono/.test(x)).length, 0, "no Plex Mono weight above 500 (only 400/500 ship)");
+    assert.ok(r.seen.includes("5.0") && r.seen.includes("9") && !r.seen.includes("09") && !r.seen.includes("05.0"), r.seen.join(" | "));
+    assert.ok(r.seen.includes("40.0") && r.seen.includes("REST-PAUSE 40×5 + 40×2"));
+    assert.ok(r.seen.includes("2") && r.seen.includes("1") && r.seen.includes("30:00"), "sets, exercises and time all shown");
   });
 
   await tc("Cancel | ✓ Save bar stays after edits; max 8 rounds; shared EN words untouched", async ({ p }) => {
