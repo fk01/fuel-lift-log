@@ -1,7 +1,7 @@
 /* share-ui.js — share sheet + run card, option A (user choice):
    a plain dark background (or the chosen photo), big distance bottom-left, pace · time under it,
    white WEIGHTGRAM wordmark. Formats as labels: Story 9:16 · Square · Transparent. Bar: Close | ↓ Save image.
-   Loads after run.js and share-card.js; replaces drawRun() and wraps shareRun2()/openShare(). */
+   Loads after run.js and share-card.js; replaces drawRun() and drawCard() (workout card, mock tab 82 design 5) and wraps shareRun2()/openShare(). */
 (() => {
   const L = (th, en) => (typeof lang !== "undefined" && lang === "th" ? th : en);
   const sans = '"IBM Plex Sans Thai",system-ui,sans-serif', mono = '"IBM Plex Mono",ui-monospace,monospace';
@@ -43,63 +43,68 @@
     return new Promise((r, no) => c.toBlob(b => b ? r(b) : no(new Error("toBlob")), jpg ? "image/jpeg" : "image/png", .9));
   };
 
-  /* ---- workout card (user choice C): plain dark card, big total volume, sets · exercises,
-     then every exercise as a small table SET · KG · REPS (+ a "REST-PAUSE 8+4+3+2" line under a rest-pause set), two columns. Too many → shrink to 72%, then "+n more". ---- */
+  /* ---- workout card (user choice: mock tab 82 design 5 "bars"): plain dark card, label + big total volume, sets · exercises (· time),
+     then per exercise its name + volume, a yellow bar as long as its share of the session's work (longest = full width),
+     and every set under it as "kg × reps" (rest-pause "14 × 5+3+1"; rounds at their own weights "10×5 + 12×5 + 14×5").
+     Fonts only in weights we ship (Plex Mono 400/500, Plex Sans 400/500/700): a missing weight is faked by iOS and smears.
+     Content is centred inside the Story safe area; the list grows up to 140% or shrinks to 64%, then "+n more". ---- */
   window.drawCard = async function (l) {
-    try { await document.fonts.ready; } catch (e) {}
-    const W = 1080, H = 1920, P = 84, ids = Object.keys(l.ex || {}).filter(id => (l.ex[id] || []).length);
+    try { await Promise.all([`700 60px ${sans}`, `500 28px ${sans}`, `500 26px ${mono}`].map(f => document.fonts.load(f, "Aก1"))); await document.fonts.ready; } catch (e) {}   // load the faces the card uses even if the screen never showed them
+    const W = 1080, H = 1920, P = 84, TOP = 210, BOT = H - 300, BW = W - P * 2, AC = "#ffc93c";
+    const ids = Object.keys(l.ex || {}).filter(id => (l.ex[id] || []).length);
     const c = document.createElement("canvas"); c.width = W; c.height = H; const x = c.getContext("2d");
-    x.fillStyle = "#121418"; x.fillRect(0, 0, W, H);
+    const bg = x.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, "#121418"); bg.addColorStop(1, "#0b0c0e"); x.fillStyle = bg; x.fillRect(0, 0, W, H);
     const sets = Object.values(l.ex || {}).flat().length, vol = Math.round(volOf(l)), dur = +l.dur > 0 ? fmtDur(+l.dur) : null;
-    const items = ids.map(id => { const u = uOf(id); return { n: exName(id, l), u: (u || "kg").toUpperCase(), rows: (l.ex[id] || []).map((q, i) => [String(i + 1), (+q.kg || 0) > 0 ? (+toDisp(+q.kg, u) || 0).toFixed(1).padStart(4, "0") : "BW", /^\d+$/.test(String(q.reps ?? "")) ? String(q.reps).padStart(2, "0") : String(q.reps ?? ""), miniKgOk(q) ? q.mini.map((r, k) => String(+(+toDisp(+q.miniKg[k], u) || 0).toFixed(1)) + "×" + r).join(" + ") : Array.isArray(q.mini) && q.mini.length > 1 && q.mini.reduce((p, v) => p + v, 0) === +q.reps ? q.mini.join("+") : ""]) }; });   // 4th = rest-pause rounds "8+4+3+2" (mock tab 67 B); rounds with their own weights → "40×5 + 40×3 + 35×2" (mock tab 77)
-    const GAP = 44, colW = (W - P * 2 - GAP) / 2, listBottom = H - P - 30 - 70, headH = 470, headTop = Math.round(H * .3);
-    // layout: pairs of exercises side by side; each block = name + header row + one row per set
-    let L2 = null;
-    for (const sc of [1, .9, .8, .72]) {
-      const nameH = Math.round(46 * sc), hdrH = Math.round(30 * sc), rowH = Math.round(38 * sc), gap = Math.round(30 * sc);
-      const subH = Math.round(30 * sc), bh = it => nameH + hdrH + it.rows.length * rowH + it.rows.filter(r => r[3]).length * subH + gap;
-      const budget = listBottom - headTop - headH; let used = 0, n = 0;
-      for (let i = 0; i < items.length; i += 2) { const h = Math.max(bh(items[i]), items[i + 1] ? bh(items[i + 1]) : 0); if (used + h > budget) break; used += h; n = Math.min(items.length, i + 2); }
-      L2 = { sc, nameH, hdrH, rowH, gap, bh, n, used, subH };
-      if (n === items.length) break;
-    }
-    const { sc, nameH, hdrH, rowH, gap, bh, n, used, subH } = L2, more = items.length - n;
-    const listTop = listBottom - used - (more > 0 ? Math.round(44 * sc) : 0);
-    const divY = listTop - 26, statY = divY - 40, volY = statY - 120, titleY = volY - 180;
-    // shade only behind the text (the art above stays clear); text gets a shadow instead of a heavy box
-    const a = Math.max(0, Math.min(1, (titleY - 70) / H)), gr = x.createLinearGradient(0, 0, 0, H);
-    gr.addColorStop(0, "rgba(0,0,0,0)"); gr.addColorStop(Math.max(0, a - .1), "rgba(0,0,0,0)"); gr.addColorStop(Math.min(1, a + .08), "rgba(0,0,0,.6)"); gr.addColorStop(1, "rgba(0,0,0,.72)");
-    x.fillStyle = gr; x.fillRect(0, 0, W, H);
-    x.shadowColor = "rgba(0,0,0,.85)"; x.shadowBlur = 14; x.shadowOffsetY = 2; x.textAlign = "left";
+    const num = (v, u) => (+v || 0) > 0 ? String(+(+toDisp(+v, u) || 0).toFixed(1)) : "BW", LB = u => (u === "lb" ? " lb" : "");
+    const setTx = (q, u) => {
+      const kg = (+q.kg || 0) > 0 ? num(q.kg, u) + LB(u) : "BW";
+      if (miniKgOk(q)) { const w = q.miniKg.map(Number); return Math.min(...w) === Math.max(...w) ? `${kg} × ${q.mini.join("+")}` : q.mini.map((r, k) => num(w[k], u) + "×" + r).join(" + ") + LB(u); }
+      if (Array.isArray(q.mini) && q.mini.length > 1 && q.mini.reduce((p, v) => p + (+v || 0), 0) === +q.reps) return `${kg} × ${q.mini.join("+")}`;   // rounds only when they add up to the total
+      return `${kg} × ${q.reps ?? ""}`;
+    };
+    const items = ids.map(id => { const u = uOf(id), s = l.ex[id]; return { n: exName(id, l), v: s.reduce((a, q) => a + setVol(q), 0), sets: s.map(q => setTx(q, u)) }; });
+    const max = Math.max(1, ...items.map(it => it.v));
+    // sets wrap onto as many lines as they need; a set too wide for one line (many rounds at their own weights) breaks after a " +"
+    const setFont = s => { x.font = `500 ${Math.round(26 * s)}px ${mono}`; };
+    const lines = (it, s) => { setFont(s); const gapW = Math.round(30 * s), sp = x.measureText(" ").width, out = [[]]; let w = 0;
+      const toks = it.sets.flatMap(t => x.measureText(t).width <= BW ? [{ t, g: gapW }] : t.split(" + ").map((p, i, a) => ({ t: i < a.length - 1 ? p + " +" : p, g: i ? sp : gapW })));
+      for (const { t, g } of toks) { const tw = Math.min(BW, x.measureText(t).width); if (out[out.length - 1].length && w + g + tw > BW) { out.push([]); w = 0; }
+        const cur = out[out.length - 1], dx = cur.length ? w + g : 0; cur.push({ t, dx }); w = dx + tw; } return out; };
+    const nameH = s => Math.round(48 * s), barH = s => Math.round(22 * s), lineH = s => Math.round(40 * s), gap = s => Math.round(34 * s);
+    const blockH = (it, s) => nameH(s) + barH(s) + Math.round(14 * s) + lines(it, s).length * lineH(s) + gap(s);
+    const HEAD = 120 + 170 + 76 + 64 + 56, listH = (s, n) => items.slice(0, n).reduce((a, it) => a + blockH(it, s), 0) + (n < items.length ? Math.round(44 * s) : 0);
+    const room = BOT - TOP - HEAD; let pick = null;
+    for (const s of [1.4, 1.3, 1.2, 1.1, 1, .9, .8, .72, .64]) if (listH(s, items.length) <= room) { pick = { s, n: items.length }; break; }
+    if (!pick) { const s = .64; let n = items.length; while (n > 1 && listH(s, n) > room) n--; pick = { s, n }; }
+    const { s, n } = pick; let y = TOP + Math.max(0, Math.round((room - listH(s, n)) / 2)) + 32;   // whole block centred in the safe area
     const date = new Date(l.date + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short", year: "numeric" });
-    x.fillStyle = "rgba(255,255,255,.75)"; x.font = `500 32px ${sans}`; x.fillText(`${String(progName(l.prog) || l.prog || "").toUpperCase()} · ${date.toUpperCase()}`, P, titleY);
-    x.fillStyle = "#fff"; x.font = `700 150px ${mono}`; const vs = vol.toLocaleString(); x.fillText(vs, P, volY);
-    const vw = x.measureText(vs).width; x.font = `600 52px ${mono}`; x.fillText("kg", P + vw + 18, volY);
-    const col = (lab, val, cx) => { x.fillStyle = "rgba(255,255,255,.7)"; x.font = `500 28px ${sans}`; x.fillText(lab.toUpperCase(), cx, statY - 56); x.fillStyle = "#fff"; x.font = `700 56px ${mono}`; x.fillText(val, cx, statY); };
-    col(L("เซ็ต", "Sets"), String(sets), P);
-    col(dur ? L("เวลา", "Time") : L("ท่า", "Exercises"), dur || String(ids.length), P + 300);
-    x.shadowBlur = 0; x.fillStyle = "rgba(255,255,255,.25)"; x.fillRect(P, divY, W - P * 2, 2); x.shadowBlur = 14;
-    // tables
-    let y = listTop;
-    for (let i = 0; i < n; i += 2) {
-      const pair = [items[i], items[i + 1]].filter(Boolean);
-      pair.forEach((it, k) => {
-        const cx = P + k * (colW + GAP), kgX = cx + colW * .64, rpX = cx + colW; let yy = y + nameH - 12;
-        x.textAlign = "left"; x.fillStyle = "#fff"; x.font = `600 ${Math.round(34 * sc)}px ${sans}`;
-        let nm = it.n; while (x.measureText(nm).width > colW && nm.length > 4) nm = nm.slice(0, -2); if (nm !== it.n) nm += "…";
-        x.fillText(nm, cx, yy); yy += hdrH;
-        x.fillStyle = "rgba(255,255,255,.55)"; x.font = `500 ${Math.round(22 * sc)}px ${mono}`;
-        x.fillText(L("เซ็ต", "SET"), cx, yy); x.textAlign = "right"; x.fillText(it.u, kgX, yy); x.fillText(L("ครั้ง", "REPS"), rpX, yy);
-        it.rows.forEach(([sn, kg, rp, mi]) => { yy += rowH; x.font = `500 ${Math.round(30 * sc)}px ${mono}`;
-          x.textAlign = "left"; x.fillStyle = "rgba(255,255,255,.6)"; x.fillText(sn, cx, yy);
-          x.textAlign = "right"; x.fillStyle = "rgba(255,255,255,.92)"; x.fillText(kg, kgX, yy); x.fillText(rp, rpX, yy);
-          if (mi) { yy += subH; x.font = `500 ${Math.round(24 * sc)}px ${mono}`; x.fillStyle = "rgba(255,201,60,.9)"; x.fillText("REST-PAUSE " + mi, rpX, yy, colW); } });   // total stays in REPS; rounds on a small amber line under the set
-      });
-      y += Math.max(...pair.map(bh));
+    x.textAlign = "left"; x.fillStyle = "rgba(255,255,255,.72)"; x.font = `500 32px ${sans}`;
+    x.fillText(`${String(progName(l.prog) || l.prog || "").toUpperCase()} · ${date.toUpperCase()}`, P, y, BW);
+    y += 88; x.fillStyle = "rgba(255,255,255,.6)"; x.font = `500 28px ${sans}`; x.fillText(L("น้ำหนักรวม", "TOTAL VOLUME"), P, y);
+    y += 170; x.fillStyle = "#fff"; x.font = `700 170px ${sans}`; const vs = vol.toLocaleString(); x.fillText(vs, P, y);
+    const vw = x.measureText(vs).width; x.fillStyle = "rgba(255,255,255,.72)"; x.font = `500 56px ${sans}`; x.fillText("kg", P + vw + 20, y);
+    y += 76;
+    const st = [[L("เซ็ต", "Sets"), String(sets)], [L("ท่า", "Exercises"), String(ids.length)]]; if (dur) st.push([L("เวลา", "Time"), dur]);
+    st.forEach(([lab, val], i) => { const cx = P + i * 300; x.fillStyle = "rgba(255,255,255,.6)"; x.font = `500 28px ${sans}`; x.fillText(lab, cx, y); x.fillStyle = "#fff"; x.font = `700 60px ${sans}`; x.fillText(val, cx, y + 64); });
+    y += 64 + 56;
+    for (const it of items.slice(0, n)) {
+      y += nameH(s) - 14; const vt = Math.round(it.v).toLocaleString() + " kg";
+      x.font = `500 ${Math.round(28 * s)}px ${mono}`; const room2 = BW - x.measureText(vt).width - Math.round(24 * s);   // the name never runs into the volume
+      x.textAlign = "right"; x.fillStyle = "rgba(255,255,255,.72)"; x.fillText(vt, W - P, y);
+      x.textAlign = "left"; x.fillStyle = "#fff"; x.font = `700 ${Math.round(34 * s)}px ${sans}`;
+      let nm = it.n; if (x.measureText(nm).width > room2) {   // cut whole graphemes so a Thai vowel/tone mark never loses its consonant
+        const g = typeof Intl !== "undefined" && Intl.Segmenter ? [...new Intl.Segmenter(undefined, { granularity: "grapheme" }).segment(nm)].map(q => q.segment) : Array.from(nm);
+        while (g.length > 1 && x.measureText(g.join("") + "…").width > room2) g.pop(); nm = g.join("").trimEnd() + "…"; } x.fillText(nm, P, y);
+      y += 14; const bh = barH(s);
+      x.fillStyle = "rgba(255,255,255,.1)"; x.beginPath(); x.roundRect ? x.roundRect(P, y, BW, bh, bh / 2) : x.rect(P, y, BW, bh); x.fill();
+      x.fillStyle = AC; x.beginPath(); x.roundRect ? x.roundRect(P, y, Math.max(bh, BW * it.v / max), bh, bh / 2) : x.rect(P, y, Math.max(bh, BW * it.v / max), bh); x.fill();
+      y += bh + Math.round(14 * s) - 6;
+      const ls = lines(it, s); setFont(s); x.fillStyle = "rgba(255,255,255,.78)";
+      for (const ln of ls) { y += lineH(s); for (const { t, dx } of ln) x.fillText(t, P + dx, y, BW - dx); }
+      y += gap(s);
     }
-    x.textAlign = "left";
-    if (more > 0) { x.fillStyle = "rgba(255,255,255,.65)"; x.font = `500 ${Math.round(32 * sc)}px ${sans}`; x.fillText(`+${more} ${L("ท่า", "more")}`, P, y + Math.round(30 * sc)); }
-    x.fillStyle = "#fff"; x.font = `800 italic 40px ${sans}`; x.fillText("WEIGHTGRAM", P, H - P - 30);
+    if (n < items.length) { x.fillStyle = "rgba(255,255,255,.6)"; x.font = `500 ${Math.round(30 * s)}px ${sans}`; x.fillText(`+${items.length - n} ${L("ท่า", "more")}`, P, y + Math.round(10 * s)); }
+    x.fillStyle = "#fff"; x.font = `700 italic 40px ${sans}`; x.fillText("WEIGHTGRAM", P, H - 210);
     return new Promise(r => c.toBlob(b => r(b), "image/png"));
   };
 
