@@ -224,6 +224,13 @@ const TH = /[\u0E00-\u0E7F]/;
     await p.reload(); await p.waitForFunction(() => typeof startPlanItem === "function" && picked); assert.deepEqual(await kept(p), FULLY, "reload");
     await p.evaluate(() => doSave()); assert.deepEqual(await p.evaluate(() => [logs.length, picked]), [1, false]);
   });
+  await tc("A9 Undo right after a history edit ended reopens the edit; the running workout still comes back", true, async p => {
+    await addLog(p, "2026-11-10", { "incline-db": [{ kg: 20, reps: 8 }] }); await tick(p);
+    for (const end of [() => { userAt = Date.now(); cancelProg(); undoLoud(); }, () => { userAt = Date.now(); draft.ex["incline-db"][0].reps = +draft.ex["incline-db"][0].reps + 1; doSave(); }]) {
+      await p.evaluate(() => openHistoryEdit(logs.find(l => l.date === "2026-11-10"))); await p.waitForTimeout(200); await p.evaluate(end); await p.waitForTimeout(200); assert.deepEqual(await kept(p), FULLY);
+      assert.deepEqual(await p.evaluate(() => { const u = !!undoLast; undoRun(); return [u, !!draft.fromHist]; }), [true, true], "Undo reopens the edit"); await p.evaluate(() => cancelProg()); await p.waitForTimeout(200); assert.deepEqual(await kept(p), FULLY, "today's sets are still there");
+    }
+  });
   await tc("A9 on opening the app, the stored open workout wins over one put aside", true, async p => {
     await tick(p); await p.evaluate(() => localStorage.setItem("draftstash", JSON.stringify({ [TODAY]: { cur: "pull", draft: { prog: "pull", day: TODAY, started: 1, ex: {} } } })));
     await p.reload(); await p.waitForFunction(() => typeof startPlanItem === "function" && picked); assert.deepEqual((await kept(p)).slice(0, 5), FULLY.slice(0, 5));

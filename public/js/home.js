@@ -150,8 +150,8 @@ const stashProg=k=>{if(k==="free"&&!PROGS.free)PROGS.free={name:t("ออกแ�
 function restoreDraft(){const s=dayStash[DAY];if(!s||picked||draft.fromHist||!stashProg(s.cur))return;
   // right after opening the app the stored draft is not "picked" yet: it is still the open workout, never write over it
   if(draft.started&&(draft.day||DAY)===DAY)return;
-  if(Object.values(draft.ex||{}).flat().some(r=>r.ok)){if(!draft.day||draft.day===DAY||dayStash[draft.day])return;dayStash[draft.day]={draft,cur:draft.prog}}
   if(logs.some(l=>l.date===DAY&&l.prog===s.draft.prog)){delete dayStash[DAY];stashKeep();toast(lang==="th"?"โปรแกรมนี้บันทึกของวันนั้นไว้แล้ว":"This program is already saved for that day");return}
+  if(Object.values(draft.ex||{}).flat().some(r=>r.ok)){if(!draft.day||draft.day===DAY||dayStash[draft.day])return;dayStash[draft.day]={draft,cur:draft.prog}}
   draft=s.draft;cur=s.cur;picked=true;woIdx=draft.idx||0;if(draft.loc&&locById(draft.loc))curLoc=draft.loc;save("gymdraft",draft);delete dayStash[DAY];stashKeep()}
 // call after the user changed DAY
 function dayDraft(){if(picked&&!draft.fromHist&&(draft.day||TODAY)===DAY)return;if(!stashDraft()){draft=draft.fromHist?{prog:cur}:{...draft,ex:{}};picked=false}restoreDraft()}
