@@ -24,6 +24,8 @@
       b => b.querySelectorAll("[data-bk]").forEach(x => x.addEventListener("click", () => { const k = x.dataset.bk; closeGen(); if (isCardio(PROGS[k])) openCardio(k); else wgBackfill(k); })));
   }
 
+  window.wgBackPick = backPick;
+
   function quest() {
     const box = document.getElementById("v-home"); if (!box) return;
     box.classList.add("hq-f");

@@ -156,6 +156,7 @@ function detachHistoryDraft(log){
 function openHistoryEdit(log){
   const source=historyVersion(log);
   const open=next=>{
+    stashDraft();   // a workout that is running comes back when the edit ends
     draft=next;draft.historyVersion=source;delete draft.historyDetached;
     DAY=log.date;cur=log.prog;editId=null;editing=false;picked=true;woIdx=draft.idx||0;
     save("gymdraft",draft);location.hash="gym";renderAll();scrollAppTop(true);toast(t("แก้แล้วกด Save"));
@@ -310,6 +311,7 @@ function doSave(){
 }
 /* auto-save unsaved workout when the day ends */
 function autoCommitOld(){
+  if(commitStash())toast(t("บันทึกเวทเมื่อวานให้แล้ว"));
   if(draft.fromHist){
     DAY=draft.day;
     // Old app versions kept only the editable rows in a History draft.

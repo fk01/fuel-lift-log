@@ -115,7 +115,7 @@ function renderHome(){const box=document.getElementById("v-home");if(!box)return
     <div class="hq-week"><button class="hq-wnav" data-wk="-7" aria-label="${t("สัปดาห์ก่อน")}">‹</button>${full.map(ds=>`<button class="hq-day ${dayState(ds)}${ds===DAY?" sel":""}${ds===TODAY?" today":""}" data-cd="${ds}" ${ds>TODAY?"disabled":""} aria-label="${thDate(ds,{weekday:"long",day:"numeric",month:"short"})}"><small>${new Date(ds+"T12:00:00").getDate()}</small><span class="hq-dot">${ds>TODAY?"":ring(ds)}</span><small>${nar(ds)}</small></button>`).join("")}<button class="hq-wnav" data-wk="7" aria-label="${t("สัปดาห์ถัดไป")}" ${full[6]>=TODAY?"disabled":""}>›</button></div>
     ${DAY===TODAY?(()=>{const wkd=full.filter(ds=>ds<=TODAY&&(logs.some(l=>l.date===ds)||(typeof cxAny==="function"&&cxAny(ds)))).length,goal=(typeof schedGoal==="function"&&schedGoal())||Math.max(1,full.filter(ds=>{try{return planKeys(ds).length>0}catch(e){return false}}).length||4);return `<button class="hq-chal" data-seg="${homeSeg==="week"?"plan":"week"}" aria-pressed="${homeSeg==="week"}"><span class="hc-i"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M7 4h10v4a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4M12 13v4M8 21h8M9 17h6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="hc-t"><b>${t(homeSeg==="week"?"แผนวันนี้_seg":"ความท้าทายสัปดาห์นี้").replace(/_seg$/,"")}</b><small><span>${t("เล่น_c").replace(/_c$/,"")} ${goal}×/${t("สัปดาห์_c")}</span><span>${wkd}/${goal}</span></small><i class="hc-bar"><i style="width:${Math.min(100,Math.round(wkd/goal*100))}%"></i></i></span><span class="hc-go">${homeSeg==="week"?"‹":"↗"}</span></button>`})():""}`;
     hc.querySelectorAll("[data-cd]").forEach(b=>b.addEventListener("click",()=>{const ds=b.dataset.cd;if(ds===DAY)return;DAY=ds;food[DAY]=food[DAY]||{done:{},tags:{}};dayDraft();renderAll()}));
-    hc.querySelectorAll("[data-wk]").forEach(b=>b.addEventListener("click",()=>{const d=new Date(DAY+"T12:00:00");d.setDate(d.getDate()+ +b.dataset.wk);let k=dkey(d);if(k>TODAY)k=TODAY;DAY=k;food[DAY]=food[DAY]||{done:{},tags:{}};renderAll()}));
+    hc.querySelectorAll("[data-wk]").forEach(b=>b.addEventListener("click",()=>{const d=new Date(DAY+"T12:00:00");d.setDate(d.getDate()+ +b.dataset.wk);let k=dkey(d);if(k>TODAY)k=TODAY;DAY=k;food[DAY]=food[DAY]||{done:{},tags:{}};dayDraft();renderAll()}));
     hc.querySelectorAll("[data-seg]").forEach(b=>b.addEventListener("click",()=>{homeSeg=b.dataset.seg;renderHome();box.querySelector(`[data-seg="${homeSeg}"]`)?.focus()}));}
   // weekly stats segment
   if(homeSeg==="week"){let L=1,tr=0;try{L=lvOf(heroXP());tr=tierOf(L)}catch(e){}
@@ -139,12 +139,19 @@ document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;const g=docum
 document.getElementById("gen-sheet")?.addEventListener("click",e=>{if(e.target.id==="gen-sheet")closeGen()});
 // return focus to whatever opened a sheet from Today
 (()=>{const g=document.getElementById("gen-sheet");if(!g)return;new MutationObserver(()=>{if(g.hidden&&window._sheetFrom){const f=window._sheetFrom;window._sheetFrom=null;if(document.contains(f))f.focus();else document.querySelector("[data-weigh]")?.focus()}}).observe(g,{attributes:true,attributeFilter:["hidden"]})})();
-// looking at another day puts the running workout aside; back on today it is there again with its ticked sets (Today says "Resume")
-let dayStash=null;
-function dayDraft(){try{
-  if(DAY===TODAY&&dayStash&&!picked){const s=dayStash;dayStash=null;draft=s.draft;cur=s.cur;if(draft.day&&draft.day<TODAY){autoCommitOld();return}picked=true;save("gymdraft",draft);return}
-  if(DAY!==TODAY&&picked&&!draft.fromHist&&(draft.day||TODAY)===TODAY&&Object.values(draft.ex||{}).flat().some(r=>r.ok))dayStash={draft,cur};
-  draft={...draft,ex:{}};picked=false}catch(e){console.error(e)}}
+// A running workout belongs to its own day (draft.day). Leaving that day (another day, a history edit) puts it aside; coming
+// back to that day brings it back with its sets. Kept on this device too, in case the app is closed in between.
+let dayStash=(()=>{const s=load("draftstash",{});return s&&typeof s==="object"&&!Array.isArray(s)?s:{}})();
+const stashKeep=()=>{try{Object.keys(dayStash).length?localStorage.setItem("draftstash",JSON.stringify(dayStash)):localStorage.removeItem("draftstash")}catch(e){}};
+function stashDraft(){if(!picked||draft.fromHist||!draft.prog||!draft.ex)return false;dayStash[draft.day||TODAY]={draft,cur};stashKeep();draft={prog:cur};picked=false;return true}
+// bring back the workout of the day on screen, unless another one is open or that program is already saved for the day
+function restoreDraft(){const s=dayStash[DAY];if(!s||picked||draft.fromHist)return;delete dayStash[DAY];stashKeep();
+  if(!PROGS[s.cur]||logs.some(l=>l.date===DAY&&l.prog===s.draft.prog))return;draft=s.draft;cur=s.cur;picked=true;save("gymdraft",draft)}
+// call after the user changed DAY
+function dayDraft(){if(picked&&!draft.fromHist&&(draft.day||TODAY)===DAY)return;if(!stashDraft()){draft=draft.fromHist?{prog:cur}:{...draft,ex:{}};picked=false}restoreDraft()}
+// a day that is over: what was ticked is saved, like the open draft (autoCommitOld)
+function commitStash(){let n=0;Object.keys(dayStash).filter(d=>d<TODAY).forEach(d=>{const own=draft,s=dayStash[d];draft=s.draft;const ok=commitDraft(d,draft.prog);if(ok)n++;
+    if(ok||logs.some(l=>l.date===d&&l.prog===s.draft.prog)||!Object.values(s.draft.ex||{}).flat().some(r=>r.ok))delete dayStash[d];draft=own;save("gymdraft",draft)});stashKeep();return n}
 // "Back to today" lives in the calendar header, drawn after the cards — delegate
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-resume]")){e.stopPropagation();location.hash="gym";try{setDayMode("train")}catch(x){}renderGym();setTimeout(()=>document.getElementById("step3")?.scrollIntoView({block:"start"}),80);return}if(!(e.target.closest&&e.target.closest("[data-backtoday]")))return;DAY=TODAY;dayDraft();renderAll()});
 // app.js (loaded after this file) defines show(): wrap it once everything is loaded
@@ -165,7 +172,7 @@ renderEatCal=function(){const box=document.getElementById("eat-cal");if(!box)ret
   box.innerHTML=`<div class="hq-hello hq-hello2"><span class="hq-hi"><small>${thDate(DAY,{weekday:"long",day:"numeric",month:"long"})}</small><b>${DAY!==TODAY?t("ย้อนดูวันนั้น"):`${t("วันนี้_e")} <i>${t("กินอะไรดี")}</i>`}</b></span>${DAY!==TODAY?"":hqRight()}${DAY!==TODAY?`<button class="btn sm hq-back" data-backtoday>${t("กลับวันนี้")}</button>`:""}</div><div class="hq-mon">${new Date(DAY+"T12:00:00").toLocaleDateString(LOC(),{month:"long",year:"numeric"})}</div><div class="hq-week"><button class="hq-wnav" data-wk="-7" aria-label="${t("สัปดาห์ก่อน")}">‹</button>${full.map(ds=>`<button class="hq-day ${st(ds)}${ds===DAY?" sel":""}${ds===TODAY?" today":""}" data-cd="${ds}" ${ds>TODAY?"disabled":""} aria-label="${thDate(ds,{weekday:"long",day:"numeric",month:"short"})}${dayKcal(ds)?" · "+dayKcal(ds)+" kcal":""}"><small>${new Date(ds+"T12:00:00").getDate()}</small><span class="hq-dot">${ds>TODAY?"":ring(ds)}</span><small>${nar(ds)}</small></button>`).join("")}<button class="hq-wnav" data-wk="7" aria-label="${t("สัปดาห์ถัดไป")}" ${full[6]>=TODAY?"disabled":""}>›</button></div>
     <small class="hq-streak">${t("ถึงเป้า")} <b class="hq-num">${hit}/${past.length}</b> ${t("วัน_s").replace(/_s$/,"")} · ${t("เป้า")} ${K_GOAL.toLocaleString()} kcal ${t("ต่อวัน")}</small>`;aiSlot("v-food",`<button class="btn st-ai" data-aikind="meal"><span aria-hidden="true">✦</span> ${t("ให้ AI จัดตารางอาหาร")}<small>${t("ถาม AI ของคุณ แล้ววาง JSON ที่ได้กลับมา")}</small></button>`);
   box.querySelectorAll("[data-cd]").forEach(b=>b.addEventListener("click",()=>{const ds=b.dataset.cd;if(ds===DAY)return;DAY=ds;food[DAY]=food[DAY]||{done:{},tags:{}};dayDraft();renderAll()}));
-  box.querySelectorAll("[data-wk]").forEach(b=>b.addEventListener("click",()=>{const d=new Date(DAY+"T12:00:00");d.setDate(d.getDate()+ +b.dataset.wk);let k=dkey(d);if(k>TODAY)k=TODAY;DAY=k;food[DAY]=food[DAY]||{done:{},tags:{}};renderAll()}))};
+  box.querySelectorAll("[data-wk]").forEach(b=>b.addEventListener("click",()=>{const d=new Date(DAY+"T12:00:00");d.setDate(d.getDate()+ +b.dataset.wk);let k=dkey(d);if(k>TODAY)k=TODAY;DAY=k;food[DAY]=food[DAY]||{done:{},tags:{}};dayDraft();renderAll()}))};
 
 // Train uses the same greeting + round week strip as Today/Eat (same DAY link)
 // app.js (loaded later) declares renderWeek — swap it in once everything has loaded

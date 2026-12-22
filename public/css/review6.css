@@ -92,3 +92,4 @@ html:root body #v-home .vk-pl.vk-res{margin-bottom:8px}
 
 /* touch targets on the screens changed above */
 html:root body #v-home .hqq-other,html:root body #gen-sheet .rm-t+.btn,html:root body #gen-sheet #rm-out~.btn{min-height:44px!important}
+html:root body #v-gym #locpick#locpick .pl-acts .pl-add-main[data-late]{min-height:44px;color:rgb(var(--c-fg-rgb) / .75)!important}

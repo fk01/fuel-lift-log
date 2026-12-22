@@ -347,17 +347,17 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       const sync = () => b.querySelectorAll("[data-bfe]").forEach(el => { const x = st.ex[el.dataset.bfe]; if (!x) return;
         el.querySelectorAll("[data-bfkg]").forEach(i => { x.rows[+i.dataset.bfkg][0] = i.value.trim(); });
         el.querySelectorAll("[data-bfrp]").forEach(i => { x.rows[+i.dataset.bfrp][1] = i.value.trim(); }); });
-      // another day: start from that day's own log again, unless numbers were already typed here
-      const toDay = ds => { if (ds !== st.date && !st.dirty) st.ex = {}; st.date = ds; again(); };
+      // another day: start from that day's own log again; only the exercises changed here keep their numbers
+      const toDay = ds => { if (ds !== st.date) Object.keys(st.ex).forEach(id => { if (!st.ex[id].touched) delete st.ex[id]; }); st.date = ds; again(); };
       b.querySelectorAll("[data-bfday]").forEach(x => x.addEventListener("click", () => { sync(); toDay(x.dataset.bfday); }));
       b.querySelector("[data-bfdate]").addEventListener("change", e => { const v = e.target.value; if (!v || v > TODAY) return; sync(); toDay(v); });
       b.querySelectorAll("[data-bfe]").forEach(el => { const x = st.ex[el.dataset.bfe];
-        const tog = () => { sync(); x.on = !x.on; st.dirty = 1; again(); };
+        const tog = () => { sync(); x.on = !x.on; x.touched = 1; again(); };
         el.querySelector("[data-bfck]").addEventListener("click", tog);
         el.querySelector(":scope > b").addEventListener("click", tog);
-        el.querySelectorAll("input").forEach(i => i.addEventListener("input", () => { st.dirty = 1; if (!x.on && i.value.trim()) { x.on = true; el.classList.add("on"); el.querySelector("[data-bfck]").setAttribute("aria-pressed", "true"); } }));
-        el.querySelector("[data-bfadd]")?.addEventListener("click", () => { sync(); const l = x.rows[x.rows.length - 1] || ["", ""]; x.rows.push([l[0], l[1]]); x.on = true; st.dirty = 1; again(); });
-        el.querySelector("[data-bfdel]")?.addEventListener("click", () => { sync(); x.rows.pop(); st.dirty = 1; again(); });
+        el.querySelectorAll("input").forEach(i => i.addEventListener("input", () => { x.touched = 1; if (!x.on && i.value.trim()) { x.on = true; el.classList.add("on"); el.querySelector("[data-bfck]").setAttribute("aria-pressed", "true"); } }));
+        el.querySelector("[data-bfadd]")?.addEventListener("click", () => { sync(); const l = x.rows[x.rows.length - 1] || ["", ""]; x.rows.push([l[0], l[1]]); x.on = true; x.touched = 1; again(); });
+        el.querySelector("[data-bfdel]")?.addEventListener("click", () => { sync(); x.rows.pop(); x.touched = 1; again(); });
       });
       b.querySelector("[data-bfback]").addEventListener("click", () => st.close ? closeGen() : openSheet(k));
       b.querySelector("[data-bfsave]").addEventListener("click", () => {

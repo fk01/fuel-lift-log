@@ -184,7 +184,51 @@ const TH = /[\u0E00-\u0E7F]/;
     const was = await p.locator(".vk-res small").innerText(); assert.doesNotMatch(was, /^0/);
     for (const day of ["2026-11-17", "2026-11-16"]) { await p.locator(`#v-home [data-cd="${day}"], #hdr-cal [data-cd="${day}"]`).first().click(); await p.waitForTimeout(200); assert.equal(await p.locator(".vk-res").count(), 0); }
     await p.locator("[data-backtoday]:visible").first().click(); await p.waitForTimeout(300); assert.equal(await p.locator(".vk-res small").innerText(), was);
-    assert.equal(await p.evaluate(() => JSON.parse(localStorage.gymdraft).ex["chest-press"].every(r => r.ok)), true, "stored as well");
+  });
+
+  // every other way of leaving today's workout and coming back
+  const tick = p => p.evaluate(() => { draft.ex["chest-press"].forEach(r => { r.kg = 40; r.reps = 8; r.ok = true; }); save("gymdraft", draft); location.hash = "home"; renderAll(); });
+  const kept = p => p.evaluate(() => [DAY === TODAY, picked, cur, (draft.ex["chest-press"] || []).filter(r => r.ok).length, JSON.parse(localStorage.gymdraft || "{}").prog, localStorage.getItem("draftstash")]);
+  const FULLY = [true, true, "push", 5, "push", null];
+  await tc("A9 week arrows on Today, Eat, Train and Stats keep the running workout", true, async p => {
+    await tick(p);
+    for (const [h, sel] of [["home", "#hdr-cal, #v-home"], ["food", "#eat-cal"], ["gym", "#week"], ["stats", "#st-head"]]) {
+      await p.evaluate(h => { location.hash = h; }, h); await p.waitForTimeout(200);
+      const arrow = d => p.evaluate(([sel, d]) => { const b = document.querySelector(sel.split(", ").map(s => `${s} [data-wk="${d}"]`).join(",")); b.click(); return DAY; }, [sel, d]);
+      await arrow(-7); assert.deepEqual(await p.evaluate(() => [DAY === TODAY, picked]), [false, false], h + ": away"); await arrow(7);
+      assert.deepEqual(await kept(p), FULLY, h + ": back by arrow");
+      await arrow(-7); await p.evaluate(() => { DAY = TODAY; dayDraft(); renderAll(); }); assert.deepEqual(await kept(p), FULLY, h + ": back by button");
+    }
+  });
+  await tc("A9 a history edit (cancelled or saved) gives the running workout back; so does a reload in between", true, async p => {
+    await addLog(p, "2026-11-10", { "incline-db": [{ kg: 20, reps: 8 }] }); await tick(p);
+    const edit = () => p.evaluate(() => { openHistoryEdit(logs.find(l => l.date === "2026-11-10")); return [DAY, !!draft.fromHist]; });
+    assert.deepEqual(await edit(), ["2026-11-10", true]); await p.evaluate(() => cancelProg()); assert.deepEqual(await kept(p), FULLY, "cancel");
+    await edit(); await p.evaluate(() => { draft.ex["incline-db"][0].reps = 9; doSave(); }); await p.waitForTimeout(200); assert.deepEqual(await kept(p), FULLY, "save"); assert.equal(await p.evaluate(() => logs.find(l => l.date === "2026-11-10").ex["incline-db"][0].reps), 9);
+    await p.evaluate(() => { DAY = "2026-11-17"; dayDraft(); save("gymdraft", draft); renderAll(); }); await p.reload(); await p.waitForFunction(() => typeof startPlanItem === "function" && DAY === TODAY && picked, null, { timeout: 8000 }); assert.deepEqual(await kept(p), FULLY, "reload");
+  });
+  await tc("A9 a workout logged late on a past day and today's keep apart; a day that ended is saved under its own date", true, async p => {
+    await tick(p);
+    await p.evaluate(() => { DAY = "2026-11-17"; dayDraft(); cur = "push"; draft = { prog: "push", ex: { "incline-db": [{ kg: 22, reps: 6, ok: true }] }, started: 1, day: DAY }; picked = true; renderAll(); DAY = TODAY; dayDraft(); renderAll(); });
+    assert.deepEqual((await kept(p)).slice(0, 4), [true, true, "push", 5]); await p.evaluate(() => { DAY = "2026-11-17"; dayDraft(); renderAll(); }); assert.equal(await p.evaluate(() => draft.ex["incline-db"][0].reps), 6, "the late one is still there");
+    await p.evaluate(() => { DAY = "2026-11-16"; dayDraft(); TODAY = "2026-11-19"; autoCommitOld(); });
+    assert.deepEqual(await p.evaluate(() => logs.map(l => [l.date, Object.keys(l.ex)[0], Object.values(l.ex)[0].length])), [["2026-11-17", "incline-db", 1], ["2026-11-18", "chest-press", 5]]); assert.equal(await p.evaluate(() => localStorage.getItem("draftstash")), null);
+  });
+
+  await tc("A7 Train on a past day: its list and a working log button; a date change drops untouched numbers", false, async p => {
+    await addLog(p, "2026-11-10", { "incline-db": [{ kg: 20, reps: 8, mini: [5, 3] }] });
+    await p.evaluate(() => { location.hash = "gym"; renderAll(); }); await p.waitForTimeout(300); await p.evaluate(() => { DAY = "2026-11-17"; dayDraft(); renderAll(); }); await p.waitForTimeout(200);
+    await p.click("#locpick [data-late]"); await p.click('#gen-body [data-bk="push"]'); await p.click('[data-bfe="chest-press"] [data-bfck]'); await p.fill('[data-bfe="chest-press"] [data-bfkg="0"]', "30"); await p.fill('[data-bfe="chest-press"] [data-bfrp="0"]', "7");
+    await p.fill("[data-bfdate]", "2026-11-10"); await p.waitForTimeout(200); await p.click("[data-bfsave]");
+    assert.deepEqual(await p.evaluate(() => logs.map(l => [l.date, l.ex])), [["2026-11-10", { "incline-db": [{ kg: 20, reps: 8, mini: [5, 3] }], "chest-press": [{ kg: 30, reps: 7 }] }]]);
+  });
+
+  await tc("A5 + A12 a picked dish follows the language and stays selected; no empty minutes in onboarding", false, async p => {
+    await p.evaluate(() => { MP = { meals: buildMeals(4, 2000, 100), run: EXTRAS_DEF.run, bad: EXTRAS_DEF.bad, k: 2000, p: 100 }; mpApply(); location.hash = "food"; renderFood(); }); await p.waitForTimeout(300);
+    await p.click(".en-hero .en-chg"); await p.click("#gen-body [data-sw=i1]"); await p.click("#gen-body [data-sw-save]"); await p.waitForTimeout(200); assert.match(await p.locator(".en-hero").innerText(), TH);
+    await p.evaluate(() => { lang = "en"; renderAll(); }); await p.waitForTimeout(200); assert.doesNotMatch(await p.locator(".en-hero").innerText(), TH); await p.click(".en-hero .en-chg"); assert.equal(await p.locator("#gen-body [data-sw=i1]").getAttribute("aria-pressed"), "true"); await p.evaluate(() => { closeGen(); lang = "th"; });
+    await p.evaluate(() => { PROFILE = { name: "A", sex: "f", age: 30, h: 160, w: 55, goal: "keep", act: "mid" }; openOnboarding(); }); for (let i = 0; i < 2; i++) await p.click('#onb [data-onb="next"]');
+    assert.match(await p.locator(".onb-rot").innerText(), /~\d+/); for (const x of await p.$$('#onb [data-f="places"][aria-pressed="true"]')) await x.click(); assert.doesNotMatch(await p.locator(".onb-rot").innerText(), /·\s*นาที|·\s*·/);
   });
 
   await tc("A10 the program sheet shows the rounds too", false, async p => {
