@@ -93,6 +93,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   }
 
   // create / edit one plan (id = null → new)
+  const CHK = `<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg>`;
   function openSchedule(id) {
     const cur = id ? plansOf().find(p => p.id === id) : null, leg = legacyRotation().map(r => r.name).filter((n, i, a) => a.findIndex(x => norm(x) === norm(n)) === i);
     const d = cur ? { name: cur.name, n: cur.n, slots: cur.slots.slice(0, cur.n) }
@@ -102,18 +103,20 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     const exN2 = nm => { const k = Object.keys(PROGS).find(q => PROGS[q] && norm(PROGS[q].name) === norm(nm)); return k ? (PROGS[k].ex || []).length : 0; };
     const draw = () => {
       const names = progNames(true);
-      const used = new Set(d.slots.slice(0, d.n).filter(Boolean).map(norm));
-      const rows = [...Array(d.n)].map((_, i) => { const nm = d.slots[i] || "", op = openRow === i, miss = nm && !progNames(true).some(n => norm(n) === norm(nm)), empty0 = nm && !miss && !hasProg(nm);
-        return `<div class="sch-r${op ? " open" : ""}"><div class="sch-top"><i class="sch-no">${i + 1}</i>
+      const dayOf = new Map(); d.slots.slice(0, d.n).forEach((x, i) => { if (!x) return; const k = norm(x); dayOf.set(k, [...(dayOf.get(k) || []), i + 1]); });   // program → the days it already sits in
+      const known = nm => names.some(n => norm(n) === norm(nm)), picked = d.slots.slice(0, d.n).filter(x => x && known(x)).length;
+      const rows = [...Array(d.n)].map((_, i) => { const nm = d.slots[i] || "", op = openRow === i, miss = nm && !known(nm), empty0 = nm && !miss && !hasProg(nm);
+        return `<div class="sch-r${op ? " open" : ""}${miss ? " miss" : nm ? " has" : " none"}"><div class="sch-top"><i class="sch-no">${i + 1}</i>
           <button type="button" class="sch-pick" data-sr="${i}" aria-expanded="${op}"><b>${nm ? esc(short(nm)) : L("เลือกโปรแกรม", "Pick a program")}</b><small>${miss ? L("ไม่พบโปรแกรมนี้ — เลือกใหม่", "program not found — pick again") : empty0 ? L("ยังไม่มีท่า — เพิ่มท่าก่อนถึงจะเข้าคิว", "no exercises yet — add some to join the queue") : nm ? `${exN2(nm)} ${L("ท่า", "exercises")}` : L("ว่าง — ช่องนี้ถูกข้าม", "empty — this slot is skipped")}</small><em>${op ? "⌃" : "⌄"}</em></button>
           <span class="sch-mv"><button type="button" data-su="${i}" ${i ? "" : "disabled"} aria-label="${L("เลื่อนขึ้น", "Move up")}">↑</button><button type="button" data-sd="${i}" ${i < d.n - 1 ? "" : "disabled"} aria-label="${L("เลื่อนลง", "Move down")}">↓</button></span></div>
-          ${op ? `<div class="chips sch-opts">${names.map(n => `<button type="button" class="chip${norm(n) === norm(nm) ? " on" : ""}" data-sp="${i}" data-n="${esc(n)}"${used.has(norm(n)) && norm(n) !== norm(nm) ? " disabled" : ""}>${esc(short(n))}</button>`).join("")}${nm ? `<button type="button" class="chip" data-sp="${i}" data-n="">${L("ล้างช่อง", "Clear")}</button>` : ""}<button type="button" class="chip sch-newp" data-snew="${i}">+ ${L("สร้างโปรแกรมใหม่", "New program")}</button></div>` : ""}</div>`; }).join("");
+          ${op ? `<div class="chips sch-opts">${names.map(n => { const me = !!nm && norm(n) === norm(nm), at = !me && dayOf.get(norm(n));   // in another day already → says which day, not tappable
+            return `<button type="button" class="chip${me ? " on" : at ? " used" : ""}" data-sp="${i}" data-n="${esc(n)}" aria-pressed="${me}"${at ? " disabled" : ""}><span>${esc(short(n))}</span>${at ? `<small>${CHK}${L("วัน", "Day")} ${at.join(", ")}</small>` : ""}</button>`; }).join("")}${nm ? `<button type="button" class="chip" data-sp="${i}" data-n="">${L("ล้างช่อง", "Clear")}</button>` : ""}<button type="button" class="chip sch-newp" data-snew="${i}">+ ${L("สร้างโปรแกรมใหม่", "New program")}</button></div>` : ""}</div>`; }).join("");
       const ok = d.slots.slice(0, d.n).some(x => x && hasProg(x)) && d.name.trim();
       openGen(cur ? L("แก้แผน", "Edit plan") : L("สร้างแผน", "New plan"), `<label class="pa-step" for="sch-name">${L("ชื่อแผน", "Plan name")}</label>
         <input id="sch-name" class="sch-name" maxlength="30" value="${esc(d.name)}" autocomplete="off">
         <div class="pa-step">1 · ${L("เล่นกี่วันต่อสัปดาห์?", "Days per week?")}</div>
         <div class="chips sch-n">${[1, 2, 3, 4, 5, 6, 7].map(n => `<button type="button" class="chip" data-sn="${n}" aria-pressed="${n === d.n}">${n}</button>`).join("")}</div>
-        <div class="pa-step">2 · ${L("ใส่โปรแกรมในแต่ละวัน", "Drop a program into each day")}</div>${rows}
+        <div class="pa-step sch-h"><span>2 · ${L("ใส่โปรแกรมในแต่ละวัน", "Drop a program into each day")}</span><span class="sch-cnt">${L("เลือกแล้ว", "Picked")} <b>${picked}/${d.n}</b></span></div>${rows}
         <p class="sch-note">${L("ไม่ผูกกับวันในปฏิทิน: เล่นเสร็จแล้วถึงขยับไปวันถัดไป ถ้าพักหรือพลาด คิวค้างไว้ที่เดิม", "Not tied to calendar dates: the queue moves on only after you finish. Rest or miss a day and it waits.")}</p>
         <button type="button" class="pa-new sch-prog" data-sprog>${L("โปรแกรมทั้งหมด (แก้ท่า / ลบ)", "All programs (edit exercises / delete)")} ›</button>
         <button class="btn primary sticky-b" data-ssave${ok ? "" : " disabled"}>${cur ? L("บันทึกแผน", "Save plan") : L("สร้างแผน", "Create plan")}</button>`, b => {
