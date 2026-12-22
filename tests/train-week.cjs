@@ -468,6 +468,28 @@ const srv = http.createServer((q, r) => {
     assert.equal(await p.locator("#gen-body [data-ssave]").isDisabled(), true, "save blocked");
     assert.match(await p.locator("#gen-body .sch-pick small").first().innerText(), /ไม่พบ|not found/);
   });
+  await tc("plan editor: shows which programs are already in the plan (day badge, own chip, row state, count)", async ({ p }) => {
+    const nm = await p.evaluate(() => [...new Set(Object.values(PROGS).filter(q => !isCardio(q) && (q.ex || []).length).map(q => q.name))]);
+    await p.evaluate(n => { SCHED = { active: "p1", plans: [{ id: "p1", name: "P", n: 4, slots: [n[0], "Gone A", n[1], ""] }] }; save("sched", SCHED); renderGym(); }, nm);
+    await p.locator('#locpick [data-tw="manage"]').first().click(); await p.locator("#gen-body [data-pe]").first().click(); await p.waitForSelector("#gen-body [data-sn]");
+    assert.deepEqual(await p.locator("#gen-body .sch-r").evaluateAll(r => r.map(x => ["has", "miss", "none"].find(c => x.classList.contains(c)))), ["has", "miss", "has", "none"], "row states");
+    assert.match(await p.locator("#gen-body .sch-cnt").innerText(), /2\/4/, "a missing program is not counted");
+    const no = await p.locator("#gen-body .sch-no").evaluateAll(r => r.map(x => { const c = getComputedStyle(x); return { bg: c.backgroundColor, bs: c.borderTopStyle, bc: c.borderTopColor, w: x.offsetWidth }; }));
+    assert.equal(no[0].bg, "rgb(255, 201, 60)", "filled day = yellow"); assert.equal(no[3].bs, "dashed", "empty day = dashed");
+    assert.equal(no[1].bs, "solid"); assert.equal(no[1].bc, "rgb(255, 138, 61)", "missing program = amber"); assert.deepEqual([...new Set(no.map(x => x.w))], [28], "same size in every state");
+    const chip = n => p.locator("#gen-body .sch-opts [data-sp]").and(p.locator(`[data-n="${n}"]`)), bg = l => l.evaluate(x => getComputedStyle(x).backgroundColor);
+    await p.locator('#gen-body [data-sr="3"]').click();   // empty day: both used programs say their day and can't be tapped
+    assert.match(await chip(nm[0]).innerText(), /(วัน|Day) 1/); assert.match(await chip(nm[1]).innerText(), /(วัน|Day) 3/);
+    assert.equal(await chip(nm[0]).isDisabled(), true); assert.equal(await chip(nm[2]).isDisabled(), false);
+    assert.doesNotMatch(await chip(nm[2]).innerText(), /(วัน|Day) \d/, "free program has no badge");
+    assert.notEqual(await bg(chip(nm[0])), await bg(chip(nm[2])), "used and free chips look different");
+    assert.equal(await chip(nm[2]).evaluate(x => getComputedStyle(x.firstElementChild).color), "rgb(255, 255, 255)", "free program = white text");
+    await p.locator('#gen-body [data-sr="0"]').click();   // day 1: its own program is the pressed one, without a badge
+    assert.equal(await chip(nm[0]).getAttribute("aria-pressed"), "true"); assert.equal(await chip(nm[0]).isDisabled(), false); assert.doesNotMatch(await chip(nm[0]).innerText(), /(วัน|Day) \d/);
+    assert.equal(await bg(chip(nm[0])), "rgb(255, 201, 60)", "own program is yellow");
+    await chip(nm[2]).click(); await p.locator('#gen-body [data-sr="3"]').click();   // swapping day 1 frees the old program
+    assert.equal(await chip(nm[0]).isDisabled(), false); assert.match(await chip(nm[2]).innerText(), /(วัน|Day) 1/); assert.match(await p.locator("#gen-body .sch-cnt").innerText(), /2\/4/);
+  });
   await tc("schedule: reduce n drops the tail (no stale names come back)", async ({ p }) => {
     await setSched(p, 4, [0, 1, 2, 3]);
     await p.locator('#locpick [data-tw="manage"]').first().click(); await p.locator("#gen-body [data-pe]").first().click(); await p.waitForSelector("#gen-body [data-sn]");
