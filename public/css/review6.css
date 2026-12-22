@@ -48,7 +48,7 @@ html:root body #v-home .vk-sn>span{display:flex;align-items:baseline;gap:4px}
 html:root body #v-home .vk-sn b{font:700 21px/28px var(--f-body);color:var(--c-white,#fff);font-variant-numeric:tabular-nums}
 html:root body #v-home .vk-sn small{font:400 14px/20px var(--f-body);color:var(--c-muted)}
 html:root body #v-home .vk-sa{display:flex;gap:24px;margin:-8px 0}
-html:root body #v-home .vk-sa button{min-height:44px;padding:0;border:0;background:none;color:var(--c-accent);font:700 15px/20px var(--f-body);cursor:pointer}
+html:root body #v-home .vk-sa button{min-height:44px;min-width:44px;text-align:left;padding:0;border:0;background:none;color:var(--c-accent);font:700 15px/20px var(--f-body);cursor:pointer}
 
 /* A10 — history: the date chip shows the whole date */
 html:root body #v-stats#v-stats #sessions .actions{flex-wrap:wrap}
@@ -89,3 +89,6 @@ html body #exs .mk-t .r5-up:not(.on){min-height:44px;border-radius:12px}
 body:has(.undo-bar:not([hidden])) .toast{margin-bottom:64px}
 body:has(#pad:not([hidden])) .toast{top:calc(16px + env(safe-area-inset-top,0px))!important;bottom:auto!important;margin:0}
 html:root body #v-home .vk-pl.vk-res{margin-bottom:8px}
+
+/* touch targets on the screens changed above */
+html:root body #v-home .hqq-other,html:root body #gen-sheet .rm-t+.btn,html:root body #gen-sheet #rm-out~.btn{min-height:44px!important}
