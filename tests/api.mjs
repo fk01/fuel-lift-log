@@ -161,7 +161,7 @@ ok((await c(`/api/plans/${pid}`, null, "DELETE")).s === 200 && (await b("/api/pl
   ok(em && em[1].message_id === 77 && em[1].media.media === "https://wg.test/img/tg/m1-done.jpg?v=2" && /✅ กินแล้ว \d\d:\d\d$/.test(em[1].media.caption), "tap ✅ on a card: it becomes the eaten card");
   ok((await cb(6161, `eat:${day}:zz`)).j.text === "ปุ่มนี้ใช้ไม่ได้แล้ว" && (await cb(5555, `eat:${day}:m1`)).j.text === "ปุ่มนี้ใช้ไม่ได้แล้ว", "tap ✅: unknown meal / unlinked user refused");
   await cb(6161, `eat:${day}:m2`); await cron(at8 + 4.5 * 3600e3);
-  ok(!sent.some((m) => String(m.chat_id) === "6161") && sent.some((m) => m.text.includes("🍚")), "lunch ticked before 12:30: not reminded (others still are)");
+  ok(!sent.some((m) => String(m.chat_id) === "6161") && sq(`SELECT key FROM sent WHERE key = '${nid}-${day}-m2'`).length === 1, "lunch ticked before 12:30: not reminded (N, not ticked, is)");
   // an app that has not loaded the Telegram tick cannot drop it; once it has, its own undo wins
   await mm(`/api/docs/f-${day}`, { date: day, done: { v1: true }, tags: {} }, "PUT");
   const v1 = await fday();
@@ -179,6 +179,7 @@ ok((await c(`/api/plans/${pid}`, null, "DELETE")).s === 200 && (await b("/api/pl
   await cron(at8 + 10 * 3600e3);
   const dn = sent.find((m) => String(m.chat_id) === "6161" && m.text.includes("🍽️"));
   ok(dn && dn.photo === "https://wg.test/img/tg/m4-due-late.jpg?v=2" && dn.text.endsWith("· 18:00"), "late day: dinner at 18:00 with the 18:00 card");
+  await cron(at8 + 11 * 3600e3); ok(!sent.some((m) => String(m.chat_id) === "6161"), "late day: no second dinner reminder at 19:00");
   { const r = await fetch(BASE + "/img/tg/m1-due.jpg"); ok(r.status === 200 && /image\/jpeg/.test(r.headers.get("content-type") || ""), "card images are served for Telegram to fetch"); }
   await mm("/api/tg?lang=en"); const lr = sq(`SELECT lang FROM tg WHERE tid = '6161'`); ok(lr[0] && lr[0].lang === "en", "the app's language becomes the bot's language");
   mock.close();

@@ -98,10 +98,10 @@ export async function tgSend(env, row, text, buttons, opts = {}) {
   if (!r.ok && r.status === 403) { await unlinkTg(env, row.uid); return "gone"; }
   return r.ok ? "sent" : "failed";
 }
-// "eaten" button under a meal / vitamin reminder (callback data ≤ 64 bytes)
-// card image of a meal reminder (scripts/tg-cards.mjs): st = due | late | done
+// card image of a meal reminder (scripts/tg-cards.mjs): st = due | due-late (moved time on a "late" day) | done
 export const cardUrl = (origin, id, st) => (origin ? `${origin}/img/tg/${id}-${st}.jpg?v=${TG_CARD_V}` : "");
 export const escHtml = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
+// "eaten" button under a meal / vitamin reminder (callback data ≤ 64 bytes)
 export const eatButton = (lang, date, id) => ({ text: lang === "en" ? "✅ Done" : "✅ กินแล้ว", callback_data: `eat:${date}:${id}` });
 // tick a meal from Telegram: done[id] = true in that day's food doc; tgDone keeps when, so an app that has not seen
 // this tick yet cannot drop it when it saves the day (see the f- merge in routes/docs.js)
