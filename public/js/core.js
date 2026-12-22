@@ -7,6 +7,8 @@ function repTxt(r){return r&&Array.isArray(r.mini)&&r.mini.length>1&&r.mini.redu
 function miniKgOk(s){const m=s&&s.mini,w=s&&s.miniKg;return Array.isArray(m)&&m.length>1&&Array.isArray(w)&&w.length===m.length&&m.reduce((a,b)=>a+(+b||0),0)===+s.reps&&+w[0]===+s.kg}
 // a set's volume (kg × reps); a set with weights per round sums each round
 function setVol(s){return !s?0:miniKgOk(s)?s.mini.reduce((a,r,k)=>a+(+s.miniKg[k]||0)*(+r||0),0):(+s.kg||0)*(+s.reps||0)}
+// a logged set as text in unit u: "80×6", "80×8+4+3+2" (rest-pause rounds) or "80×5+75×3" (rounds with their own weight)
+function setTxt(s,u){return miniKgOk(s)&&s.miniKg.some(w=>+w!==+s.miniKg[0])?s.mini.map((r,k)=>`${toDisp(s.miniKg[k],u)}×${r}`).join("+"):`${toDisp(s.kg,u)}×${repTxt(s)}`}
 function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
 // progsRev: when programs / exercise library were last edited on this device; the server keeps whichever copy is newer
 let progsRev=(()=>{try{return +localStorage.getItem("progsrev")||0}catch(e){return 0}})();

@@ -102,7 +102,7 @@
   function syncTopPos() {
     var p = document.getElementById("wt-pos");
     var n = document.querySelectorAll("#exs > .ex").length;
-    if (p && n) p.textContent = " · " + ((+woIdx || 0) + 1) + "/" + n;
+    if (p && n) p.textContent = woPosTxt(n);
   }
 
   function softScrollToCurrent() {

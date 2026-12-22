@@ -114,11 +114,15 @@ function genBack(){const sh=document.getElementById("gen-sheet"),body=document.g
 document.getElementById("gen-sheet").addEventListener("click",ev=>{if(ev.target.id==="gen-sheet"||ev.target.closest("[data-gen-close]"))genBack()});
 /* ---------- 1RM calculator ---------- */
 Object.assign(EN,{"น้ำหนักมากสุดที่ยกได้ 1 ครั้ง":"The most you can lift once","คำนวณ 1RM":"1RM calculator","น้ำหนัก":"Weight","ครั้ง":"Reps","เหรียญรางวัล":"Badges","ปิด":"Close"});
-function open1RM(){PAD.kg1={steps:[1,2.5,5,10],def:40};PAD.rp1={chips:Array.from({length:15},(_,i)=>i+1),cols:5};
-  openGen("🧮 "+t("คำนวณ 1RM"),`<div class="rm-in"><label>${t("น้ำหนัก")} (kg)<input id="rm-kg" readonly inputmode="none" data-pad="kg1" value="40"></label><label>${t("ครั้ง")}<input id="rm-rp" readonly inputmode="none" data-pad="rp1" value="5"></label></div><div id="rm-out"></div><button class="btn" data-gen-close>${t("ปิด")}</button>`,b=>{
+// your own best set per exercise (highest estimated 1RM), strongest first: the calculator starts from real numbers
+function rmBests(n){const m=new Map();logs.slice().reverse().forEach(l=>Object.entries(l.ex||{}).forEach(([id,ss])=>ss.forEach(s=>{const kg=+s.kg||0,rp=Array.isArray(s.mini)&&s.mini.length>1?+s.mini[0]||0:+s.reps||0;if(s.ok===false||kg<=0||rp<1||rp>12)return;const o=kg*(1+rp/30),p=m.get(id);if(!p||o>p.o)m.set(id,{id,n:exName(id,l),kg,rp,o,d:l.date})})));
+  return [...m.values()].sort((a,b)=>b.o-a.o).slice(0,n)}
+Object.assign(EN,{"จากสถิติของคุณ":"From your best sets"});
+function open1RM(){const best=rmBests(4),b0=best[0];PAD.kg1={steps:[1,2.5,5,10],def:40};PAD.rp1={chips:Array.from({length:15},(_,i)=>i+1),cols:5};
+  openGen("🧮 "+t("คำนวณ 1RM"),`${best.length?`<p class="rm-h">${t("จากสถิติของคุณ")}</p><div class="rm-b">${best.map((x,i)=>`<button type="button" data-rmb="${i}" aria-pressed="${!i}"><b>${esc(x.n)}</b><small>${+(+x.kg).toFixed(1)} kg × ${x.rp} · ${thDate(x.d,{day:"numeric",month:"short"})}</small></button>`).join("")}</div>`:""}<div class="rm-in"><label>${t("น้ำหนัก")} (kg)<input id="rm-kg" readonly inputmode="none" data-pad="kg1" value="${b0?+(+b0.kg).toFixed(1):40}"></label><label>${t("ครั้ง")}<input id="rm-rp" readonly inputmode="none" data-pad="rp1" value="${b0?b0.rp:5}"></label></div><div id="rm-out"></div><button class="btn" data-gen-close>${t("ปิด")}</button>`,b=>{
     const calc=()=>{const w=+b.querySelector("#rm-kg").value||0,r=+b.querySelector("#rm-rp").value||1,one=r<=1?w:w*(1+r/30);
       b.querySelector("#rm-out").innerHTML=`<div class="vol-h"><small>1RM</small><b>${Math.round(one*10)/10} <small>kg</small></b></div><div class="rm-t">${[95,90,85,80,75,70,65,60].map(p=>`<span><b>${p}%</b>${Math.round(one*p/100*2)/2} kg</span>`).join("")}</div>`};
-    b.querySelectorAll("input").forEach(i=>i.addEventListener("change",calc));calc()})}
+    b.querySelectorAll("input").forEach(i=>i.addEventListener("change",()=>{b.querySelectorAll("[data-rmb]").forEach(x=>x.setAttribute("aria-pressed","false"));calc()}));b.querySelectorAll("[data-rmb]").forEach(x=>x.addEventListener("click",()=>{const q=best[+x.dataset.rmb];b.querySelector("#rm-kg").value=+(+q.kg).toFixed(1);b.querySelector("#rm-rp").value=q.rp;b.querySelectorAll("[data-rmb]").forEach(y=>y.setAttribute("aria-pressed",String(y===x)));calc()}));calc()})}
 function openBadges(){openGen("🏆 "+t("เหรียญรางวัล"),`<div class="badges" id="badges"></div><button class="btn" data-gen-close>${t("ปิด")}</button>`,()=>{try{renderProgress()}catch(e){}})}
 /* ---------- body composition: weight + muscle mass + body fat ---------- */
 Object.assign(EN,{"เพิ่งเล่น (<40%)":"Just trained (<40%)","มวลกล้ามเนื้อ":"Muscle mass","ไขมัน":"Body fat","บันทึกร่างกาย":"Log body","บันทึก":"Save"});

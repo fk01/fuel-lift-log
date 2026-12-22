@@ -73,6 +73,7 @@ const srv = http.createServer((q, r) => {
     assert.deepEqual(r.items, await p.evaluate(o => MEALS.find(m => m.id === o).items, other));
     // typed meal, then eat it: today's kcal counts the typed meal
     await p.click("#nourish [data-en-plan]"); await p.click('#gen-body [data-sw="own"]');
+    await p.waitForFunction(() => document.activeElement?.id === "sw-n");   // the sheet focuses the name 50 ms after the tap; typing before that lands in the wrong box
     await p.fill("#sw-n", "Chicken rice"); await p.fill("#sw-k", "600"); await p.fill("#sw-p", "30"); await p.click("#gen-body [data-sw-save]"); await p.waitForTimeout(300);
     r = await p.evaluate(id => ({ sw: food[DAY].swap[id], m: mealList().find(m => m.id === id) }), before.id);
     assert.deepEqual([r.sw.name, r.sw.k, r.sw.p], ["Chicken rice", 600, 30]); assert.equal(r.m.k, 600);

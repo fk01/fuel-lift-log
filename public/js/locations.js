@@ -295,19 +295,17 @@ function startPlanItem(k,go){const p=PROGS[k];
   if(isCardio(p)){renderGym();if(go)openCardio(k);return}
   if(!picked){if(cur!==k)draft.ex={};cur=k;draft.prog=k;save("gymdraft",draft);if(go){chosen=true;document.getElementById("start-w").click();return}}renderGym();scrollAppTop()}
 // a past day: what was logged + log something late (no old "pick a program" screen)
-function renderPastDay(box){const ls=logs.filter(l=>l.date===DAY),cx=Object.keys(PROGS).filter(k=>isCardio(PROGS[k])&&cxGet(k));
+function renderPastDay(box){box.classList.remove("tw-on");box.querySelector(".tw")?.remove();   // the week plan's styles hide this list
+  const ls=logs.filter(l=>l.date===DAY),cx=Object.keys(PROGS).filter(k=>isCardio(PROGS[k])&&cxGet(k));
   box.innerHTML=`<div class="cal-slot"></div><h2 class="dp-sub pl-h">${t("ย้อนหลัง")} · ${thDate(DAY,{weekday:"long",day:"numeric",month:"short"})}</h2>
     ${ls.map(l=>`<div class="pl-row st-done" data-pl="${esc(l.prog)}"><span class="row-ic">${licon("checkc")}</span><span class="row-tx"><span class="pl-st st-done">${t("Done")}</span><b>${esc(progName(l.prog))}</b><small>${esc(planSummary(l.prog,l))}</small></span></div>`).join("")}
     ${cx.map(k=>`<div class="pl-row st-done" data-pl="${esc(k)}"><span class="row-ic g">${licon("checkc")}</span><span class="row-tx"><span class="pl-st st-done">${t("Done")}</span><b>${esc(PROGS[k].name)}</b><small>${esc(cxTxt(k,cxGet(k)))}</small></span></div>`).join("")}
-    ${ls.length||cx.length?"":`<small class="note pl-empty">${t("วันนี้ไม่ได้บันทึกอะไรไว้")}</small>`}
+    ${ls.length||cx.length?"":`<small class="note pl-empty">${lang==="th"?"ไม่ได้ออกกำลัง":"No workout"}</small>`}
     <div class="pl-acts"><button class="btn primary pl-add-main" data-late>+ ${t("บันทึกย้อนหลัง")}</button></div>`;
   {const s1=document.getElementById("step1");box.querySelector(".cal-slot").appendChild(s1);s1.hidden=false}
   box.querySelectorAll("[data-pl]").forEach(r=>r.addEventListener("click",()=>openDoneItem(r.dataset.pl)));
-  box.querySelector("[data-today]").addEventListener("click",()=>{DAY=TODAY;renderAll()});
-  box.querySelector("[data-late]").addEventListener("click",()=>{const ks=Object.keys(PROGS).filter(k=>k!=="free");
-    openGen(t("บันทึกย้อนหลัง"),`<div class="pm-menu">${ks.map(k=>`<button class="menu-row" data-lk="${esc(k)}"><span class="mi">${licon(isCardio(PROGS[k])?"run":"dumbbell")}</span><span class="mt"><b>${esc(PROGS[k].name)}</b><small>${esc(t((locById(locOf(PROGS[k]))||{}).name||""))}</small></span><span class="mc">›</span></button>`).join("")}</div>`,
-      b=>b.querySelectorAll("[data-lk]").forEach(x=>x.addEventListener("click",()=>{const k=x.dataset.lk;closeGen();if(isCardio(PROGS[k])){openCardio(k);return}
-        cur=k;draft={prog:k,ex:{},started:1,day:DAY,loc:locOf(PROGS[k])};save("gymdraft",draft);picked=true;chosen=true;renderGym();scrollAppTop()})))})}
+  box.querySelector("[data-today]")?.addEventListener("click",()=>{DAY=TODAY;dayDraft();renderAll()});   // no such button in the current layout: without ?. the "log" button below stayed dead
+  box.querySelector("[data-late]").addEventListener("click",()=>wgBackPick())}   // the same sheet as Today's button (home-quest.js)
 function renderPlan(box){const ks=planList().slice();if(picked&&cur&&PROGS[cur]&&cur!=="free"&&!ks.includes(cur)&&!planItemDone(cur))ks.unshift(cur);const[d,n]=planStat();let sugK=null;try{sugK=(recSuggest()||[])[0]}catch(e){}
   const lead=ks.some(inProg)?null:ks.find(q=>!planItemDone(q)&&!inProg(q)&&!isCardio(PROGS[q]))||ks.find(q=>!planItemDone(q)&&!inProg(q));
   const row=k=>{const p=PROGS[k],v=planItemDone(k),ip=inProg(k),L=locById(locOf(p)==="*"?p.lastLoc:locOf(p))||{},tod=(TOD.find(q=>q[0]===p.tod)||[])[1];
@@ -365,7 +363,7 @@ Object.assign(EN,{"ยกเลิกทั้งหมด":"Discard all","เ�
 function openDoneItem(k){const p=PROGS[k],cx=isCardio(p),v=planItemDone(k);
   const lg=cx?null:logs.find(x=>x.date===DAY&&x.prog===k);
   const exList=lg?Object.entries(lg.ex||{}).map(([id,ss],i)=>{const u=uOf(id),ok=ss.filter(q=>q.ok!==false);const top=ok.reduce((a,q)=>(+q.kg||0)>(+a.kg||0)?q:a,ok[0]||{});
-    return `<div class="dn-ex"><i class="pi-no">${i+1}</i><span class="dn-t"><b>${esc(exName(id,lg))}</b><small>${ok.map(q=>`${toDisp(q.kg,u)}${u}×${q.reps}`).join(" · ")}</small></span><span class="dn-n">${ok.length} ${t("เซ็ต")}</span></div>`}).join(""):"";
+    return `<div class="dn-ex"><i class="pi-no">${i+1}</i><span class="dn-t"><b>${esc(exName(id,lg))}</b><small>${ok.map(q=>esc(setTxt(q,u))).join(" · ")} ${u}</small></span><span class="dn-n">${ok.length} ${t("เซ็ต")}</span></div>`}).join(""):"";
   openGen(esc(p.name),`<small class="note">${esc(planSummary(k,v))}</small>${exList?`<div class="dn-list">${exList}</div>`:""}${lg?`<button class="btn primary dn-share" data-dmshare>↗ ${t("แชร์รูปผลวันนี้")}</button>`:""}<div class="pm-menu">${cx?`<button class="menu-row" data-dm="edit"><span class="mi">✎</span><span class="mt"><b>${t("แก้ไข")}</b></span></button>`:""}
     <button class="menu-row warn" data-dm="del"><span class="mi">↺</span><span class="mt"><b>${t("ยกเลิกที่บันทึก")}</b><small>${t("กลับเป็นยังไม่ได้ทำ")}</small></span></button></div><button class="btn" data-gen-close>${t("ปิด")}</button>`,
     b=>{b.querySelector("[data-dmshare]")?.addEventListener("click",()=>{closeGen();try{openShare(lg)}catch(e){console.error(e)}});b.querySelectorAll("[data-dm]").forEach(x=>x.addEventListener("click",()=>{closeGen();if(x.dataset.dm==="edit"){openCardio(k,true);return}
