@@ -16,7 +16,7 @@ const TH = /[\u0E00-\u0E7F]/;
     const ctx = await b.newContext({ viewport: { width: 375, height: 812 }, serviceWorkers: "block" }), p = await ctx.newPage(), errs = [];
     p.on("pageerror", e => errs.push(e.message)); p.setDefaultTimeout(5000);
     // Wednesday 18 Nov 2026, 10:00: "last week" and "this week" stay put
-    await p.addInitScript(() => { const T0 = new Date("2026-11-18T10:00:00").getTime(), real = Date.now(), R = Date;
+    await p.addInitScript(() => { const T0 = new Date(sessionStorage.getItem("t0") || "2026-11-18T10:00:00").getTime(), real = Date.now(), R = Date;
       class D extends R { constructor(...a) { if (a.length) super(...a); else super(T0 + (R.now() - real)); } static now() { return T0 + (R.now() - real); } }
       window.Date = D; localStorage.setItem("scheme", "4"); localStorage.setItem("lang", "th"); });
     await p.goto(`http://127.0.0.1:${srv.address().port}/`);
@@ -25,7 +25,7 @@ const TH = /[\u0E00-\u0E7F]/;
     if (start) { await p.evaluate(() => { location.hash = "gym"; cancelProg(); setDayMode("train"); pickLoc("gym"); startPlanItem("push", true); }); await p.waitForTimeout(800); }
     return { p, ctx, errs };
   };
-  const tc = async (name, start, fn) => { const w = await fresh(start); try { await fn(w.p); if (w.errs.length) throw new Error("page errors: " + w.errs.join(" | ")); console.log("ok", name); }
+  const tc = async (name, start, fn) => { if (process.env.ONLY && !name.includes(process.env.ONLY)) return; const w = await fresh(start); try { await fn(w.p); if (w.errs.length) throw new Error("page errors: " + w.errs.join(" | ")); console.log("ok", name); }
     catch (e) { fails.push(name); console.log("FAIL", name, "→", (process.env.FULL ? e.stack : e.message.split("\n")[0])); } finally { await w.ctx.close(); } };
   const addLog = (p, date, ex, dur) => p.evaluate(([date, ex, dur]) => { logs.push({ date, prog: "push", loc: "gym", pn: PROGS.push.name, ex, dur }); logs.sort((a, c) => a.date.localeCompare(c.date)); save("gymlog", logs); renderAll(); }, [date, ex, dur]);
 
@@ -205,7 +205,20 @@ const TH = /[\u0E00-\u0E7F]/;
     const edit = () => p.evaluate(() => { openHistoryEdit(logs.find(l => l.date === "2026-11-10")); return [DAY, !!draft.fromHist]; });
     assert.deepEqual(await edit(), ["2026-11-10", true]); await p.evaluate(() => cancelProg()); assert.deepEqual(await kept(p), FULLY, "cancel");
     await edit(); await p.evaluate(() => { draft.ex["incline-db"][0].reps = 9; doSave(); }); await p.waitForTimeout(200); assert.deepEqual(await kept(p), FULLY, "save"); assert.equal(await p.evaluate(() => logs.find(l => l.date === "2026-11-10").ex["incline-db"][0].reps), 9);
-    await p.evaluate(() => { DAY = "2026-11-17"; dayDraft(); save("gymdraft", draft); renderAll(); }); await p.reload(); await p.waitForFunction(() => typeof startPlanItem === "function" && DAY === TODAY && picked, null, { timeout: 8000 }); assert.deepEqual(await kept(p), FULLY, "reload");
+    await p.evaluate(() => { DAY = "2026-11-17"; dayDraft(); renderAll(); }); await p.reload(); await p.waitForFunction(() => typeof startPlanItem === "function" && DAY === TODAY && picked, null, { timeout: 8000 }); assert.deepEqual(await kept(p), FULLY, "reload");
+  });
+  await tc("A9 the day ends while the workout is put aside: next morning it is saved once, on its own date, and nothing is running", true, async p => {
+    await tick(p); await p.locator('#v-home [data-cd="2026-11-17"], #hdr-cal [data-cd="2026-11-17"]').first().click(); await p.evaluate(() => sessionStorage.setItem("t0", "2026-11-19T08:00:00"));
+    await p.reload(); await p.waitForFunction(() => typeof startPlanItem === "function" && TODAY === "2026-11-19" && logs.length); await p.waitForTimeout(500);
+    assert.deepEqual(await p.evaluate(() => [logs.map(l => [l.date, Object.values(l.ex)[0].length]), picked, Object.values(draft.ex || {}).flat().filter(r => r.ok).length, localStorage.getItem("draftstash")]), [[["2026-11-18", 5]], false, 0, null]);
+  });
+  await tc("A9 the empty workout survives a history edit and a reload; Undo never lands on the workout that came back", false, async p => {
+    await addLog(p, "2026-11-10", { "incline-db": [{ kg: 20, reps: 8 }] });
+    await p.evaluate(() => { startEmpty(); draft.extra = [{ id: "chest-press", n: "Chest Press Machine", s: 3, r: "8" }]; draft.ex = { "chest-press": [{ kg: 40, reps: 8, ok: true }] }; draft.day = TODAY; draft.prog = "free"; picked = true; cur = "free"; save("gymdraft", draft); openHistoryEdit(logs[0]); });
+    await p.reload(); await p.waitForFunction(() => typeof startPlanItem === "function" && picked && draft.fromHist); await p.evaluate(() => { delete PROGS.free; cancelProg(); });
+    assert.deepEqual(await p.evaluate(() => [picked, cur, draft.ex["chest-press"].length, localStorage.getItem("draftstash")]), [true, "free", 1, null]);
+    await p.evaluate(() => { undoGrp = new Map([["gymdraft", JSON.stringify({ prog: "push", day: "2026-11-10", fromHist: 1, ex: {} })]]); undoGrp.loud = true; undoShow(); undoRun(); });
+    assert.equal(await p.evaluate(() => JSON.parse(localStorage.draftstash)["2026-11-18"].draft.ex["chest-press"].length), 1);
   });
   await tc("A9 a workout logged late on a past day and today's keep apart; a day that ended is saved under its own date", true, async p => {
     await tick(p);
