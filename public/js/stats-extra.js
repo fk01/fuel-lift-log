@@ -114,7 +114,7 @@ function genBack(){const sh=document.getElementById("gen-sheet"),body=document.g
 document.getElementById("gen-sheet").addEventListener("click",ev=>{if(ev.target.id==="gen-sheet"||ev.target.closest("[data-gen-close]"))genBack()});
 /* ---------- 1RM calculator ---------- */
 Object.assign(EN,{"น้ำหนักมากสุดที่ยกได้ 1 ครั้ง":"The most you can lift once","คำนวณ 1RM":"1RM calculator","น้ำหนัก":"Weight","ครั้ง":"Reps","เหรียญรางวัล":"Badges","ปิด":"Close"});
-// your own best set per exercise (highest estimated 1RM), most recent exercises first: the calculator starts from real numbers
+// your own best set per exercise (highest estimated 1RM), strongest first: the calculator starts from real numbers
 function rmBests(n){const m=new Map();logs.slice().reverse().forEach(l=>Object.entries(l.ex||{}).forEach(([id,ss])=>ss.forEach(s=>{const kg=+s.kg||0,rp=Array.isArray(s.mini)&&s.mini.length>1?+s.mini[0]||0:+s.reps||0;if(s.ok===false||kg<=0||rp<1||rp>12)return;const o=kg*(1+rp/30),p=m.get(id);if(!p||o>p.o)m.set(id,{id,n:exName(id,l),kg,rp,o,d:l.date})})));
   return [...m.values()].sort((a,b)=>b.o-a.o).slice(0,n)}
 Object.assign(EN,{"จากสถิติของคุณ":"From your best sets"});

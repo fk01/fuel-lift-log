@@ -22,8 +22,8 @@
   // top bar: plain text labels "‹ Back" / "Finish" instead of icon buttons
   function topLabels() {
     const bk = document.getElementById("wo-back"), fin = document.querySelector("#wo-top .wt-fin");
-    if (bk && !bk.dataset.lbl) { bk.dataset.lbl = 1; bk.textContent = L("กลับ", "Back"); }
-    if (fin && !fin.dataset.lbl) { fin.dataset.lbl = 1; fin.textContent = L("จบ", "Finish"); }
+    if (bk && bk.dataset.lbl !== lang) { bk.dataset.lbl = lang; bk.textContent = L("กลับ", "Back"); bk.setAttribute("aria-label", L("กลับหน้าวันนี้", "Back to Today")); }
+    if (fin && fin.dataset.lbl !== lang) { fin.dataset.lbl = lang; fin.textContent = L("จบ", "Finish"); fin.setAttribute("aria-label", t("จบและบันทึก")); }   // again after a language switch
   }
 
   function listify() {
@@ -66,8 +66,9 @@
     const pos = document.getElementById("wt-pos"); if (pos && ex.length && pos.textContent !== woPosTxt(ex.length)) pos.textContent = woPosTxt(ex.length);
     let f = document.getElementById("wl-fin");
     if (!all) { f?.remove(); return; }
-    if (f && f.previousElementSibling === b) return;
-    f?.remove(); f = document.createElement("div"); f.id = "wl-fin"; f.className = "wl-fin";
+    const key = lang + (hist() ? "h" : "");
+    if (f && f.previousElementSibling === b && f.dataset.k === key) return;
+    f?.remove(); f = document.createElement("div"); f.id = "wl-fin"; f.className = "wl-fin"; f.dataset.k = key;
     f.innerHTML = `<b>${L("ครบทุกเซ็ตแล้ว", "All sets done")}</b><button type="button" class="btn primary">${hist() ? L("บันทึก", "Save") : L("จบ workout", "Finish workout")}</button>`;
     f.querySelector("button").addEventListener("click", () => document.getElementById("save-w").click());
     b.after(f);

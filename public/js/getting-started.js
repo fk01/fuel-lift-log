@@ -48,20 +48,21 @@
     if (typeof PROFILE === "undefined" || !PROFILE || logs.length) return;   // only a new account's very first workout
     const card = document.querySelector("#exs > .ex.pg-on"); if (!card || !card.getBoundingClientRect().height) return;
     if (!tips.scrolled) { tips.scrolled = 1; try { (typeof appScroll === "function" && appScroll() || document.scrollingElement).scrollTop = 0; } catch (e) {} setTimeout(tips, 250); return; }   // top bar + card in view first
+    const now = () => document.querySelector("#exs > .ex.pg-on") || card;   // cards can be rebuilt while a tip is open: look the control up at each step
     const line = card.querySelector(".sets .st-val");   // list layout: the set line opens the set sheet (kg/reps boxes hidden, mock tab 75)
-    const kg = line || card.querySelector('.sets [data-pad="kg"]') || card.querySelector(".sets .mk-pill") || card.querySelector(".sets");
-    const tick = card.querySelector(".sets .st-num") || card.querySelector(".sets label");   // the set number is how a set is finished (tick-left.js)
-    const fin = document.querySelector("#wo-top .wt-fin");
+    const kg = () => now().querySelector(".sets .st-val") || now().querySelector('.sets [data-pad="kg"]') || now().querySelector(".sets .mk-pill") || now().querySelector(".sets");
+    const tick = () => now().querySelector(".sets .st-num") || now().querySelector(".sets label");   // the set number is how a set is finished (tick-left.js)
+    const fin = () => document.querySelector("#wo-top .wt-fin");
     const ov = document.createElement("div"); ov.className = "gs-tips"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", L("วิธีใช้", "How it works"));
     // one tip at a time, in the words the buttons really use; tap = next, ✕ = stop
     const steps = [
       [kg, line ? L("แตะเซ็ต ใส่น้ำหนักกับจำนวนครั้งที่ทำได้", "Tap a set to enter the weight & reps you did") : L("ใส่น้ำหนักกับจำนวนครั้งที่ทำได้", "Type the weight & reps you did"), true],
       [tick, L("เล่นจบเซ็ตแล้ว แตะเลขเซ็ตนี้ จับเวลาพักให้เอง", "Finished a set? Tap its number and the rest timer starts"), true],
       [fin, L("ครบทุกท่าแล้ว กด “จบ” ตรงนี้", "Done with everything? Tap “Finish” here"), true],
-    ].filter(s => s[0]);
+    ].filter(s => s[0]());
     let i = 0; const end = () => { ls.set("tip-wo", "1"); document.querySelectorAll(".gs-hi").forEach(x => x.classList.remove("gs-hi")); ov.remove(); };
     const step = () => {
-      const [el, txt] = steps[i], r = el.getBoundingClientRect(), last = i === steps.length - 1;
+      const [find, txt] = steps[i], r = (find() || now()).getBoundingClientRect(), last = i === steps.length - 1;
       const below = r.bottom + 180 < innerHeight, left = Math.min(Math.max(16, r.left - 20), innerWidth - 296), ax = Math.min(248, Math.max(16, r.left + r.width / 2 - left));   // tail points at the control
       ov.innerHTML = `<span class="gs-ring sel" style="top:${r.top - 4}px;left:${r.left - 4}px;width:${r.width + 8}px;height:${r.height + 8}px"></span>
         <div class="gs-bub gs-one${below ? " up" : ""}" style="${below ? `top:${r.bottom + 16}px` : `bottom:${innerHeight - r.top + 16}px`};left:${left}px;--ax:${ax.toFixed(0)}px"><p>${txt}</p>
@@ -83,7 +84,8 @@
     v.classList.toggle("st-empty", empty);
     let e = v.querySelector(".gs-stats");
     if (!empty) { e?.remove(); return; }
-    if (!e) { e = document.createElement("div"); e.className = "gs-stats";
+    if (e && e.dataset.l !== lang) { e.remove(); e = null; }   // language switched
+    if (!e) { e = document.createElement("div"); e.className = "gs-stats"; e.dataset.l = lang;
       e.innerHTML = `<b>${L("กราฟจะขึ้นหลังเล่น workout แรก", "Your charts appear after your first workout")}</b><small>${L("ทุกเซ็ตที่บันทึกจะกลายเป็นวอลุ่ม, 1RM และกล้ามที่ได้เล่นในหน้านี้", "Every set you log turns into volume, 1RM and muscles worked here")}</small><button type="button" class="gs-gotrain">▶ ${L("ไปที่ Train", "Go to Train")}</button>`;
       e.querySelector(".gs-gotrain").addEventListener("click", () => { location.hash = "gym"; });
       const s = v.querySelector(".st-pane[data-pane=\"train\"]") || v.firstElementChild; s.before(e); }

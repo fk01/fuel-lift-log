@@ -156,6 +156,49 @@ const TH = /[\u0E00-\u0E7F]/;
     await p.evaluate(() => openRun()); await p.click("#run-save"); assert.doesNotMatch(await p.locator("#run-need").innerText(), TH);
   });
 
+  await tc("A7 backfill on a logged day keeps the untouched sets whole (rounds, their weights) and never ticks what was not done", false, async p => {
+    const S = [{ kg: 40, reps: 8, mini: [5, 3], miniKg: [40, 35] }, { kg: 40, reps: 9, mini: [6, 3], rir: 1 }];
+    await addLog(p, "2026-11-10", { "incline-db": [{ kg: 20, reps: 8 }] }); await addLog(p, "2026-11-17", { "chest-press": S });
+    const open = async () => { await p.evaluate(() => { location.hash = "home"; DAY = "2026-11-17"; renderAll(); }); await p.waitForTimeout(200); await p.click("[data-hqback]"); await p.click('#gen-body [data-bk="push"]'); await p.waitForTimeout(200); };
+    const saved = () => p.evaluate(() => logs.find(l => l.date === "2026-11-17").ex);
+    await open(); assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('[data-bfck][aria-pressed="true"]')].map(x => x.closest("[data-bfe]").dataset.bfe)), ["chest-press"], "only what was logged is ticked");
+    await p.click("[data-bfsave]"); assert.deepEqual(await saved(), { "chest-press": S }, "nothing changed, nothing lost");
+    await open(); await p.fill('[data-bfe="chest-press"] [data-bfrp="0"]', "10"); await p.click("[data-bfsave]"); assert.deepEqual((await saved())["chest-press"], [{ kg: 40, reps: 10 }, S[1]], "only the edited set is rewritten");
+    await open(); await p.fill("[data-bfdate]", "2026-11-10"); await p.waitForTimeout(200);
+    assert.deepEqual(await p.evaluate(() => [...document.querySelectorAll('[data-bfck][aria-pressed="true"]')].map(x => x.closest("[data-bfe]").dataset.bfe)), ["incline-db"], "another day starts from its own log");
+  });
+
+  await tc("A7 same program at two places = two rows; cardio of a deleted program is still listed", false, async p => {
+    await p.evaluate(() => { Object.keys(PROGS).forEach(k => { if (PROGS[k].tag === "run") delete PROGS[k]; }); DAY = "2026-11-17"; food[DAY] = { done: {}, tags: { run: true, runData: { km: 5, sec: 1800 } } }; location.hash = "home"; renderAll(); }); await p.waitForTimeout(300);
+    assert.match(await p.locator(".hqq-train").innerText(), /วิ่ง[\s\S]*5 km/); await p.click("[data-hqback]");
+    const subs = await p.evaluate(() => [...document.querySelectorAll("[data-bk]")].filter(x => PROGS[x.dataset.bk].name === PROGS.push.name).map(x => x.querySelector("small").textContent)); assert.ok(subs.length === 2 && subs[0] !== subs[1], JSON.stringify(subs));
+  });
+
+  await tc("A9 a finished workout stores its minutes for the summary; a clock left on for hours does not count", true, async p => {
+    const dur = min => p.evaluate(min => { draft.ex = { "chest-press": [{ kg: 40, reps: 8, ok: true }] }; draft.t0 = Date.now() - min * 6e4; return newWorkoutRecord(TODAY, "push").dur; }, min);
+    assert.ok(Math.abs(await dur(52) - 3120) < 5); assert.equal(await dur(600), undefined);
+  });
+
+  await tc("A9 looking at a past day and back: the running workout resumes with its sets", true, async p => {
+    await p.evaluate(() => { draft.ex["chest-press"].forEach(r => { r.kg = 40; r.reps = 8; r.ok = true; }); save("gymdraft", draft); location.hash = "home"; }); await p.waitForTimeout(300);
+    const was = await p.locator(".vk-res small").innerText(); assert.doesNotMatch(was, /^0/);
+    for (const day of ["2026-11-17", "2026-11-16"]) { await p.locator(`#v-home [data-cd="${day}"], #hdr-cal [data-cd="${day}"]`).first().click(); await p.waitForTimeout(200); assert.equal(await p.locator(".vk-res").count(), 0); }
+    await p.locator("[data-backtoday]:visible").first().click(); await p.waitForTimeout(300); assert.equal(await p.locator(".vk-res small").innerText(), was);
+    assert.equal(await p.evaluate(() => JSON.parse(localStorage.gymdraft).ex["chest-press"].every(r => r.ok)), true, "stored as well");
+  });
+
+  await tc("A10 the program sheet shows the rounds too", false, async p => {
+    await addLog(p, "2026-11-18", { "chest-press": [{ kg: 40, reps: 8, mini: [5, 3], miniKg: [40, 35] }] }); await p.evaluate(() => { location.hash = "gym"; }); await p.waitForTimeout(400); await p.evaluate(() => { const c = document.querySelector("[data-twcard]"); c.dataset.twcard = "push"; c.click(); }); await p.waitForTimeout(300);
+    assert.match(await p.locator("#gen-body .tw-tbs").innerText(), /35–40\s*5\+3/);
+  });
+
+  await tc("A14 switching with the real button: workout bar, finish card and empty Stats follow", true, async p => {
+    await p.evaluate(() => { sessEx().forEach(e => { draft.ex[e.id] = [{ kg: 20, reps: 8, ok: true }]; }); renderEx(); updWoBar(); location.hash = "stats"; }); await p.waitForTimeout(300);
+    assert.match(await p.locator(".gs-stats").innerText(), TH); await p.evaluate(() => { location.hash = "more"; }); await p.click('[data-act="lang"]'); await p.waitForTimeout(300);
+    const got = await p.evaluate(() => ["#wo-back", "#wo-top .wt-fin", "#wl-fin", ".gs-stats"].map(s => { const e = document.querySelector(s); return e.textContent + (e.getAttribute("aria-label") || ""); })); got.forEach(x => assert.doesNotMatch(x, TH));
+    assert.match(got[1], /^Finish/);
+  });
+
   await b.close(); srv.close();
   if (fails.length) { console.error("review6 failed:", fails.join(", ")); process.exit(1); }
   console.log("review6: all ok");

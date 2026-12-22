@@ -17,9 +17,10 @@
 
   // "Log a missed workout" on a past day: pick the program, then the same back-date sheet the program page uses
   function backPick() {
-    const seen = new Set(), ks = Object.keys(PROGS).filter(k => { const P = PROGS[k], ok = k !== "free" && (isCardio(P) || (P.ex || []).length) && !seen.has(P.name); if (ok) seen.add(P.name); return ok; });
+    const at = k => { const l = locOf(PROGS[k]); return l === "*" ? "" : l; }, seen = new Set(), ks = Object.keys(PROGS).filter(k => { const P = PROGS[k], id = P.name + "|" + at(k), ok = k !== "free" && (isCardio(P) || (P.ex || []).length) && !seen.has(id); if (ok) seen.add(id); return ok; });   // the same program at another place is its own row
+    const sub = k => { let pl = ""; try { pl = at(k) ? t(locById(at(k)).name) : ""; } catch (e) {} return [isCardio(PROGS[k]) ? L("คาร์ดิโอ", "Cardio") : nU(PROGS[k].ex.length, "ท่า"), pl].filter(Boolean).join(" · "); };
     if (!ks.length) { toast(L("ยังไม่มีโปรแกรม สร้างในแท็บออกกำลังก่อน", "No programs yet. Create one in the Train tab first")); return; }
-    openGen(`${L("วันนั้นเล่นอะไร", "What did you do?")} · ${thDate(DAY, { day: "numeric", month: "short" })}`, `<div class="pm-menu">${ks.map(k => `<button type="button" class="menu-row" data-bk="${esc(k)}"><span class="mt"><b>${esc(PROGS[k].name)}</b><small>${isCardio(PROGS[k]) ? L("คาร์ดิโอ", "Cardio") : `${nU(PROGS[k].ex.length, "ท่า")}`}</small></span><span class="mc">›</span></button>`).join("")}</div>`,
+    openGen(`${L("วันนั้นเล่นอะไร", "What did you do?")} · ${thDate(DAY, { day: "numeric", month: "short" })}`, `<div class="pm-menu">${ks.map(k => `<button type="button" class="menu-row" data-bk="${esc(k)}"><span class="mt"><b>${esc(PROGS[k].name)}</b><small>${esc(sub(k))}</small></span><span class="mc">›</span></button>`).join("")}</div>`,
       b => b.querySelectorAll("[data-bk]").forEach(x => x.addEventListener("click", () => { const k = x.dataset.bk; closeGen(); if (isCardio(PROGS[k])) openCardio(k); else wgBackfill(k); })));
   }
 
@@ -44,10 +45,13 @@
     const rest = !ks.length && typeof dayMode === "function" && dayMode() === "rest";
     let tHtml = train.map(tRow).join("");
     // a day that has passed shows what was really done (its log), never today's queue with a Start button
+    // cardio logged with a program that was deleted since: the calendar counts it, so it is listed too
+    const lost = () => { const tg = fsOf(DAY), has = q => Object.keys(PROGS).some(k => isCardio(PROGS[k]) && PROGS[k].tag === q), row = (id, n, v) => ({ id, n, sub: cxTxt(id, v).replace(/^✓ /, "") });
+      return [tg.run && !has("run") && row("run", L("วิ่ง", "Run"), { ...(tg.runData || {}), loc: tg.runLoc }), tg.bad && !has("bad") && row("bad", L("แบดมินตัน", "Badminton"), { loc: tg.badLoc }), ...Object.keys(tg.cx || {}).filter(k => tg.cx[k] && !PROGS[k]).map(k => row(k, L("คาร์ดิโอ", "Cardio"), tg.cx[k] === true ? {} : tg.cx[k]))].filter(Boolean); };
     const past = DAY < TODAY, did = past ? [
       ...logs.filter(l => l.date === DAY).map(l => { const s = Object.values(l.ex || {}).flat(), v = Math.round(s.reduce((a, x) => a + setVol(x), 0));
-        return { id: l.prog, n: l.pn || progName(l.prog), sub: [`${s.length} ${t("เซ็ต")}`, v ? `${N(v)} kg` : "", l.dur ? `${Math.max(1, Math.round(l.dur / 60))} ${t("นาที")}` : ""].filter(Boolean).join(" · ") }; }),
-      ...Object.keys(PROGS).filter(k => isCardio(PROGS[k]) && cxGet(k)).map(k => ({ id: k, n: PROGS[k].name, sub: cxTxt(k, cxGet(k)).replace(/^✓ /, "") }))] : [];
+        return { id: l.prog, n: l.pn || progName(l.prog), sub: [nU(s.length, "เซ็ต"), v ? `${N(v)} kg` : "", l.dur ? `${Math.max(1, Math.round(l.dur / 60))} ${t("นาที")}` : ""].filter(Boolean).join(" · ") }; }),
+      ...Object.keys(PROGS).filter(k => isCardio(PROGS[k]) && cxGet(k)).map(k => ({ id: k, n: PROGS[k].name, sub: cxTxt(k, cxGet(k)).replace(/^✓ /, "") })), ...lost()] : [];
     if (past) tHtml = (did.map(i => `<div class="hqq-tr done"><span class="hqq-mid"><span><b>${esc(i.n)}</b></span><small>${esc(i.sub)}</small></span><span class="hqq-ok">✓</span></div>`).join("")
         || `<div class="hqq-tr"><span class="hqq-mid"><b>${L("ไม่ได้ออกกำลัง", "No workout")}</b></span></div>`)
       + `<button type="button" class="hqq-other" data-hqback>+ ${L("บันทึกย้อนหลัง", "Log a missed workout")}</button>`;

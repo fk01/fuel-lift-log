@@ -99,7 +99,7 @@ function renderEx(){
 function exHistory(id){const u=uOf(id);
   const all=logs.filter(l=>l.ex[id]&&l.ex[id].length&&logLoc(l)===workoutLoc()),h=all.slice(-1);   // latest only; the rest lives in the chart
   if(!h.length)return"";
-  return `<details class="log"><summary>${t("ประวัติ")} (${all.length})</summary><button class="btn sm" data-chart="${id}" style="margin-top:6px">📈 ${t("ดูกราฟ")}</button><table>${h.map(l=>`<tr><td>${thDate(l.date,{day:"numeric",month:"short"})}</td><td>${l.ex[id].map(s=>setTxt(s,u)).join(" · ")} ${u}</td><td>${t("สูงสุด")} ${toDisp(best(l.ex[id]),u)}</td></tr>`).join("")}</table></details>`;
+  return `<details class="log"><summary>${t("ประวัติ")} (${all.length})</summary><button class="btn sm" data-chart="${id}" style="margin-top:6px">📈 ${t("ดูกราฟ")}</button><table>${h.map(l=>`<tr><td>${thDate(l.date,{day:"numeric",month:"short"})}</td><td>${l.ex[id].map(s=>esc(setTxt(s,u))).join(" · ")} ${u}</td><td>${t("สูงสุด")} ${toDisp(best(l.ex[id]),u)}</td></tr>`).join("")}</table></details>`;
 }
 function historySetsTable(log){
   return `<table>${Object.entries(log.ex).map(([id,sets])=>`<tr><td>${esc(exName(id,log))}</td><td>${sets.map(s=>`${esc(setTxt(s,uOf(id)))}${s.rir!=null&&isFinite(+s.rir)?` <small class="r5-rir">RIR ${+s.rir}</small>`:""}`).join(" · ")} ${uOf(id)}</td></tr>`).join("")}</table>`;
@@ -255,7 +255,9 @@ function newWorkoutRecord(day,prog){
   all.forEach(e=>{const s=(draft.ex[e.id]||[]).filter(r=>r.ok&&r.reps!=="").map(r=>({kg:+(r.kg??0),reps:+r.reps,...(Array.isArray(r.mini)&&r.mini.length>1&&r.mini.reduce((x,y)=>x+y,0)===+r.reps?{mini:r.mini.slice()}:{}),...(miniKgOk(r)?{miniKg:r.miniKg.slice()}:{}),...(r.rir!=null&&r.rir!==""&&isFinite(+r.rir)?{rir:+r.rir}:{})}));if(s.length)ex[e.id]=s});   // rest-pause rounds (rest-pause.js) ride along only while they still add up to reps
   const names={};all.forEach(e=>{if(ex[e.id])names[e.id]=e.n});
   const memo={};Object.entries(draft.memo||{}).forEach(([k,v])=>{if(ex[k]&&v.trim())memo[k]=v.trim()});const note=(draft.note||"").trim();
-  const rec={date:day,prog,ex,names,loc:draft.loc||curLoc};if(PROGS[prog]&&PROGS[prog].name)rec.pn=PROGS[prog].name;if(day===TODAY)rec.at=Date.now();if(Object.keys(memo).length)rec.memo=memo;if(note)rec.note=note;
+  const rec={date:day,prog,ex,names,loc:draft.loc||curLoc};if(PROGS[prog]&&PROGS[prog].name)rec.pn=PROGS[prog].name;if(day===TODAY)rec.at=Date.now();
+  {const s=day===TODAY&&draft.t0?Math.round((Date.now()-draft.t0)/1e3):0;if(s>=60&&s<=144e2)rec.dur=s}   // seconds on the workout clock (Today's summary shows it); a session left open for hours is not a duration
+  if(Object.keys(memo).length)rec.memo=memo;if(note)rec.note=note;
   return rec;
 }
 function historyTargetIndex(entries,day,prog){

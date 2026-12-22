@@ -54,8 +54,9 @@ ${next.m.swapped ? `<span class="en-sw">${L("เปลี่ยนแล้ว �
   function openSwap(id) {
     const d = fs(), orig = MEALS.find(m => m.id === id); if (!orig) return;
     const cur = d.swap && d.swap[id], opts = MEALS.filter(m => !m.vit && m.id !== id && (m.items || []).length), ideas = mealIdeas(orig, 5);   // a meal without foods is only a target: nothing to swap to
-    let pick = typeof cur === "string" ? cur : cur ? "own" : null;
-    const own = cur && typeof cur === "object" ? { ...cur } : { name: "", k: "", p: "" };   // a copy: Cancel must leave the saved swap alone
+    const dish = cur && typeof cur === "object" ? ideas.findIndex(x => x.key === cur.name && x.k === cur.k) : -1;   // an example dish picked before stays selected
+    let pick = typeof cur === "string" ? cur : dish >= 0 ? "i" + dish : cur ? "own" : null;
+    const own = cur && typeof cur === "object" && dish < 0 ? { ...cur } : { name: "", k: "", p: "" };   // a copy: Cancel must leave the saved swap alone
     const mc = m => [+m.k > 0 ? `${m.k} kcal` : "", +m.p > 0 ? `P ${m.p}` : ""].filter(Boolean).join(" · ");
     const draw = () => openGen(`${L("เปลี่ยน", "Swap")} ${esc(t(orig.name))} · ${L("วันนี้", "today")}`, `<div class="msw">
       <p class="msw-note">${L("เปลี่ยนแค่วันนี้ พรุ่งนี้กลับเป็นเมนูในแผนเอง", "Today only — tomorrow it's back to your plan")}</p>
@@ -70,7 +71,7 @@ ${next.m.swapped ? `<span class="en-sw">${L("เปลี่ยนแล้ว �
       b.querySelector("[data-sw-back]")?.addEventListener("click", () => { put(null); toast(L("กลับเป็นเมนูในแผนแล้ว", "Back to the plan's meal")); });
       b.querySelector("[data-sw-save]").addEventListener("click", () => { keep();
         if (pick === "own") { if (!own.name) { toast(L("ใส่ชื่อเมนูก่อน", "Name it first")); b.querySelector("#sw-n")?.focus(); return; } put({ name: own.name, k: Math.max(0, Math.round(+own.k || 0)), p: Math.max(0, Math.round(+own.p || 0)), items: [own.name] }); }
-        else if (/^i\d$/.test(pick)) { const x = ideas[+pick.slice(1)]; put({ name: x.n, k: x.k, p: x.p, items: [x.n] }); }
+        else if (/^i\d$/.test(pick)) { const x = ideas[+pick.slice(1)]; put({ name: x.key, k: x.k, p: x.p, items: [x.key] }); }
         else put(pick);
         toast("✓ " + L("เปลี่ยนเมนูวันนี้แล้ว", "Swapped for today")); });
     });
