@@ -39,6 +39,7 @@
     const s = document.getElementById("bg-sum"); if (s) s.textContent = summary();
   }
   const nameOf = c => c === "photo" ? `${L("รูปของฉัน", "Your photo")} · ${L(...STYLES.find(s => s[0] === pref.style).slice(1))}` : L("พื้นเรียบ", "Plain");
+  window.bgSum = () => { const s = document.getElementById("bg-sum"); if (s) s.textContent = summary(); };   // language switch (app.js langRest)
   const summary = () => { const n = Object.keys(pref.tabs).filter(k => TABS.some(t => t[0] === k)).length; /* ignore a saved override for a tab that no longer exists (e.g. stats) */ return nameOf(pref.def) + (pref.def !== "tab" && pref.def !== "none" && pref.def !== "photo" ? ` · ${L("ทุกแท็บ", "every tab")}` : "") + (n ? ` · +${n} ${L("แท็บ", n > 1 ? "tabs" : "tab")}` : ""); };
 
   /* ---------- manga filter (same recipe as the mockup: local contrast → dodge sketch → ink / screentone) ---------- */

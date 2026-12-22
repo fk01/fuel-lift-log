@@ -1,0 +1,95 @@
+/* review6.css — full review round 2 (mock tab 84, items A1–A14). Loaded last via data-io.js.
+   Doubled ids beat the older one-id !important layers. Colours come from the app's tokens. */
+
+/* A1 — workout bar (time + Finish) stays on screen; big Finish once every set is done */
+html:root body #v-gym#v-gym #wo-top#wo-top:not([hidden]){position:sticky!important;top:-12px!important;z-index:20!important;margin:0 -16px 8px!important;padding:8px 16px!important;border-radius:0!important;background:rgb(11 12 14)!important}
+html:root body.wo-focus #step3{scroll-margin-top:76px}
+html:root body.wo-focus #exs>.ex{scroll-margin-top:76px}
+html:root body #v-gym .wl-fin{display:grid;gap:12px;margin:16px 0 0;padding:16px;border-radius:12px;background:rgb(var(--c-fg-rgb) / .06);text-align:center;scroll-margin:96px}
+html:root body #v-gym .wl-fin>b{font:700 17px/24px var(--f-body);color:var(--c-white,#fff)}
+html:root body #v-gym#v-gym .wl-fin .btn.primary{width:100%!important;min-height:56px!important;border:0!important;border-radius:12px!important;background:var(--c-accent)!important;color:#111!important;font:700 17px/24px var(--f-body)!important;box-shadow:none!important}
+
+/* A2 — ⇄ sheet: group headings inside the picture grid */
+html:root body #gen-sheet#gen-sheet .rp-list>.rp-h{grid-column:1/-1;margin:8px 0 0;font:700 15px/20px var(--f-body);color:var(--c-white,#fff)}
+html:root body #gen-sheet#gen-sheet .rp-list>.rp-h:first-child{margin-top:0}
+
+/* A3 — run sheet: what is missing */
+#run-modal .run-need{margin:0;font:400 14px/20px var(--f-body);color:var(--c-accent)}
+html:root body #run-modal#run-modal .run-f label.need input{outline:2px solid var(--c-accent)!important;outline-offset:4px;border-radius:4px!important}
+
+/* A5 — example dishes for a meal that only has a target */
+html:root body #v-food .en-idea{display:grid;gap:4px;margin-top:12px}
+html:root body #v-food .en-idea>small{font:400 13px/18px var(--f-body);color:var(--c-muted)}
+html:root body #v-food .en-idea>span{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font:400 14px/20px var(--f-body);color:var(--c-fg)}
+html:root body #v-food .en-idea b{font-weight:400;min-width:0}
+html:root body #v-food .en-idea i{flex:none;font-style:normal;font-size:13px;color:var(--c-muted);font-variant-numeric:tabular-nums}
+html:root body #gen-sheet#gen-sheet .msw-h{margin:8px 0 0;font:700 15px/20px var(--f-body);color:var(--c-white,#fff)}
+
+/* A8 — 16px inside every card, sheets one width, nothing past the edge */
+html:root body #v-food#v-food .en-row .en-line{padding-left:16px!important;padding-right:16px!important}
+html:root body #v-food#v-food .en-row .en-more{padding-left:16px!important;padding-right:16px!important}
+html:root body #v-home#v-home#v-home .hq-bmi{padding:16px!important}
+html:root body #pm-modal#pm-modal:not([hidden]){grid-template-columns:minmax(0,1fr)!important}
+html:root body.tx-gen:has(#gen-sheet:not([hidden])) #tx-bar#tx-bar{background:#181818!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;border-top:1px solid rgb(var(--c-fg-rgb) / .12)!important;box-shadow:none!important}
+html:root body.tx-gen:has(#gen-sheet:not([hidden])) #tx-bar#tx-bar .tx-btns{display:flex!important;align-items:center!important;justify-content:space-between!important;gap:12px!important;max-width:528px;margin:0 auto}
+html:root body.tx-gen:has(#gen-sheet:not([hidden])) #tx-bar#tx-bar .btn:not(.primary){min-height:48px!important;padding:0 4px!important;background:none!important;border:0!important;color:rgb(var(--c-fg-rgb) / .75)!important;font:400 15px/20px var(--f-body)!important}
+html:root body.tx-gen:has(#gen-sheet:not([hidden])) #tx-bar#tx-bar .btn.primary{flex:0 1 200px!important;width:auto!important;min-height:48px!important;padding:0 20px!important;border:0!important;border-radius:12px!important;background:var(--c-accent)!important;color:#111!important;font:700 17px/24px var(--f-body)!important}
+html:root body.tx-gen:has(#gen-sheet:not([hidden])) #tx-bar#tx-bar .btn.primary:disabled{background:#2f3237!important;color:var(--c-muted)!important}
+
+/* A9 — Today: resume, and what was done */
+html:root body #v-home .vk-pl small{font:400 14px/20px var(--f-body);color:inherit;opacity:.8}
+html:root body #v-home#v-home#v-home#v-home .vk-pl.vk-more{background:none!important;border:1px solid rgb(var(--c-fg-rgb) / .24)!important;color:var(--c-fg)!important;box-shadow:none!important}
+html:root body #v-home .vk-sum{display:grid;gap:12px;margin-bottom:8px;padding-bottom:12px;border-bottom:1px solid rgb(var(--c-fg-rgb) / .12)}
+html:root body #v-home .vk-sh{margin:0;font:400 17px/24px var(--f-body);color:var(--c-fg)}
+html:root body #v-home .vk-sh>span{color:var(--c-accent);font-weight:700}
+html:root body #v-home .vk-sh b{color:var(--c-white,#fff);font-weight:700}
+html:root body #v-home .vk-sn{display:flex;gap:24px}
+html:root body #v-home .vk-sn>span{display:flex;align-items:baseline;gap:4px}
+html:root body #v-home .vk-sn b{font:700 21px/28px var(--f-body);color:var(--c-white,#fff);font-variant-numeric:tabular-nums}
+html:root body #v-home .vk-sn small{font:400 14px/20px var(--f-body);color:var(--c-muted)}
+html:root body #v-home .vk-sa{display:flex;gap:24px;margin:-8px 0}
+html:root body #v-home .vk-sa button{min-height:44px;min-width:44px;text-align:left;padding:0;border:0;background:none;color:var(--c-accent);font:700 15px/20px var(--f-body);cursor:pointer}
+
+/* A10 — history: the date chip shows the whole date */
+html:root body #v-stats#v-stats #sessions .actions{flex-wrap:wrap}
+html:root body #v-stats#v-stats #sessions .actions label{flex:none}
+html:root body #v-stats#v-stats #sessions .actions input[data-mv]{width:8.5em!important;min-width:8.5em!important;font-size:14px!important}
+
+/* A11 — week card with nothing logged yet */
+#sessions .r5-wk-0{margin:0;display:grid;gap:4px}
+#sessions .r5-wk-0 b{font-size:17px;line-height:24px;color:#fff}
+#sessions .r5-wk-0 small{font-size:14px;line-height:20px;color:#a3a5a8}
+
+/* A12 — first-workout tips, one at a time */
+.gs-tips:has(.gs-one){background:none}
+html:root body .gs-tips .gs-ring{position:absolute;border-radius:12px;box-shadow:0 0 0 200vmax rgb(var(--c-black-rgb) / .72)!important;outline:2px solid var(--c-accent);pointer-events:none}
+.gs-bub.gs-one{width:280px;max-width:calc(100vw - 32px);box-sizing:border-box;padding:16px 16px 8px;border-radius:12px;box-shadow:none;font:400 17px/24px var(--f-body)}
+.gs-bub.gs-one p{margin:0}
+.gs-nav{display:flex;align-items:center;gap:8px;margin-top:8px}
+.gs-nav small{margin-right:auto;font:400 14px/20px var(--f-body);opacity:.7}
+.gs-nav button{min-height:44px;padding:0 12px;border:0;background:none;color:inherit;font:400 15px/20px var(--f-body);cursor:pointer}
+.gs-nav .gs-nx{padding:0 16px;border-radius:12px;background:var(--c-accent);color:#111;font-weight:700}
+
+/* A13 — Ask AI closes the page; out of the way while a workout runs */
+.ai-slot{margin-top:16px}
+#v-gym#v-gym.picking>.ai-slot{display:block}
+body.wo-focus #v-gym#v-gym>.ai-slot{display:none}
+
+/* A14 — 1RM from your own sets */
+#gen-body .rm-h{margin:0;font:400 14px/20px var(--f-body);color:var(--c-muted)}
+#gen-body .rm-b{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+#gen-body .rm-b button{display:grid;gap:4px;min-height:56px;padding:8px 12px;border:0;border-radius:12px;background:rgb(var(--c-fg-rgb) / .06);color:var(--c-fg);text-align:left;font:inherit;cursor:pointer}
+#gen-body .rm-b b{font:700 14px/20px var(--f-body);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#gen-body .rm-b small{font:400 13px/18px var(--f-body);color:var(--c-muted)}
+#gen-body .rm-b button[aria-pressed="true"]{background:var(--c-accent);color:#111}
+#gen-body .rm-b button[aria-pressed="true"] small{color:#3a2f00}
+
+/* also from the review: 44px target, and messages that never cover each other or the keypad */
+html body #exs .mk-t .r5-up:not(.on){min-height:44px;border-radius:12px}
+body:has(.undo-bar:not([hidden])) .toast{margin-bottom:64px}
+body:has(#pad:not([hidden])) .toast{top:calc(16px + env(safe-area-inset-top,0px))!important;bottom:auto!important;margin:0}
+html:root body #v-home .vk-pl.vk-res{margin-bottom:8px}
+
+/* touch targets on the screens changed above */
+html:root body #v-home .hqq-other,html:root body #gen-sheet .rm-t+.btn,html:root body #gen-sheet #rm-out~.btn{min-height:44px!important}
+html:root body #v-gym #locpick#locpick .pl-acts .pl-add-main[data-late]{min-height:44px;color:rgb(var(--c-fg-rgb) / .75)!important}

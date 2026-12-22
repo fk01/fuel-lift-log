@@ -37,9 +37,10 @@ const srv = http.createServer((q, r) => {
     assert.ok(await p.locator("#onb .onb-q span").count() >= 2, "rotation shown");
     await p.locator('#onb [data-onb="go"]').click(); await p.waitForTimeout(1500);
     assert.equal(await p.evaluate(() => picked), true, "first workout started");
-    assert.ok(await p.locator(".gs-tips .gs-bub").count() >= 2, "speech bubbles");
+    assert.equal(await p.locator(".gs-tips .gs-bub").count(), 1, "one tip at a time (review round 2, A12)"); await p.locator("[data-gsn]").click();
     assert.match((await p.locator(".gs-tips").innerText()), /Tap its number|แตะเลขเซ็ต/, "tip points at the set number (review round 1)");
-    await p.locator(".gs-tips").click(); await p.waitForTimeout(100);
+    await p.locator("[data-gsn]").click(); assert.match(await p.locator(".gs-tips").innerText(), /“จบ”|“Finish”/, "last tip uses the button's own word");
+    await p.locator("[data-gsn]").click(); await p.waitForTimeout(100);
     const hints = await p.evaluate(() => [...document.querySelectorAll("#exs>.ex")].map((c, i) => ({ first: !!c.querySelector(".mk-first"), bw: allowsBlankWorkoutWeight(sessEx()[i]), txt: (c.querySelector(".mk-first") || {}).textContent || "" })));
     assert.ok(hints.some(h => h.first), "first-weight hint on a weighted exercise (N6)");
     hints.forEach(h => { assert.equal(h.first, !h.bw, "hint only where a weight is picked"); if (h.first) assert.match(h.txt, /2/, "hint says ~2 reps left"); });

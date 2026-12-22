@@ -3,7 +3,7 @@
 /* ---------- cloud sync ---------- */
 let col=null,dirty=new Set(),syncT=null,syncing=false,syncedLogs={};
 const logId=l=>`g-${l.date}-${l.prog}`;
-function syncMsg(t){document.getElementById("sync").textContent=t}
+function syncMsg(k){const e=document.getElementById("sync");e.dataset.k=k;e.textContent=t(k)}   // k = the Thai text; kept so a language switch can redo it
 let foodDirty=new Set();
 function markDirty(k){if(k==="mealcheck")foodDirty.add(DAY);if(!col)return;dirty.add(k);clearTimeout(syncT);syncT=setTimeout(flush,800)}
 async function flush(){
@@ -20,15 +20,15 @@ async function flush(){
       if(k==="body")await col.doc("body").set({list:BODY});
       if(k==="restcfg"||k==="gymdraft"||k==="progs"||k==="unit"||k==="exlib"||k==="mealplan"||k==="rech"||k==="profile"||k==="sched")await col.doc("settings").set({restCfg,draft,progs:PROGS,locs:LOCS,lib:EXLIB,progsRev,unit,scheme:SCHEME,...(MP?{mealplan:MP}:{}),rech:REC_USER,...(PROFILE?{profile:PROFILE}:{}),sched:SCHED||{active:"",plans:[]}});
     }
-    syncMsg(t("ซิงก์แล้ว ✓"));
-  }catch(e){keys.forEach(k=>dirty.add(k));syncMsg(t("ซิงก์ไม่สำเร็จ"))}
+    syncMsg("ซิงก์แล้ว ✓");
+  }catch(e){keys.forEach(k=>dirty.add(k));syncMsg("ซิงก์ไม่สำเร็จ")}
   syncing=false;
 }
 async function cloudLoad(){
-  const timer=setTimeout(()=>{if(!col)syncMsg(t("ออฟไลน์ · เก็บในเครื่องนี้"))},10000);
+  const timer=setTimeout(()=>{if(!col)syncMsg("ออฟไลน์ · เก็บในเครื่องนี้")},10000);
   try{
     const c=API;let snap;
-    try{snap=await c.get()}catch(e){clearTimeout(timer);if(e&&e.code==="auth"){showLogin();syncMsg(t("ออฟไลน์ · เก็บในเครื่องนี้"));return}throw e}
+    try{snap=await c.get()}catch(e){clearTimeout(timer);if(e&&e.code==="auth"){showLogin();syncMsg("ออฟไลน์ · เก็บในเครื่องนี้");return}throw e}
     clearTimeout(timer);
     const toUpload=new Set();
     if(snap.empty){toUpload.add("gymlog");toUpload.add("restcfg");}
@@ -49,8 +49,8 @@ async function cloudLoad(){
     if(logs.some(l=>!syncedLogs[logId(l)]))toUpload.add("gymlog");
     try{localStorage.setItem("mealcheck",JSON.stringify(food));localStorage.setItem("gymlog",JSON.stringify(logs));localStorage.setItem("exlib",JSON.stringify(EXLIB))}catch(e){}
     toUpload.forEach(k=>dirty.add(k));if(dirty.size)await flush();
-    syncMsg(t("ซิงก์แล้ว ✓"));
+    syncMsg("ซิงก์แล้ว ✓");
     autoCommitOld();
     if(!PROGS[cur])cur=nextProg();cur=draft.prog&&PROGS[draft.prog]?draft.prog:nextProg();updUnitBtn();renderFood();renderGym();
-  }catch(e){clearTimeout(timer);syncMsg(t("ออฟไลน์ · เก็บในเครื่องนี้"))}
+  }catch(e){clearTimeout(timer);syncMsg("ออฟไลน์ · เก็บในเครื่องนี้")}
 }

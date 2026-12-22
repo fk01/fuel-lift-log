@@ -21,9 +21,11 @@ function undoShow(){const g=undoGrp;undoGrp=null;if(!g||!g.loud&&![...g.keys()].
 // a food-log entry added / edited / removed (not just a tick) is worth an Undo bar
 function foodLogChanged(prevRaw){try{const a=JSON.parse(prevRaw||"{}")[DAY]||{},b=food[DAY]||{};return JSON.stringify([a.log||[],a.tags||{}])!==JSON.stringify([b.log||[],b.tags||{}])}catch(e){return false}}
 function undoRun(){const g=undoLast;undoLast=null;document.getElementById("undo-bar").hidden=true;if(!g)return;undoBusy=true;
-  try{g.forEach((raw,k)=>{let v=null;try{v=JSON.parse(raw)}catch(e){}if(v==null)v=k==="gymlog"||k==="body"||k==="exlib"?[]:k==="mealplan"||k==="locs"||k==="sched"?null:{};UNDO_SET[k](v);save(k,v)});
+  try{g.forEach((raw,k)=>{let v=null;try{v=JSON.parse(raw)}catch(e){}if(v==null)v=k==="gymlog"||k==="body"||k==="exlib"?[]:k==="mealplan"||k==="locs"||k==="sched"?null:{};if(k==="gymdraft"&&(v.fromHist||v.day&&draft.day&&v.day!==draft.day))stashDraft();   // a workout of another day (or the one that came back after a history edit) is put aside, never written over; a second one of the same day is what Undo takes back
+    UNDO_SET[k](v);save(k,v)});
     if(g.has("mealcheck"))food[TODAY]=food[TODAY]||{done:{},tags:{}};
-    if(g.has("gymdraft")){if(draft.prog&&PROGS[draft.prog]&&Object.values(draft.ex||{}).flat().some(r=>r.ok)){cur=draft.prog;picked=true;chosen=true;setDayMode("train")}else if(!PROGS[cur])cur=nextProg()}
+    if(g.has("gymdraft")){if(!draft.fromHist&&draft.day){const s=dayStash[draft.day];if(s&&s.draft.prog===draft.prog){delete dayStash[draft.day];stashKeep()}}   // the same workout is open again: no second copy
+      if(draft.prog&&PROGS[draft.prog]&&Object.values(draft.ex||{}).flat().some(r=>r.ok)){cur=draft.prog;picked=true;chosen=true;setDayMode("train")}else if(!PROGS[cur])cur=nextProg()}
     renderAll()}catch(e){}undoBusy=false;toast("↺ "+t("เลิกทำแล้ว"))}
 Object.assign(EN,{"ทิ้งแล้ว":"Discarded","เลิกทำ":"Undo","เลิกทำแล้ว":"Undone"});
 // re-rendering Today empties and refills the list; keep the reader where they were unless code asked for the top

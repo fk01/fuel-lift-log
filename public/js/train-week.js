@@ -142,7 +142,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
            Edit sets | ↗ Share image (+ Undo this entry)
      not started: every exercise with its target and the sets from the last time it was done, Close | ▶ Start */
   const fKg = (kg, u) => (+kg || 0) > 0 ? String(+toDisp(+kg, u) || 0) : "BW";
-  const fRp = r => String(r ?? "");
+  const setRow = (q, u) => { const w = miniKgOk(q) ? q.miniKg.map(Number) : [], a = Math.min(...w), z = Math.max(...w); return [w.length && a !== z ? `${fKg(a, u)}–${fKg(z, u)}` : fKg(q.kg, u), esc(repTxt(q))]; };   // rest-pause: its rounds, and the weight range when they differ
   const table = (title, sub, rows, kgLab, nd) => `<div class="tw-tb"><b>${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ""}</b>${rows.length
     ? `<table><tr class="h"><td>${L("เซ็ต", "SET")}</td><td>${kgLab}</td><td>${L("ครั้ง", "REPS")}</td></tr>${rows.map((q, i) => `<tr><td>${twPad(i + 1)}</td><td>${q[0]}</td><td>${q[1]}</td></tr>`).join("")}</table>`
     : `<small class="tw-nd">${nd || L("ยังไม่เคยเล่น", "not done yet")}</small>`}</div>`;
@@ -221,7 +221,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       const sum = [placeOf(k), nU(sets, "เซ็ต"), `${Math.round(volOf(lg)).toLocaleString()} kg`, +lg.dur > 0 ? fmtDur(+lg.dur) : ""].filter(Boolean).join(" · ");
       const tabs = tabsHtml([["log", L("ที่เล่นแล้ว", "Logged")], ["ex", L("ท่า", "Exercises")]], doneTab);
       const body = doneTab === "log"
-        ? `<div class="tw-tbs">${ids.map(id => { const u = uOf(id); return table(exN2(id), "", lg.ex[id].map(q => [fKg(q.kg, u), fRp(q.reps)]), (u || "kg").toUpperCase()); }).join("")}</div>
+        ? `<div class="tw-tbs">${ids.map(id => { const u = uOf(id); return table(exN2(id), "", lg.ex[id].map(q => setRow(q, u)), (u || "kg").toUpperCase()); }).join("")}</div>
         <button type="button" class="tw-undo" data-twu>${L("ยกเลิกที่บันทึก", "Undo this entry")}</button>
         <div class="actions sheet-act"><button type="button" class="btn" data-twed>${L("แก้เซ็ต", "Edit sets")}</button><button type="button" class="btn primary" data-twsh>↗ ${L("แชร์รูป", "Share image")}</button></div>`
         : `<small class="tw-enote">${L("แก้ท่าของโปรแกรม — มีผลครั้งถัดไป, ที่เล่นไปแล้วไม่เปลี่ยน", "Edits the program for next time — what you logged stays as it is")}</small>${exHtml()}
@@ -282,9 +282,9 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       const head = `<div class="tw-hdh"><span><b>${esc(dFmt(hs.sel, { weekday: "short", day: "numeric", month: "short" }))}</b>${where ? ` · ${esc(where)}` : ""}${others ? ` · ${esc(others)}` : ""}</span><span>${ago === 0 ? L("วันนี้", "today") : ago === 1 ? L("เมื่อวาน", "yesterday") : `${ago} ${L("วันก่อน", "days ago")}`}</span></div>`;
       const seen = new Set(), nd = `— ${L("ไม่ได้เล่นวันนั้น", "not done that day")}`;
       const rows = list.map(e => { const u = uOf(e.id); let hit = null; for (const l of dl) { hit = setsIn(l, e.id); if (hit) { seen.add(hit[0]); break; } }
-        return table(exN({ id: e.id, n: e.n }), `${twPad(e.s || 3)}×${twPad(e.r || "8-12")}`, hit ? hit[1].map(q => [fKg(q.kg, u), fRp(q.reps)]) : [], (u || "kg").toUpperCase(), nd).replace('<div class="tw-tb">', `<div class="tw-tb" data-twbf="${esc(e.id)}" role="button" tabindex="0">`); });
+        return table(exN({ id: e.id, n: e.n }), `${twPad(e.s || 3)}×${twPad(e.r || "8-12")}`, hit ? hit[1].map(q => setRow(q, u)) : [], (u || "kg").toUpperCase(), nd).replace('<div class="tw-tb">', `<div class="tw-tb" data-twbf="${esc(e.id)}" role="button" tabindex="0">`); });
       if (ml) Object.keys(ml.ex).filter(id => !seen.has(id) && ml.ex[id].length).forEach(id => { const u = uOf(id); let nm = id; try { nm = exName(id, ml); } catch (e) {}
-        rows.push(table(nm, "", ml.ex[id].map(q => [fKg(q.kg, u), fRp(q.reps)]), (u || "kg").toUpperCase())); });   // done that day but no longer in the program
+        rows.push(table(nm, "", ml.ex[id].map(q => setRow(q, u)), (u || "kg").toUpperCase())); });   // done that day but no longer in the program
       return `${strip}${head}<div class="tw-tbs">${rows.join("")}</div>`; };
     const bindHist = b => {
       const re = () => { const sc = [document.querySelector("#gen-sheet .sheet-in"), document.getElementById("gen-body")].filter(Boolean), y = sc.map(x => x.scrollTop); openSheet(k, "hist"); sc.forEach((x, i) => { x.scrollTop = y[i]; }); };
@@ -325,9 +325,9 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     const P = PROGS[k]; if (!P || isCardio(P)) return;
     const yday = dayAdd(TODAY, -1);
     const st = keep || { date: DAY < TODAY ? DAY : yday, ex: {} };
-    const dayLg = logs.find(l => l.date === st.date && l.prog === k);   // editing a logged day: start from what was logged
-    (P.ex || []).forEach(e => { if (st.ex[e.id]) return; const u = uOf(e.id), ls = (dayLg && dayLg.ex && dayLg.ex[e.id] && dayLg.ex[e.id].length ? dayLg.ex[e.id] : null) || lastSets(e.id), rp = /^\d+$/.test(String(e.r || "")) ? String(e.r) : "";
-      st.ex[e.id] = ls ? { on: true, rows: ls.map(q => [+q.kg > 0 ? String(toDisp(+q.kg, u)) : "", String(q.reps ?? "")]) }
+    const dayLg = logs.find(l => l.date === st.date && l.prog === k);   // editing a logged day: start from what was logged; exercises not done that day stay unticked
+    (P.ex || []).forEach(e => { if (st.ex[e.id]) return; const u = uOf(e.id), own = dayLg && dayLg.ex && dayLg.ex[e.id] && dayLg.ex[e.id].length ? dayLg.ex[e.id] : null, ls = own || lastSets(e.id), rp = /^\d+$/.test(String(e.r || "")) ? String(e.r) : "";
+      st.ex[e.id] = ls ? { on: !dayLg || !!own || e.id === focusId, rows: ls.map(q => { const r = [+q.kg > 0 ? String(toDisp(+q.kg, u)) : "", String(q.reps ?? "")]; if (own) r.push({ q, kg: r[0], reps: r[1], date: st.date }); return r; }) }   // the 3rd item = the logged set itself, so an untouched row is saved back whole (rest-pause rounds, their weights, RIR)
         : { on: false, rows: Array.from({ length: +e.s || 3 }, () => ["", ""]), rp }; });   // never done: empty, target reps as the hint
     const had = () => logs.some(l => l.date === st.date && l.prog === k);
     const exBlock = e => { const x = st.ex[e.id], u = (uOf(e.id) || "kg");
@@ -347,22 +347,24 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       const sync = () => b.querySelectorAll("[data-bfe]").forEach(el => { const x = st.ex[el.dataset.bfe]; if (!x) return;
         el.querySelectorAll("[data-bfkg]").forEach(i => { x.rows[+i.dataset.bfkg][0] = i.value.trim(); });
         el.querySelectorAll("[data-bfrp]").forEach(i => { x.rows[+i.dataset.bfrp][1] = i.value.trim(); }); });
-      b.querySelectorAll("[data-bfday]").forEach(x => x.addEventListener("click", () => { sync(); st.date = x.dataset.bfday; again(); }));
-      b.querySelector("[data-bfdate]").addEventListener("change", e => { const v = e.target.value; if (!v || v > TODAY) return; sync(); st.date = v; again(); });
+      // another day: start from that day's own log again; only the exercises changed here keep their numbers
+      const toDay = ds => { if (ds !== st.date) Object.keys(st.ex).forEach(id => { if (!st.ex[id].touched) delete st.ex[id]; }); st.date = ds; again(); };
+      b.querySelectorAll("[data-bfday]").forEach(x => x.addEventListener("click", () => { sync(); toDay(x.dataset.bfday); }));
+      b.querySelector("[data-bfdate]").addEventListener("change", e => { const v = e.target.value; if (!v || v > TODAY) return; sync(); toDay(v); });
       b.querySelectorAll("[data-bfe]").forEach(el => { const x = st.ex[el.dataset.bfe];
-        const tog = () => { sync(); x.on = !x.on; again(); };
+        const tog = () => { sync(); x.on = !x.on; x.touched = 1; again(); };
         el.querySelector("[data-bfck]").addEventListener("click", tog);
         el.querySelector(":scope > b").addEventListener("click", tog);
-        el.querySelectorAll("input").forEach(i => i.addEventListener("input", () => { if (!x.on && i.value.trim()) { x.on = true; el.classList.add("on"); el.querySelector("[data-bfck]").setAttribute("aria-pressed", "true"); } }));
-        el.querySelector("[data-bfadd]")?.addEventListener("click", () => { sync(); const l = x.rows[x.rows.length - 1] || ["", ""]; x.rows.push([l[0], l[1]]); x.on = true; again(); });
-        el.querySelector("[data-bfdel]")?.addEventListener("click", () => { sync(); x.rows.pop(); again(); });
+        el.querySelectorAll("input").forEach(i => i.addEventListener("input", () => { x.touched = 1; if (!x.on && i.value.trim()) { x.on = true; el.classList.add("on"); el.querySelector("[data-bfck]").setAttribute("aria-pressed", "true"); } }));
+        el.querySelector("[data-bfadd]")?.addEventListener("click", () => { sync(); const l = x.rows[x.rows.length - 1] || ["", ""]; x.rows.push([l[0], l[1]]); x.on = true; x.touched = 1; again(); });
+        el.querySelector("[data-bfdel]")?.addEventListener("click", () => { sync(); x.rows.pop(); x.touched = 1; again(); });
       });
-      b.querySelector("[data-bfback]").addEventListener("click", () => openSheet(k));
+      b.querySelector("[data-bfback]").addEventListener("click", () => st.close ? closeGen() : openSheet(k));
       b.querySelector("[data-bfsave]").addEventListener("click", () => {
         sync();
         const ex = {}, names = {};
         (P.ex || []).forEach(e => { const x = st.ex[e.id]; if (!x || !x.on) return; const u = uOf(e.id);
-          const sets = x.rows.filter(r => +r[1] > 0).map(r => ({ kg: +fromDisp(r[0] === "" ? "" : +String(r[0]).replace(",", "."), u) || 0, reps: +r[1] }));
+          const sets = x.rows.filter(r => +r[1] > 0).map(r => r[2] && r[2].kg === r[0] && r[2].reps === r[1] && r[2].date === st.date ? r[2].q : { kg: +fromDisp(r[0] === "" ? "" : +String(r[0]).replace(",", "."), u) || 0, reps: +r[1] });
           if (sets.length) { ex[e.id] = sets; names[e.id] = e.n; } });
         if (!Object.keys(ex).length) { toast(L("ใส่จำนวนครั้งอย่างน้อย 1 เซ็ต", "Enter reps for at least one set")); return; }
         const date = st.date > TODAY ? TODAY : st.date, i = logs.findIndex(l => l.date === date && l.prog === k);
@@ -378,6 +380,9 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       if (focusId) { const el = b.querySelector(`[data-bfe="${CSS.escape(focusId)}"]`); if (el) setTimeout(() => el.scrollIntoView({ block: "center" }), 60); }
     });
   }
+
+  // from a past day on Today: Cancel closes the sheet (there is no program sheet under it); numbers start from the last log before that day
+  window.wgBackfill = k => openBackfill(k, null, id => { const l = logs.filter(x => x.date < DAY && x.ex && x.ex[id] && x.ex[id].length).pop(); return l ? l.ex[id] : null; }, { date: DAY, ex: {}, close: 1 });
 
   function week(box) {
     box.classList.add("tw-on");
@@ -421,7 +426,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
         : ip ? `<button type="button" class="tw-go" data-tw="resume">▶ ${L("กลับไปเล่น", "Resume")}</button>`
         : `<button type="button" class="tw-go" data-tw="start" data-k="${esc(k)}">▶ ${L("เริ่ม", "Start")}</button>`;
       const lastTxt = st.last >= 0 && st.last !== curIdx ? `${L("ล่าสุด", "Last")} ${esc(short(R[st.last].name))} · ${when(st.lastDate)}` : "";
-      return `<div class="tw-card" data-twcard="${esc(k)}"><span class="tw-tag">${L("วันนี้", "Today")}${R[rn(k)] && R[rn(k)].day ? ` · ${L("วัน", "Day")} ${R[rn(k)].day}/${SCH().n}` : ""} · ${rn(k) >= 0 && rn(k) === st.next ? L("ถัดไปในคิว", "next in line") : L("เลือกเอง", "your pick")}</span>
+      return `<div class="tw-card" data-twcard="${esc(k)}"><span class="tw-tag">${L("วันนี้", "Today")}${R[rn(k)] && R[rn(k)].day ? ` · ${L("วัน", "Day")} ${R[rn(k)].day}/${SCH().n}` : ""} · ${v ? L("เล่นแล้ว", "done") : rn(k) >= 0 && rn(k) === st.next ? L("ถัดไปในคิว", "next in line") : L("เลือกเอง", "your pick")}</span>
         <div class="tw-ch"><b data-tw="sheet" data-k="${esc(k)}">${nm(k)}</b>${placeOf(k) ? `<span class="tw-pl" data-layout-ignore>· ${esc(placeOf(k))}</span>` : ""}</div>${tabs}
         <small class="tw-s">${v ? esc(planSummary(k, v)) : ip ? ipTxt() : esc(subD(k))}</small>${lastTxt && !v && !ip ? `<small class="tw-s">${lastTxt}</small>` : ""}<div class="tw-act"><span class="tw-l2">${ip
           ? `<button type="button" class="tw-lnk" data-tw="discard" data-k="${esc(k)}">${L("ยกเลิกทั้งหมด", "Discard workout")}</button>`
