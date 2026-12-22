@@ -87,18 +87,17 @@ export const tgRow = (env, uid) => env.DB.prepare("SELECT * FROM tg WHERE uid = 
 export const unlinkTg = (env, uid) => env.DB.prepare("DELETE FROM tg WHERE uid = ?1").bind(uid).run();
 
 // send to a linked user; the bot blocked (403) → unlink so reminders fall back to web push
-// buttons: one button, or a row of buttons (array). via = "sent" | "gone" (bot blocked → unlinked) | "failed"; mid = message id.
+// buttons: one button, or a row of buttons (array). returns "sent" | "gone" (bot blocked → unlinked) | "failed".
 // opts: html (text / caption are Telegram HTML), photo (URL) + caption → sent as a photo; if Telegram cannot take the
 // photo (any error but a block), the text goes alone instead
-export async function tgSendMsg(env, row, text, buttons, opts = {}) {
+export async function tgSend(env, row, text, buttons, opts = {}) {
   const rowBtns = (Array.isArray(buttons) ? buttons : [buttons]).filter(Boolean);
   const markup = rowBtns.length ? { reply_markup: { inline_keyboard: [rowBtns] } } : {}, pm = opts.html ? { parse_mode: "HTML" } : {};
   let r = opts.photo ? await tgCall(env, "sendPhoto", { chat_id: row.chat, photo: opts.photo, caption: opts.caption || text, ...pm, ...markup }) : null;
   if (!r || (!r.ok && r.status !== 403)) r = await tgCall(env, "sendMessage", { chat_id: row.chat, text, ...pm, disable_web_page_preview: true, ...markup });
-  if (!r.ok && r.status === 403) { await unlinkTg(env, row.uid); return { via: "gone" }; }
-  return r.ok ? { via: "sent", mid: r.result && r.result.message_id } : { via: "failed" };
+  if (!r.ok && r.status === 403) { await unlinkTg(env, row.uid); return "gone"; }
+  return r.ok ? "sent" : "failed";
 }
-export const tgSend = async (env, row, text, buttons) => (await tgSendMsg(env, row, text, buttons)).via;
 // "eaten" button under a meal / vitamin reminder (callback data ≤ 64 bytes)
 // card image of a meal reminder (scripts/tg-cards.mjs): st = due | late | done
 export const cardUrl = (origin, id, st) => (origin ? `${origin}/img/tg/${id}-${st}.jpg?v=${TG_CARD_V}` : "");
@@ -113,10 +112,7 @@ export async function markEaten(env, uid, date, id, nowMs = Date.now()) {
   if (!d || typeof d !== "object" || Array.isArray(d)) d = {};
   const already = !!(d.done && d.done[id]);
   d = { ...d, date, done: { ...(d.done || {}), [id]: true }, tags: d.tags || {}, tgDone: { ...(d.tgDone || {}), [id]: nowMs } };
-  await env.DB.batch([
-    env.DB.prepare("INSERT INTO udocs (uid, id, value, updated) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(uid, id) DO UPDATE SET value = ?3, updated = ?4").bind(uid, k, JSON.stringify(d), nowMs),
-    env.DB.prepare("DELETE FROM tgmsg WHERE uid = ?1 AND k = ?2").bind(uid, `${date}:${id}`),
-  ]);
+  await env.DB.prepare("INSERT INTO udocs (uid, id, value, updated) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(uid, id) DO UPDATE SET value = ?3, updated = ?4").bind(uid, k, JSON.stringify(d), nowMs).run();
   return already;
 }
 export const appButton = (text, origin, go) => (origin ? { text, web_app: { url: origin + "/" + (go ? "?go=" + go : "") } } : null);

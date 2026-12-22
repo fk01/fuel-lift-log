@@ -141,23 +141,18 @@ ok((await c(`/api/plans/${pid}`, null, "DELETE")).s === 200 && (await b("/api/pl
   ok(sent.filter((m) => /มื้อเช้า/.test(m.text)).every((m) => ["6161", "7777", "8888"].includes(String(m.chat_id))), "cron 08:00: Telegram breakfast only to linked chats");
   sent.length = 0; await fetch(BASE + `/cdn-cgi/local/scheduled?cron=*/5+*+*+*+*&time=${at8}`); await new Promise((r) => setTimeout(r, 800));
   ok(!sent.some((m) => String(m.chat_id) === "6161"), "cron 08:00 again: not sent twice");
-  // "✅ eaten" button + repeat every 5 minutes until tapped (Telegram only)
+  // "✅ eaten" button; each reminder is sent once, at its time, ticked or not
   const kb = mMsgs[0].reply_markup.inline_keyboard[0];
   ok(kb.length === 2 && kb[0].text === "✅ กินแล้ว" && kb[0].callback_data === `eat:${day}:m1` && /\?go=food$/.test(kb[1].web_app.url), "meal reminder: ✅ eaten + open-app buttons");
   const cron = async (ms) => { sent.length = 0; calls.length = 0; await fetch(BASE + `/cdn-cgi/local/scheduled?cron=*/5+*+*+*+*&time=${ms}`); await new Promise((r) => setTimeout(r, 900)); };
-  await cron(at8 + 5 * 60e3);
-  const rep = sent.filter((m) => String(m.chat_id) === "6161");
-  ok(rep.length === 1 && rep[0].photo.includes("/m1-late.jpg") && !/นาที|min/.test(rep[0].text), "08:05: not ticked → reminded again with the late card (no minutes shown)");
-  ok(calls.some(([m, j]) => m === "deleteMessage" && String(j.chat_id) === "6161" && j.message_id === mMsgs[0].mid), "08:05: the earlier reminder is deleted (chat keeps the latest)");
-  ok(!calls.some(([m, j]) => ["sendMessage", "sendPhoto"].includes(m) && j.text.includes("🍳") && !["6161", "7777", "8888", "4242"].includes(String(j.chat_id))), "08:05: no repeat for web-push-only accounts");
-  await cron(at8 + 65 * 60e3);
-  ok(sent.some((m) => String(m.chat_id) === "6161" && m.text.includes("🍳 มื้อเช้า")), "09:05: still reminding");
-  const cb = (from, data) => hook({ update_id: 9, callback_query: { id: "cq" + from, from: { id: from }, data, message: { message_id: rep[0].mid, chat: { id: from, type: "private" }, text: rep[0].text } } });
+  for (const m of [5, 10, 65]) { await cron(at8 + m * 60e3);
+    ok(!calls.some(([k]) => /^send|^delete/.test(k)), `${m} min after breakfast, not ticked: no reminder sent or deleted`); }
+  const cb = (from, data) => hook({ update_id: 9, callback_query: { id: "cq" + from, from: { id: from }, data, message: { message_id: 76, chat: { id: from, type: "private" }, text: "🍳 มื้อเช้า" } } });
   const tapPhoto = (from, data) => hook({ update_id: 10, callback_query: { id: "cp" + from, from: { id: from }, data, message: { message_id: 77, chat: { id: from, type: "private" }, photo: [{ file_id: "x" }], caption: "x" } } });
   const tap = await cb(6161, `eat:${day}:m1`);
   ok(tap.j.method === "answerCallbackQuery" && tap.j.text === "บันทึกแล้ว ✓", "tap ✅: answered in the webhook response");
   const ed = calls.find(([m]) => m === "editMessageText");
-  ok(ed && ed[1].message_id === rep[0].mid && /✅ กินแล้ว \d\d:\d\d$/.test(ed[1].text) && !(ed[1].reply_markup && ed[1].reply_markup.inline_keyboard[0].some((b) => b.callback_data)), "tap ✅: message shows the time, eaten button gone");
+  ok(ed && ed[1].message_id === 76 && /✅ กินแล้ว \d\d:\d\d$/.test(ed[1].text) && !(ed[1].reply_markup && ed[1].reply_markup.inline_keyboard[0].some((b) => b.callback_data)), "tap ✅: message shows the time, eaten button gone");
   const fday = async () => ((await mm("/api/docs")).j.find((x) => x.id === "f-" + day) || {}).value;
   const fv = await fday();
   ok(fv && fv.done && fv.done.m1 === true && fv.tgDone && fv.tgDone.m1 > 0, "tap ✅: breakfast ticked in the app's day");
@@ -165,8 +160,8 @@ ok((await c(`/api/plans/${pid}`, null, "DELETE")).s === 200 && (await b("/api/pl
   const em = calls.find(([m]) => m === "editMessageMedia");
   ok(em && em[1].message_id === 77 && em[1].media.media === "https://wg.test/img/tg/m1-done.jpg?v=2" && /✅ กินแล้ว \d\d:\d\d$/.test(em[1].media.caption), "tap ✅ on a card: it becomes the eaten card");
   ok((await cb(6161, `eat:${day}:zz`)).j.text === "ปุ่มนี้ใช้ไม่ได้แล้ว" && (await cb(5555, `eat:${day}:m1`)).j.text === "ปุ่มนี้ใช้ไม่ได้แล้ว", "tap ✅: unknown meal / unlinked user refused");
-  await cron(at8 + 70 * 60e3);
-  ok(!sent.some((m) => String(m.chat_id) === "6161" && m.text.includes("🍳")) && sent.some((m) => String(m.chat_id) === "6161" && m.text.includes("💊 วิตามินหลังมื้อเช้า")), "after ✅: no more breakfast repeats (unticked vitamins still remind)");
+  await cb(6161, `eat:${day}:m2`); await cron(at8 + 4.5 * 3600e3);
+  ok(!sent.some((m) => String(m.chat_id) === "6161") && sent.some((m) => m.text.includes("🍚")), "lunch ticked before 12:30: not reminded (others still are)");
   // an app that has not loaded the Telegram tick cannot drop it; once it has, its own undo wins
   await mm(`/api/docs/f-${day}`, { date: day, done: { v1: true }, tags: {} }, "PUT");
   const v1 = await fday();
