@@ -49,6 +49,8 @@ function openOnboarding(){const pr=PROFILE||{name:(ME&&ME.name)||"",sex:"m",age:
   const opts=(f,list,cur,multi)=>`<div class="onb-opts">${list.map(([v,l])=>`<button type="button" data-f="${f}" data-v="${v}" aria-pressed="${multi?cur.includes(v):String(v)===String(cur)}">${t(l)}</button>`).join("")}</div>`;
   const why=txt=>`<p class="onb-why">${txt}</p>`;
   const rot=()=>o.plan==="blank"||!TEMPLATES[o.days]?[]:TEMPLATES[o.days].days.map(d=>d[1]);
+  // minutes from the plan itself (same estimate as Today), not a fixed number: "~45–50"
+  const mins=()=>{const m=Object.values(buildPlan(o).progs).filter(p=>(p.ex||[]).length).map(p=>estMin(p)),a=Math.min(...m),b=Math.max(...m);return m.length?a===b?`~${a}`:`~${a}–${b}`:""};
   const draw=()=>{const s=o.step;let body="";
     if(s<3){const bar=[0,1,2,3].map(i=>`<i class="${i<=s?"on":""}"></i>`).join("");body=`<div class="onb-bar">${bar}</div><small class="onb-n">${s+1} / 4</small>`}
     if(s===0)body+=`<h1>${L("เกี่ยวกับคุณ","About you")}</h1>${why(L("ใช้คำนวณ kcal และโปรตีนต่อวันให้ — แก้ทีหลังได้ใน More › Profile","We use this to work out your daily kcal and protein — change it later in More › Profile"))}
@@ -66,7 +68,7 @@ function openOnboarding(){const pr=PROFILE||{name:(ME&&ME.name)||"",sex:"m",age:
       <div class="onb-lab">${L("ที่ไหน (เลือกได้หลายที่)","Where (pick any)")}</div>${opts("places",Object.entries(ONB_PLACES).map(([k,P])=>[k,P.name]),o.places,true)}
       <div class="onb-lab">${L("กี่วันต่อสัปดาห์","Days per week")}</div>${opts("days",[[3,"3"],[4,"4"],[6,"6"]],o.days)}
       <div class="onb-lab">${L("คิวของคุณ","Your rotation")}</div>
-      ${o.plan==="blank"?`<p class="onb-rot mut">${L("เริ่มว่าง — สร้างโปรแกรมเองทีหลัง","Start empty — build your own later")}</p>`:`<p class="onb-rot">${r.map(esc).join(" → ")}<small>${o.days} ${L("วัน/สัปดาห์ · ~45 นาที · วนตามลำดับ","days / week · ~45 min · repeats in order")}</small></p>`}
+      ${o.plan==="blank"?`<p class="onb-rot mut">${L("เริ่มว่าง — สร้างโปรแกรมเองทีหลัง","Start empty — build your own later")}</p>`:`<p class="onb-rot">${r.map(esc).join(" → ")}<small>${o.days} ${L(`วัน/สัปดาห์ · ${mins()} นาที · วนตามลำดับ`,`days / week · ${mins()} min · repeats in order`)}</small></p>`}
       <button type="button" class="onb-link" data-plan="${o.plan==="blank"?"tpl":"blank"}">${o.plan==="blank"?L("ใช้คิวที่แนะนำ","Use the suggested rotation"):L("เริ่มว่างแทน","Start empty instead")}</button>`}
     if(s===3){const r=rot();body=`<div class="onb-ready"><small class="onb-n">4 / 4</small><small class="onb-ch">CHAPTER 1</small><h1>${L("แผนของคุณ<br>พร้อมแล้ว","YOUR PLAN<br>IS READY")}</h1>
       ${r.length?`<div class="onb-lab">${L("เล่น","Train")} · ${o.days} ${L("วัน/สัปดาห์","days / week")}</div><div class="onb-q">${r.map((n,i)=>`<span class="${i===0?"nx":""}"><b>${esc(n)}</b><small>${i===0?L("แรก","first"):i===1?L("ถัดไป","next"):"&nbsp;"}</small></span>`).join("")}</div>`:""}

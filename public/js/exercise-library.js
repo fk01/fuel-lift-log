@@ -32,10 +32,11 @@ const gifOf=x=>x.gif||(x.nogif?"":((catOf(x)||{}).gif)||((catByName(x.n)||{}).gi
 // demos: lazy GIF thumbnails in the library gallery only; everywhere else a ▶ How-to button opens them in a sheet
 const hasHow=x=>!!(gifOf(x)||safeUrl(x.link));
 function howBtn(x,label){return hasHow(x)?`<span class="how-btn${label?" lbl":""}" role="button" tabindex="0" data-how="${esc(x.id)}" data-hown="${esc(x.n||"")}" aria-label="${t("วิธีเล่น")} ${esc(x.n||"")}"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>${label?` ${t("วิธีเล่น")}`:""}</span>`:""}
+Object.assign(EN,{"ยังไม่มีวิธีเล่นของท่านี้":"No steps for this exercise yet"});
 function howTo(x){return howBtn(x,true)}
-function openHowTo(id,name){const x=EXLIB.find(q=>q.id===id)||(CAT||[]).find(q=>q.id===id)||{id,n:name},cat=catOf(x),gif=gifOf(x),link=safeUrl(x.link);
-  openGen(esc(x.n||name),`${cat?`<small class="note">${esc(cat.t)} · ${esc(cat.e)}</small>`:""}${gif?`<img class="how-gif" src="${esc(gif)}" alt="">`:""}
-    ${cat&&cat.s&&cat.s.length?`<ol class="how-steps">${cat.s.map(s=>{const m=String(s).match(/^(.{3,40}?)([,.:;]\s|\s(?:so|until|with|and|then|to|while)\s)/i);return `<li><span>${m?`<b>${esc(m[1])}</b>${esc(s.slice(m[1].length))}`:esc(s)}</span></li>`}).join("")}</ol>`:""}
+function openHowTo(id,name){const x=EXLIB.find(q=>q.id===id)||(CAT||[]).find(q=>q.id===id)||{id,n:name},cat=catOf(x),gif=gifOf(x),link=safeUrl(x.link),own=typeof howSteps==="function"?howSteps(x,cat):null,steps=own||(cat&&cat.s)||[];   // Thai steps for the default exercises (how-to-th.js), the catalog's English ones for the rest
+  openGen(esc(x.n||name),`${(()=>{const th=lang==="th";let ms="";try{ms=musOf(x)[0].slice(0,2).map(m=>t(MUS_NAME[m])).join(", ")}catch(_){}const eqs=eqOf(x).map(q=>t((EQ.find(e=>e[0]===q)||[0,q])[1])).join(", ");return th?(ms?`<small class="note">${esc(ms)}${eqs?` · ${esc(eqs)}`:""}</small>`:""):cat?`<small class="note">${esc(cat.t)} · ${esc(cat.e)}</small>`:""})()}${gif?`<img class="how-gif" src="${esc(gif)}" alt="">`:""}
+    ${steps.length?`<ol class="how-steps">${steps.map(s=>{const m=String(s).match(/^(.{3,40}?)([,.:;]\s|\s(?:so|until|with|and|then|to|while)\s)/i);return `<li><span>${m?`<b>${esc(m[1])}</b>${esc(s.slice(m[1].length))}`:esc(s)}</span></li>`}).join("")}</ol>`:`<small class="note">${t("ยังไม่มีวิธีเล่นของท่านี้")}</small>`}
     ${link?`<a class="btn" href="${esc(link)}" target="_blank" rel="noopener">▶ YouTube / TikTok</a>`:""}<button class="btn primary sticky-b" data-gen-close>${t("เข้าใจแล้ว")}</button>`)}
 document.addEventListener("click",ev=>{const b=ev.target.closest&&ev.target.closest("[data-how]");if(!b)return;ev.preventDefault();ev.stopPropagation();openHowTo(b.dataset.how,b.dataset.hown);if(!document.getElementById("lib-modal").hidden)document.getElementById("gen-sheet").classList.add("over-lib")},true);
 setTimeout(loadCat,0);
@@ -117,6 +118,9 @@ function libHold(b,x){let tm=0;const stop=()=>clearTimeout(tm);
   b.addEventListener("contextmenu",ev=>ev.preventDefault());
   b.addEventListener("click",ev=>{if(b.dataset.held){delete b.dataset.held;ev.stopImmediatePropagation();ev.preventDefault()}},true)}
 function libTabScroll(){const c=document.getElementById("lib-groups"),b=c&&c.querySelector('[aria-pressed="true"]');if(b&&c.clientWidth)c.scrollLeft=Math.max(0,b.offsetLeft-c.offsetLeft-(c.clientWidth-b.offsetWidth)/2)}
+// search used by the library and the workout's ⇄ sheet. English: every typed word starts a word ("row" ≠ "Throw"); Thai has no spaces → contains
+function exHit(x,q){const TH=/[\u0E00-\u0E7F]/,sp=/[^a-z0-9\u0E00-\u0E7F]+/,f=[x.n,t(x.n||""),x.t,x.e].filter(Boolean).map(s=>s.toLowerCase());
+  return q.toLowerCase().split(sp).filter(Boolean).every(w=>f.some(s=>TH.test(w)?s.includes(w):s.split(sp).some(p=>p.startsWith(w))))}
 function renderLib(){
   document.getElementById("lib-list").classList.add("lib-grid");
   document.getElementById("lib-title").textContent=t(libMode&&libMode.like?"เปลี่ยนท่า":libMode?"เลือกท่า":"คลังท่า");
@@ -124,8 +128,7 @@ function renderLib(){
   const mine=EXLIB.filter(x=>x.id===libEdit||!libMode||!libMode.skip.has(x.id));
   const haveId=new Set(EXLIB.map(x=>x.id)),haveN=new Set(EXLIB.map(x=>(x.n||"").trim().toLowerCase()));
   const extra=(CAT||[]).filter(c=>!c.as&&!haveId.has(c.id)&&!haveN.has(c.n.toLowerCase())).map(c=>Object.assign({cat:1},c));
-  const q=libQ.trim().toLowerCase(),qw=q.split(/[^a-z0-9\u0E00-\u0E7F]+/).filter(Boolean),TH=/[\u0E00-\u0E7F]/,wordsOf=s=>s.toLowerCase().split(/[^a-z0-9\u0E00-\u0E7F]+/);   // English: every typed word starts a word ("row" ≠ "Throw"); Thai has no spaces → contains
-  const hit=x=>!q||x.id===libEdit||qw.every(w=>[x.n,x.t,x.e].some(s=>s&&(TH.test(w)?s.toLowerCase().includes(w):wordsOf(s).some(p=>p.startsWith(w)))));
+  const q=libQ.trim().toLowerCase(),hit=x=>!q||x.id===libEdit||exHit(x,q);
   const all=mine.concat(extra).filter(hit).filter(x=>Object.keys(libF).every(k=>!libF[k]||(k==="t"?(musOf(x)[0]||[]).includes(libF.t):fval(x,k)===libF[k]))).filter(x=>libEq==="all"||(libEq==="here"?canDo(x):(x.z||"🔩")===libEq));
   const count={};all.forEach(x=>{const g=groupOf(x);count[g]=(count[g]||0)+1});
   const chips=document.getElementById("lib-groups");chips.innerHTML="";

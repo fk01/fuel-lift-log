@@ -357,7 +357,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
         el.querySelector("[data-bfadd]")?.addEventListener("click", () => { sync(); const l = x.rows[x.rows.length - 1] || ["", ""]; x.rows.push([l[0], l[1]]); x.on = true; again(); });
         el.querySelector("[data-bfdel]")?.addEventListener("click", () => { sync(); x.rows.pop(); again(); });
       });
-      b.querySelector("[data-bfback]").addEventListener("click", () => openSheet(k));
+      b.querySelector("[data-bfback]").addEventListener("click", () => st.close ? closeGen() : openSheet(k));
       b.querySelector("[data-bfsave]").addEventListener("click", () => {
         sync();
         const ex = {}, names = {};
@@ -378,6 +378,9 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       if (focusId) { const el = b.querySelector(`[data-bfe="${CSS.escape(focusId)}"]`); if (el) setTimeout(() => el.scrollIntoView({ block: "center" }), 60); }
     });
   }
+
+  // from a past day on Today: Cancel closes the sheet (there is no program sheet under it); numbers start from the last log before that day
+  window.wgBackfill = k => openBackfill(k, null, id => { const l = logs.filter(x => x.date < DAY && x.ex && x.ex[id] && x.ex[id].length).pop(); return l ? l.ex[id] : null; }, { date: DAY, ex: {}, close: 1 });
 
   function week(box) {
     box.classList.add("tw-on");
@@ -421,7 +424,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
         : ip ? `<button type="button" class="tw-go" data-tw="resume">▶ ${L("กลับไปเล่น", "Resume")}</button>`
         : `<button type="button" class="tw-go" data-tw="start" data-k="${esc(k)}">▶ ${L("เริ่ม", "Start")}</button>`;
       const lastTxt = st.last >= 0 && st.last !== curIdx ? `${L("ล่าสุด", "Last")} ${esc(short(R[st.last].name))} · ${when(st.lastDate)}` : "";
-      return `<div class="tw-card" data-twcard="${esc(k)}"><span class="tw-tag">${L("วันนี้", "Today")}${R[rn(k)] && R[rn(k)].day ? ` · ${L("วัน", "Day")} ${R[rn(k)].day}/${SCH().n}` : ""} · ${rn(k) >= 0 && rn(k) === st.next ? L("ถัดไปในคิว", "next in line") : L("เลือกเอง", "your pick")}</span>
+      return `<div class="tw-card" data-twcard="${esc(k)}"><span class="tw-tag">${L("วันนี้", "Today")}${R[rn(k)] && R[rn(k)].day ? ` · ${L("วัน", "Day")} ${R[rn(k)].day}/${SCH().n}` : ""} · ${v ? L("เล่นแล้ว", "done") : rn(k) >= 0 && rn(k) === st.next ? L("ถัดไปในคิว", "next in line") : L("เลือกเอง", "your pick")}</span>
         <div class="tw-ch"><b data-tw="sheet" data-k="${esc(k)}">${nm(k)}</b>${placeOf(k) ? `<span class="tw-pl" data-layout-ignore>· ${esc(placeOf(k))}</span>` : ""}</div>${tabs}
         <small class="tw-s">${v ? esc(planSummary(k, v)) : ip ? ipTxt() : esc(subD(k))}</small>${lastTxt && !v && !ip ? `<small class="tw-s">${lastTxt}</small>` : ""}<div class="tw-act"><span class="tw-l2">${ip
           ? `<button type="button" class="tw-lnk" data-tw="discard" data-k="${esc(k)}">${L("ยกเลิกทั้งหมด", "Discard workout")}</button>`

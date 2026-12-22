@@ -15,8 +15,8 @@
   function summary(e) {
     const r = ((draft.ex || {})[e.id] || []).filter(x => x.ok);
     if (!r.length) return "";
-    const same = r.every(x => +x.kg === +r[0].kg && +x.reps === +r[0].reps);
-    return same ? `${toDisp(r[0].kg, e.u)}×${r[0].reps} ×${r.length}` : r.map(x => `${toDisp(x.kg, e.u)}×${x.reps}`).join(" · ");
+    const tx = r.map(x => setTxt(x, e.u));   // rest-pause rounds as 8+4+3+2, not their total
+    return tx.every(x => x === tx[0]) ? `${tx[0]} ×${r.length}` : tx.join(" · ");
   }
 
   // top bar: plain text labels "‹ Back" / "Finish" instead of icon buttons
@@ -27,7 +27,7 @@
   }
 
   function listify() {
-    try { topLabels(); } catch (_) {}
+    try { topLabels(); progress(); } catch (_) {}
     const b = box(); if (!b) return;
     const cards = [...b.querySelectorAll(":scope>.ex")];
     const on = picked && !editing && cards.length > 1;
@@ -54,6 +54,23 @@
       row.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); goEx(i); } });
       c.prepend(row);
     });
+  }
+
+  // the counter + bar follow every tick (the last set of the last exercise re-renders nothing), and once all sets are done
+  // a big "Finish workout" button closes the list, so nobody has to look for the small one at the top
+  function progress() {
+    const b = box(); if (!b) return;
+    const ex = picked && !editing ? sessEx() : [], n = ex.filter(done).length, all = ex.length > 0 && n === ex.length;
+    const h = b.querySelector(":scope>.wl-head");
+    if (h) { const s = h.querySelector("small"), tx = `· ${n}/${ex.length}`; if (s && s.textContent !== tx) s.textContent = tx; h.querySelector("i")?.style.setProperty("--p", `${ex.length ? n / ex.length * 100 : 0}%`); }
+    const pos = document.getElementById("wt-pos"); if (pos && ex.length && pos.textContent !== woPosTxt(ex.length)) pos.textContent = woPosTxt(ex.length);
+    let f = document.getElementById("wl-fin");
+    if (!all) { f?.remove(); return; }
+    if (f && f.previousElementSibling === b) return;
+    f?.remove(); f = document.createElement("div"); f.id = "wl-fin"; f.className = "wl-fin";
+    f.innerHTML = `<b>${L("ครบทุกเซ็ตแล้ว", "All sets done")}</b><button type="button" class="btn primary">${hist() ? L("บันทึก", "Save") : L("จบ workout", "Finish workout")}</button>`;
+    f.querySelector("button").addEventListener("click", () => document.getElementById("save-w").click());
+    b.after(f);
   }
 
   function headerExtras(card, e) {
@@ -111,7 +128,7 @@
     const pool = () => EXLIB.concat(cat()).filter(x => !inSess.has(x.id) && (() => { try { return canDo(x); } catch (_) { return true; } })());
     const byId = id => EXLIB.find(x => x.id === id) || (typeof CAT !== "undefined" && CAT || []).find(x => x.id === id);
     const match = x => {
-      if (q) return [x.n, t(x.n || ""), x.t, x.e].some(s => s && s.toLowerCase().includes(q));
+      if (q) return exHit(x, q);   // same word-start search as the library
       if (mode === "mus") { try { return musOf(x)[0].some(m => prim.has(m)); } catch (_) { return false; } }
       if (mode === "eq") return eqOf(x).some(z => eq.has(z));
       return true;
@@ -119,13 +136,15 @@
     const meta = x => {
       let ms = ""; try { ms = musOf(x)[0].slice(0, 2).map(m => t(MUS_NAME[m])).join(", "); } catch (_) {}
       const l = lastFor(x.id), u = x.u || "kg";
-      return [ms, l && l.sets && l.sets[0] ? `${L("ล่าสุด", "Last")} ${toDisp(l.sets[0].kg, u)} ${u} × ${l.sets[0].reps}` : ""].filter(Boolean).join(" · ");
+      return [ms, l && l.sets && l.sets[0] ? `${L("ล่าสุด", "Last")} ${toDisp(l.sets[0].kg, u)} ${u} × ${repTxt(l.sets[0])}` : ""].filter(Boolean).join(" · ");
     };
     const draw = b => {
-      const list = pool().filter(match).slice(0, 40);
+      const P = pool(), sug = q || mode !== "mus" || typeof exSuggest !== "function" ? [] : exSuggest(EXLIB.find(z => z.id === e.id) || e, EXLIB.concat(typeof CAT !== "undefined" && CAT ? CAT.filter(c => !c.as && !EXLIB.some(z => z.id === c.id || lc(z.n) === lc(c.n))).map(c => ({ ...c, cat: 1 })) : []).filter(z => !inSess.has(z.id) && canDo(z)));
+      const inSug = new Set(sug.map(z => z.id)), list = P.filter(z => !inSug.has(z.id)).filter(match).slice(0, 40);
+      const opt = x => `<button type="button" class="rp-opt" data-rp="${esc(x.id)}"><span><b>${esc(t(x.n))}</b><small>${esc(meta(x))}</small></span><i>›</i></button>`;
       b.querySelectorAll("[data-rm]").forEach(c => c.setAttribute("aria-pressed", String(c.dataset.rm === mode && !q)));
-      b.querySelector(".rp-list").innerHTML = list.length
-        ? list.map(x => `<button type="button" class="rp-opt" data-rp="${esc(x.id)}"><span><b>${esc(t(x.n))}</b><small>${esc(meta(x))}</small></span><i>›</i></button>`).join("")
+      b.querySelector(".rp-list").innerHTML = list.length || sug.length
+        ? (sug.length ? `<p class="rp-h">${L("แนะนำแทนท่านี้", "Best matches")}</p>${sug.map(opt).join("")}${list.length ? `<p class="rp-h">${L("ท่าอื่นที่ใช้กล้ามเดียวกัน", "Same muscle, from your library")}</p>` : ""}` : "") + list.map(opt).join("")
         : `<small class="note">${L("ไม่พบท่าที่ทำได้ในสถานที่นี้", "No matching exercise for this place")}</small>`;
       b.querySelectorAll("[data-rp]").forEach(o => o.addEventListener("click", () => { const x = byId(o.dataset.rp); pick(e, x && x.id && !EXLIB.some(y => y.id === x.id) ? adoptCat(x) : x); }));
       if (q && typeof CAT !== "undefined" && !CAT) {   // catalog still loading: redraw this same sheet once more, only while it is open
@@ -179,6 +198,7 @@
   }
 
   /* run after every render / page change (pager-fix re-runs on timers, so follow it) */
+  if (typeof updWoBar === "function") { const u = updWoBar; updWoBar = function () { const r = u.apply(this, arguments); try { progress(); } catch (err) { console.error(err); } return r; }; }
   const after = fn => function () { const r = fn.apply(this, arguments); try { listify(); } catch (err) { console.error(err); } return r; };
   if (typeof renderEx === "function") renderEx = after(renderEx);
   if (typeof applyPager === "function") { const f = after(window.applyPager); f.__wgFixed = true; window.applyPager = f; }

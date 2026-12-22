@@ -41,7 +41,8 @@ document.getElementById("export").addEventListener("click",async()=>{
     ["/css/rest-adjust.css?v=1", "data-rest-adjust"],
     ["/css/pm-sheet.css?v=2", "data-pm-sheet"],
     ["/css/number-keys.css?v=1", "data-number-keys"],
-    ["/css/telegram.css?v=1", "data-telegram"]
+    ["/css/telegram.css?v=2", "data-telegram"],
+    ["/css/review6.css?v=1", "data-review6"]
   ];
   files.forEach(([href, attr]) => {
     if (document.querySelector(`link[${attr}]`)) return;

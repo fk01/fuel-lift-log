@@ -4,7 +4,7 @@ html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-lead{margin:0;font:40
 html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-steps{margin:0;padding:12px 16px 12px 32px;border-radius:12px;background:rgb(var(--c-fg-rgb) / .06);font:400 15px/22px var(--f-body);color:var(--c-fg)}
 html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-steps li{margin:4px 0}
 html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-note{margin:0;font:400 14px/20px var(--f-body);color:var(--c-muted)}
-html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-go{width:100%;min-height:48px}
+html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-go{box-sizing:border-box;width:100%;max-width:100%;margin-left:0!important;margin-right:0!important;min-height:48px}
 html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-st{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:12px;background:rgb(var(--c-fg-rgb) / .06)}
 html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-st>span:last-child{display:flex;flex-direction:column;min-width:0}
 html:root body #gen-sheet#gen-sheet #gen-body#gen-body .tg-st b{font:700 17px/24px var(--f-body);color:var(--c-white,#fff);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

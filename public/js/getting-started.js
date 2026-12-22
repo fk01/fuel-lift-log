@@ -1,7 +1,7 @@
 /* getting-started.js — new-user flow (user-approved, steps 3 + 4 + Stats empty state):
    - Today: "Getting started · n/5" checklist at the top; each item takes you where to do it; hides itself when done
      (or with Hide). Only for new accounts (fewer than 3 workouts logged).
-   - First time in a workout: three manga speech bubbles (weight & reps · tick = rest timer · Finish). Tap anywhere, shown once.
+   - First time in a workout: three tips, one at a time (weight & reps · tap the set number = rest timer · Finish). Tap = next, shown once.
    - Stats with nothing logged: one line explaining when the charts appear + a way to Train, instead of a page of zeros. */
 (() => {
   const L = (th, en) => (typeof lang !== "undefined" && lang === "th" ? th : en);
@@ -53,14 +53,23 @@
     const tick = card.querySelector(".sets .st-num") || card.querySelector(".sets label");   // the set number is how a set is finished (tick-left.js)
     const fin = document.querySelector("#wo-top .wt-fin");
     const ov = document.createElement("div"); ov.className = "gs-tips"; ov.setAttribute("role", "dialog"); ov.setAttribute("aria-label", L("วิธีใช้", "How it works"));
-    const bub = (el, txt, below) => { if (!el) return ""; const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > innerHeight) return ""; const top = Math.min(innerHeight - 140, Math.max(12, below ? r.bottom + 14 : r.top - 70));
-      const left = Math.min(Math.max(12, r.left - 20), innerWidth - 232), ax = Math.min(196, Math.max(14, r.left + r.width / 2 - left));   // tail points at the control
-      return `<div class="gs-bub${below ? " up" : ""}" style="top:${top}px;left:${left}px;--ax:${ax.toFixed(0)}px">${txt}</div>`; };
-    ov.innerHTML = bub(kg, line ? L("แตะเซ็ต ใส่น้ำหนักกับจำนวนครั้งที่ทำได้", "Tap a set to enter the weight & reps you did") : L("ใส่น้ำหนักกับจำนวนครั้งที่ทำได้", "Type the weight & reps you did"), true)
-      + bub(tick, L("เล่นจบเซ็ตแล้ว แตะเลขเซ็ตนี้ — จับเวลาพักให้เอง", "Finished a set? Tap its number — the rest timer starts"), false)
-      + bub(fin, L("ครบทุกท่าแล้ว กด Finish มุมขวาบน", "Done with all? Tap Finish (top right)"), true)
-      + `<small class="gs-close">${L("แตะที่ไหนก็ได้เพื่อปิด · ขึ้นครั้งเดียว", "Tap anywhere to close · shown once")}</small>`;
-    ov.addEventListener("click", () => { ls.set("tip-wo", "1"); ov.remove(); });
+    // one tip at a time, in the words the buttons really use; tap = next, ✕ = stop
+    const steps = [
+      [kg, line ? L("แตะเซ็ต ใส่น้ำหนักกับจำนวนครั้งที่ทำได้", "Tap a set to enter the weight & reps you did") : L("ใส่น้ำหนักกับจำนวนครั้งที่ทำได้", "Type the weight & reps you did"), true],
+      [tick, L("เล่นจบเซ็ตแล้ว แตะเลขเซ็ตนี้ จับเวลาพักให้เอง", "Finished a set? Tap its number and the rest timer starts"), true],
+      [fin, L("ครบทุกท่าแล้ว กด “จบ” ตรงนี้", "Done with everything? Tap “Finish” here"), true],
+    ].filter(s => s[0]);
+    let i = 0; const end = () => { ls.set("tip-wo", "1"); document.querySelectorAll(".gs-hi").forEach(x => x.classList.remove("gs-hi")); ov.remove(); };
+    const step = () => {
+      const [el, txt] = steps[i], r = el.getBoundingClientRect(), last = i === steps.length - 1;
+      const below = r.bottom + 180 < innerHeight, left = Math.min(Math.max(16, r.left - 20), innerWidth - 296), ax = Math.min(248, Math.max(16, r.left + r.width / 2 - left));   // tail points at the control
+      ov.innerHTML = `<span class="gs-ring sel" style="top:${r.top - 4}px;left:${r.left - 4}px;width:${r.width + 8}px;height:${r.height + 8}px"></span>
+        <div class="gs-bub gs-one${below ? " up" : ""}" style="${below ? `top:${r.bottom + 16}px` : `bottom:${innerHeight - r.top + 16}px`};left:${left}px;--ax:${ax.toFixed(0)}px"><p>${txt}</p>
+        <div class="gs-nav"><small>${i + 1}/${steps.length}</small>${last ? "" : `<button type="button" data-gsx>${L("ข้าม", "Skip")}</button>`}<button type="button" class="gs-nx" data-gsn>${last ? L("เริ่มเล่น", "Let's go") : L("ต่อไป", "Next")}</button></div></div>`;
+      ov.querySelector("[data-gsn]").focus({ preventScroll: true });
+    };
+    ov.addEventListener("click", e => { if (e.target.closest("[data-gsx]") || i >= steps.length - 1) { end(); return; } i++; step(); });
+    step();
     document.body.appendChild(ov);
   }
   if (typeof startPlanItem === "function") {

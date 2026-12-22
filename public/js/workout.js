@@ -67,7 +67,7 @@ function renderEx(){
         }
         r.ok=okBox.checked;try{navigator.vibrate&&navigator.vibrate(r.ok?15:0)}catch(_){}updWoBar();
         if(r.ok&&!r.reps){r.reps=e.r.split("-")[0];card.querySelector(`#rp-${id}-${i}`).value=r.reps}save("gymdraft",draft);
-        delete foldPref[e.id];foldCard();try{renderHero()}catch(_){}if(r.ok)startRest(e,i,rows)});
+        delete foldPref[e.id];foldCard();try{renderHero()}catch(_){}if(r.ok){const p=woProgress();if(p.done===p.total){stopRest();setTimeout(()=>document.getElementById("wl-fin")?.scrollIntoView({behavior:smoothB(),block:"center"}),150)}else startRest(e,i,rows)}});   // nothing left to rest for: show "Finish workout" instead
     });
     card.querySelector("[data-load]")?.addEventListener("click",()=>{   // copy last session's weights and reps into this session
       last.sets.forEach((q,i)=>{if(!rows[i])rows.push({kg:"",reps:"",ok:false});rows[i].kg=q.kg;rows[i].reps=String(q.reps)});save("gymdraft",draft);renderEx();toast("↺ "+e.n)});
@@ -99,10 +99,10 @@ function renderEx(){
 function exHistory(id){const u=uOf(id);
   const all=logs.filter(l=>l.ex[id]&&l.ex[id].length&&logLoc(l)===workoutLoc()),h=all.slice(-1);   // latest only; the rest lives in the chart
   if(!h.length)return"";
-  return `<details class="log"><summary>${t("ประวัติ")} (${all.length})</summary><button class="btn sm" data-chart="${id}" style="margin-top:6px">📈 ${t("ดูกราฟ")}</button><table>${h.map(l=>`<tr><td>${thDate(l.date,{day:"numeric",month:"short"})}</td><td>${l.ex[id].map(s=>`${toDisp(s.kg,u)}×${s.reps}`).join(" · ")} ${u}</td><td>${t("สูงสุด")} ${toDisp(best(l.ex[id]),u)}</td></tr>`).join("")}</table></details>`;
+  return `<details class="log"><summary>${t("ประวัติ")} (${all.length})</summary><button class="btn sm" data-chart="${id}" style="margin-top:6px">📈 ${t("ดูกราฟ")}</button><table>${h.map(l=>`<tr><td>${thDate(l.date,{day:"numeric",month:"short"})}</td><td>${l.ex[id].map(s=>setTxt(s,u)).join(" · ")} ${u}</td><td>${t("สูงสุด")} ${toDisp(best(l.ex[id]),u)}</td></tr>`).join("")}</table></details>`;
 }
 function historySetsTable(log){
-  return `<table>${Object.entries(log.ex).map(([id,sets])=>`<tr><td>${esc(exName(id,log))}</td><td>${sets.map(s=>`${toDisp(s.kg,uOf(id))}×${esc(s.reps??"")}${s.rir!=null&&isFinite(+s.rir)?` <small class="r5-rir">RIR ${+s.rir}</small>`:""}`).join(" · ")} ${uOf(id)}</td></tr>`).join("")}</table>`;
+  return `<table>${Object.entries(log.ex).map(([id,sets])=>`<tr><td>${esc(exName(id,log))}</td><td>${sets.map(s=>`${esc(setTxt(s,uOf(id)))}${s.rir!=null&&isFinite(+s.rir)?` <small class="r5-rir">RIR ${+s.rir}</small>`:""}`).join(" · ")} ${uOf(id)}</td></tr>`).join("")}</table>`;
 }
 function renderSessions(){
   if(typeof renderHistChart==="function")renderHistChart();
@@ -427,8 +427,9 @@ function decorateSets(){const ex=sessEx();document.querySelectorAll("#exs>.ex").
 {const o=applyPager;applyPager=function(){const r=o.apply(this,arguments);try{decorateSets()}catch(e){}return r}}
 Object.assign(EN,{"เพิ่มเซ็ต":"Add set"});
 /* ===== workout = mock 3 exactly: top bar ‹ time · i/n ✓, card header thumb+name+sub+•••, pills with units, white Add exercise ===== */
+const woPosTxt=n=>` · ${sessEx().filter(e=>{const r=(draft.ex||{})[e.id]||[];return r.length&&r.every(x=>x.ok)}).length}/${n}`;   // exercises done, the same number as the list header
 function mockTop(){const tp=document.getElementById("wo-top");if(!tp)return;if(!tp.querySelector(".wt-fin")){tp.insertAdjacentHTML("beforeend",`<span class="wt-pos" id="wt-pos" data-layout-ignore></span><button class="wt-fin" aria-label="${t("จบและบันทึก")}"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`);tp.querySelector(".wt-fin").addEventListener("click",()=>document.getElementById("save-w").click())}
-  const n=document.querySelectorAll("#exs>.ex").length;const p=document.getElementById("wt-pos");if(p)p.textContent=n?` · ${woIdx+1}/${n}`:""}
+  const n=document.querySelectorAll("#exs>.ex").length;const p=document.getElementById("wt-pos");if(p)p.textContent=n?woPosTxt(n):""}
 function mockCards(){const ex=sessEx();document.querySelectorAll("#exs>.ex").forEach((card,ci)=>{const e=ex[ci];if(!e||card.dataset.mk)return;card.dataset.mk=1;
   const L=lastFor(e.id),rows=(draft.ex||{})[e.id]||[],u=e.u||"kg";const kind=(()=>{try{return isCardio(PROGS[cur])?t("คาร์ดิโอ"):t("เวท")}catch(x){return ""}})();
   const g=(()=>{try{return gifOf(EXLIB.find(q=>q.id===e.id)||e)}catch(x){return ""}})();

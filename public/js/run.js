@@ -9,8 +9,14 @@ function runPrev(){const km=+document.getElementById("run-km").value,sec=parseDu
 let runK=null;   // cardio program being logged (distance + time)
 const runProgK=()=>runK&&PROGS[runK]?runK:Object.keys(PROGS).find(k=>PROGS[k].tag==="run");
 function openRun(){const k=runProgK();const rd=(k?cxGet(k):fs().tags.runData)||{};const h=document.querySelector("#run-modal .run-h .label");if(h&&k)h.textContent=`${PROGS[k].icon||"🏃"} ${PROGS[k].name}`;document.getElementById("run-km").value=rd.km||"";document.getElementById("run-time").value=rd.sec?fmtDur(rd.sec):"";
-  document.getElementById("run-del").hidden=!(k?cxGet(k):fs().tags.run);runPrev();document.getElementById("run-modal").hidden=false}
-function saveRun(){const {km,sec}=runPrev(),k=runProgK(),d=km>0&&sec>0?{km,sec}:null;if(k)cxSet(k,d||{});else{const tg=fs().tags;tg.run=true;tg.runData=d;save("mealcheck",food)}try{renderFood()}catch(e){}renderGym();return d}
+  document.getElementById("run-del").hidden=!(k?cxGet(k):fs().tags.run);runNeed(false);document.getElementById("run-modal").hidden=false}
+// what is still missing: nothing is saved (and no "saved" message shown) until distance and time are both in
+function runNeed(show){const {km,sec}=runPrev(),miss=[km>0?"":"run-km",sec>0?"":"run-time"].filter(Boolean),n=document.getElementById("run-need");
+  ["run-km","run-time"].forEach(id=>{const el=document.getElementById(id),bad=!!show&&miss.includes(id);el.closest("label").classList.toggle("need",bad);el.setAttribute("aria-invalid",String(bad))});
+  if(n){n.hidden=!show||!miss.length;if(!n.hidden)n.textContent=t(miss.length===2?"ใส่ระยะและเวลาก่อน ถึงจะบันทึกได้":miss[0]==="run-km"?"ขาดระยะทาง (km) ใส่ก่อนถึงจะบันทึกได้":"ขาดเวลา ใส่ก่อนถึงจะบันทึกได้")}
+  return miss}
+Object.assign(EN,{"ใส่ระยะและเวลาก่อน ถึงจะบันทึกได้":"Add distance and time to save","ขาดระยะทาง (km) ใส่ก่อนถึงจะบันทึกได้":"Distance (km) is missing. Add it to save","ขาดเวลา ใส่ก่อนถึงจะบันทึกได้":"Time is missing. Add it to save"});
+function saveRun(){if(runNeed(true).length)return null;const {km,sec}=runPrev(),k=runProgK(),d={km,sec};if(k)cxSet(k,d);else{const tg=fs().tags;tg.run=true;tg.runData=d;save("mealcheck",food)}try{renderFood()}catch(e){}renderGym();return d}
 let runPhoto=null;
 async function drawRun(d,clear){try{await document.fonts.ready}catch(e){}
   const W=1080,H=1920,c=document.createElement("canvas");c.width=W;c.height=H;const x=c.getContext("2d");
@@ -32,13 +38,13 @@ document.getElementById("run-photo").addEventListener("change",async ev=>{const 
   const M=1600,s=Math.min(1,M/Math.max(im.naturalWidth,im.naturalHeight)),cv=document.createElement("canvas");cv.width=Math.round(im.naturalWidth*s);cv.height=Math.round(im.naturalHeight*s);
   cv.getContext("2d").drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);runPhoto=cv;}catch(e){runPhoto=null;toast(t("เปิดรูปไม่ได้")+" "+(e.message||e));return}document.getElementById("run-photo-n").textContent="✓ "+f.name.slice(0,24)});
 async function shareRun(clear){try{await shareRun2(clear)}catch(e){toast(t("สร้างการ์ดไม่สำเร็จ")+": "+(e.message||e))}}
-async function shareRun2(clear){const d=saveRun();if(!d){toast(t("ใส่ระยะและเวลาก่อน"));return}
+async function shareRun2(clear){const d=saveRun();if(!d)return;
   document.getElementById("run-modal").hidden=true;
   shareBlob=await drawRun(d,clear);shareName=`run-${DAY}${clear?"-overlay":""}.${runPhoto&&!clear?"jpg":"png"}`;
   const img=document.getElementById("share-img");if(img.src)URL.revokeObjectURL(img.src);img.src=URL.createObjectURL(shareBlob);
   document.getElementById("share-hint").hidden=true;document.getElementById("open-ig").hidden=true;document.getElementById("open-ig-web").hidden=true;document.getElementById("share-modal").hidden=false}
-document.getElementById("run-km").addEventListener("input",runPrev);document.getElementById("run-time").addEventListener("input",runPrev);
-document.getElementById("run-save").addEventListener("click",()=>{saveRun();document.getElementById("run-modal").hidden=true;{const k=runProgK();toast((k?PROGS[k].name:t("วิ่ง"))+" ✓"+(!k||PROGS[k].tag==="run"?" +50 XP":""))}});
+["run-km","run-time"].forEach(id=>["input","change"].forEach(ev=>document.getElementById(id).addEventListener(ev,()=>runNeed(!document.getElementById("run-need").hidden))));
+document.getElementById("run-save").addEventListener("click",()=>{if(!saveRun())return;document.getElementById("run-modal").hidden=true;{const k=runProgK();toast((k?PROGS[k].name:t("วิ่ง"))+" ✓"+(!k||PROGS[k].tag==="run"?" +50 XP":""))}});
 document.getElementById("run-share").addEventListener("click",()=>shareRun(false));
 document.getElementById("run-overlay").addEventListener("click",()=>shareRun(true));
 document.getElementById("run-del").addEventListener("click",()=>{const k=runProgK();if(k)cxSet(k,null);else{const tg=fs().tags;tg.run=false;delete tg.runData;save("mealcheck",food)}try{renderFood()}catch(e){}renderGym();document.getElementById("run-modal").hidden=true;toast(t("ยกเลิกแล้ว"))});

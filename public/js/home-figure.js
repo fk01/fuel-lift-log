@@ -15,6 +15,17 @@
   const orig = renderHome;
   window.renderHome = function () { const r = orig.apply(this, arguments); try { figure(); } catch (e) { console.error(e); } return r; };
 
+  // today's workout is saved: what was done, with the log and the share card one tap away
+  function doneCard(ls) {
+    const sets = ls.flatMap(l => Object.values(l.ex || {}).flat()), vol = Math.round(sets.reduce((a, s) => a + setVol(s), 0)), min = Math.round(ls.reduce((a, l) => a + (+l.dur || 0), 0) / 60);
+    const c = document.createElement("div"); c.className = "vk-sum";
+    c.innerHTML = `<p class="vk-sh"><span aria-hidden="true">✓</span> ${L("วันนี้เล่นแล้ว", "Done today")} · <b>${esc([...new Set(ls.map(l => l.pn || progName(l.prog)))].join(", "))}</b></p>
+      <div class="vk-sn"><span><b>${sets.length}</b><small>${t("เซ็ต")}</small></span>${vol ? `<span><b>${vol.toLocaleString()}</b><small>kg</small></span>` : ""}${min ? `<span><b>${min}</b><small>${t("นาที")}</small></span>` : ""}</div>
+      <div class="vk-sa"><button type="button" data-sum="log">${L("ดูบันทึก", "View log")} ›</button><button type="button" data-sum="share">${L("แชร์", "Share")} ›</button></div>`;
+    c.addEventListener("click", e => { const b = e.target.closest("[data-sum]"); if (!b) return; e.stopPropagation(); if (b.dataset.sum === "share") openShare(ls[ls.length - 1]); else location.hash = "stats"; });
+    return c;
+  }
+
   function figure() {
     const box = document.getElementById("v-home"); if (!box) return;
     box.querySelectorAll(".vk").forEach(e => e.remove());
@@ -30,6 +41,8 @@
     const sc = hist.length ? Math.round(hist.reduce((a, m) => a + pc(m), 0) / hist.length) : 100;
     let nxQ = null; try { nxQ = planList().filter(q => PROGS[q] && !planItemDone(q))[0] || null; } catch (e) {}
 
+    const wip = picked && !draft.fromHist && PROGS[cur] && inProg(cur) ? cur : null;   // a workout is running: carry on with it, never offer to start another
+    const today = wip ? [] : logs.filter(l => l.date === TODAY);
     const fig = side => {
       const w = Math.round(W0 * H / H0);
       return `<span class="vk-fig" style="width:${HW}px;height:${H}px"><span class="vk-in" style="width:${w}px;height:${H}px;margin-left:${side === "b" ? -HW : 0}px"><img src="/img/mus-base.png" alt="">${MUS_KEYS.map(m => `<i data-m="${m}" style="background:${col(m)};-webkit-mask-image:url(/img/mus/${m}.png);mask-image:url(/img/mus/${m}.png)"></i>`).join("")}<img class="vk-l" src="/img/mus-base.png" alt=""></span></span>`;
@@ -44,7 +57,7 @@
       <div class="vk-t" role="group" aria-label="${L("ด้านของหุ่น", "Figure side")}">${seg("f", L("หน้า", "Front"))}${seg("b", L("หลัง", "Back"))}</div></div>
       <div class="vk-bd"><div class="vk-stg" style="height:${H}px;width:${HW}px"><div class="vk-w vk-F">${fig("f")}</div><div class="vk-w vk-B">${fig("b")}</div></div>
       <div class="vk-ls">${rows}<small class="vk-hint">${L("แตะชื่อกล้ามเพื่อดูตำแหน่งบนหุ่น", "Tap a muscle to see it on the figure")}</small></div></div>
-      ${nxQ ? `<button type="button" class="vk-pl" data-vk-start="${esc(nxQ)}"><span aria-hidden="true">▶</span><b>${L("เริ่ม", "Start")} ${esc(PROGS[nxQ].name)}</b></button>` : ""}`;
+      ${nxQ && !wip ? `<button type="button" class="vk-pl${today.length ? " vk-more" : ""}" data-vk-start="${esc(nxQ)}"><span aria-hidden="true">▶</span><b>${L("เริ่ม", "Start")} ${esc(PROGS[nxQ].name)}</b></button>` : ""}`;
 
     const apply = () => {
       sec.dataset.side = view.side; sec.dataset.sel = view.sel;
@@ -59,6 +72,8 @@
       else if (go) { location.hash = "gym"; try { startPlanItem(go.dataset.vkStart, true); } catch (x) { console.error(x); toast(t("เปิดโปรแกรมไม่สำเร็จ — เลือกจากแท็บออกกำลัง")); } }
     });
     apply();
+    if (today.length) sec.prepend(doneCard(today));
+    if (wip) { const p = woProgress(); sec.insertAdjacentHTML("afterbegin", `<button type="button" class="vk-pl vk-res" data-resume><span aria-hidden="true">▶</span><b>${L("เล่นต่อ", "Resume")} ${esc(PROGS[wip].name)}</b><small>${p.done}/${p.total} ${t("เซ็ต")}</small></button>`); }   // on top: it is the one thing to do now
     const body = box.querySelector(".hq-body");
     if (body) body.before(sec); else (box.querySelector("#home-cal") || box.firstElementChild).after(sec);
     box.classList.add("hq-c");   // hide the old train / eat cards only once the hero is in (a throw above must never leave Today blank)

@@ -1,0 +1,162 @@
+// Full review round 2 (mock tab 84, items A1–A14). Run: node tests/review6.cjs
+const { chromium } = require("playwright");
+const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
+const assert = require("node:assert/strict");
+const root = path.resolve("public"), types = { js: "text/javascript", css: "text/css", png: "image/png", gif: "image/gif", json: "application/json" };
+const srv = http.createServer((q, r) => {
+  if (q.url.startsWith("/api")) { r.writeHead(401, { "content-type": "application/json" }); return r.end("{}"); }
+  const f = path.join(root, q.url === "/" ? "index.html" : decodeURIComponent(q.url.split("?")[0]));
+  fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": types[f.split(".").pop()] || "text/html" }); r.end(d); });
+});
+const TH = /[\u0E00-\u0E7F]/;
+(async () => {
+  await new Promise(res => srv.listen(0, "127.0.0.1", res));
+  const b = await chromium.launch(), fails = [];
+  const fresh = async (start) => {
+    const ctx = await b.newContext({ viewport: { width: 375, height: 812 }, serviceWorkers: "block" }), p = await ctx.newPage(), errs = [];
+    p.on("pageerror", e => errs.push(e.message)); p.setDefaultTimeout(5000);
+    // Wednesday 18 Nov 2026, 10:00: "last week" and "this week" stay put
+    await p.addInitScript(() => { const T0 = new Date("2026-11-18T10:00:00").getTime(), real = Date.now(), R = Date;
+      class D extends R { constructor(...a) { if (a.length) super(...a); else super(T0 + (R.now() - real)); } static now() { return T0 + (R.now() - real); } }
+      window.Date = D; localStorage.setItem("scheme", "4"); localStorage.setItem("lang", "th"); });
+    await p.goto(`http://127.0.0.1:${srv.address().port}/`);
+    await p.waitForFunction(() => typeof startPlanItem === "function" && typeof howSteps === "function" && CAT, null, { timeout: 15000 });
+    await p.evaluate(() => { document.getElementById("login").hidden = true; });
+    if (start) { await p.evaluate(() => { location.hash = "gym"; cancelProg(); setDayMode("train"); pickLoc("gym"); startPlanItem("push", true); }); await p.waitForTimeout(800); }
+    return { p, ctx, errs };
+  };
+  const tc = async (name, start, fn) => { const w = await fresh(start); try { await fn(w.p); if (w.errs.length) throw new Error("page errors: " + w.errs.join(" | ")); console.log("ok", name); }
+    catch (e) { fails.push(name); console.log("FAIL", name, "→", (process.env.FULL ? e.stack : e.message.split("\n")[0])); } finally { await w.ctx.close(); } };
+  const addLog = (p, date, ex, dur) => p.evaluate(([date, ex, dur]) => { logs.push({ date, prog: "push", loc: "gym", pn: PROGS.push.name, ex, dur }); logs.sort((a, c) => a.date.localeCompare(c.date)); save("gymlog", logs); renderAll(); }, [date, ex, dur]);
+
+  await tc("A1 time + Finish stay on screen; all sets done → big Finish, right count, no rest screen", true, async p => {
+    const top = () => p.evaluate(() => document.querySelector("#wo-top .wt-fin").getBoundingClientRect().top);
+    assert.ok(await top() >= 0, "visible right after start");
+    await p.evaluate(() => { document.querySelector(".wrap").scrollTop = 400; }); await p.waitForTimeout(200);
+    const t1 = await top(); assert.ok(t1 >= 0 && t1 < 60, "visible after scrolling: " + t1);
+    assert.equal(await p.locator("#wl-fin").count(), 0, "no big button before the end");
+    const n = await p.evaluate(() => { const ex = sessEx(); ex.forEach(e => { draft.ex[e.id] = Array.from({ length: e.s }, () => ({ kg: 20, reps: 8, ok: true })); }); draft.ex[ex[ex.length - 1].id].slice(-1)[0].ok = false; save("gymdraft", draft); renderEx(); goEx(ex.length - 1); updWoBar(); return ex.length; });
+    await p.waitForTimeout(300);
+    assert.match(await p.locator(".wl-head small").innerText(), new RegExp(`${n - 1}/${n}`));
+    await p.click("#exs .pg-on .st-num:not(.done)"); await p.click("#rps-save"); await p.waitForTimeout(600);
+    assert.match(await p.locator(".wl-head small").innerText(), new RegExp(`${n}/${n}`), "the last set counts at once");
+    assert.equal((await p.locator("#wt-pos").textContent()).replace(/[·\s]/g, ""), `${n}/${n}`, "same number in the top bar");
+    assert.equal(await p.evaluate(() => document.getElementById("rest").hidden), true, "nothing left to rest for");
+    const h = await p.locator("#wl-fin button").boundingBox(); assert.ok(h.height >= 48 && h.width > 200, "big button");
+    await p.click("#wl-fin button"); await p.waitForTimeout(500);
+    assert.equal(await p.evaluate(() => logs.some(l => l.date === TODAY && l.prog === "push")), true, "saved");
+  });
+
+  await tc("A2 ⇄ sheet: best matches on top (doable here, not in this workout); search matches word starts", true, async p => {
+    await p.click("#exs .pg-on .wl-rep"); await p.waitForTimeout(400);
+    assert.match(await p.locator(".rp-list .rp-h").first().innerText(), /แนะนำ/);
+    const r = await p.evaluate(() => { const have = new Set(sessEx().map(x => x.id)); return [...document.querySelectorAll(".rp-list .rp-h ~ [data-rp]")].slice(0, 4).map(x => x.dataset.rp).map(id => { const x = EXLIB.find(z => z.id === id) || CAT.find(z => z.id === id); return { n: x.n, here: canDo(x), dup: have.has(id) }; }); });
+    assert.ok(r.length === 4 && r.every(x => x.here && !x.dup), JSON.stringify(r));
+    await p.fill(".rp-q", "row"); await p.waitForTimeout(500);
+    const names = await p.evaluate(() => [...document.querySelectorAll(".rp-list [data-rp] b")].map(x => x.textContent));
+    assert.ok(names.length > 5 && names.every(n => /\brow/i.test(n)), "no 'Throw' / 'Narrow': " + names.filter(n => !/\brow/i.test(n)));
+    await p.fill(".rp-q", ""); await p.waitForTimeout(300); await p.locator(".rp-list [data-rp]").first().click(); await p.waitForTimeout(400);
+    assert.equal(await p.evaluate(() => sessEx()[0].id !== "chest-press" && Object.keys(draft.swap.map).length === 1), true, "swapped for today");
+  });
+
+  await tc("A3 run: nothing is saved until distance and time are both in; the sheet says what is missing", false, async p => {
+    await p.evaluate(() => openRun()); await p.click("#run-save");
+    assert.match(await p.locator("#run-need").innerText(), /ระยะและเวลา/);
+    await p.evaluate(() => { const k = document.getElementById("run-km"); k.value = "5"; k.dispatchEvent(new Event("input", { bubbles: true })); });
+    await p.click("#run-save"); assert.match(await p.locator("#run-need").innerText(), /ขาดเวลา/);
+    assert.deepEqual(await p.evaluate(() => [!!fs().tags.run, document.getElementById("run-modal").hidden]), [false, false], "still open, nothing stored");
+    await p.evaluate(() => { const k = document.getElementById("run-time"); k.value = "30:00"; k.dispatchEvent(new Event("change", { bubbles: true })); });
+    assert.equal(await p.locator("#run-need").isHidden(), true);
+    await p.click("#run-save"); assert.deepEqual(await p.evaluate(() => fs().tags.runData), { km: 5, sec: 1800 });
+  });
+
+  await tc("A4 how-to: every starter / default exercise has Thai steps in Thai and English ones in English", false, async p => {
+    const r = await p.evaluate(() => { const ids = new Map(); Object.values(MOVES).forEach(v => Object.values(v).forEach(m => ids.set(m[0], m[1]))); Object.values(DEFAULT_PROGS).forEach(q => q.ex.forEach(e => ids.set(e.id, e.n)));
+      const go = l => { lang = l; return [...ids].map(([id, n]) => { openHowTo(id, n); const s = [...document.querySelectorAll("#gen-body .how-steps li")].map(x => x.textContent); closeGen(); return [id, s]; }); }; const th = go("th"), en = go("en"); lang = "th"; return { th, en }; });
+    r.th.forEach(([id, s]) => assert.ok(s.length >= 3 && s.every(x => /[\u0E00-\u0E7F]/.test(x)), "th " + id));
+    r.en.forEach(([id, s]) => assert.ok(s.length >= 3 && !s.some(x => /[\u0E00-\u0E7F]/.test(x)), "en " + id));
+  });
+
+  await tc("A5 a plan with only targets shows ~Thai dishes; Change offers them; a meal is named as a dish", false, async p => {
+    await p.evaluate(() => { MP = { meals: buildMeals(4, 2000, 100), run: EXTRAS_DEF.run, bad: EXTRAS_DEF.bad, k: 2000, p: 100 }; mpApply(); save("mealplan", MP); location.hash = "food"; renderFood(); });
+    await p.waitForTimeout(400);
+    assert.equal(await p.locator(".en-hero .en-idea span").count(), 3); assert.match(await p.locator(".en-hero .en-idea").innerText(), /~\d+ kcal/);
+    await p.click(".en-hero .en-chg"); assert.equal(await p.locator("#gen-body [data-sw^=i]").count(), 5);
+    const name = await p.locator("#gen-body [data-sw=i0] b").innerText(); await p.click("#gen-body [data-sw=i0]"); await p.click("#gen-body [data-sw-save]"); await p.waitForTimeout(300);
+    assert.ok((await p.locator(".en-hero").innerText()).includes(name), "the picked dish is today's meal");
+    assert.equal(await p.evaluate(() => dishName(MEALS_DEF.find(m => m.id === "m2"))), "ข้าวกล้อง + เนื้อวัว + ไข่ต้ม");
+  });
+
+  await tc("A6 + A11 flame opens the history; nothing this week = last week's days, never ↓100%", false, async p => {
+    await addLog(p, "2026-11-10", { "chest-press": [{ kg: 40, reps: 8 }] }); await addLog(p, "2026-11-14", { "chest-press": [{ kg: 40, reps: 8 }] });
+    await p.evaluate(() => { location.hash = "home"; }); await p.waitForTimeout(300); await p.click(".hq-flame"); await p.waitForTimeout(400);
+    assert.equal(await p.evaluate(() => location.hash), "#stats");
+    const t = await p.locator("#sessions .r5-wk").innerText(); assert.match(t, /สัปดาห์ก่อนเล่น 2 วัน/); assert.doesNotMatch(t, /%|↓/);
+  });
+
+  await tc("A7 a past day shows what was done, and 'log a missed workout' instead of Start", false, async p => {
+    await p.evaluate(() => { location.hash = "home"; DAY = "2026-11-17"; renderAll(); }); await p.waitForTimeout(300);
+    assert.equal(await p.locator(".hq-quest .hqq-go").count(), 0, "no Start on a past day"); assert.match(await p.locator(".hqq-train").innerText(), /ไม่ได้ออกกำลัง/);
+    await p.click("[data-hqback]"); await p.click('#gen-body [data-bk="push"]'); await p.waitForTimeout(300);
+    assert.equal(await p.locator("[data-bfdate]").inputValue(), "2026-11-17");
+    await p.click("[data-bfback]"); assert.equal(await p.locator("#gen-sheet").isHidden(), true, "Cancel closes");
+    await addLog(p, "2026-11-17", { "chest-press": [{ kg: 40, reps: 8 }, { kg: 40, reps: 8 }] }, 1800); await p.waitForTimeout(300);
+    assert.match(await p.locator(".hqq-train").innerText(), /2 เซ็ต · 640 kg · 30 นาที/);
+  });
+
+  await tc("A8 16px inside meal rows and the BMI box; program sheet full width", false, async p => {
+    await p.evaluate(() => { location.hash = "food"; }); await p.waitForTimeout(400);
+    assert.equal(await p.evaluate(() => { const r = document.querySelector(".en-row"); return Math.round(r.querySelector(".en-t").getBoundingClientRect().left - r.getBoundingClientRect().left); }), 16);
+    assert.ok(await p.evaluate(() => { pmOnly = null; renderPM(); document.getElementById("pm-modal").hidden = false; return document.querySelector("#pm-modal .modal-in").getBoundingClientRect().width; }) > 370);
+  });
+
+  await tc("A9 Today: resume a running workout; after it, a summary with log + share", true, async p => {
+    await p.evaluate(() => { location.hash = "home"; }); await p.waitForTimeout(400);
+    assert.match(await p.locator(".vk-res").innerText(), /เล่นต่อ/); assert.equal(await p.locator("[data-vk-start]").count(), 0, "no second Start");
+    await p.click(".vk-res"); await p.waitForTimeout(300); assert.equal(await p.evaluate(() => location.hash + document.getElementById("wo-top").hidden), "#gymfalse");
+    await p.evaluate(() => cancelProg()); await addLog(p, "2026-11-18", { "chest-press": [{ kg: 40, reps: 8 }] }, 600); await p.evaluate(() => { location.hash = "home"; }); await p.waitForTimeout(400);
+    assert.match(await p.locator(".vk-sum").innerText(), /วันนี้เล่นแล้ว[\s\S]*1\s*เซ็ต[\s\S]*320\s*kg[\s\S]*10\s*นาที/);
+    await p.click('.vk-sum [data-sum="log"]'); assert.equal(await p.evaluate(() => location.hash), "#stats");
+  });
+
+  await tc("A10 history shows rest-pause rounds, and their weights when they differ", false, async p => {
+    await addLog(p, "2026-11-17", { "chest-press": [{ kg: 40, reps: 17, mini: [8, 4, 3, 2] }, { kg: 40, reps: 8, mini: [5, 3], miniKg: [40, 35] }] });
+    await p.evaluate(() => { location.hash = "stats"; document.querySelector("#sessions details").open = true; });
+    const t = await p.locator("#sessions details table").first().innerText(); assert.match(t, /40×8\+4\+3\+2/); assert.match(t, /40×5\+35×3/); assert.doesNotMatch(t, /×17/);
+  });
+
+  await tc("A12 first-workout tips: one at a time, Next / Skip, the button's own word", false, async p => {
+    await p.evaluate(() => { logs.length = 0; save("gymlog", logs); PROFILE = { name: "A", sex: "f", age: 30, h: 160, w: 55, goal: "keep", act: "mid" }; save("profile", PROFILE); location.hash = "gym"; setDayMode("train"); pickLoc("gym"); startPlanItem("push", true); });
+    await p.waitForSelector(".gs-tips"); for (const re of [/แตะเซ็ต/, /แตะเลขเซ็ต/, /กด “จบ”/]) { assert.equal(await p.locator(".gs-bub").count(), 1); const t = await p.locator(".gs-bub").innerText(); assert.match(t, re); assert.doesNotMatch(t, /Finish/); await p.click("[data-gsn]"); }
+    assert.equal(await p.locator(".gs-tips").count(), 0);
+    const m = await p.evaluate(() => { const b = buildPlan({ places: ["gym"], days: 4, plan: "tpl" }); const all = Object.values(b.progs).filter(q => q.ex.length).map(estMin); openOnboarding(); return [Math.min(...all), Math.max(...all)]; });
+    await p.fill('#onb [data-p="age"]', "30"); await p.fill('#onb [data-p="h"]', "160"); await p.fill('#onb [data-p="w"]', "55"); await p.click("#onb .onb-next"); await p.click("#onb .onb-next");
+    assert.match(await p.locator("#onb .onb-rot").innerText(), new RegExp(m[0] === m[1] ? `~${m[0]} นาที` : `~${m[0]}–${m[1]} นาที`));
+  });
+
+  await tc("A13 Ask AI closes the Eat and Train pages, hidden while a workout runs", false, async p => {
+    for (const [h, v, k] of [["food", "v-food", "meal"], ["gym", "v-gym", "prog"]]) { await p.evaluate(h => { location.hash = h; }, h); await p.waitForTimeout(400);
+      assert.equal(await p.locator(`#${v} [data-aikind]`).count(), 1); const r = await p.evaluate(([v, k]) => { const b = document.querySelector(`#${v}>.ai-slot:last-child [data-aikind="${k}"]`); return b && b.getClientRects().length; }, [v, k]); assert.ok(r, v); }
+    await p.evaluate(() => { setDayMode("train"); pickLoc("gym"); startPlanItem("push", true); }); await p.waitForTimeout(500); assert.equal(await p.locator("#v-gym .ai-slot").isHidden(), true);
+  });
+
+  await tc("A14 1RM starts from my best set (first round of a rest-pause set); English switches the whole More page at once", false, async p => {
+    await addLog(p, "2026-11-10", { "chest-press": [{ kg: 60, reps: 12, mini: [6, 4, 2] }], "incline-db": [{ kg: 22, reps: 8 }] });
+    await p.evaluate(() => open1RM()); assert.deepEqual(await p.evaluate(() => [document.getElementById("rm-kg").value, document.getElementById("rm-rp").value]), ["60", "6"]);
+    assert.match(await p.locator("#rm-out").innerText(), /72/); await p.click('[data-rmb="1"]'); assert.equal(await p.evaluate(() => document.getElementById("rm-kg").value), "22"); await p.evaluate(() => closeGen());
+    await p.evaluate(() => { ME = { id: "u", name: "A", email: "a@example.com", password: true }; PROFILE = { name: "A", sex: "f", age: 30, h: 160, w: 55, goal: "keep" }; renderAcct(); location.hash = "more"; }); await p.waitForTimeout(300);
+    await p.click('[data-act="lang"]'); await p.waitForTimeout(400);
+    const left = await p.evaluate(() => { const w = document.createTreeWalker(document.getElementById("v-more"), 4), o = []; while (w.nextNode()) { const n = w.currentNode; if (/[\u0E00-\u0E7F]/.test(n.data) && n.parentElement.getClientRects().length) o.push(n.data.trim()); } return o; });
+    assert.deepEqual(left, []);
+  });
+
+  await tc("English: the new texts have no Thai", true, async p => {
+    await p.evaluate(() => { lang = "en"; renderAll(); location.hash = "home"; }); await p.waitForTimeout(300); assert.doesNotMatch(await p.locator(".vk-res").innerText(), TH);
+    await p.evaluate(() => { cancelProg(); DAY = "2026-11-17"; renderAll(); location.hash = "home"; }); await p.waitForTimeout(300); assert.doesNotMatch(await p.locator(".hqq-train").innerText(), TH);
+    await p.evaluate(() => openRun()); await p.click("#run-save"); assert.doesNotMatch(await p.locator("#run-need").innerText(), TH);
+  });
+
+  await b.close(); srv.close();
+  if (fails.length) { console.error("review6 failed:", fails.join(", ")); process.exit(1); }
+  console.log("review6: all ok");
+})();
