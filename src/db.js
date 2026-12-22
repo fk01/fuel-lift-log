@@ -40,7 +40,6 @@ export async function init(env) {
   await env.DB.batch([
     env.DB.prepare("CREATE TABLE IF NOT EXISTS tg (uid TEXT PRIMARY KEY, tid TEXT NOT NULL UNIQUE, chat TEXT NOT NULL, uname TEXT, lang TEXT, days TEXT NOT NULL DEFAULT '[]', time TEXT NOT NULL DEFAULT '18:00', created INTEGER NOT NULL)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS tgcodes (code TEXT PRIMARY KEY, uid TEXT NOT NULL, ts INTEGER NOT NULL)"),
-    env.DB.prepare("CREATE TABLE IF NOT EXISTS tgmsg (uid TEXT NOT NULL, k TEXT NOT NULL, mid INTEGER NOT NULL, PRIMARY KEY (uid, k))"),
   ]);
   for (const c of ["bio TEXT", "priv TEXT"]) { try { await env.DB.prepare(`ALTER TABLE users ADD COLUMN ${c}`).run(); } catch (e) {} }
   for (const t of ["creds", "subs"]) { try { await env.DB.prepare(`ALTER TABLE ${t} ADD COLUMN uid TEXT`).run(); } catch (e) {} }

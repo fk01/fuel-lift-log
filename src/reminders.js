@@ -3,9 +3,7 @@
 import { REMINDERS, TZ_HOURS } from "./config.js";
 import { conf } from "./db.js";
 import { sendPush } from "./webpush.js";
-import { HOOK_V, appButton, appOrigin, cardUrl, dueTraining, eatButton, ensureWebhook, escHtml, tgCall, tgSend, tgSendMsg, tgToken, trainingFor } from "./telegram.js";
-
-const toMin = (hhmm) => +hhmm.slice(0, 2) * 60 + +hhmm.slice(3, 5);
+import { HOOK_V, appButton, appOrigin, cardUrl, dueTraining, eatButton, ensureWebhook, escHtml, tgSend, tgToken, trainingFor } from "./telegram.js";
 
 export async function remind(env, nowMs = Date.now()) {
   const now = new Date(nowMs + TZ_HOURS * 3600e3);
@@ -30,17 +28,12 @@ export async function remind(env, nowMs = Date.now()) {
 
   for (const r of REMINDERS) {
     const t = late && r.late ? r.late : r.time;
-    if (day.done && day.done[r.id]) continue;
-    const over = mins - toMin(t);
-    if (over === 0) {
-      if (!(await once(`${uid}-${date}-${r.id}`))) continue;
-      // Telegram blocked just now → this reminder still goes out by web push; other send errors are not retried (same as web push)
-      const via = tg ? await tgMeal(env, tg, date, r, t, 0, origin) : "";
-      if (!tg || via === "gone") await broadcast(env, uid, { title: r.title, body: r.body, url: "/#food", tag: r.id });
-    } else if (tg && over > 0 && over % 5 === 0 && (await once(`${uid}-${date}-${r.id}-${hhmm}`))) {
-      // not ticked yet: remind again every 5 minutes until "eaten" is tapped (here or in the app), until the day ends (Telegram only)
-      await tgMeal(env, tg, date, r, t, over, origin);
-    }
+    // once, at its time (user's decision 2026-12-22: no repeats)
+    if (t !== hhmm || (day.done && day.done[r.id])) continue;
+    if (!(await once(`${uid}-${date}-${r.id}`))) continue;
+    // Telegram blocked just now → this reminder still goes out by web push; other send errors are not retried (same as web push)
+    const via = tg ? await tgMeal(env, tg, date, r, t, origin) : "";
+    if (!tg || via === "gone") await broadcast(env, uid, { title: r.title, body: r.body, url: "/#food", tag: r.id });
   }
   // training reminder (Telegram only): picked weekday + time, next program in the queue, not if already trained today
   if (tg && dueTraining(nowMs, tg)) {
@@ -52,23 +45,15 @@ export async function remind(env, nowMs = Date.now()) {
   }
   // keep the bot's webhook pointed at the app (self-heals if it was moved): once an hour, and right after a deploy that changed it
   if (tgOn && origin && (hhmm.endsWith(":00") || (await conf(env)).TG_HOOK_V !== HOOK_V)) { try { await ensureWebhook(env); } catch (e) {} }
-  if (tgOn) await env.DB.prepare("DELETE FROM tgmsg WHERE k < ?1").bind(date).run();
   // ล้างประวัติการส่งที่เก่ากว่า 7 วัน
   await env.DB.prepare("DELETE FROM sent WHERE ts < ?1").bind(Date.now() - 7 * 864e5).run();
 }
 
-// a meal / vitamin reminder in Telegram: the meal's card image (due / late) + "eaten" and open-app buttons; a repeat
-// replaces the previous one (deleted), so the chat keeps only the latest reminder for each meal
-async function tgMeal(env, tg, date, r, t, over, origin) {
-  const en = tg.lang === "en", k = `${date}:${r.id}`;
-  const head = `<b>${escHtml(r.title)}</b> · ${t}`, st = over ? "late" : t === r.time ? "due" : "due-late";
-  const res = await tgSendMsg(env, tg, `${head}\n${escHtml(r.body)}`, [eatButton(tg.lang, date, r.id), appButton(en ? "Open WeightGram" : "เปิด WeightGram", origin, "food")],
-    { html: true, photo: cardUrl(origin, r.id, st), caption: head });
-  if (res.via !== "sent" || !res.mid) return res.via;
-  const prev = await env.DB.prepare("SELECT mid FROM tgmsg WHERE uid = ?1 AND k = ?2").bind(tg.uid, k).first();
-  await env.DB.prepare("INSERT INTO tgmsg (uid, k, mid) VALUES (?1, ?2, ?3) ON CONFLICT(uid, k) DO UPDATE SET mid = ?3").bind(tg.uid, k, res.mid).run();
-  if (prev && prev.mid !== res.mid) await tgCall(env, "deleteMessage", { chat_id: tg.chat, message_id: prev.mid });
-  return res.via;
+// a meal / vitamin reminder in Telegram: the meal's card image + "eaten" and open-app buttons
+async function tgMeal(env, tg, date, r, t, origin) {
+  const head = `<b>${escHtml(r.title)}</b> · ${t}`;
+  return tgSend(env, tg, `${head}\n${escHtml(r.body)}`, [eatButton(tg.lang, date, r.id), appButton(tg.lang === "en" ? "Open WeightGram" : "เปิด WeightGram", origin, "food")],
+    { html: true, photo: cardUrl(origin, r.id, t === r.time ? "due" : "due-late"), caption: head });
 }
 
 export async function broadcast(env, uid, msg) {
