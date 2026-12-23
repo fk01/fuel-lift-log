@@ -5,6 +5,7 @@
 (() => {
   const L = (th, en) => (typeof lang !== "undefined" && lang === "th" ? th : en);
   const box = () => document.getElementById("exs");
+  const SWAP = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/></svg>';
   const done = e => { const r = (draft.ex || {})[e.id] || []; return r.length > 0 && r.every(x => x.ok); };
   const ticked = e => ((draft.ex || {})[e.id] || []).some(hasWork);
   const hist = () => !!(draft.fromHist && draft.historyExercises);
@@ -47,9 +48,10 @@
       const d = done(e), row = document.createElement("div");
       row.className = "wl-row" + (d ? " wl-done" : "") + (i === curIdx + 1 ? " wl-next" : "");
       row.setAttribute("role", "button"); row.tabIndex = 0;
-      row.innerHTML = `<span class="wl-n">${d ? "✓ " : ""}${esc(e.n)}</span>` +
-        (d ? `<span class="wl-s">${esc(summary(e))}</span>`
-           : `<span class="wl-r">${canReplace() && (hist() || !ticked(e)) ? `<button type="button" class="wl-sw" aria-label="${L("เปลี่ยนท่า", "Replace")} ${esc(e.n)}">⇄</button>` : ""}<span class="wl-s">${isMyo(e) ? "MYO" : `${e.s} ${L("เซ็ต", "sets")}`} ›</span></span>`);
+      // left: name, then one quiet line (sets, or what was done, and what it stands in for); right: Change, always in the same place
+      const was = wasName(e), sw = !d && canReplace() && (hist() || !ticked(e)), sum = d ? summary(e) : isMyo(e) ? "MYO" : `${e.s} ${L("เซ็ต", "sets")}`;
+      row.innerHTML = `<span class="wl-m"><span class="wl-n">${d ? "✓ " : ""}${esc(e.n)}</span><span class="wl-s">${esc(sum)}${was ? ` · <b>${L("แทน", "Replaces")} ${esc(was)}</b>` : ""}</span></span>` +
+        (sw ? `<button type="button" class="wl-sw" aria-label="${L("เปลี่ยนท่า", "Change")} ${esc(e.n)}">${SWAP}<span>${L("เปลี่ยน", "Change")}</span></button>` : "") + `<i class="wl-go" aria-hidden="true">›</i>`;
       row.addEventListener("click", ev => { if (ev.target.closest(".wl-sw")) { ev.stopPropagation(); openReplace(e); return; } goEx(i); });
       row.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); goEx(i); } });
       c.prepend(row);
@@ -79,12 +81,12 @@
     hd.querySelector(".wl-rep")?.remove(); card.querySelector(".wl-was")?.remove();
     if (canReplace()) {
       const bt = document.createElement("button");
-      bt.type = "button"; bt.className = "wl-rep"; bt.textContent = "⇄"; bt.setAttribute("aria-label", L("เปลี่ยนท่า", "Replace exercise"));
+      bt.type = "button"; bt.className = "wl-rep"; bt.innerHTML = `${SWAP}<span>${L("เปลี่ยนท่า", "Change exercise")}</span>`;
       bt.addEventListener("click", () => openReplace(e));
-      hd.querySelector(".mk-more")?.before(bt);
+      const more = hd.querySelector(".mk-more"); if (more) { more.before(bt); more.setAttribute("data-layout-ignore", ""); }   // the corner button sits off the left edge on purpose
     }
     const was = wasName(e);
-    if (was) hd.querySelector(".mk-t small")?.insertAdjacentHTML("beforebegin", `<small class="wl-was">⇄ ${L("แทน", "replaced")} ${esc(was)} · ${hist() ? L("เฉพาะ workout นี้", "this workout") : L("เฉพาะวันนี้", "today only")}</small>`);
+    if (was) hd.querySelector(".mk-t b")?.insertAdjacentHTML("afterend", `<small class="wl-was">${SWAP}<span>${L("แทน", "Replaces")} ${esc(was)} · ${hist() ? L("เฉพาะ workout นี้", "this workout") : L("เฉพาะวันนี้", "today")}</span></small>`);
   }
 
   /* ---- option D: − / + right in each kg / reps pill, plain set number on the left, tick on the right ---- */
@@ -153,8 +155,9 @@
         retry = setTimeout(() => { const gs = document.getElementById("gen-sheet"); if (q && ls.isConnected && !(gs && gs.hidden)) draw(b); }, 400);
       }
     };
-    openGen(`${L("เปลี่ยน", "Replace")} ${esc(e.n)}`,
-      `<small class="note rp-sub">${hist() ? L("แก้เฉพาะ workout นี้ — เซ็ตที่บันทึกย้ายไปท่าใหม่", "This workout only — its logged sets move to the new exercise") : L("เปลี่ยนเฉพาะวันนี้ โปรแกรมยังเป็นท่าเดิม", "Today only — your program keeps the original")}</small>
+    const pic = (typeof gifOf === "function" && gifOf(EXLIB.find(z => z.id === e.id) || e)) || "";
+    openGen(L("เปลี่ยนท่า", "Change exercise"),
+      `<div class="rp-now">${pic ? `<img src="${esc(pic)}" alt="">` : ""}<span><b>${esc(e.n)}</b><small class="rp-sub">${hist() ? L("แก้เฉพาะ workout นี้ เซ็ตที่บันทึกย้ายไปท่าใหม่", "This workout only. Its logged sets move to the new exercise") : L("เปลี่ยนเฉพาะวันนี้ โปรแกรมยังเป็นท่าเดิม", "Today only. Your program keeps the original")}</small></span></div>
        <input class="le-in rp-q" type="search" placeholder="${L("ค้นหาท่า", "Search exercises")}" aria-label="${L("ค้นหาท่า", "Search exercises")}">
        <div class="chips rp-chips"><button type="button" class="chip" data-rm="mus">${L("กล้ามเดียวกัน", "Same muscle")}</button><button type="button" class="chip" data-rm="eq">${L("อุปกรณ์เดียวกัน", "Same equipment")}</button><button type="button" class="chip" data-rm="all">${L("ทั้งหมด", "All")}</button></div>
        <div class="rp-list"></div>

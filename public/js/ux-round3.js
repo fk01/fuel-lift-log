@@ -23,6 +23,6 @@ const gs=document.getElementById("gen-sheet");if(!gs)return;new MutationObserver
 (()=>{const box=document.getElementById("exs");if(!box)return;
 function wire(){box.querySelectorAll(".ex").forEach(c=>{const hd=c.querySelector(".mk-h");if(!hd||hd.querySelector(".mk-how"))return;
  const src=c.querySelector(".row-head .how-btn[data-how]");if(!src)return;
- const b=src.cloneNode(true);b.classList.add("mk-how");b.setAttribute("data-layout-ignore","");
+ const b=src.cloneNode(true);b.classList.add("mk-how");b.insertAdjacentHTML("beforeend","<span>"+rt3("วิธีเล่น")+"</span>");b.setAttribute("data-layout-ignore","");
  const before=hd.querySelector(".wl-rep")||hd.querySelector(".mk-more");before?before.before(b):hd.appendChild(b)})}
 const mo=new MutationObserver(()=>{mo.disconnect();wire();mo.observe(box,{childList:true,subtree:true})});mo.observe(box,{childList:true,subtree:true});wire();})();

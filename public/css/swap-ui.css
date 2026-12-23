@@ -1,0 +1,31 @@
+/* Swap-exercise UI (mock tab 87): the exercise name and hint get the full card width, actions have their own row, list rows all read the same way */
+/* one look for "Change": drawn icon + real text (was a glyph + ::after label) */
+html:root body :is(.wl-rep,.wl-sw)::after,html:root:lang(en) body :is(.wl-rep,.wl-sw)::after{content:none!important}
+html:root body :is(.wl-rep,.wl-sw,.mk-h .mk-how){display:inline-flex!important;align-items:center;justify-content:center;gap:8px;box-sizing:border-box;width:auto!important;min-height:44px;height:44px;margin:0;padding:0 12px!important;border:0!important;border-radius:8px!important;background:rgb(var(--c-fg-rgb)/.1)!important;color:var(--c-fg)!important;font:500 14px/20px var(--f-body)!important;white-space:nowrap;cursor:pointer}
+html:root body :is(.wl-rep,.wl-sw,.wl-was) svg{flex:none}
+/* open card: name | ⋯, then full-width lines, then How to · Change */
+html:root body #exs .mk-h{display:grid;grid-template-columns:auto auto minmax(0,1fr) 44px;align-items:start;gap:4px 8px}
+html:root body #exs .mk-h .mk-t{display:contents}
+html:root body #exs .mk-h .mk-t>b{grid-column:1/4;grid-row:1;align-self:center;line-height:24px;overflow-wrap:anywhere}
+html:root body #exs .mk-h .mk-more{grid-column:4;grid-row:1}
+html:root body #exs .mk-h .mk-t>:not(b){grid-column:1/-1;margin:0!important;line-height:18px}
+html:root body #exs .mk-h .mk-how,html:root body #exs .mk-h .wl-rep{margin-top:8px}
+html:root body #exs .mk-h .wl-rep{grid-column:1/-1;justify-self:start}
+html:root body #exs .mk-h .mk-how~.wl-rep{grid-column:2/-1}
+/* what it stands in for */
+html:root body #exs .wl-was{display:flex;align-items:flex-start;gap:4px;color:var(--c-fg);font-size:12px;line-height:18px}
+html:root body #exs .wl-was svg{width:14px;height:14px;margin-top:2px}
+/* list rows: name over one quiet line; Change and › keep the same place in every row */
+html:root body #exs .wl-row{display:flex;align-items:center;gap:4px!important;min-height:56px;padding:4px}
+html:root body #exs .wl-row .wl-m{flex:1 1 0;min-width:0;display:grid}
+html:root body #exs .wl-row .wl-n{font-size:17px;line-height:24px}
+html:root body #exs .wl-row .wl-s{font-size:12px;line-height:18px;white-space:normal;overflow-wrap:anywhere;color:var(--muted)}
+html:root body #exs .wl-row .wl-s b{font-weight:400;color:var(--c-fg)}
+html:root body #exs .wl-row .wl-sw{flex:none;padding:0 8px!important;gap:4px;background:none!important;color:var(--muted)!important}
+html:root body #exs .wl-row .wl-go{flex:none;width:16px;text-align:center;font:400 17px/24px var(--f-body);color:var(--muted)}
+/* sheet: the exercise being replaced stays in view */
+#gen-sheet .rp-now{display:flex;align-items:center;gap:12px;min-width:0}
+#gen-sheet .rp-now img{flex:none;width:64px;height:48px;border-radius:8px;background:#fff;object-fit:contain}
+#gen-sheet .rp-now span{display:grid;min-width:0}
+#gen-sheet .rp-now b{font-size:17px;line-height:24px;overflow-wrap:anywhere}
+#gen-sheet .rp-now .rp-sub{margin:0;font-size:14px;line-height:20px;color:var(--muted)}
