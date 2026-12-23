@@ -25,7 +25,7 @@ const mo=new MutationObserver(()=>{mo.disconnect();try{wire()}finally{mo.observe
 mo.observe(box,{childList:true,subtree:true});wire();
 box.addEventListener("input",()=>{mo.disconnect();try{wire()}finally{mo.observe(box,{childList:true,subtree:true})}});   // typing a new total hides a stale caption
 
-/* ---- sheet (mock tab 66 C): do every round first, then enter them all at once: one row per round with − / + ---- */
+/* ---- sheet (mock tab 66 C): do every round first, then enter them all at once: one card per round with − / + ---- */
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const clampN=v=>Math.max(0,Math.min(999,Math.floor(+v||0)));
 // Rounds of this set in the last session before this workout's day (same exercise, same set number; else its last set): mini if it was a rest-pause set, else the plain reps.
@@ -44,7 +44,7 @@ function tick(){const c=document.getElementById("rps-clock"),sh=document.getElem
 function startClock(){clearTimeout(clk);clk=setTimeout(tick,1000-Date.now()%1000+5)}
 function render(){const body=document.getElementById("gen-body");if(!body||!st)return;
   const {e,i,R,L}=st,r=rowsOf(e)[i]||{},u=e.u||"kg",good=R.filter(x=>x>0),tot=sum(good);
-  const one=R.length===1;   // one round = a plain set: a single "reps" row; rest-pause rounds are added on demand
+  const one=R.length===1;   // one round = a plain set: a single card; rest-pause rounds are added on demand
   const K=st.K,kgv=k=>K[k]===""||K[k]==null?"":K[k];
   // One layout for every state (mock tab 88): each round is the same card, a header line then [− kg +] × [− reps +], and a plain set is just the first card.
   // Adding, removing or changing a round never moves a card that is already there: optional lines go BELOW the cards and the sheet keeps one height.

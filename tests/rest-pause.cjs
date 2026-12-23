@@ -89,12 +89,14 @@ const srv = http.createServer((q, r) => {
       const at = () => p.evaluate(() => Object.fromEntries([["sheet", "#gen-sheet .sheet-in"], ["kg−", "#rps-kg-m"], ["kg", "#rps-kg"], ["kg+", "#rps-kg-p"], ["reps−", '[data-m="0"]'], ["reps", "#rps-in-0"], ["reps+", '[data-p="0"]'], ["save", "#rps-save"]]
         .map(([k, s]) => { const r = document.querySelector("#gen-sheet " + s.replace("#gen-sheet ", "")).getBoundingClientRect(); return [k, [r.left, r.top, r.width].map(Math.round)]; })));
       const tap = s => p.evaluate(s => document.querySelector("#gen-body " + s).click(), s), same = async (a, why) => { const b = await at(); for (const k in a) a[k].forEach((v, i) => assert.ok(Math.abs(v - b[k][i]) <= 1, `${w}px ${why}: ${k} moved ${a[k]} → ${b[k]}`)); };
-      const a = await at(), n0 = (await rows(p))[0];
+      const fits = async why => { const f = await p.evaluate(() => { const out = []; for (const s of [".sheet-in", ".rps-set", ".rps-pair", "#rps-kg", "#rps-save"]) document.querySelectorAll("#gen-sheet " + s).forEach(x => { if (x.scrollWidth > x.clientWidth + 1) out.push(s + " overflows " + x.scrollWidth + ">" + x.clientWidth); });
+        document.querySelectorAll("#gen-body .rps-set button").forEach(x => { const r = x.getBoundingClientRect(); if (r.width < 43.5 || r.height < 43.5) out.push((x.id || x.className) + " " + r.width + "x" + r.height); }); return out; }); assert.deepEqual(f, [], `${w}px ${why}: fits, targets >= 44px`); };
+      await fits("one round"); const a = await at(), n0 = (await rows(p))[0];
       assert.equal(await p.isVisible("#rps-last"), true); assert.equal(await p.locator("#gen-body .r5-wu").count(), 0);
       await tap("#rps-kg-p"); await tap("#rps-kg-p"); assert.equal(await p.locator("#gen-body .r5-wu").count(), 1, "warm-up line shows from 30 kg"); await same(a, "warm-up appears");
       await tap("#rps-add"); assert.equal((await rows(p))[0], n0, "adding a round leaves round 1's reps alone"); await same(a, "round 2 added");
       await tap("#rps-last"); assert.deepEqual(await rows(p), [9, 5, 3]); await same(a, "same as last time taken"); assert.equal(await p.locator("#rps-last").count(), 0);
-      await tap('[data-p="0"]'); await same(a, "+ rep, 'same as last time' is back"); await tap("#rps-add"); await same(a, "round 4 added");
+      await tap('[data-p="0"]'); await same(a, "+ rep, 'same as last time' is back"); await tap("#rps-add"); await same(a, "round 4 added"); await fits("four rounds");
       for (const k of [3, 2, 1]) await tap(`[data-x="${k}"]`); await same(a, "back to one round");
       await p.evaluate(() => closeGen()); await p.waitForTimeout(200);
     }
