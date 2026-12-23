@@ -66,10 +66,10 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const pid = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   const setPlans = (plans, active) => { SCHED = plans.length ? { active: active || (plans.find(p => p.id === (SCHED && SCHED.active)) || plans[0]).id, plans } : null; save("sched", SCHED);
     try { const x = dp(); delete x.rot; save("dayplan", dayPlan); } catch (e) {} try { renderGym(); } catch (e) {} };
-  // import (ai-coach.js): make these programs the plan in use. Importing the same plan again (same name given, or the same programs) updates it instead of adding a copy. Returns the plan's name.
+  // import (ai-coach.js): make these programs the plan in use. The same programs again (under the same name, if one is given) reuse their plan; any other plan is never written over. Returns the plan's name.
   window.wgPlanFrom = (name, slots) => { const ps = plansOf(), lc = x => x.trim().toLowerCase(), key = a => a.filter(Boolean).map(norm).join("|");
-    const old = ps.find(p => name ? lc(p.name) === lc(name) : key(p.slots.slice(0, p.n)) === key(slots));
-    let nm = old ? old.name : name || L("แผน ", "Plan ") + slots.length + L(" วัน", " days"); if (!old && !name) for (let c = 2, b = nm; ps.some(p => lc(p.name) === lc(nm)); c++) nm = `${b} ${c}`;
+    const old = ps.find(p => key(p.slots.slice(0, p.n)) === key(slots) && (!name || lc(p.name) === lc(name)));
+    let nm = old ? old.name : name || L("แผน ", "Plan ") + slots.length + L(" วัน", " days"); if (!old) for (let c = 2, b = nm.slice(0, 27); ps.some(p => lc(p.name) === lc(nm)); c++) nm = `${b} ${c}`;
     const plan = { id: old ? old.id : pid(), name: nm, n: slots.length, slots: slots.slice() }, rot = picked && dp().rot;
     setPlans(old ? ps.map(p => p.id === old.id ? plan : p) : [...ps, plan], plan.id);
     if (rot) { dp().rot = rot; save("dayplan", dayPlan); }   // a workout is running: today stays as it is, the new queue starts tomorrow
@@ -219,6 +219,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
         r.querySelector("[data-rsp]")?.addEventListener("click", () => setRest(15));
         // training method: straight sets ⇄ Myo-Reps; switching back brings the old sets / reps with it
         r.querySelectorAll("[data-meth]").forEach(x => x.addEventListener("click", () => { const on = x.dataset.meth === "myo"; if (on === isMyo(e)) return;
+          if (mine() && (draft.ex[e.id] || []).some(hasWork)) { toast(L("ท่านี้มีเซ็ตที่ทำแล้ว จบเวทก่อนค่อยเปลี่ยนวิธี", "This exercise has sets done. Finish the workout, then change the method")); return; }
           if (on) { methKeep.set(e, { s: e.s, r: e.r }); e.s = 1; e.r = "9-12"; e.method = "myo_reps"; e.myo = { ...MYO_DEF }; }
           else { const o = methKeep.get(e) || { s: 3, r: "8-12" }; e.s = o.s; e.r = o.r; delete e.method; delete e.myo; } drop(e.id); redraw(); }));
         const setM = (k, step, lo, hi) => r.querySelectorAll(`[data-m${k}]`).forEach(x => x.addEventListener("click", () => { const c = myoCfg(e), v = Math.max(lo, Math.min(hi, c[k] + step * +x.dataset["m" + k])); if (v === c[k]) return; e.myo = { ...c, [k]: v }; redraw(); }));

@@ -6,7 +6,7 @@
   const L = (th, en) => (typeof lang !== "undefined" && lang === "th" ? th : en);
   const box = () => document.getElementById("exs");
   const done = e => { const r = (draft.ex || {})[e.id] || []; return r.length > 0 && r.every(x => x.ok); };
-  const ticked = e => ((draft.ex || {})[e.id] || []).some(x => x.ok);
+  const ticked = e => ((draft.ex || {})[e.id] || []).some(hasWork);
   const hist = () => !!(draft.fromHist && draft.historyExercises);
   const canReplace = () => !editing && (hist() || !draft.fromHist && PROGS[cur]);
   const origOf = e => { const m = swapMap(); return Object.keys(m).find(k => m[k] && m[k].id === e.id) || null; };

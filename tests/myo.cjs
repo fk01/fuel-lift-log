@@ -158,6 +158,46 @@ const FIELDS = { type: "weightgram.programs", version: 1, programs: [{ name: "F"
     assert.deepEqual(r.share, want); assert.deepEqual(r.json, want); assert.deepEqual(r.clamp, { first: 40, reps: 3, max: 5, rest: 20 }); assert.deepEqual(r.rm, [12, 8]);
   });
 
+  await tc("a set left half way counts as work: no silent switch, replace, method change or reset; finishing or the day ending saves its rounds", async ({ p }) => {
+    await begin(p, { kg: 5, reps: 12 }); await setKg(p, 6); await openSet(p); await p.click("#myo-start"); await mini(p, 3); await p.evaluate(() => closeGen());
+    assert.deepEqual(await p.evaluate(() => [woProgress().any, woProgress().done, draftWork(draft)]), [true, 0, true]);
+    await p.evaluate(() => { PROGS.other = { name: "Other", loc: "gym", ex: [{ id: "squat", n: "Squat", z: "🏋️", s: 2, r: "5" }] }; startPlanItem("other", true); }); await p.waitForSelector('#gen-body [data-sw="save"]');
+    await p.evaluate(() => { closeGen(); document.querySelector("#exs [data-load]").click(); }); await p.waitForTimeout(100);
+    let r = await row(p); assert.deepEqual(r.live.R, [12, 3]); assert.equal(+r.kg, 6, "last values never overwrite it");
+    assert.equal(await p.evaluate(() => document.querySelectorAll("#exs>.ex")[0].querySelectorAll(".wl-sw").length), 0);
+    const rec = await p.evaluate(() => { const keep = JSON.stringify(draft), x = newWorkoutRecord(TODAY, "tmyo").ex; draft = JSON.parse(keep); return x; });
+    assert.deepEqual(rec, { "db-lat-raise": [{ kg: 6, reps: 15, mini: [12, 3], myo: { lo: 9, hi: 12, t: 3, m: 5, end: "miss" } }] });
+    // the workout was put aside and its day is over
+    const past = await p.evaluate(() => { const d = JSON.parse(JSON.stringify(draft)); d.day = "2026-02-02"; dayStash = { "2026-02-02": { draft: d, cur: "tmyo" } }; commitStash(); return [logs.find(l => l.date === "2026-02-02").ex["db-lat-raise"][0].mini, Object.keys(dayStash)]; });
+    assert.deepEqual(past, [[12, 3], []]);
+  });
+
+  await tc("numbers fixed on the result table are kept when the sheet closes; back to the timer from 'all at once'; no weight → advice without kg", async ({ p }) => {
+    await begin(p); await setKg(p, 5); await openSet(p); await p.click("#myo-all"); await p.click('[data-ru="1"]'); await p.click('[data-ru="2"]'); await p.click('[data-rd="2"]');
+    await p.evaluate(() => { closeGen(); renderEx(); }); await p.click(".myo-live"); await p.waitForSelector(".myo-tb");
+    assert.deepEqual((await row(p)).live.R, [12, 3, 2]);
+    await p.click("#myo-undo"); assert.ok(await p.isVisible("#myo-start"));
+    await p.evaluate(() => { closeGen(); PROGS.tmyo.ex[0] = { ...PROGS.tmyo.ex[0], id: "push-up-x", n: "Push-up", eq: ["body"] }; EXLIB.push({ id: "push-up-x", n: "Push-up", eq: ["body"] }); renderEx(); goEx(0); }); await p.waitForTimeout(300);
+    await openSet(p); await p.click("#myo-all"); const adv = await p.textContent(".myo-adv");
+    assert.doesNotMatch(adv, /kg|\b0\b/);
+  });
+
+  await tc("imported text: numbers clamped and ordered, near misses read, markup shown as text, the same exercise twice is named", async ({ p }) => {
+    const r = await p.evaluate(() => [{ reps: "MYO 500" }, { reps: "MYO 12-9" }, { reps: "10-15 + 4x3", method: "myo_reps" }, { reps: "MYO 9-12 + 3x5 each side" }, { reps: "myo-reps" }, { reps: "8-12" }, { reps: "30 sec/side" }, { reps: "Myofascial 5" }].map(x => { const m = readMyo(x); return m && [m.r, m.myo.reps, m.myo.max]; }));
+    assert.deepEqual(r, [["99", 3, 5], ["9-12", 3, 5], ["10-15", 4, 3], ["9-12", 3, 5], ["9-12", 3, 5], null, null, null]);
+    const d = await p.evaluate(() => { const d = aiParse(JSON.stringify({ programs: [{ name: "D", place: "gym", exercises: [{ name: "Squat", sets: 3, reps: "<svg onload=t()>" }, { name: "squat", sets: 1, reps: "MYO 9-12" }] }] })); aiApply(d, false, false); const k = Object.keys(PROGS).find(q => PROGS[q].name === "D"); startPlanItem(k, true); return [d.items[0].ex.length, d.items[0].dup, aiPreview(d).includes("aj-err")]; });
+    assert.deepEqual(d, [1, ["squat"], true]); await p.waitForTimeout(300); assert.equal(await p.locator("#exs svg[onload]").count(), 0);
+  });
+
+  await tc("program sheet: the method cannot be switched while that exercise has sets done", async ({ p }) => {
+    await begin(p); await setKg(p, 5); await openSet(p); await p.click("#myo-start"); await p.evaluate(() => closeGen());
+    await p.evaluate(() => { document.getElementById("wo-back").click(); setDayMode("train"); }); await p.waitForTimeout(300);
+    await p.evaluate(() => document.querySelector('[data-twcard="tmyo"]').click()); await p.waitForTimeout(200);
+    await p.evaluate(() => { document.querySelector('#gen-body [data-twtab="ex"]')?.click(); document.querySelector("#gen-body [data-etog]").click(); }); await p.waitForTimeout(200);
+    await p.evaluate(() => document.querySelector('#gen-body [data-meth="straight"]').click()); await p.waitForTimeout(150);
+    assert.equal(await p.evaluate(() => PROGS.tmyo.ex[0].method), "myo_reps"); assert.equal((await row(p)).live.R.length, 1);
+  });
+
   /* ---------- import → plan ---------- */
   const week = (o = {}) => ({ type: "weightgram.programs", version: 1, ...o, programs: [["C-Sun", "gym", [0]], ["A-Mon", "gym", [1]], ["B-Tue", "condo", [2]]].map(([name, place, days]) => ({ name, place, days, exercises: [{ name: "Squat", sets: 3, reps: "5" }] })) });
   const imp = async (p, j, clicks = []) => { await p.evaluate(() => openAICoach("prog")); await p.locator("#gen-body .aj-in").fill(JSON.stringify(j)); await p.waitForTimeout(150); for (const c of clicks) await p.click(`#gen-body ${c}`); await p.click("#gen-body [data-ajok]"); await p.waitForTimeout(150); };
@@ -171,7 +211,9 @@ const FIELDS = { type: "weightgram.programs", version: 1, programs: [{ name: "F"
     await p.click("#undo-bar [data-undo]"); await p.waitForTimeout(150); assert.equal(await p.evaluate(() => JSON.stringify([PROGS, SCHED])), before);
     await imp(p, week()); await imp(p, week()); r = await s(); assert.equal(r.n, 2, "the same week again updates its plan");
     await imp(p, week({ plan_name: "Hybrid" })); r = await s(); assert.equal(r.act.name, "Hybrid"); assert.equal(r.n, 3);
-    await imp(p, week(), ['[data-mk="0"]']); r = await s(); assert.equal(r.act.name, "Hybrid"); assert.equal(r.n, 3);
+    const w2 = week({ plan_name: "Hybrid" }); w2.programs.pop(); await imp(p, w2); r = await s(); assert.equal(r.act.name, "Hybrid 2", "same name, other programs: the old plan is not written over"); assert.equal(r.n, 4);
+    await imp(p, week({ plan_name: "Hybrid" })); r = await s(); assert.equal(r.act.name, "Hybrid"); assert.equal(r.n, 4);
+    await imp(p, week(), ['[data-mk="0"]']); r = await s(); assert.equal(r.act.name, "Hybrid"); assert.equal(r.n, 4);
   });
 
   await tc("import: one slot per name, over 7 is listed; same name + place gets a number; unknown place never replaces; a workout with sets done blocks it", async ({ p }) => {

@@ -21,11 +21,14 @@ const planOf=e=>({s:e.s,r:e.r,...(isMyo(e)?{method:"myo_reps",myo:myoCfg(e)}:{})
 // the reps part of "3×8-12"; Myo-Reps reads "9-12 + 3×5"
 function repsTxt(e){const r=String((e&&e.r)||"8-12");if(!isMyo(e))return r;const c=myoCfg(e);return `${r.replace("-","–")} + ${c.reps}×${c.max}`}
 const planTxt=e=>isMyo(e)?`MYO ${repsTxt(e)}`:`${+e.s||3}×${repsTxt(e)}`;
-// Myo-Reps from imported data: {method:"myo_reps", reps:"9-12", rest_sec, myo_config} or the text form reps:"MYO 9-12 + 3x5". null = straight sets
-function readMyo(x){const txt=String((x&&x.reps)??"").trim(),m=/^myo(?:[\s-]*reps?)?\s*(\d+(?:\s*[-–]\s*\d+)?)?\s*(?:\+\s*(\d+)\s*[x×]\s*(\d+))?$/i.exec(txt);
-  if(!m&&!/^myo/i.test(String((x&&x.method)||"")))return null;
-  const c=(x&&x.myo_config)||{},r=((m?m[1]:/^\d+(\s*[-–]\s*\d+)?$/.test(txt)?txt:"")||"9-12").replace(/\s*[-–]\s*/,"-");
-  return{r,myo:myoCfg({myo:{first:x.rest_sec,reps:c.mini_set_reps??(m&&m[2]),max:c.max_mini_sets??(m&&m[3]),rest:c.mini_rest_sec}})}}
+// Myo-Reps from imported data: {method:"myo_reps", reps:"9-12", rest_sec, myo_config} or the text form reps:"MYO 9-12 + 3x5" (text after it is ignored). null = straight sets
+function readMyo(x){const txt=String((x&&x.reps)??"").trim(),pre=/^myo(?:[\s-]*reps?)?(?=[\s\d+]|$)\s*/i,by=/^myo/i.test(String((x&&x.method)||""));
+  if(!by&&!pre.test(txt))return null;
+  const c=(x&&x.myo_config)||{},b=txt.replace(pre,""),m=/\+\s*(\d+)\s*[x×]\s*(\d+)/i.exec(b),r=/^(\d+)(?:\s*[-–]\s*(\d+))?/.exec(b),n=v=>Math.max(1,Math.min(99,+v||1)),lh=r?[n(r[1]),n(r[2]||r[1])].sort((p,q)=>p-q):[9,12];
+  return{r:lh[0]===lh[1]?String(lh[0]):lh.join("-"),myo:myoCfg({myo:{first:x.rest_sec,reps:c.mini_set_reps??(m&&m[1]),max:c.max_mini_sets??(m&&m[2]),rest:c.mini_rest_sec}})}}
+// a set row with something on it: ticked, or a Myo-Reps set left half way (`live`, myo.js)
+const hasWork=r=>!!r&&(!!r.ok||!!(r.live&&r.live.R&&r.live.R.length));
+const draftWork=d=>Object.values((d&&d.ex)||{}).flat().some(hasWork);
 function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
 // progsRev: when programs / exercise library were last edited on this device; the server keeps whichever copy is newer
 let progsRev=(()=>{try{return +localStorage.getItem("progsrev")||0}catch(e){return 0}})();

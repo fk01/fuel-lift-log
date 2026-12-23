@@ -27,12 +27,12 @@ function renderEx(){
     let lastTxt=last?`${t("ล่าสุด")} ${thDate(last.date,{day:"numeric",month:"short"})}: ${last.sets.map(s=>`${toDisp(s.kg,u)}×${repTxt(s)}`).join(" · ")} ${u}`:firstHint(e);
     if(hitAll)lastTxt+=` <span class="up">↑ ${t("ลอง")} ${u==="kg"?"+2.5 kg":"+5 lb"}</span>`;
     const th=gifOf(e),e1=last?Math.round(Math.max(...last.sets.map(q=>(+q.kg||0)*(1+rmReps(q)/30)))*(u==="lb"?LB:1)):0;
-    card.innerHTML=`<div class="row-head"><span class="ex-name" data-fold role="button" tabindex="0" aria-label="${t("ย่อ/ขยาย")} ${esc(e.n)}" style="display:flex;gap:8px;align-items:center;cursor:pointer"><span class="fold-i"></span>${howBtn(e)}<span>${e.z} ${esc(e.n)}${e.swap?` <i class="swap-tag">${t("แปลงแล้ว")}${e.swapN?" · "+t("แทน")+" "+esc(e.swapN):""}</i>`:""}${safeUrl(e.link)?` <a href="${esc(safeUrl(e.link))}" target="_blank" rel="noopener" style="color:var(--up);font-size:var(--t-meta);white-space:nowrap">▶ ${t("ดูวิธีเล่น")}</a>`:""}</span></span><span style="display:flex;gap:8px;align-items:center"><span class="macro">${e.s} ${t("เซ็ต")} × ${e.r} ${t("ครั้ง")}${HEAVY.includes(e.id)?` · ${t("วอม")}`:""} · <b style="color:var(--fg)">${u}</b></span><button class="btn sm" data-edit aria-label="${t("แก้ไข")} ${esc(e.n)}">✎ ${t("แก้ไข")}</button></span></div>
+    card.innerHTML=`<div class="row-head"><span class="ex-name" data-fold role="button" tabindex="0" aria-label="${t("ย่อ/ขยาย")} ${esc(e.n)}" style="display:flex;gap:8px;align-items:center;cursor:pointer"><span class="fold-i"></span>${howBtn(e)}<span>${e.z} ${esc(e.n)}${e.swap?` <i class="swap-tag">${t("แปลงแล้ว")}${e.swapN?" · "+t("แทน")+" "+esc(e.swapN):""}</i>`:""}${safeUrl(e.link)?` <a href="${esc(safeUrl(e.link))}" target="_blank" rel="noopener" style="color:var(--up);font-size:var(--t-meta);white-space:nowrap">▶ ${t("ดูวิธีเล่น")}</a>`:""}</span></span><span style="display:flex;gap:8px;align-items:center"><span class="macro">${e.s} ${t("เซ็ต")} × ${esc(e.r)} ${t("ครั้ง")}${HEAVY.includes(e.id)?` · ${t("วอม")}`:""} · <b style="color:var(--fg)">${u}</b></span><button class="btn sm" data-edit aria-label="${t("แก้ไข")} ${esc(e.n)}">✎ ${t("แก้ไข")}</button></span></div>
       <div class="last fold-sum"></div>
       <div class="row-head"><div class="last">${lastTxt}</div><div class="restset">⏱ <button data-rm-rest aria-label="− ${esc(e.n)}">−</button><b>${fmt(restFor(e))}</b><button data-add-rest aria-label="+ ${esc(e.n)}">+</button></div></div>
       ${HEAVY.includes(e.id)?(()=>{const w=+(last&&last.sets[0]&&last.sets[0].kg)||0,r=v=>toDisp(Math.max(0,Math.round(v/2.5)*2.5),u);return `<div class="zone">${t("วอร์มก่อน")}: ${w?`${r(w*.5)}${u} × 8 → ${r(w*.75)}${u} × 3`:t("เบาๆ 8 ครั้ง แล้วหนักขึ้น 3 ครั้ง")}</div>`})():""}
       <div class="sets"><span class="h">${t("เซ็ต")}</span><button class="h" data-unit aria-label="${t("หน่วย")} ${esc(e.n)}" style="border:1px solid var(--line);background:none;color:var(--fg);border-radius:999px;font-family:var(--f-num);font-size:var(--t-label);cursor:pointer;padding:2px 0">${u} ⇄</button><span class="h">${t("ครั้ง")}</span><span class="h">✓</span>
-      ${rows.map((r,i)=>`<span class="n">${i+1}</span><input type="number" readonly inputmode="none" data-pad="kg" id="kg-${esc(e.id)}-${i}" value="${toDisp(r.kg,u)}" placeholder="${last&&last.sets[i]&&+last.sets[i].kg?toDisp(last.sets[i].kg,u):last&&last.sets[0]&&+last.sets[0].kg?toDisp(last.sets[0].kg,u):u}" aria-label="${esc(e.n)} · ${t("เซ็ต")} ${i+1} · ${t("น้ำหนัก_r")}"><input type="number" readonly inputmode="none" data-pad="reps" id="rp-${esc(e.id)}-${i}" value="${esc(r.reps??"")}" placeholder="${e.r}" aria-label="${esc(e.n)} · ${t("เซ็ต")} ${i+1} · ${t("ครั้ง_d")}"><input type="checkbox" id="ok-${esc(e.id)}-${i}" ${r.ok?"checked":""} aria-label="${i+1} done">`).join("")}
+      ${rows.map((r,i)=>`<span class="n">${i+1}</span><input type="number" readonly inputmode="none" data-pad="kg" id="kg-${esc(e.id)}-${i}" value="${toDisp(r.kg,u)}" placeholder="${last&&last.sets[i]&&+last.sets[i].kg?toDisp(last.sets[i].kg,u):last&&last.sets[0]&&+last.sets[0].kg?toDisp(last.sets[0].kg,u):u}" aria-label="${esc(e.n)} · ${t("เซ็ต")} ${i+1} · ${t("น้ำหนัก_r")}"><input type="number" readonly inputmode="none" data-pad="reps" id="rp-${esc(e.id)}-${i}" value="${esc(r.reps??"")}" placeholder="${esc(e.r)}" aria-label="${esc(e.n)} · ${t("เซ็ต")} ${i+1} · ${t("ครั้ง_d")}"><input type="checkbox" id="ok-${esc(e.id)}-${i}" ${r.ok?"checked":""} aria-label="${i+1} done">`).join("")}
       </div>
       <input class="memo" data-memo placeholder="${t("เมโม…")}" value="${esc((draft.memo||{})[e.id]||"")}">
       <div class="actions"><button class="btn sm" data-add>+ ${t("เซ็ต")}</button>${(draft.extra||[]).includes(e)?`<button class="btn sm ghost" data-unextra>✕ ${t("เอาท่าออก")}</button>`:""}${last?`<button class="btn sm" data-load>↺ ${t("ใช้ค่าครั้งก่อน")}</button>`:""}<button class="btn sm" data-all>✓✓ ${t("ติ๊กทั้งหมด")}</button>${e1?`<span class="macro" style="margin-left:auto;align-self:center">e1RM ${e1} ${u}</span>`:""}${rows.length>1?`<button class="btn sm ghost" data-del>− ${t("เซ็ต")}</button>`:""}</div>
@@ -70,7 +70,7 @@ function renderEx(){
         delete foldPref[e.id];foldCard();try{renderHero()}catch(_){}if(r.ok){const p=woProgress();if(p.done===p.total){stopRest();setTimeout(()=>document.getElementById("wl-fin")?.scrollIntoView({behavior:smoothB(),block:"center"}),150)}else startRest(e,i,rows)}});   // nothing left to rest for: show "Finish workout" instead
     });
     card.querySelector("[data-load]")?.addEventListener("click",()=>{   // copy last session's weights and reps into this session
-      if(isMyo(e)){const r=rows.find(q=>!q.ok);if(r&&last.sets[0]){r.kg=last.sets[0].kg;delete r.live}}   // Myo-Reps: the weight only; the rounds are entered on its own sheet
+      if(isMyo(e)){const r=rows.find(q=>!hasWork(q));if(r&&last.sets[0])r.kg=last.sets[0].kg}   // Myo-Reps: the weight only, never over a set left half way; the rounds are entered on its own sheet
       else last.sets.forEach((q,i)=>{if(!rows[i])rows.push({kg:"",reps:"",ok:false});rows[i].kg=q.kg;rows[i].reps=String(q.reps)});save("gymdraft",draft);renderEx();toast("↺ "+e.n)});
     card.querySelector("[data-memo]").addEventListener("input",ev=>{draft.memo=draft.memo||{};draft.memo[e.id]=ev.target.value;save("gymdraft",draft)});
     card.querySelector("[data-unextra]")?.addEventListener("click",async()=>{if(!await cfm(`${t("เอาท่านี้ออก?")}<br>${esc(e.n)}`,t("เซ็ตที่บันทึกในท่านี้จะหายด้วย"),t("เอาออก_cf").replace(/_cf$/,""),1))return;draft.extra=draft.extra.filter(x=>x!==e);if(draft.ex)delete draft.ex[e.id];save("gymdraft",draft);renderEx();updWoBar()});
@@ -258,6 +258,7 @@ function editedHistoryRecord(log,edit=draft){
   return rec;
 }
 function newWorkoutRecord(day,prog){
+  if(typeof myoSettle==="function")myoSettle(draft);   // a Myo-Reps set left half way counts with the rounds done so far
   const P=PROGS[prog];
   const sw=draft.swap&&draft.swap.prog===prog?draft.swap.map||{}:{};
   // a replaced exercise keeps its already-ticked sets in the record next to the replacement
@@ -308,8 +309,8 @@ function trySaveWorkout(){
   return commitDraft(draft.day||DAY,draft.prog||cur,true);
 }
 // finishing with exercises left untouched: confirm once, listing what will be skipped
-function finishWorkout(){if(!checkHistoryTarget())return;const left=sessEx().filter(e=>!((draft.ex||{})[e.id]||[]).some(r=>r.ok));
-  if(!sessEx().some(e=>((draft.ex||{})[e.id]||[]).some(r=>r.ok))){toast(t("ยังไม่ได้ติ๊กเซ็ตไหนเลย"));return}
+function finishWorkout(){if(!checkHistoryTarget())return;const left=sessEx().filter(e=>!((draft.ex||{})[e.id]||[]).some(hasWork));
+  if(!sessEx().some(e=>((draft.ex||{})[e.id]||[]).some(hasWork))){toast(t("ยังไม่ได้ติ๊กเซ็ตไหนเลย"));return}
   {const pg=woProgress();if(!left.length&&pg.done<pg.total){cfm(`${t("จบวันนี้เลยไหม?")}`,`${t("ทำไป")} ${pg.done}/${pg.total} ${t("เซ็ต")} · ${t("เซ็ตที่ยังไม่ติ๊กจะไม่ถูกบันทึก")}`,"✓ "+t("บันทึกเท่าที่เล่น"),0,t("เล่นต่อ")).then(ok=>{if(ok)doSave()});return}}
   if(left.length){openGen(t("จบวันนี้เลยไหม?"),`<p class="note">${t("ท่าที่ยังไม่ได้เล่นจะไม่ถูกบันทึก")}</p><ul class="prog-ex" style="margin:0">${left.map(e=>`<li><b class="no">–</b><em class="nm">${e.z} ${esc(e.n)}</em><span class="ss"></span></li>`).join("")}</ul>
     <div class="actions sheet-act"><button class="btn" data-gen-close>${t("เล่นต่อ")}</button><button class="btn primary" id="fin-ok" style="flex:1">✓ ${t("บันทึกเท่าที่เล่น")}</button></div>`,b=>b.querySelector("#fin-ok").addEventListener("click",()=>{document.getElementById("gen-sheet").hidden=true;doSave()}));return}
@@ -338,7 +339,7 @@ setInterval(()=>{const nd=dkey(new Date());if(nd===TODAY)return;
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&dkey(new Date())!==TODAY){const prev=TODAY;TODAY=dkey(new Date());autoCommitOld();if(DAY===prev&&!draft.fromHist)DAY=TODAY;renderAll()}});
 // calendar moved to the Stats tab; the 📅 button jumps there
 document.getElementById("fold-btn").textContent="📅";document.getElementById("fold-btn").addEventListener("click",()=>{location.hash="stats"});
-function woProgress(){const ex=draft.ex||{};let done=0,total=0;sessEx().forEach(e=>{const r=ex[e.id]||[];total+=r.length||e.s;done+=r.filter(x=>x.ok).length});return{done,total,any:Object.values(ex).some(r=>r.some(x=>x.ok||x.reps!==""&&x.reps!=null))}}
+function woProgress(){const ex=draft.ex||{};let done=0,total=0;sessEx().forEach(e=>{const r=ex[e.id]||[];total+=r.length||e.s;done+=r.filter(x=>x.ok).length});return{done,total,any:Object.values(ex).some(r=>r.some(x=>hasWork(x)||x.reps!==""&&x.reps!=null))}}
 function updWoBar(){const c=document.getElementById("wo-count");if(!c)return;const p=woProgress();c.textContent=`${p.done}/${p.total}`;
   const top=document.getElementById("wo-top");top.hidden=!picked||editing;const wl=document.getElementById("wo-loc");if(wl){const L=locById(workoutLoc());wl.textContent=`${L?.icon||"📍"} ${L?t(L.name):workoutLoc()}`}
   const vol=Object.values(draft.ex||{}).flat().filter(r=>r.ok).reduce((a,r)=>a+setVol(r),0);

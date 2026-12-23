@@ -25,7 +25,7 @@ function undoRun(){const g=undoLast;undoLast=null;document.getElementById("undo-
     UNDO_SET[k](v);save(k,v)});
     if(g.has("mealcheck"))food[TODAY]=food[TODAY]||{done:{},tags:{}};
     if(g.has("gymdraft")){if(!draft.fromHist&&draft.day){const s=dayStash[draft.day];if(s&&s.draft.prog===draft.prog){delete dayStash[draft.day];stashKeep()}}   // the same workout is open again: no second copy
-      if(draft.prog&&PROGS[draft.prog]&&Object.values(draft.ex||{}).flat().some(r=>r.ok)){cur=draft.prog;picked=true;chosen=true;setDayMode("train")}else if(!PROGS[cur])cur=nextProg()}
+      if(draft.prog&&PROGS[draft.prog]&&draftWork(draft)){cur=draft.prog;picked=true;chosen=true;setDayMode("train")}else if(!PROGS[cur])cur=nextProg()}
     renderAll()}catch(e){}undoBusy=false;toast("↺ "+t("เลิกทำแล้ว"))}
 Object.assign(EN,{"ทิ้งแล้ว":"Discarded","เลิกทำ":"Undo","เลิกทำแล้ว":"Undone"});
 // re-rendering Today empties and refills the list; keep the reader where they were unless code asked for the top

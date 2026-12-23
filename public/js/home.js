@@ -151,14 +151,14 @@ function restoreDraft(){const s=dayStash[DAY];if(!s||picked||draft.fromHist||!st
   // right after opening the app the stored draft is not "picked" yet: it is still the open workout, never write over it
   if(draft.started&&(draft.day||DAY)===DAY)return;
   if(logs.some(l=>l.date===DAY&&l.prog===s.draft.prog)){delete dayStash[DAY];stashKeep();toast(lang==="th"?"โปรแกรมนี้บันทึกของวันนั้นไว้แล้ว":"This program is already saved for that day");return}
-  if(Object.values(draft.ex||{}).flat().some(r=>r.ok)){if(!draft.day||draft.day===DAY||dayStash[draft.day])return;dayStash[draft.day]={draft,cur:draft.prog}}
+  if(draftWork(draft)){if(!draft.day||draft.day===DAY||dayStash[draft.day])return;dayStash[draft.day]={draft,cur:draft.prog}}
   draft=s.draft;cur=s.cur;picked=true;woIdx=draft.idx||0;if(draft.loc&&locById(draft.loc))curLoc=draft.loc;save("gymdraft",draft);delete dayStash[DAY];stashKeep()}
 // call after the user changed DAY
 function dayDraft(){if(picked&&!draft.fromHist&&(draft.day||TODAY)===DAY)return;if(!stashDraft()){draft=draft.fromHist?{prog:cur}:{...draft,ex:{}};picked=false}restoreDraft()}
 // a day that is over: what was ticked is saved, like the open draft (autoCommitOld)
 function commitStash(){let n=0;Object.keys(dayStash).filter(d=>d<TODAY).forEach(d=>{const s=dayStash[d],own=!draft.fromHist&&draft.day===d&&draft.prog===s.draft.prog?{prog:cur}:draft;if(!stashProg(s.draft.prog))return;draft=s.draft;const ok=commitDraft(d,draft.prog);if(ok)n++;
     const twice=!ok&&logs.some(l=>l.date===d&&l.prog===s.draft.prog);if(twice)toast(lang==="th"?"โปรแกรมนี้บันทึกของวันนั้นไว้แล้ว":"This program is already saved for that day");
-    if(ok||twice||!Object.values(s.draft.ex||{}).flat().some(r=>r.ok))delete dayStash[d];draft=own;save("gymdraft",draft)});stashKeep();return n}
+    if(ok||twice||!draftWork(s.draft))delete dayStash[d];draft=own;save("gymdraft",draft)});stashKeep();return n}
 // "Back to today" lives in the calendar header, drawn after the cards — delegate
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-resume]")){e.stopPropagation();location.hash="gym";try{setDayMode("train")}catch(x){}renderGym();setTimeout(()=>document.getElementById("step3")?.scrollIntoView({block:"start"}),80);return}if(!(e.target.closest&&e.target.closest("[data-backtoday]")))return;DAY=TODAY;dayDraft();renderAll()});
 // app.js (loaded after this file) defines show(): wrap it once everything is loaded
