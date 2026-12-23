@@ -1,4 +1,4 @@
-# WORKFLOW-RELEASE v3.7 — read before a change to the running app, except S without a visible UI change
+# WORKFLOW-RELEASE v3.8 — read before a change to the running app, except S without a visible UI change
 
 Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
 
@@ -9,10 +9,19 @@ Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
   - Look for evidence first: sign-up or several accounts, tables, mail/chat/payment code, platform config. Production data is only counted, never read out. Still unclear whether other people use it → ask that one question; until answered write "undecided" and treat it as needed.
   - Decide again when a trigger appears: before the app opens to other people, and before the first change that adds sign-up, payment or messages to real people. The line changes in the same PR; tell the user in one line.
   - A switch does not replace a test site: the switch hides a feature on production, the test site is where it is tried with other data. New features behind a switch need somewhere to be tried switched on.
+- Which form of test site? The agent picks the lightest one that fits this project and adds it to the same line: `form: preview` or `form: own site`, with why.
+  - Branch preview with its own data — the default. Same code as production, other data. Parts that reach real people (mail, messages, payment) are made safe by leaving their keys out of the preview; the rest of the app is tried as usual.
+  - A site of its own (second Worker or service with its own config, a permanent URL, and a preview per branch on top) — when leaving keys out is not enough, any one of:
+    (a) the money, mail or message steps themselves must be tried, so the app needs stand-ins for them;
+    (b) scheduled jobs must run for the app to be tried properly (platform previews often run none);
+    (c) sign-in works only on a fixed address (e.g. LINE, Google) and most of the app is behind it;
+    (d) people other than the user try it regularly and need one lasting link.
+  - A test site that already works stays as it is; never rebuild one only to match this list. Going from preview to own site is its own task and is asked first.
+  - A `Test site` line without a form → add it the next time that line changes, not in a PR of its own.
 - Test site (when needed) — a change to the running app is tried there before merge; S without a visible UI change may skip it.
   - Apart from production: own URL, own database, own file storage, own secrets. Customers and orders are made up, never a copy of real ones; public data (products, prices, photos) may be copied. It cannot send mail or messages to real people or take real payments. Closed to outsiders and hidden from search engines; the agent has its own way in (test login, test keys for bot checks), kept out of the repo. Never one URL that switches between the real and the test database.
   - A branch preview counts only when it meets all of this; a platform's preview often runs on production data. Check the platform config before the user is asked to try it:
-    - Cloudflare Workers: a Version URL (`wrangler versions upload`, the older "preview URL") uses the production resources. Use Worker Previews (`wrangler preview`, Wrangler 4.135.0 or later) with a `previews` block that binds D1, KV and R2 to separate resources; a service binding always calls a deployed Worker, so point it at a non-production one.
+    - Cloudflare Workers: a Version URL (`wrangler versions upload`, the older "preview URL") uses the production resources. Use Worker Previews (`wrangler preview`, Wrangler 4.135.0 or later) with a `previews` block that binds D1, KV and R2 to separate resources; a service binding always calls a deployed Worker, so point it at a non-production one. Durable Objects are separate by themselves, and each branch starts empty. Secrets a preview needs go in the previews base settings, so every new branch has them; never production's values.
     - Railway: a PR environment has its own services but copies the variables; make sure none of them points at a production database, storage, mail or payment account.
   - The URL goes in the Preview line of Project facts, with "own data: yes/no".
   - Free plan only: check the platform's limits and tell the user the cost before creating it; anything that can bill → ask first.

@@ -1,6 +1,6 @@
 <!-- BEGIN WORKING POLICY -->
-# WORKING POLICY — core v3.7
-Policy version: 3.7 (2026-12-23). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
+# WORKING POLICY — core v3.8
+Policy version: 3.8 (2026-12-23). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
 
 ## 0. Precedence & scope
 - Single source of truth for process. Order: chat instructions > this file > docs/WORKFLOW.md > plugin skills (if any) > defaults. Plugin skills may supply HOW; this policy decides WHAT and WHEN and wins on conflict.
@@ -42,7 +42,7 @@ Not an approval gate: continue at once unless §6 applies.
 - Automatic check (WORKFLOW §6): a change to logic or to a screen is tried by the agent itself with Playwright on the test site, with screenshots to check the UI, before the user is asked to look. Nobody has to ask for it.
 - Screenshots: allowed at any time, no limit, no need to ask. Take them to check the work, and show them to the user when a picture makes it easier to check together (name the screen, the size and what to look at). Real customers' data and secrets are hidden first; the files stay out of the repo; a mockup is still an interactive page, never a picture. Visual design and UX are approved by the user on a real device.
 - Merge only when every §6 merge condition holds, never earlier; after merge verify production (WORKFLOW §8) and, if production breaks, restore service first by the fastest safe way back (switch off → previous version → revert), then find the cause. "hold" from the user pauses auto-merge for that PR until "M". Never discard work without explicit approval. Silence ≠ approval for gates 1–2.
-- Safe release (WORKFLOW-RELEASE): the agent works out whether the project needs a test site (own URL, own database, made-up data) and records it in Project facts. Needed → a change to the running app is tried there first, never on production. Every release has a known way back before merge. A new feature or a risky change that real users will meet uses both: a switch, and the old version kept ready. The user and their team try it on the test site before it opens; on production everyone sees the same version. No migration or data script on production without a restore point. A preview the user tries never writes to production data, unless Project facts say "Test site: not needed yet". Small changes need only the way back.
+- Safe release (WORKFLOW-RELEASE): the agent works out whether the project needs a test site (own URL, own database, made-up data) and in which form, a branch preview or a site of its own, and records both in Project facts. Needed → a change to the running app is tried there first, never on production. Every release has a known way back before merge. A new feature or a risky change that real users will meet uses both: a switch, and the old version kept ready. The user and their team try it on the test site before it opens; on production everyone sees the same version. No migration or data script on production without a restore point. A preview the user tries never writes to production data, unless Project facts say "Test site: not needed yet". Small changes need only the way back.
 - Lessons: when the user corrects a mistake the agent made (wrong behaviour, convention or assumption), add one line to Project notes in the same PR as the fix (`- Lesson: <do / don't>`); a lesson that would apply to every repo ends with `(global?)` so the user can promote it into the next policy version. One line per lesson; no duplicates; never edit the policy block for a lesson. Project notes hold at most 20 lessons; past that, consolidate them in the same PR.
 
 ## 6. Approval gates and merge conditions
@@ -62,7 +62,7 @@ S may skip independent review, never a gate or a merge condition.
 ## Project facts (edit per repo)
 - Mockup artifact: https://claude.ai/artifact/6iKgKEf5wjDoNctkzN6rS6
 - Preview: Cloudflare Worker Previews (`previews` block in wrangler.jsonc), own data: yes (D1 `fuel-lift-log-preview`); production auto-deploys on merge to main
-- Test site: needed — sign-up is open and several accounts hold data, long-term training logs cannot be made again, and the app sends real Telegram/push reminders (2026-12-23). It is the branch preview (URL in the Cloudflare comment on each PR); still open to anyone with the link
+- Test site: needed — sign-up is open and several accounts hold data, long-term training logs cannot be made again, and the app sends real Telegram/push reminders (2026-12-23). form: preview — email sign-up works there and the Telegram key is left out; reminders (cron) are covered by tests, not tried there. URL in the Cloudflare comment on each PR; closed by Cloudflare Access (app `fuel-lift-log previews`: previews only, members of the Cloudflare account). The agent has no way in yet → automatic check runs locally
 - Tests: `npm test` (node tests/smoke.cjs); API: `npm run test:api`
 - Merge: auto ("hold" pauses a PR, "M" releases it; write "manual (M)" here to require M on every PR)
 
