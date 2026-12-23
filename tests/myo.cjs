@@ -207,6 +207,47 @@ const FIELDS = { type: "weightgram.programs", version: 1, programs: [{ name: "F"
     assert.deepEqual(r, { "db-lat-raise": [{ kg: 6, reps: 14, mini: [11, 3], myo: { lo: 9, hi: 12, t: 3, m: 5, end: "miss" } }] });
   });
 
+  // a past workout with a Myo-Reps set and a straight one, open for editing; the Myo-Reps row gets `live` and is no longer ticked
+  const histHalf = (p, live, kg = 5) => p.evaluate(([live, kg]) => { PROGS.tmyo = { name: "T", loc: "gym", ex: [{ id: "db-lat-raise", n: "Dumbbell Lateral Raise", z: "🏋️", s: 1, r: "9-12", method: "myo_reps", myo: { first: 40, reps: 3, max: 5, rest: 20 } }, { id: "squat", n: "Squat", z: "🏋️", s: 1, r: "5" }] };
+    logs = [{ date: "2026-01-01", prog: "tmyo", pn: "T", loc: "gym", ex: { "db-lat-raise": [{ kg, reps: 18, mini: [12, 3, 3], myo: { lo: 9, hi: 12, t: 3, m: 5, end: "miss" } }], squat: [{ kg: 60, reps: 5 }] } }]; save("gymlog", logs); openHistoryEdit(logs[0]);
+    const x = draft.ex["db-lat-raise"][0]; x.ok = false; delete x.mini; delete x.myo; x.live = { sid: 1, man: 1, ask: 0, u: "kg", kg: 6, R: [11, 3], ph: "done", stop: "", q: { lo: 9, hi: 12, t: 3, m: 5 }, ...live }; save("gymdraft", draft); renderEx(); }, [live, kg]);
+
+  await tc("history edit: a half-done set whose weight was cleared refuses the save (another set is ticked); an imported row that never had a weight is saved", async ({ p }) => {
+    await histHalf(p, { kg: "" });
+    const r = await p.evaluate(() => { const a = JSON.stringify(draft), l = JSON.stringify(load("gymlog", [])); return [commitDraft("2026-01-01", "tmyo"), JSON.stringify(draft) === a, JSON.stringify(load("gymlog", [])) === l]; });
+    assert.deepEqual(r, [false, true, true]);
+    await p.evaluate(() => cancelProg()); await histHalf(p, { kg: "" }, null);
+    assert.deepEqual(await p.evaluate(() => commitDraft("2026-01-01", "tmyo").ex), { "db-lat-raise": [{ kg: null, reps: 14, mini: [11, 3], myo: { lo: 9, hi: 12, t: 3, m: 5, end: "miss" } }], squat: [{ kg: 60, reps: 5 }] });
+  });
+
+  await tc("a cleared weight on a half-done set also refuses the save of today's workout when the exercise needs one", async ({ p }) => {
+    await begin(p); const r = await p.evaluate(() => { draft.ex.squat[0] = { kg: 60, reps: "5", ok: true }; draft.ex["db-lat-raise"][0] = { kg: 5, reps: "", ok: false, live: { sid: 1, man: 1, ask: 0, u: "kg", kg: "", R: [12, 3], ph: "done", stop: "", q: { lo: 9, hi: 12, t: 3, m: 5 } } };
+      save("gymdraft", draft); const a = JSON.stringify(draft); return [commitDraft(TODAY, "tmyo"), JSON.stringify(draft) === a]; });
+    assert.deepEqual(r, [false, true]);
+  });
+
+  await tc("history edit: Replace moves a half-done set to the new exercise, where it can be resumed and saved", async ({ p }) => {
+    await histHalf(p, {}); await p.evaluate(() => goEx(0)); await p.click("#exs .pg-on .wl-rep"); await p.waitForSelector("#gen-sheet:not([hidden]) .rp-opt");
+    const id = await p.evaluate(() => document.querySelector("#gen-sheet .rp-opt").dataset.rp); await p.click("#gen-sheet .rp-opt"); await p.waitForTimeout(250);
+    const r = await p.evaluate(id => [draft.ex[id][0].live.R, !!draft.ex["db-lat-raise"], isMyo(sessEx()[0])], id); assert.deepEqual(r, [[11, 3], false, true]);
+    await p.click(".myo-live"); await p.waitForSelector(".myo-tb"); await p.evaluate(() => closeGen());
+    assert.deepEqual(await p.evaluate(id => commitDraft("2026-01-01", "tmyo").ex[id], id), [{ kg: 6, reps: 14, mini: [11, 3], myo: { lo: 9, hi: 12, t: 3, m: 5, end: "miss" } }]);
+  });
+
+  await tc("history edit: a draft from an older version keeps its half-done set and its method; the list of changes shows it", async ({ p }) => {
+    await histHalf(p, {}); await p.evaluate(() => { delete draft.historyVersion; openHistoryEdit(logs[0]); }); await p.waitForSelector("[data-resume-edit]");
+    assert.match(await p.textContent("#gen-body"), /6 kg × 14/); await p.click("[data-resume-edit]"); await p.waitForTimeout(200);
+    assert.deepEqual((await row(p)).live.R, [11, 3]); assert.equal(await p.evaluate(() => isMyo(sessEx()[0])), true);
+    assert.deepEqual(await p.evaluate(() => commitDraft("2026-01-01", "tmyo").ex["db-lat-raise"][0].mini), [11, 3]);
+  });
+
+  await tc("'Tick all' leaves a half-done set as it is", async ({ p }) => {
+    await begin(p); await setKg(p, 5); await openSet(p); await p.click("#myo-start"); await mini(p, 3); await p.evaluate(() => { closeGen(); document.querySelector("#exs>.ex [data-add]").click(); });
+    const all = p.locator("#exs>.ex.pg-on [data-all]");   // hidden on the card today; the handler still must not touch the set
+    await all.evaluate(b => b.click());
+    const r = await p.evaluate(() => draft.ex["db-lat-raise"]); assert.equal(r[0].ok, false); assert.deepEqual(r[0].live.R, [12, 3]); assert.equal(r[0].reps, ""); assert.equal(r[1].ok, true);
+  });
+
   await tc("imported text: numbers clamped and ordered, near misses read, markup shown as text, the same exercise twice is named", async ({ p }) => {
     const r = await p.evaluate(() => [{ reps: "MYO 500" }, { reps: "MYO 12-9" }, { reps: "10-15 + 4x3", method: "myo_reps" }, { reps: "MYO 9-12 + 3x5 each side" }, { reps: "myo-reps" }, { reps: "8-12" }, { reps: "30 sec/side" }, { reps: "Myofascial 5" }].map(x => { const m = readMyo(x); return m && [m.r, m.myo.reps, m.myo.max]; }));
     assert.deepEqual(r, [["99", 3, 5], ["9-12", 3, 5], ["10-15", 4, 3], ["9-12", 3, 5], ["9-12", 3, 5], null, null, null]);

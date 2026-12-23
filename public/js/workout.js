@@ -75,7 +75,7 @@ function renderEx(){
     card.querySelector("[data-memo]").addEventListener("input",ev=>{draft.memo=draft.memo||{};draft.memo[e.id]=ev.target.value;save("gymdraft",draft)});
     card.querySelector("[data-unextra]")?.addEventListener("click",async()=>{if(!await cfm(`${t("เอาท่านี้ออก?")}<br>${esc(e.n)}`,t("เซ็ตที่บันทึกในท่านี้จะหายด้วย"),t("เอาออก_cf").replace(/_cf$/,""),1))return;draft.extra=draft.extra.filter(x=>x!==e);if(draft.ex)delete draft.ex[e.id];save("gymdraft",draft);renderEx();updWoBar()});
     card.querySelector("[data-all]").addEventListener("click",()=>{
-      const fill=rows.filter(r=>!r.ok);if(!fill.length)return;
+      const fill=rows.filter(r=>!hasWork(r));if(!fill.length)return;   // a Myo-Reps set left half way keeps its rounds
       const lastWeight=last?.sets[0]?.kg;
       for(const r of fill){
         if(needsWeight(r.kg)){
@@ -168,8 +168,9 @@ function openHistoryEdit(log){
   const legacy=sameSlot&&!draft.historyVersion?historyDraft(log,draft):null;
   const label=(day,name)=>esc(thDate(day,{day:"numeric",month:"short",year:"numeric"})+" · "+name);
   const selected=label(log.date,log.pn||progName(log.prog));
+  const half=legacy&&window.myoSettle?.(legacy),changes=legacy&&historyChanges(log,editedHistoryRecord(log,legacy));half?.undo();   // the list shows a set left half way as it will be saved
   const message=legacy
-    ?`<p class="note"><b>${selected}</b><br>${t("เมื่อบันทึก ฉบับร่างอาจเขียนทับเซ็ต โน้ต เมโม และสถานที่ตามรายการเปลี่ยนแปลงด้านล่าง")}</p>${historyChanges(log,editedHistoryRecord(log,legacy))}`
+    ?`<p class="note"><b>${selected}</b><br>${t("เมื่อบันทึก ฉบับร่างอาจเขียนทับเซ็ต โน้ต เมโม และสถานที่ตามรายการเปลี่ยนแปลงด้านล่าง")}</p>${changes}`
     :`<p class="note">${t("ฉบับร่างที่เปิดอยู่")} · <b>${label(draft.day,progName(draft.prog))}</b><br>${t("รายการที่เลือก")} · <b>${selected}</b></p>`;
   openGen(t(legacy?"ใช้ฉบับร่างกับบันทึกนี้?":"ทิ้งฉบับร่างที่เปิดอยู่?"),`${message}
     ${legacy?`<button class="btn primary" data-resume-edit>${t("ใช้ฉบับร่างกับรายการนี้")}</button>`:""}<button class="btn" data-fresh-edit>${t("ทิ้งฉบับร่างและแก้รายการที่เลือก")}</button><button class="btn" data-gen-close>${t("ยกเลิก")}</button>`,b=>{
@@ -206,11 +207,11 @@ function historyDraft(log,prior){
   for(const [id,sets] of Object.entries(prior?.ex||log.ex)){
     // Any old row could have been edited to match another saved set. Only
     // indices captured together with a verified source can carry metadata.
-    ex[id]=prior?.ex?sets.map(({kg,reps,ok,rir,mini,miniKg,myo})=>({kg,reps,ok,...(rir!=null?{rir}:{}),...roundsPart({mini,miniKg,myo})})):sets.map((s,sourceIndex)=>({kg:s.kg,reps:s.reps,ok:true,sourceIndex,...(s.rir!=null?{rir:s.rir}:{}),...roundsPart(s)}));
+    ex[id]=prior?.ex?sets.map(({kg,reps,ok,rir,mini,miniKg,myo,live})=>({kg,reps,ok,...(rir!=null?{rir}:{}),...roundsPart({mini,miniKg,myo}),...(live?{live}:{})})):sets.map((s,sourceIndex)=>({kg:s.kg,reps:s.reps,ok:true,sourceIndex,...(s.rir!=null?{rir:s.rir}:{}),...roundsPart(s)}));
     if(prior?.extra?.some(e=>e.id===id))continue;
-    if(!log.ex[id]&&!sets.some(row=>row.ok||row.reps!==""&&row.reps!=null))continue;
+    if(!log.ex[id]&&!sets.some(row=>hasWork(row)||row.reps!==""&&row.reps!=null))continue;
     const template=PROGS[log.prog]?.ex.find(e=>e.id===id)||EXLIB.find(e=>e.id===id)||{};
-    const my=sets.find(s=>s.myo)?.myo;   // the method and the targets of that day, not of today's program
+    const my=sets.find(s=>s.myo)?.myo||sets.find(s=>s.live)?.live.q;   // the method and the targets of that day, not of today's program
     historyExercises.push({...libPick(template),id,n:exName(id,log),s:sets.length,r:my&&+my.lo?(+my.hi>+my.lo?`${+my.lo}-${+my.hi}`:String(+my.lo)):template.r||"8-12",...(my?{method:"myo_reps",myo:myoCfg({myo:{...template.myo,reps:my.t,max:my.m}})}:{})});
   }
   return {...prior,fromHist:1,rounds:1,started:1,day:log.date,prog:log.prog,loc:prior?.loc??log.loc,note:prior?.note??log.note,memo:{...log.memo,...prior?.memo},historyExercises,ex};

@@ -38,8 +38,8 @@ const mine=()=>{const r=rowOf();return !!r&&!r.ok&&!!r.live&&r.live.sid===S.sid}
 const shown=()=>{const sh=document.getElementById("gen-sheet");return !!sh&&!sh.hidden&&!!document.querySelector("#gen-body .myo")};
 function keep(first){const r=rowOf();if(!r||r.ok||!first&&!mine())return;r.live={sid:S.sid,man:S.manual?1:0,ask:S.ask?1:0,q:{lo:S.lo,hi:S.hi,t:S.c.reps,m:S.c.max},u:S.u,kg:S.kg,R:S.R.slice(),ph:S.ph,end:S.end||0,tot:S.tot||0,stop:S.stop||""};save("gymdraft",draft)}
 // the workout is being saved with a set left half way: the rounds done so far are the set. Returns {blank: one of them still needs its weight, undo: puts the rows back when the save is refused}
-window.myoSettle=function(d){const old=[];let blank=false;Object.values((d&&d.ex)||{}).flat().forEach(r=>{const v=r&&!r.ok&&r.live;if(!v||!v.R||!v.R.length)return;old.push([r,{...r}]);if(v.kg===""&&v.ask)blank=true;
-  const R=v.R.filter((x,k)=>!k||x>0),q=v.q||{lo:9,hi:12,t:MYO_DEF.reps,m:MYO_DEF.max};r.kg=v.kg===""?"":fromDisp(String(v.kg),v.u);r.reps=sum(R);if(R.length>1)r.mini=R;else delete r.mini;delete r.miniKg;
+window.myoSettle=function(d){const old=[];let blank=false;Object.values((d&&d.ex)||{}).flat().forEach(r=>{const v=r&&!r.ok&&r.live;if(!v||!v.R||!v.R.length)return;old.push([r,{...r}]);const none=v.kg==="",was=r.kg;if(none&&(v.ask||d.fromHist&&was!=null))blank=true;   // a history edit refuses every cleared weight, bodyweight too; an imported row that never had one keeps its null
+  const R=v.R.filter((x,k)=>!k||x>0),q=v.q||{lo:9,hi:12,t:MYO_DEF.reps,m:MYO_DEF.max};r.kg=none?was==null?was:"":fromDisp(String(v.kg),v.u);r.reps=sum(R);if(R.length>1)r.mini=R;else delete r.mini;delete r.miniKg;
   r.myo={lo:q.lo,hi:q.hi,t:q.t,m:q.m,end:endOf(v.R,{reps:q.t,max:q.m},v.stop)};r.ok=true;delete r.live});
   return{blank,undo:()=>old.forEach(([r,o])=>{Object.keys(r).forEach(k=>delete r[k]);Object.assign(r,o)})}};
 function rest(sec,first){S.ph="rest";S.tot=sec;S.end=Date.now()+sec*1000;keep(first);clock()}
@@ -102,7 +102,7 @@ function render(){const body=document.getElementById("gen-body");if(!body||!S)re
   all("[data-ru]",x=>{const k=+x.dataset.ru;if(k===S.R.length)S.R.push(S.c.reps);else S.R[k]=k?Math.min(S.c.reps,S.R[k]+1):Math.min(99,S.R[k]+1);keep(S.manual);render()});   // a new mini-set starts at its target: one tap
   all("[data-rd]",x=>{const k=+x.dataset.rd;if(k&&S.R[k]===0)S.R.length=k;else{S.R[k]=Math.max(k?0:1,S.R[k]-1);if(k)S.R.length=k+1}keep(S.manual);render()});   // a missed mini-set ends the set: nothing after it
   all(".rps-act [data-gen-close]",()=>{const r=rowOf();if(S.manual&&r&&!r.ok&&r.live){delete r.live;save("gymdraft",draft)}});   // "all at once" is kept from its first correction on; Cancel drops it (✕ keeps it)
-  all("#myo-save",()=>{if(need())return;const {e,i,kg}=S,res=resOf(),R=S.R.filter((x,k)=>!k||x>0),r=rowOf();if(!rpsCommit(e,i,R,kg,res))return;   // not saved: everything stays on the sheet
+  all("#myo-save",()=>{if(need())return;const {e,i,kg}=S,res=resOf(),R=S.R.filter((x,k)=>!k||x>0),r=rowOf();if(!rpsCommit(e,i,R,kg,res))return;   // not saved: the sheet stays, or it closed and `live` stays on the row (rest-pause.js commit)
     clearInterval(iv);S=null;if(r)delete r.live;save("gymdraft",draft)});
   all("#myo-clear",()=>{const {e,i}=S,r=rowOf(),card=[...box.querySelectorAll(":scope>.ex")][sessEx().findIndex(x=>x.id===e.id)],okb=card&&card.querySelector(`#ok-${CSS.escape(e.id)}-${i}`);S=null;closeGen();if(r){delete r.mini;delete r.miniKg;delete r.myo;delete r.live}if(okb&&okb.checked)okb.click()});
   if(S.ph==="rest"){paint((S.end-Date.now())/1000);clock()}}

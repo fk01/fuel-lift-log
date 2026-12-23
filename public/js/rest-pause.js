@@ -85,7 +85,8 @@ function render(){const body=document.getElementById("gen-body");if(!body||!st)r
     if(isBlankWorkoutWeight(st.kg)&&(st.askKg||String(st.kg)!==String(st.kg0)&&(draft.fromHist||!allowsBlankWorkoutWeight(e)))){toast(t("ใส่น้ำหนักก่อนติ๊ก"));openPad(kgIn);return}   // weight cleared ON the sheet: same rule as the tick, ask here instead of after the sheet closed (an untouched blank keeps the tick's own rule, e.g. imported History rows)
     commit(g,ix.map(k=>st.K[k]===""||st.K[k]==null?st.kg:st.K[k]))});
   body.querySelector("#rps-clear")?.addEventListener("click",()=>{clearTimeout(clk);clk=0;const {card,e,i}=st,ok=card.isConnected?card.querySelector(`#ok-${CSS.escape(e.id)}-${i}`):null;st=null;closeGen();const row=rowsOf(e)[i];if(row){delete row.mini;delete row.miniKg;delete row.myo;delete row.rir}if(ok&&ok.checked)ok.click()})}
-// returns true once the set is ticked. When its row is not on screen any more the sheet stays open, so nothing entered is lost
+// returns true once the set is ticked. When its row is not on screen any more the sheet stays open, so nothing entered is lost.
+// When the tick itself is refused (no weight) the sheet has already closed: returns false, and a Myo-Reps set in progress keeps its `live` on the row, so the card can resume it
 function commit(rounds,kgs,myo){const {e,i,rir}=st,kgv=kgs&&kgs.length?kgs[0]:st.kg,u=e.u||"kg",id=CSS.escape(e.id),tot=sum(rounds);
   const card=[...box.querySelectorAll(":scope>.ex")][sessEx().findIndex(x=>x.id===e.id)];   // re-query by id: a sync or an undo replaces the program objects while the sheet is open
   const rp=card?.querySelector(`#rp-${id}-${i}`),ok=card?.querySelector(`#ok-${id}-${i}`),row=rowsOf(e)[i];
