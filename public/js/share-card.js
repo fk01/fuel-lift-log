@@ -42,7 +42,7 @@ async function drawCard(l){
   for(let k=0;k<ids.length;k++){const id=ids[k],u=uOf(id),s=l.ex[id];
     const ex=Object.values(PROGS).flatMap(p=>p.ex).find(e=>e.id===id)||{id,n:exName(id,l)};
     x.fillStyle=FG;x.font=`700 ${Math.round(40*f)}px ${sans}`;let nm=exName(id,l);while(x.measureText(nm).width>600&&nm.length>4)nm=nm.slice(0,-2);if(nm!==exName(id,l))nm+="…";x.fillText(nm,P,y+32*f);
-    const e1=Math.max(...s.map(q=>(+q.kg||0)*(1+(+q.reps||0)/30)));
+    const e1=Math.max(...s.map(q=>(+q.kg||0)*(1+rmReps(q)/30)));
     x.fillStyle="#bdbab4";x.font=`400 ${Math.round(34*f)}px ${sans}`;x.fillText(`e1RM ${toDisp(Math.round(e1*10)/10,u)}${u}`,P,y+82*f);
     grp(s,u).forEach(([tx,n],r)=>{const yy=y+32*f+r*52*f;x.font=`400 ${Math.round(36*f)}px ${sans}`;x.fillStyle=FG;x.textAlign="right";x.fillText(tx,W-P-70*f,yy);x.fillStyle=MUTED;x.textAlign="right";if(n)x.fillText(n,W-P,yy)});x.textAlign="left";
     y+=rowH[k]}

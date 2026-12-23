@@ -9,6 +9,26 @@ function miniKgOk(s){const m=s&&s.mini,w=s&&s.miniKg;return Array.isArray(m)&&m.
 function setVol(s){return !s?0:miniKgOk(s)?s.mini.reduce((a,r,k)=>a+(+s.miniKg[k]||0)*(+r||0),0):(+s.kg||0)*(+s.reps||0)}
 // a logged set as text in unit u: "80×6", "80×8+4+3+2" (rest-pause rounds) or "80×5+75×3" (rounds with their own weight)
 function setTxt(s,u){return miniKgOk(s)&&s.miniKg.some(w=>+w!==+s.miniKg[0])?s.mini.map((r,k)=>`${toDisp(s.miniKg[k],u)}×${r}`).join("+"):`${toDisp(s.kg,u)}×${repTxt(s)}`}
+// Training method of a program exercise. No `method` (every program made before Myo-Reps) = straight sets.
+// Myo-Reps: {method:"myo_reps", s:1, r:"9-12", myo:{first,reps,max,rest}} = one activation set of r reps, `first` s rest, then up to `max` mini-sets of `reps` reps with `rest` s between them.
+const MYO_DEF={first:40,reps:3,max:5,rest:20};
+const isMyo=e=>!!e&&e.method==="myo_reps";
+function myoCfg(e){const m=(e&&e.myo)||{},n=(k,lo,hi)=>{const v=Math.round(+m[k]);return v>=lo&&v<=hi?v:MYO_DEF[k]};return{first:n("first",5,300),reps:n("reps",1,20),max:n("max",1,10),rest:n("rest",5,300)}}
+// reps for an estimated 1RM: a Myo-Reps set counts its first set only (12+3+3+3 is not a 21-rep set)
+const rmReps=s=>s&&s.myo&&Array.isArray(s.mini)&&s.mini.length>1?+s.mini[0]||0:+(s&&s.reps)||0;
+// sets, reps and method to carry over when an exercise is copied or swapped
+const planOf=e=>({s:e.s,r:e.r,...(isMyo(e)?{method:"myo_reps",myo:myoCfg(e)}:{})});
+// the reps part of "3×8-12"; Myo-Reps reads "9-12 + 3×5"
+function repsTxt(e){const r=String((e&&e.r)||"8-12");if(!isMyo(e))return r;const c=myoCfg(e);return `${r.replace("-","–")} + ${c.reps}×${c.max}`}
+const planTxt=e=>isMyo(e)?`MYO ${repsTxt(e)}`:`${+e.s||3}×${repsTxt(e)}`;
+// Myo-Reps from imported data: {method:"myo_reps", reps:"9-12", rest_sec, myo_config} or the text form reps:"MYO 9-12 + 3x5" (text after it is ignored). null = straight sets
+function readMyo(x){const txt=String((x&&x.reps)??"").trim(),pre=/^myo(?:[\s-]*reps?)?(?=[\s\d+]|$)\s*/i,by=/^myo/i.test(String((x&&x.method)||""));
+  if(!by&&!pre.test(txt))return null;
+  const c=(x&&x.myo_config)||{},b=txt.replace(pre,""),m=/\+\s*(\d+)\s*[x×]\s*(\d+)/i.exec(b),r=/^(\d+)(?:\s*[-–]\s*(\d+))?/.exec(b),n=v=>Math.max(1,Math.min(99,+v||1)),lh=r?[n(r[1]),n(r[2]||r[1])].sort((p,q)=>p-q):[9,12];
+  return{r:lh[0]===lh[1]?String(lh[0]):lh.join("-"),myo:myoCfg({myo:{first:x.rest_sec,reps:c.mini_set_reps??(m&&m[1]),max:c.max_mini_sets??(m&&m[2]),rest:c.mini_rest_sec}})}}
+// a set row with something on it: ticked, or a Myo-Reps set left half way (`live`, myo.js)
+const hasWork=r=>!!r&&(!!r.ok||!!(r.live&&r.live.R&&r.live.R.length));
+const draftWork=d=>Object.values((d&&d.ex)||{}).flat().some(hasWork);
 function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
 // progsRev: when programs / exercise library were last edited on this device; the server keeps whichever copy is newer
 let progsRev=(()=>{try{return +localStorage.getItem("progsrev")||0}catch(e){return 0}})();

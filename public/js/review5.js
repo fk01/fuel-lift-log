@@ -22,11 +22,12 @@
   window.r5Card = function (e, last, u) {
     if (typeof allowsBlankWorkoutWeight === "function" && allowsBlankWorkoutWeight(e)) return "";
     try { if (isCardio(PROGS[cur])) return ""; } catch (x) {}
-    const up = last ? last.sets.filter(s => s.ok !== false && +s.reps > 0) : [];
+    const up = last ? last.sets.filter(s => s.ok !== false && +s.reps > 0 && !s.myo) : [];   // a Myo-Reps total says nothing about straight sets
     const hit = up.length > 0 && up.some(s => +s.kg > 0) && up.every(s => +s.reps >= UP_REPS);
     const best = hasHist(e.id) ? bestBefore(e.id, -1) : 0;
     let h = "";
-    if (hit) {
+    if (isMyo(e)) h += typeof myoCard === "function" ? myoCard(e, last, u) : "";   // Myo-Reps has its own progression rule (myo.js)
+    else if (hit) {
       const top = Math.max(...up.map(s => +s.kg || 0)), tgt = roundTo(toDisp(top, u) + step(u), step(u));
       const rows = (draft.ex || {})[e.id] || [], left = rows.filter(r => !r.ok), set = !left.length || left.every(r => +toDisp(r.kg, u) >= tgt);
       h += set ? (left.length ? `<span class="r5-up on">✓ ${t("วันนี้")} ${tgt} ${esc(u)}</span>` : "")
@@ -40,7 +41,7 @@
     ev.stopPropagation(); ev.preventDefault();
     const card = b.closest(".ex"), cards = [...document.querySelectorAll("#exs>.ex")], e = sessEx()[cards.indexOf(card)]; if (!e) return;
     const id = CSS.escape(e.id), v = b.dataset.r5up;
-    ((draft.ex || {})[e.id] || []).forEach((r, i) => { if (r.ok) return; const kb = card.querySelector(`#kg-${id}-${i}`); if (kb) { kb.value = v; kb.dispatchEvent(new Event("input", { bubbles: true })); } });
+    ((draft.ex || {})[e.id] || []).forEach((r, i) => { if (hasWork(r)) return; const kb = card.querySelector(`#kg-${id}-${i}`); if (kb) { kb.value = v; kb.dispatchEvent(new Event("input", { bubbles: true })); } });
     save("gymdraft", draft); delete card.dataset.mk; card.querySelector(".mk-h")?.remove();
     try { renderEx(); } catch (x) {}
     toast("✓ " + t("ใส่น้ำหนักเป้าให้เซ็ตที่ยังไม่ทำแล้ว"));

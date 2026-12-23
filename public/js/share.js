@@ -9,7 +9,7 @@ async function unpackShare(s){const [k,d]=[s.slice(0,1),s.slice(2)];let u=shUnb6
   if(k==="z")u=new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream("deflate-raw"))).arrayBuffer());
   const o=JSON.parse(new TextDecoder().decode(u));if(!o||o.v!==1||!Array.isArray(o.progs))throw new Error("bad");return o}
 function shareData(keys,locId){const L=locById(locId)||{},ids=new Set();
-  const progs=keys.filter(k=>PROGS[k]&&!isCardio(PROGS[k])).map(k=>{const p=PROGS[k];p.ex.forEach(e=>ids.add(e.id));return{name:p.name,sub:p.sub||"",ex:p.ex.map(e=>({id:e.id,n:e.n,s:e.s,r:e.r,...(e.main?{main:1}:{})}))}});
+  const progs=keys.filter(k=>PROGS[k]&&!isCardio(PROGS[k])).map(k=>{const p=PROGS[k];p.ex.forEach(e=>ids.add(e.id));return{name:p.name,sub:p.sub||"",ex:p.ex.map(e=>({id:e.id,n:e.n,...planOf(e),...(e.main?{main:1}:{})}))}});
   const lib=[...ids].map(id=>{const x=EXLIB.find(q=>q.id===id);if(!x)return null;const o={id:x.id,n:x.n};["z","g","u","mp","ms","link"].forEach(f=>{if(x[f]!=null&&x[f]!=="")o[f]=x[f]});return o}).filter(Boolean);
   return{v:1,place:{name:L.name||"",icon:L.icon||"📍",eq:L.eq||[],...(L.dbMax?{dbMax:L.dbMax}:{})},progs,lib}}
 async function openShareLink(keys,locId){const d=shareData(keys,locId);if(!d.progs.length){toast(t("ไม่มีโปรแกรมเวทให้แชร์"));return}
@@ -42,7 +42,7 @@ function doImport(d,idx,dest){let loc=dest;
     ["mp","ms"].forEach(f=>{if(Array.isArray(x[f]))o[f]=x[f].filter(m=>MUS_KEYS.includes(m))});const lk=safeUrl(x.link||"");if(lk)o.link=lk;EXLIB.push(o);idMap[x.id]=o.id});
   const here=Object.values(PROGS).filter(p=>locOf(p)===loc).map(p=>p.name);let n=0;
   idx.forEach((i,j)=>{const p=d.progs[i];if(!p)return;let nm=String(p.name||t("โปรแกรม")).slice(0,60),c=2;const base=nm;while(here.includes(nm))nm=`${base} (${c++})`;here.push(nm);
-    const ex=(p.ex||[]).filter(e=>e&&e.id).map(e=>{const id=idMap[e.id]||e.id,x=EXLIB.find(q=>q.id===id)||{};return{...libPick(x.id?x:{id,n:e.n}),s:Math.max(1,Math.min(10,+e.s||3)),r:String(e.r||"8-10").slice(0,12),...(e.main?{main:1}:{})}});
+    const ex=(p.ex||[]).filter(e=>e&&e.id).map(e=>{const id=idMap[e.id]||e.id,x=EXLIB.find(q=>q.id===id)||{};return{...libPick(x.id?x:{id,n:e.n}),...planOf({s:Math.max(1,Math.min(10,+e.s||3)),r:String(e.r||"8-10").slice(0,16),method:e.method,myo:e.myo}),...(e.main?{main:1}:{})}});
     PROGS["p"+Date.now().toString(36)+j]={name:nm,sub:String(p.sub||"").slice(0,120),ex,loc,days:[]};n++});
   save("exlib",EXLIB);saveProgs();curLoc=loc;return n}
 window.addEventListener("hashchange",checkImport);setTimeout(checkImport,300);

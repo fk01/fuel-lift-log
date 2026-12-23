@@ -22,17 +22,17 @@ function renderEx(){
     // Imported History rows can retain null or omitted kg. The keypad writes "" when cleared.
     const needsWeight=kg=>draft.fromHist?kg==="":!allowsBlank&&isBlankWorkoutWeight(kg);
     const rows=draft.ex[e.id]||(draft.ex[e.id]=Array.from({length:e.s},(_,i)=>({kg:last?.sets[i]?.kg??"",reps:"",ok:false})));
-    const upSets=last?last.sets.filter(s=>s.ok!==false&&+s.reps>0):[],hitAll=upSets.length>0&&upSets.some(s=>+s.kg>0)&&upSets.every(s=>+s.reps>=UP_REPS);   // user rule, same sets as the workout hint rule: every recorded set reached UP_REPS (bodyweight: no hint)
+    const upSets=last&&!isMyo(e)?last.sets.filter(s=>s.ok!==false&&+s.reps>0&&!s.myo):[],hitAll=upSets.length>0&&upSets.some(s=>+s.kg>0)&&upSets.every(s=>+s.reps>=UP_REPS);   // user rule, same sets as the workout hint rule: every recorded set reached UP_REPS (bodyweight: no hint)
     const card=document.createElement("div");card.className="ex";
     let lastTxt=last?`${t("ล่าสุด")} ${thDate(last.date,{day:"numeric",month:"short"})}: ${last.sets.map(s=>`${toDisp(s.kg,u)}×${repTxt(s)}`).join(" · ")} ${u}`:firstHint(e);
     if(hitAll)lastTxt+=` <span class="up">↑ ${t("ลอง")} ${u==="kg"?"+2.5 kg":"+5 lb"}</span>`;
-    const th=gifOf(e),e1=last?Math.round(Math.max(...last.sets.map(q=>(+q.kg||0)*(1+(+q.reps||0)/30)))*(u==="lb"?LB:1)):0;
-    card.innerHTML=`<div class="row-head"><span class="ex-name" data-fold role="button" tabindex="0" aria-label="${t("ย่อ/ขยาย")} ${esc(e.n)}" style="display:flex;gap:8px;align-items:center;cursor:pointer"><span class="fold-i"></span>${howBtn(e)}<span>${e.z} ${esc(e.n)}${e.swap?` <i class="swap-tag">${t("แปลงแล้ว")}${e.swapN?" · "+t("แทน")+" "+esc(e.swapN):""}</i>`:""}${safeUrl(e.link)?` <a href="${esc(safeUrl(e.link))}" target="_blank" rel="noopener" style="color:var(--up);font-size:var(--t-meta);white-space:nowrap">▶ ${t("ดูวิธีเล่น")}</a>`:""}</span></span><span style="display:flex;gap:8px;align-items:center"><span class="macro">${e.s} ${t("เซ็ต")} × ${e.r} ${t("ครั้ง")}${HEAVY.includes(e.id)?` · ${t("วอม")}`:""} · <b style="color:var(--fg)">${u}</b></span><button class="btn sm" data-edit aria-label="${t("แก้ไข")} ${esc(e.n)}">✎ ${t("แก้ไข")}</button></span></div>
+    const th=gifOf(e),e1=last?Math.round(Math.max(...last.sets.map(q=>(+q.kg||0)*(1+rmReps(q)/30)))*(u==="lb"?LB:1)):0;
+    card.innerHTML=`<div class="row-head"><span class="ex-name" data-fold role="button" tabindex="0" aria-label="${t("ย่อ/ขยาย")} ${esc(e.n)}" style="display:flex;gap:8px;align-items:center;cursor:pointer"><span class="fold-i"></span>${howBtn(e)}<span>${e.z} ${esc(e.n)}${e.swap?` <i class="swap-tag">${t("แปลงแล้ว")}${e.swapN?" · "+t("แทน")+" "+esc(e.swapN):""}</i>`:""}${safeUrl(e.link)?` <a href="${esc(safeUrl(e.link))}" target="_blank" rel="noopener" style="color:var(--up);font-size:var(--t-meta);white-space:nowrap">▶ ${t("ดูวิธีเล่น")}</a>`:""}</span></span><span style="display:flex;gap:8px;align-items:center"><span class="macro">${e.s} ${t("เซ็ต")} × ${esc(e.r)} ${t("ครั้ง")}${HEAVY.includes(e.id)?` · ${t("วอม")}`:""} · <b style="color:var(--fg)">${u}</b></span><button class="btn sm" data-edit aria-label="${t("แก้ไข")} ${esc(e.n)}">✎ ${t("แก้ไข")}</button></span></div>
       <div class="last fold-sum"></div>
       <div class="row-head"><div class="last">${lastTxt}</div><div class="restset">⏱ <button data-rm-rest aria-label="− ${esc(e.n)}">−</button><b>${fmt(restFor(e))}</b><button data-add-rest aria-label="+ ${esc(e.n)}">+</button></div></div>
       ${HEAVY.includes(e.id)?(()=>{const w=+(last&&last.sets[0]&&last.sets[0].kg)||0,r=v=>toDisp(Math.max(0,Math.round(v/2.5)*2.5),u);return `<div class="zone">${t("วอร์มก่อน")}: ${w?`${r(w*.5)}${u} × 8 → ${r(w*.75)}${u} × 3`:t("เบาๆ 8 ครั้ง แล้วหนักขึ้น 3 ครั้ง")}</div>`})():""}
       <div class="sets"><span class="h">${t("เซ็ต")}</span><button class="h" data-unit aria-label="${t("หน่วย")} ${esc(e.n)}" style="border:1px solid var(--line);background:none;color:var(--fg);border-radius:999px;font-family:var(--f-num);font-size:var(--t-label);cursor:pointer;padding:2px 0">${u} ⇄</button><span class="h">${t("ครั้ง")}</span><span class="h">✓</span>
-      ${rows.map((r,i)=>`<span class="n">${i+1}</span><input type="number" readonly inputmode="none" data-pad="kg" id="kg-${esc(e.id)}-${i}" value="${toDisp(r.kg,u)}" placeholder="${last&&last.sets[i]&&+last.sets[i].kg?toDisp(last.sets[i].kg,u):last&&last.sets[0]&&+last.sets[0].kg?toDisp(last.sets[0].kg,u):u}" aria-label="${esc(e.n)} · ${t("เซ็ต")} ${i+1} · ${t("น้ำหนัก_r")}"><input type="number" readonly inputmode="none" data-pad="reps" id="rp-${esc(e.id)}-${i}" value="${esc(r.reps??"")}" placeholder="${e.r}" aria-label="${esc(e.n)} · ${t("เซ็ต")} ${i+1} · ${t("ครั้ง_d")}"><input type="checkbox" id="ok-${esc(e.id)}-${i}" ${r.ok?"checked":""} aria-label="${i+1} done">`).join("")}
+      ${rows.map((r,i)=>`<span class="n">${i+1}</span><input type="number" readonly inputmode="none" data-pad="kg" id="kg-${esc(e.id)}-${i}" value="${toDisp(r.kg,u)}" placeholder="${last&&last.sets[i]&&+last.sets[i].kg?toDisp(last.sets[i].kg,u):last&&last.sets[0]&&+last.sets[0].kg?toDisp(last.sets[0].kg,u):u}" aria-label="${esc(e.n)} · ${t("เซ็ต")} ${i+1} · ${t("น้ำหนัก_r")}"><input type="number" readonly inputmode="none" data-pad="reps" id="rp-${esc(e.id)}-${i}" value="${esc(r.reps??"")}" placeholder="${esc(e.r)}" aria-label="${esc(e.n)} · ${t("เซ็ต")} ${i+1} · ${t("ครั้ง_d")}"><input type="checkbox" id="ok-${esc(e.id)}-${i}" ${r.ok?"checked":""} aria-label="${i+1} done">`).join("")}
       </div>
       <input class="memo" data-memo placeholder="${t("เมโม…")}" value="${esc((draft.memo||{})[e.id]||"")}">
       <div class="actions"><button class="btn sm" data-add>+ ${t("เซ็ต")}</button>${(draft.extra||[]).includes(e)?`<button class="btn sm ghost" data-unextra>✕ ${t("เอาท่าออก")}</button>`:""}${last?`<button class="btn sm" data-load>↺ ${t("ใช้ค่าครั้งก่อน")}</button>`:""}<button class="btn sm" data-all>✓✓ ${t("ติ๊กทั้งหมด")}</button>${e1?`<span class="macro" style="margin-left:auto;align-self:center">e1RM ${e1} ${u}</span>`:""}${rows.length>1?`<button class="btn sm ghost" data-del>− ${t("เซ็ต")}</button>`:""}</div>
@@ -54,7 +54,7 @@ function renderEx(){
         }
         save("gymdraft",draft);
       });
-      card.querySelector(`#rp-${id}-${i}`).addEventListener("input",ev=>{r.reps=ev.target.value;delete r.mini;delete r.miniKg;save("gymdraft",draft)});   // a typed total is no longer the rest-pause rounds
+      card.querySelector(`#rp-${id}-${i}`).addEventListener("input",ev=>{r.reps=ev.target.value;delete r.mini;delete r.miniKg;delete r.myo;save("gymdraft",draft)});   // a typed total is no longer the rest-pause rounds
       okBox.addEventListener("change",()=>{
         if(okBox.checked){
           const first=rows.findIndex(q=>!q.ok);
@@ -70,11 +70,12 @@ function renderEx(){
         delete foldPref[e.id];foldCard();try{renderHero()}catch(_){}if(r.ok){const p=woProgress();if(p.done===p.total){stopRest();setTimeout(()=>document.getElementById("wl-fin")?.scrollIntoView({behavior:smoothB(),block:"center"}),150)}else startRest(e,i,rows)}});   // nothing left to rest for: show "Finish workout" instead
     });
     card.querySelector("[data-load]")?.addEventListener("click",()=>{   // copy last session's weights and reps into this session
-      last.sets.forEach((q,i)=>{if(!rows[i])rows.push({kg:"",reps:"",ok:false});rows[i].kg=q.kg;rows[i].reps=String(q.reps)});save("gymdraft",draft);renderEx();toast("↺ "+e.n)});
+      if(isMyo(e)){const r=rows.find(q=>!hasWork(q));if(r&&last.sets[0])r.kg=last.sets[0].kg}   // Myo-Reps: the weight only, never over a set left half way; the rounds are entered on its own sheet
+      else last.sets.forEach((q,i)=>{if(!rows[i])rows.push({kg:"",reps:"",ok:false});rows[i].kg=q.kg;rows[i].reps=String(q.reps)});save("gymdraft",draft);renderEx();toast("↺ "+e.n)});
     card.querySelector("[data-memo]").addEventListener("input",ev=>{draft.memo=draft.memo||{};draft.memo[e.id]=ev.target.value;save("gymdraft",draft)});
     card.querySelector("[data-unextra]")?.addEventListener("click",async()=>{if(!await cfm(`${t("เอาท่านี้ออก?")}<br>${esc(e.n)}`,t("เซ็ตที่บันทึกในท่านี้จะหายด้วย"),t("เอาออก_cf").replace(/_cf$/,""),1))return;draft.extra=draft.extra.filter(x=>x!==e);if(draft.ex)delete draft.ex[e.id];save("gymdraft",draft);renderEx();updWoBar()});
     card.querySelector("[data-all]").addEventListener("click",()=>{
-      const fill=rows.filter(r=>!r.ok);if(!fill.length)return;
+      const fill=rows.filter(r=>!hasWork(r));if(!fill.length)return;   // a Myo-Reps set left half way keeps its rounds
       const lastWeight=last?.sets[0]?.kg;
       for(const r of fill){
         if(needsWeight(r.kg)){
@@ -167,8 +168,9 @@ function openHistoryEdit(log){
   const legacy=sameSlot&&!draft.historyVersion?historyDraft(log,draft):null;
   const label=(day,name)=>esc(thDate(day,{day:"numeric",month:"short",year:"numeric"})+" · "+name);
   const selected=label(log.date,log.pn||progName(log.prog));
+  const half=legacy&&window.myoSettle?.(legacy),changes=legacy&&historyChanges(log,editedHistoryRecord(log,legacy));half?.undo();   // the list shows a set left half way as it will be saved
   const message=legacy
-    ?`<p class="note"><b>${selected}</b><br>${t("เมื่อบันทึก ฉบับร่างอาจเขียนทับเซ็ต โน้ต เมโม และสถานที่ตามรายการเปลี่ยนแปลงด้านล่าง")}</p>${historyChanges(log,editedHistoryRecord(log,legacy))}`
+    ?`<p class="note"><b>${selected}</b><br>${t("เมื่อบันทึก ฉบับร่างอาจเขียนทับเซ็ต โน้ต เมโม และสถานที่ตามรายการเปลี่ยนแปลงด้านล่าง")}</p>${changes}`
     :`<p class="note">${t("ฉบับร่างที่เปิดอยู่")} · <b>${label(draft.day,progName(draft.prog))}</b><br>${t("รายการที่เลือก")} · <b>${selected}</b></p>`;
   openGen(t(legacy?"ใช้ฉบับร่างกับบันทึกนี้?":"ทิ้งฉบับร่างที่เปิดอยู่?"),`${message}
     ${legacy?`<button class="btn primary" data-resume-edit>${t("ใช้ฉบับร่างกับรายการนี้")}</button>`:""}<button class="btn" data-fresh-edit>${t("ทิ้งฉบับร่างและแก้รายการที่เลือก")}</button><button class="btn" data-gen-close>${t("ยกเลิก")}</button>`,b=>{
@@ -196,6 +198,8 @@ function historyChanges(saved,proposed){
   if(!changes.length)return `<p class="note">${t("ค่าที่บันทึกเหมือนกับฉบับร่าง")}</p>`;
   return `<table style="width:100%;table-layout:fixed;white-space:pre-wrap;overflow-wrap:anywhere"><thead><tr><th>${t("ข้อมูล")}</th><th>${t("ค่าที่บันทึก")}</th><th>${t("หลังใช้ฉบับร่าง")}</th></tr></thead><tbody>${changes.join("")}</tbody></table>`;
 }
+// the rounds of a set (rest-pause / Myo-Reps), copied so an edit never touches the saved workout
+const roundsPart=s=>({...(Array.isArray(s.mini)?{mini:s.mini.slice()}:{}),...(Array.isArray(s.miniKg)?{miniKg:s.miniKg.slice()}:{}),...(s.myo?{myo:{...s.myo}}:{})});
 function historyDraft(log,prior){
   const historyExercises=[],ex={};
   // A pre-upgrade draft already contained every recorded exercise. Missing
@@ -203,13 +207,14 @@ function historyDraft(log,prior){
   for(const [id,sets] of Object.entries(prior?.ex||log.ex)){
     // Any old row could have been edited to match another saved set. Only
     // indices captured together with a verified source can carry metadata.
-    ex[id]=prior?.ex?sets.map(({kg,reps,ok,rir})=>({kg,reps,ok,...(rir!=null?{rir}:{})})):sets.map((s,sourceIndex)=>({kg:s.kg,reps:s.reps,ok:true,sourceIndex,...(s.rir!=null?{rir:s.rir}:{})}));
+    ex[id]=prior?.ex?sets.map(({kg,reps,ok,rir,mini,miniKg,myo,live})=>({kg,reps,ok,...(rir!=null?{rir}:{}),...roundsPart({mini,miniKg,myo}),...(live?{live}:{})})):sets.map((s,sourceIndex)=>({kg:s.kg,reps:s.reps,ok:true,sourceIndex,...(s.rir!=null?{rir:s.rir}:{}),...roundsPart(s)}));
     if(prior?.extra?.some(e=>e.id===id))continue;
-    if(!log.ex[id]&&!sets.some(row=>row.ok||row.reps!==""&&row.reps!=null))continue;
+    if(!log.ex[id]&&!sets.some(row=>hasWork(row)||row.reps!==""&&row.reps!=null))continue;
     const template=PROGS[log.prog]?.ex.find(e=>e.id===id)||EXLIB.find(e=>e.id===id)||{};
-    historyExercises.push({...libPick(template),id,n:exName(id,log),s:sets.length,r:template.r||"8-12"});
+    const my=sets.find(s=>s.myo)?.myo||sets.find(s=>s.live)?.live.q;   // the method and the targets of that day, not of today's program
+    historyExercises.push({...libPick(template),id,n:exName(id,log),s:sets.length,r:my&&+my.lo?(+my.hi>+my.lo?`${+my.lo}-${+my.hi}`:String(+my.lo)):template.r||"8-12",...(my?{method:"myo_reps",myo:myoCfg({myo:{...template.myo,reps:my.t,max:my.m}})}:{})});
   }
-  return {...prior,fromHist:1,started:1,day:log.date,prog:log.prog,loc:prior?.loc??log.loc,note:prior?.note??log.note,memo:{...log.memo,...prior?.memo},historyExercises,ex};
+  return {...prior,fromHist:1,rounds:1,started:1,day:log.date,prog:log.prog,loc:prior?.loc??log.loc,note:prior?.note??log.note,memo:{...log.memo,...prior?.memo},historyExercises,ex};
 }
 function editedHistoryRecord(log,edit=draft){
   const rec={...log,ex:{}},names={...log.names},memo={...log.memo};
@@ -222,11 +227,17 @@ function editedHistoryRecord(log,edit=draft){
       const set={...original};
       if(row.kg!==original?.kg){
         if(row.kg==="")continue;
-        set.kg=row.kg===null?null:+row.kg;delete set.miniKg;
+        set.kg=row.kg===null?null:+row.kg;if(original?.kg==null||set.kg!==+original.kg)delete set.miniKg;
       }
       if(row.reps!==original?.reps){
         if(row.reps==="")continue;
-        set.reps=+row.reps;delete set.mini;delete set.miniKg;   // edited total no longer matches the rest-pause rounds
+        set.reps=+row.reps;if(original?.reps==null||set.reps!==+original.reps){delete set.mini;delete set.miniKg;delete set.myo}   // edited total no longer matches the rest-pause rounds
+      }
+      // rounds entered on the set sheet. Drafts opened by an older version never carried them (no `rounds` flag): theirs stay as saved.
+      if(edit.rounds)for(const k of ["mini","miniKg","myo"]){
+        if(JSON.stringify(row[k])===JSON.stringify(set[k]))continue;
+        const good=row[k]&&(k==="myo"||(k==="mini"?row.mini.length>1&&row.mini.reduce((x,y)=>x+y,0)===set.reps:miniKgOk(row)));
+        if(good)set[k]=k==="myo"?{...row.myo}:row[k].slice();else delete set[k];
       }
       if(row.rir!=null&&row.rir!==""&&isFinite(+row.rir))set.rir=+row.rir;else delete set.rir;   // RIR picked (or cleared) on the set sheet
       sets.push(set);
@@ -253,7 +264,7 @@ function newWorkoutRecord(day,prog){
   // a replaced exercise keeps its already-ticked sets in the record next to the replacement
   const all=P.ex.flatMap(e=>{const r=sw[e.id];if(!r)return [e];return (draft.ex[e.id]||[]).some(x=>x.ok)?[e,r]:[r]}).concat(draft.extra||[]),ex={};
   if(hasMissingWorkoutWeight(all))return null;
-  all.forEach(e=>{const s=(draft.ex[e.id]||[]).filter(r=>r.ok&&r.reps!=="").map(r=>({kg:+(r.kg??0),reps:+r.reps,...(Array.isArray(r.mini)&&r.mini.length>1&&r.mini.reduce((x,y)=>x+y,0)===+r.reps?{mini:r.mini.slice()}:{}),...(miniKgOk(r)?{miniKg:r.miniKg.slice()}:{}),...(r.rir!=null&&r.rir!==""&&isFinite(+r.rir)?{rir:+r.rir}:{})}));if(s.length)ex[e.id]=s});   // rest-pause rounds (rest-pause.js) ride along only while they still add up to reps
+  all.forEach(e=>{const s=(draft.ex[e.id]||[]).filter(r=>r.ok&&r.reps!=="").map(r=>({kg:+(r.kg??0),reps:+r.reps,...(Array.isArray(r.mini)&&r.mini.length>1&&r.mini.reduce((x,y)=>x+y,0)===+r.reps?{mini:r.mini.slice()}:{}),...(miniKgOk(r)?{miniKg:r.miniKg.slice()}:{}),...(r.myo?{myo:{...r.myo}}:{}),...(r.rir!=null&&r.rir!==""&&isFinite(+r.rir)?{rir:+r.rir}:{})}));if(s.length)ex[e.id]=s});   // rest-pause rounds (rest-pause.js) ride along only while they still add up to reps
   const names={};all.forEach(e=>{if(ex[e.id])names[e.id]=e.n});
   const memo={};Object.entries(draft.memo||{}).forEach(([k,v])=>{if(ex[k]&&v.trim())memo[k]=v.trim()});const note=(draft.note||"").trim();
   const rec={date:day,prog,ex,names,loc:draft.loc||curLoc};if(PROGS[prog]&&PROGS[prog].name)rec.pn=PROGS[prog].name;if(day===TODAY)rec.at=Date.now();
@@ -267,13 +278,15 @@ function historyTargetIndex(entries,day,prog){
   return index>=0&&historyVersion(entries[index])===draft.historyVersion?index:-1;
 }
 function commitDraft(day,prog,notify=false){
-  const refuse=message=>{if(notify)toast(t(message));return false};
+  let half=null;const refuse=message=>{half?.undo();if(notify)toast(t(message));return false};
   if(!draft.ex||(!draft.fromHist&&!PROGS[prog]))return refuse("ยังไม่ได้ติ๊กเซ็ตไหนเลย");
   // Another tab can save a workout while this draft is open.
   const entries=load("gymlog",draft.fromHist?[]:logs);
   const i=draft.fromHist?historyTargetIndex(entries,day,prog):entries.findIndex(l=>l.date===day&&l.prog===prog);
   if(draft.fromHist&&(i<0||historyTargetIndex(logs,day,prog)<0))return false;
   if(!draft.fromHist&&i>=0)return refuse("มีบันทึกโปรแกรมนี้ในวันที่ฝึกแล้ว ฉบับร่างยังอยู่");
+  half=typeof myoSettle==="function"?myoSettle(draft):null;   // a Myo-Reps set left half way counts with the rounds done so far
+  if(half?.blank)return refuse("เซ็ตที่ติ๊กยังไม่ได้ใส่น้ำหนัก");
   const rec=draft.fromHist?editedHistoryRecord(entries[i]):newWorkoutRecord(day,prog);
   if(!rec||!Object.keys(rec.ex).length){
     const missingKg=!rec||hasMissingWorkoutWeight(sessEx());
@@ -297,11 +310,13 @@ function trySaveWorkout(){
   if(!checkHistoryTarget())return false;
   return commitDraft(draft.day||DAY,draft.prog||cur,true);
 }
+const draftHalf=()=>Object.values(draft.ex||{}).flat().some(r=>hasWork(r)&&!r.ok);
+Object.assign(EN,{"Myo-Reps ที่ค้างจะบันทึกเท่าที่ทำ":"The unfinished Myo-Reps set is saved with the rounds done"});
 // finishing with exercises left untouched: confirm once, listing what will be skipped
-function finishWorkout(){if(!checkHistoryTarget())return;const left=sessEx().filter(e=>!((draft.ex||{})[e.id]||[]).some(r=>r.ok));
-  if(!sessEx().some(e=>((draft.ex||{})[e.id]||[]).some(r=>r.ok))){toast(t("ยังไม่ได้ติ๊กเซ็ตไหนเลย"));return}
-  {const pg=woProgress();if(!left.length&&pg.done<pg.total){cfm(`${t("จบวันนี้เลยไหม?")}`,`${t("ทำไป")} ${pg.done}/${pg.total} ${t("เซ็ต")} · ${t("เซ็ตที่ยังไม่ติ๊กจะไม่ถูกบันทึก")}`,"✓ "+t("บันทึกเท่าที่เล่น"),0,t("เล่นต่อ")).then(ok=>{if(ok)doSave()});return}}
-  if(left.length){openGen(t("จบวันนี้เลยไหม?"),`<p class="note">${t("ท่าที่ยังไม่ได้เล่นจะไม่ถูกบันทึก")}</p><ul class="prog-ex" style="margin:0">${left.map(e=>`<li><b class="no">–</b><em class="nm">${e.z} ${esc(e.n)}</em><span class="ss"></span></li>`).join("")}</ul>
+function finishWorkout(){if(!checkHistoryTarget())return;const left=sessEx().filter(e=>!((draft.ex||{})[e.id]||[]).some(hasWork));
+  if(!sessEx().some(e=>((draft.ex||{})[e.id]||[]).some(hasWork))){toast(t("ยังไม่ได้ติ๊กเซ็ตไหนเลย"));return}
+  {const pg=woProgress();if(!left.length&&pg.done<pg.total){cfm(`${t("จบวันนี้เลยไหม?")}`,`${t("ทำไป")} ${pg.done}/${pg.total} ${t("เซ็ต")} · ${t("เซ็ตที่ยังไม่ติ๊กจะไม่ถูกบันทึก")}${draftHalf()?` · ${t("Myo-Reps ที่ค้างจะบันทึกเท่าที่ทำ")}`:""}`,"✓ "+t("บันทึกเท่าที่เล่น"),0,t("เล่นต่อ")).then(ok=>{if(ok)doSave()});return}}
+  if(left.length){openGen(t("จบวันนี้เลยไหม?"),`<p class="note">${t("ท่าที่ยังไม่ได้เล่นจะไม่ถูกบันทึก")}${draftHalf()?` · ${t("Myo-Reps ที่ค้างจะบันทึกเท่าที่ทำ")}`:""}</p><ul class="prog-ex" style="margin:0">${left.map(e=>`<li><b class="no">–</b><em class="nm">${e.z} ${esc(e.n)}</em><span class="ss"></span></li>`).join("")}</ul>
     <div class="actions sheet-act"><button class="btn" data-gen-close>${t("เล่นต่อ")}</button><button class="btn primary" id="fin-ok" style="flex:1">✓ ${t("บันทึกเท่าที่เล่น")}</button></div>`,b=>b.querySelector("#fin-ok").addEventListener("click",()=>{document.getElementById("gen-sheet").hidden=true;doSave()}));return}
   doSave()}
 document.getElementById("save-w").addEventListener("click",finishWorkout);
@@ -328,7 +343,7 @@ setInterval(()=>{const nd=dkey(new Date());if(nd===TODAY)return;
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&dkey(new Date())!==TODAY){const prev=TODAY;TODAY=dkey(new Date());autoCommitOld();if(DAY===prev&&!draft.fromHist)DAY=TODAY;renderAll()}});
 // calendar moved to the Stats tab; the 📅 button jumps there
 document.getElementById("fold-btn").textContent="📅";document.getElementById("fold-btn").addEventListener("click",()=>{location.hash="stats"});
-function woProgress(){const ex=draft.ex||{};let done=0,total=0;sessEx().forEach(e=>{const r=ex[e.id]||[];total+=r.length||e.s;done+=r.filter(x=>x.ok).length});return{done,total,any:Object.values(ex).some(r=>r.some(x=>x.ok||x.reps!==""&&x.reps!=null))}}
+function woProgress(){const ex=draft.ex||{};let done=0,total=0;sessEx().forEach(e=>{const r=ex[e.id]||[];total+=r.length||e.s;done+=r.filter(x=>x.ok).length});return{done,total,any:Object.values(ex).some(r=>r.some(x=>hasWork(x)||x.reps!==""&&x.reps!=null))}}
 function updWoBar(){const c=document.getElementById("wo-count");if(!c)return;const p=woProgress();c.textContent=`${p.done}/${p.total}`;
   const top=document.getElementById("wo-top");top.hidden=!picked||editing;const wl=document.getElementById("wo-loc");if(wl){const L=locById(workoutLoc());wl.textContent=`${L?.icon||"📍"} ${L?t(L.name):workoutLoc()}`}
   const vol=Object.values(draft.ex||{}).flat().filter(r=>r.ok).reduce((a,r)=>a+setVol(r),0);
@@ -350,7 +365,7 @@ function renderGym(){setTimeout(()=>{try{renderToday()}catch(e){console.error(e)
   ["step3","step4"].forEach(id=>document.getElementById(id).hidden=!picked&&!editing);
   document.getElementById("step1").classList.toggle("compact",(picked||editing)&&!document.getElementById("v-gym").hidden);document.getElementById("step2").hidden=picked||editing;
   // resume a workout only if sets were actually logged (weights alone are pre-filled from last time)
-  if(!picked&&PROGS[draft.prog]&&(draft.started&&(draft.day||DAY)===DAY||draft.ex&&Object.values(draft.ex).some(r=>r.some(x=>x.ok||x.reps!==""&&x.reps!=null)))){picked=true;cur=draft.prog;if(!draft.fromHist&&draft.loc&&locById(draft.loc))curLoc=draft.loc}
+  if(!picked&&PROGS[draft.prog]&&(draft.started&&(draft.day||DAY)===DAY||draft.ex&&Object.values(draft.ex).some(r=>r.some(x=>hasWork(x)||x.reps!==""&&x.reps!=null)))){picked=true;cur=draft.prog;if(!draft.fromHist&&draft.loc&&locById(draft.loc))curLoc=draft.loc}
   document.getElementById("pick-hint").hidden=picked;document.getElementById("exs").hidden=!picked&&!editing;
   document.getElementById("step4").classList.toggle("locked",!picked);
   document.getElementById("sn-2").classList.toggle("done",picked);document.getElementById("sn-3").classList.toggle("done",picked&&draft.ex&&Object.values(draft.ex).some(r=>r.some(x=>x.ok)));
@@ -437,7 +452,7 @@ function mockTop(){const tp=document.getElementById("wo-top");if(!tp)return;if(!
 function mockCards(){const ex=sessEx();document.querySelectorAll("#exs>.ex").forEach((card,ci)=>{const e=ex[ci];if(!e||card.dataset.mk)return;card.dataset.mk=1;
   const L=lastFor(e.id),rows=(draft.ex||{})[e.id]||[],u=e.u||"kg";const kind=(()=>{try{return isCardio(PROGS[cur])?t("คาร์ดิโอ"):t("เวท")}catch(x){return ""}})();
   const g=(()=>{try{return gifOf(EXLIB.find(q=>q.id===e.id)||e)}catch(x){return ""}})();
-  const hd=document.createElement("div");hd.className="mk-h";hd.innerHTML=`<span class="ls-th"${g?` style="background-image:url('${esc(g)}')"`:""}>${g?"":licon("dumbbell")}</span><span class="mk-t"><b>${esc(e.n)}</b><small><em>${kind}</em> · ${rows.length} ${t("เซ็ต")}${L&&L.sets[0]?` · ${t("ล่าสุด")} ${toDisp(L.sets[0].kg,u)}${u} × ${repTxt(L.sets[0])}`:(kind===t("เวท")&&!allowsBlankWorkoutWeight(e)?`<span class="mk-first">${firstHint(e)}</span>`:"")}</small>${typeof r5Card==="function"?r5Card(e,L,u):""}</span><button type="button" class="mk-more" aria-label="${t("ตัวเลือก")}">⋯</button>`;
+  const hd=document.createElement("div");hd.className="mk-h";hd.innerHTML=`<span class="ls-th"${g?` style="background-image:url('${esc(g)}')"`:""}>${g?"":licon("dumbbell")}</span><span class="mk-t"><b>${esc(e.n)}</b><small>${isMyo(e)?`<i class="myo-tag">MYO</i>`:`<em>${kind}</em> · ${rows.length} ${t("เซ็ต")}`}${L&&L.sets[0]?` · ${t("ล่าสุด")} ${toDisp(L.sets[0].kg,u)}${u} × ${repTxt(L.sets[0])}`:(kind===t("เวท")&&!allowsBlankWorkoutWeight(e)?`<span class="mk-first">${firstHint(e)}</span>`:"")}</small>${typeof r5Card==="function"?r5Card(e,L,u):""}</span><button type="button" class="mk-more" aria-label="${t("ตัวเลือก")}">⋯</button>`;
   card.prepend(hd);
   hd.querySelector(".mk-more").addEventListener("click",()=>{const q=s=>card.querySelector(s);
     openGen(esc(e.n),`<div class="pm-menu">${[["how","▶","วิธีเล่น"],["edit","✎","แก้ไขท่า"],["load","↺","ใช้ค่าครั้งก่อน"],["memo","✎","เมโม"],["rest","⏱",`${t("เวลาพัก")} ${fmt(restFor(e))}`],["unit","⇄",`${t("หน่วย")}: ${u}`],["dels","−","ลบเซ็ต…"],["cancel","✕","ยกเลิกการออก"]].filter(([k])=>k!=="load"||q("[data-load]")).map(([k,i,l])=>`<button class="menu-row${k==="cancel"?" warn":""}" data-mk="${k}"><span class="mi">${i}</span><span class="mt"><b>${t(l)}</b></span></button>`).join("")}</div><button class="btn" data-gen-close>${t("ปิด")}</button>`,

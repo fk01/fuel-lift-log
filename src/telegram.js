@@ -134,13 +134,15 @@ async function userData(env, uid) {
 }
 // a weights workout logged on that date (same rule as the app: a live program that is not cardio)
 export const trainedOn = (d, date) => d.logs.some((l) => l.date === date && d.progs[l.prog] && !ROT.isCardio(d.progs[l.prog]));
+// "3×8-12", or "MYO 9-12 + 3×5" for a Myo-Reps exercise (same wording as planTxt in the app's core.js)
+const setsText = (e) => { const r = String(e.r || ""), m = e.myo || {}; return e.method === "myo_reps" ? `MYO ${(r || "9-12").slice(0, 8)} + ${+m.reps || 3}×${+m.max || 5}` : `${+e.s || 1}×${r.slice(0, 8)}`; };
 // the next program in the queue as message text, or null when there is no queue
 export function nextTrainingText(d, lang) {
   const st = ROT.rotState(d.progs, d.sched, d.logs), r = st.R[st.next]; if (!r) return null;
   const last = d.logs.filter((l) => r.keys.includes(l.prog)).sort((a, b) => (a.date < b.date ? 1 : -1))[0];
   const p = d.progs[last ? last.prog : r.keys[0]], plan = ROT.activePlan(d.sched);
   const exName = (e) => { const x = d.lib.find((q) => q && q.id === e.id); return String((x && x.n) || e.n || e.id || "").slice(0, 60); };
-  const lines = (p.ex || []).slice(0, 15).map((e) => `${exName(e)} ${+e.s || 1}×${String(e.r || "").slice(0, 8)}`);
+  const lines = (p.ex || []).slice(0, 15).map((e) => `${exName(e)} ${setsText(e)}`);
   const no = r.day || st.next + 1, of = plan ? plan.n : st.R.length;
   const th = lang !== "en";
   return `🏋️ ${th ? "วันนี้เทรน" : "Today:"} ${ROT.short(r.name).slice(0, 40)} · ${th ? `Day ${no} จาก ${of}` : `Day ${no} of ${of}`}\n${lines.join("\n")}`;
