@@ -1,4 +1,4 @@
-# WORKFLOW-RELEASE v3.8 — read before a change to the running app, except S without a visible UI change
+# WORKFLOW-RELEASE v4.0 — read before a change to the running app, except S without a visible UI change
 
 Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
 
@@ -24,6 +24,10 @@ Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
     - Cloudflare Workers: a Version URL (`wrangler versions upload`, the older "preview URL") uses the production resources. Use Worker Previews (`wrangler preview`, Wrangler 4.135.0 or later) with a `previews` block that binds D1, KV and R2 to separate resources; a service binding always calls a deployed Worker, so point it at a non-production one. Durable Objects are separate by themselves, and each branch starts empty. Secrets a preview needs go in the previews base settings, so every new branch has them; never production's values.
     - Railway: a PR environment has its own services but copies the variables; make sure none of them points at a production database, storage, mail or payment account.
   - The URL goes in the Preview line of Project facts, with "own data: yes/no".
+  - Easy to tell apart: every page of a test site or preview, back office included, shows a strip with the words "เว็บทดสอบ", and its browser tab title starts with "[ทดสอบ]". Same look in every project: a thin strip along the top, amber (#F5B301) with dark text (#1D1D1F), 12px or larger, always visible while scrolling, not closable; the page, a sticky header included, moves down by its height so it covers nothing.
+    - It is switched on by the test or preview config, or by matching the test addresses; never by "not the production address", so a new real domain can never show it to customers.
+    - The automatic check (§6) confirms it is there on the test page; the look after a release confirms it is not on the real site. On the real site = High.
+    - Approved by the user for all projects on 2026-12-23: no mockup or gate 1 for the strip itself. Missing → add it in the same PR as the next change the user is asked to try. A project with a mark of its own → replace it with this strip in that same way, so all projects look alike.
   - Free plan only: check the platform's limits and tell the user the cost before creating it; anything that can bill → ask first.
   - A migration runs on the test database first, then on production (restore point below).
   - Needed but not there yet → tell the user why and what it costs, and ask once whether to set one up, as its own task. Until then: try it locally with made-up data, release new features switched off, and write "not tried on a test site" in the report. Never use production data to try things out.
