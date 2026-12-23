@@ -1,4 +1,4 @@
-# WORKFLOW v3.0 — read before any task that changes code, UI, config or docs
+# WORKFLOW v3.1 — read before any task that changes code, UI, config or docs
 
 ## 1. Session capability check (first step; result in one line of the Execution Plan)
 Check: repo + shell (edit files, run commands) · Thread/subagent tool · custom agents (.claude/agents/reviewer.md usable) · artifact tool (mockups) · browser or Playwright (UI checks) · preview access (PR preview URL) · git push, PR creation and merge.
@@ -87,13 +87,23 @@ As M, plus:
 - Package = requirement, acceptance criteria, the full diff text (`git diff <base>..<head>`, produced by the main session), the test command with its actual output, relevant architecture context. Never the session history. The reviewer may read repo files for context but runs nothing and edits nothing.
 - Scope: requirement compliance, acceptance criteria, correctness, business logic, security, data integrity, regression risk, error handling, performance, maintainability, test coverage. Outside the diff only for regression risk.
 - The reviewer does not rewrite the implementation, add requirements, change design, judge aesthetics or ask for screenshots. Missing test output, or output that does not match the diff → High ("tests not verified"). When the design rather than the code is the problem, the reviewer states "wrong approach" explicitly (this triggers escalation, core §3).
-- Severity: Critical (security, data loss, system failure) · High (requirement, business logic, significant regression) · Medium (quality, maintainability) · Low (suggestion). Critical and High block the merge; Low is reported, never a reason to widen scope.
+- Severity: Critical (security, data loss, system failure) · High (requirement, business logic, significant regression) · Medium (quality, maintainability) · Low (suggestion). A release that breaks a §8 safe-release rule (no way back, or a data change the previous version cannot run with) = High. Critical and High block the merge; Low is reported, never a reason to widen scope.
 - Review Brief (for a user-opened review chat): the package above + "Review only. Report findings by severity with file:line; say 'wrong approach' if the design is the problem. Do not implement."
 
 ## 8. PR, merge & deployment
 - Order: commit & push → open PR → the platform builds the preview (e.g. Cloudflare Workers, Railway) → open the preview URL and confirm it responds → gate 2 if a visible UI changed → merge when every core §6 condition holds → confirm the production deploy succeeded (platform build status or the production URL responds) → Completion Report.
 - No preview possible → say so and why; §1 fallback. Never report a merge or a deployment as done without checking it.
-- Production breaks after merge, or the user reports breakage → revert the merge commit immediately, push, report, status Changes Required.
+- Safe release — update during the day without closing the system. Scale it to the change:
+  - Every release: know the way back before merge (which version, by which step). A plain revert is enough for S and for repos with no real users yet; no extra work or PR text needed.
+  - Risky change (tier L, or any risk touchpoint in core §2) that real users will meet: add one `Release:` line to the PR: who gets it first · for how long · what is watched · the way back. Use at least one of:
+    1) Feature flag — a switch per feature, so only the broken one is turned off and the rest keeps working. New features start off. The switch works in production without a new deploy, and the server enforces it, not only the screen. When off, users see in plain words that it is unavailable and what to do instead.
+    2) Canary — a small group first, the rest stay on the old version. Split by a unit that works together (branch, team, customer), not by random users, when they share screens or data. Watch errors and the main flow, then open to everyone.
+    3) Blue-green — the old version stays ready beside the new one, so users can be moved back at once. A platform's rollback to the previous version counts.
+  - Use what the platform and the app already have. A new service, dependency or paid plan for this → ask first (§4). None of the three fits → say why in the `Release:` line and release at the quietest time.
+  - Data: going back restores code, never data. Migrations only add while the previous version may still return; removing or renaming what it uses is a later, separate release. Both versions must run on the same data.
+  - After each release that changes the running app, check the main user flow on the real site, without creating real orders, payments or messages.
+  - Remove a temporary switch, and its old path, once the feature is open to everyone and stable; until then list it under Known issues.
+- Production breaks after merge, or the user reports breakage → go back first, find the cause after: switch the feature off, else return to the previous version on the platform, else revert the merge commit. After a platform rollback also revert the merge commit on main, so the next deploy does not bring the fault back. Confirm the site works, report, status Changes Required.
 - A manual production deployment that merge does not trigger → only after the user's "deploy". Corporate or proxy-restricted environments: report the limitation; do not work around it.
 
 ## 9. Hand-off
