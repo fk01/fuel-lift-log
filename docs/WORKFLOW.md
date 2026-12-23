@@ -1,4 +1,4 @@
-# WORKFLOW v3.6 — read before any task that changes code, UI, config or docs
+# WORKFLOW v3.7 — read before any task that changes code, UI, config or docs
 
 Read more only when it applies: docs/WORKFLOW-UI.md (visible UI change) · docs/WORKFLOW-RELEASE.md (change to the running app, §8).
 
@@ -68,7 +68,7 @@ As M, plus:
   1) Walk the changed flow from start to end as a real user would, on a phone and on a desktop width, plus one case that must fail (e.g. a wrong value). A feature with a switch: once on, once off.
   2) Screenshot each changed step and look at it: layout, wrong or missing text, wrong state, wrong numbers. Also check for console errors and failed requests.
   3) Fix what it finds and run the failed step again. Report which flows ran, the actual result and what was not checked; when a screen changed, attach the screenshots the user needs to check it.
-  - Made-up data only, on the test site (§8). None yet → the same check on the app running locally. Never on production, where only the read-only look after a release (§8) is allowed.
+  - Made-up data only, on the test site (§8). None yet, or not needed → the same check on the app running locally. Never on production, where only the read-only look after a release (§8) is allowed.
   - It does not replace the automated tests, the independent review or the user's approval at gate 2.
 - Screenshots (core §5): as many as the check needs. The user gets the few that matter, not every one, as attachments in the chat or in an artifact, never committed to the repo. Take them with made-up data; a picture from production hides real customers' data first. A session that cannot take screenshots → "design critique and automatic check not done: no screenshots" in the report.
 - Integrity: quote the command and the actual result; never infer a pass from reading code; failed test → fix and re-run; never hide a failure or known issue. Automated pass ≠ UX approval.
@@ -84,7 +84,7 @@ As M, plus:
 - Order: commit & push → open PR → the platform builds the preview (e.g. Cloudflare Workers, Railway) → open the preview URL and confirm it responds → gate 2 if a visible UI changed → merge when every core §6 condition holds → confirm the production deploy succeeded (platform build status or the production URL responds) → Completion Report.
 - No preview possible → say so and why; §1 fallback. Never report a merge or a deployment as done without checking it.
 - Read docs/WORKFLOW-RELEASE.md before a change to the running app: test site, safe release (switch, way back), restore point for data. S without a visible UI change → skip it; the way back is a plain revert.
-- Preview for the user = own data. Before the user is asked to try a preview, check which database, storage and accounts it uses. It reaches production → do not ask them to try anything that saves; use the test site or set one up (WORKFLOW-RELEASE). A change with nothing to save (copy, colour, spacing) may be looked at there; say "look only".
+- Preview for the user = own data (Project facts "Test site: not needed yet" → this line does not apply). Before the user is asked to try a preview, check which database, storage and accounts it uses. It reaches production → do not ask them to try anything that saves; use the test site or set one up (WORKFLOW-RELEASE). A change with nothing to save (copy, colour, spacing) may be looked at there; say "look only".
 - Production breaks after merge, or the user reports breakage → go back first, find the cause after: switch the feature off, else return to the previous version on the platform, else revert the merge commit. After a platform rollback also revert the merge commit on main, so the next deploy does not bring the fault back. Confirm the site works, report, status Changes Required.
 - A manual production deployment that merge does not trigger → only after the user's "deploy". Corporate or proxy-restricted environments: report the limitation; do not work around it.
 
