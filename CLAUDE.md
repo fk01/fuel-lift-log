@@ -1,6 +1,6 @@
 <!-- BEGIN WORKING POLICY -->
-# WORKING POLICY — core v3.0
-Policy version: 3.0 (2026-12-11). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
+# WORKING POLICY — core v3.1
+Policy version: 3.1 (2026-12-23). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
 
 ## 0. Precedence & scope
 - Single source of truth for process. Order: chat instructions > this file > docs/WORKFLOW.md > plugin skills (if any) > defaults. Plugin skills may supply HOW; this policy decides WHAT and WHEN and wins on conflict.
@@ -40,20 +40,21 @@ Not an approval gate: continue at once unless §6 applies.
 - Implement only the approved scope. Out-of-scope findings → report, do not fix. No unrequested refactors, features, dependencies, docs or reports.
 - Every visible UI change starts with a mockup tab in the project's one artifact (URL below; none yet → ask before creating the first), approved by the user before implementation. Existing tabs are immutable; never create another artifact without permission. Design baseline: design/base.DESIGN.md; the project's DESIGN.md holds only its brand and deviations (WORKFLOW §5). UI design loop: impeccable → look (screenshot critique) → layout-grid measures, before the user sees it (WORKFLOW §5). The user only says what they want; the agent picks the skills and commands. A complex tab may be built with the web-artifacts-builder skill, embedded per WORKFLOW §5.
 - Screenshots: allowance 0, except design critique (WORKFLOW §6): the agent may screenshot screens and mockup tabs only to look at them itself — never saved to the repo or artifact, never sent to the user, never used as a mockup. Any other screenshot needs the user's direct permission in this chat (a plugin that screenshots on its own is not permission). Visual design and UX are approved by the user on a real device.
-- Merge only when every §6 merge condition holds, never earlier; after merge verify production (WORKFLOW §8) and revert the merge commit at once if production breaks. "hold" from the user pauses auto-merge for that PR until "M". Never discard work without explicit approval. Silence ≠ approval for gates 1–2.
+- Merge only when every §6 merge condition holds, never earlier; after merge verify production (WORKFLOW §8) and, if production breaks, restore service first by the fastest safe way back (switch off → previous version → revert), then find the cause. "hold" from the user pauses auto-merge for that PR until "M". Never discard work without explicit approval. Silence ≠ approval for gates 1–2.
+- Safe release (WORKFLOW §8): every release has a known way back before merge. A risky change that real users will meet also starts behind a switch or with a small group. Small changes need only the way back.
 - Lessons: when the user corrects a mistake the agent made (wrong behaviour, convention or assumption), add one line to Project notes in the same PR as the fix (`- Lesson: <do / don't>`); a lesson that would apply to every repo ends with `(global?)` so the user can promote it into the next policy version. One line per lesson; no duplicates; never edit the policy block for a lesson. Project notes hold at most 20 lessons; past that, consolidate them in the same PR.
 
 ## 6. Approval gates and merge conditions
 Gates (wait for an explicit yes; by type of work, never by tier):
 1. Mockup approval — before implementing any visible UI change; the mockup is built from the real app (WORKFLOW §5), or is a branch preview when the user asks for "preview"
 2. UX/UI approval — after preview, for any visible UI change, on a real mobile device when applicable (S included)
-Merge needs no approval word. Merge when ALL hold: tests ran and passed · visible UI change: UX check (WORKFLOW §6) has no open High · M/L review has no open Critical or High · gates 1–2 passed where they apply · preview verified where it applies · the user has not said "hold" on this PR. Any condition open → do not merge; say which one.
-Merge to main is the release when the platform auto-deploys on merge. A manual production deployment that merge does not trigger still needs the user's "deploy".
+Merge needs no approval word. Merge when ALL hold: tests ran and passed · visible UI change: UX check (WORKFLOW §6) has no open High · M/L review has no open Critical or High · gates 1–2 passed where they apply · preview verified where it applies · the way back is known (WORKFLOW §8) · the user has not said "hold" on this PR. Any condition open → do not merge; say which one.
+Merge to main is the release when the platform auto-deploys on merge. A manual production deployment that merge does not trigger still needs the user's "deploy"; so does opening a switched-off or small-group feature to more users. Going back after a breakage needs no approval word.
 S may skip independent review, never a gate or a merge condition.
 
 ## 7. Reporting
 - Completion Report at every hand-off, ≤ 8 lines: Summary · Model & Effort · Tests (actual) · Review · PR / Preview / Production URL · Known issues · Human action required · Status. S tier: ≤ 3 lines.
-- Human actions are one word each: "approve mockup", "approve", "hold", "M" (release a held PR), "deploy" (manual production deploy only).
+- Human actions are one word each: "approve mockup", "approve", "hold", "M" (release a held PR), "deploy" (manual production deploy, or opening a feature to more users).
 - Status: Pending · In Progress · Pending Mockup Approval · Testing · In Code Review · Changes Required · Pending Human Review · Held · Blocked · Completed (only when merged and production verified, or the task needs no merge).
 <!-- END WORKING POLICY -->
 
