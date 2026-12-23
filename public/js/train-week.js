@@ -66,6 +66,14 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const pid = () => "p" + Date.now().toString(36) + Math.random().toString(36).slice(2, 5);
   const setPlans = (plans, active) => { SCHED = plans.length ? { active: active || (plans.find(p => p.id === (SCHED && SCHED.active)) || plans[0]).id, plans } : null; save("sched", SCHED);
     try { const x = dp(); delete x.rot; save("dayplan", dayPlan); } catch (e) {} try { renderGym(); } catch (e) {} };
+  // import (ai-coach.js): make these programs the plan in use. Importing the same plan again (same name given, or the same programs) updates it instead of adding a copy. Returns the plan's name.
+  window.wgPlanFrom = (name, slots) => { const ps = plansOf(), lc = x => x.trim().toLowerCase(), key = a => a.filter(Boolean).map(norm).join("|");
+    const old = ps.find(p => name ? lc(p.name) === lc(name) : key(p.slots.slice(0, p.n)) === key(slots));
+    let nm = old ? old.name : name || L("แผน ", "Plan ") + slots.length + L(" วัน", " days"); if (!old && !name) for (let c = 2, b = nm; ps.some(p => lc(p.name) === lc(nm)); c++) nm = `${b} ${c}`;
+    const plan = { id: old ? old.id : pid(), name: nm, n: slots.length, slots: slots.slice() }, rot = picked && dp().rot;
+    setPlans(old ? ps.map(p => p.id === old.id ? plan : p) : [...ps, plan], plan.id);
+    if (rot) { dp().rot = rot; save("dayplan", dayPlan); }   // a workout is running: today stays as it is, the new queue starts tomorrow
+    return nm; };
   const progNames = (withEmpty) => { const names = []; Object.keys(PROGS).forEach(k => { const p = PROGS[k]; if (k !== "free" && p && !isCardio(p) && (withEmpty || (p.ex || []).length) && !names.some(n => norm(n) === norm(p.name))) names.push(p.name); }); return names; };
   const hasProg = nm => progNames().some(n => norm(n) === norm(nm));
 
@@ -224,7 +232,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
           if (!await cfm(`${L("ลบท่า", "Remove")}?<br>${esc(exN({ id: e.id, n: e.n }))}`, "", L("ลบท่า", "Remove"), 1)) return;
           keepNames(e.id, e.n); list.splice(i, 1); drop(e.id); exOpen = null; redraw(); });
       });
-      b.querySelector("[data-eadd]").addEventListener("click", () => pick(x => { const l = list[list.length - 1]; list.push({ ...libPick(x), s: (l && +l.s) || 3, r: (l && l.r) || "8-12" }); }));
+      b.querySelector("[data-eadd]").addEventListener("click", () => pick(x => { const l = list[list.length - 1]; const m = isMyo(l); list.push({ ...libPick(x), s: (!m && l && +l.s) || 3, r: (!m && l && l.r) || "8-12" }); }));
       b.querySelector("[data-efull]").addEventListener("click", () => { closeGen(); try { pmOnly = k; pmFromList = false; pmReturn = () => openSheet(k, "ex"); renderPM(); document.getElementById("pm-modal").hidden = false; } catch (e) { console.error(e); } });
     };
     const tabsHtml = (opts, on) => `<div class="tw-tabs" role="tablist">${opts.map(([v, l]) => `<button type="button" role="tab" data-twtab="${v}" aria-selected="${on === v}">${l}</button>`).join("")}</div>`;
@@ -343,12 +351,12 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     const st = keep || { date: DAY < TODAY ? DAY : yday, ex: {} };
     const dayLg = logs.find(l => l.date === st.date && l.prog === k);   // editing a logged day: start from what was logged; exercises not done that day stay unticked
     (P.ex || []).forEach(e => { if (st.ex[e.id]) return; const u = uOf(e.id), own = dayLg && dayLg.ex && dayLg.ex[e.id] && dayLg.ex[e.id].length ? dayLg.ex[e.id] : null, ls = own || lastSets(e.id), rp = /^\d+$/.test(String(e.r || "")) ? String(e.r) : "";
-      st.ex[e.id] = ls ? { on: !dayLg || !!own || e.id === focusId, rows: ls.map(q => { const r = [+q.kg > 0 ? String(toDisp(+q.kg, u)) : "", String(q.reps ?? "")]; if (own) r.push({ q, kg: r[0], reps: r[1], date: st.date }); return r; }) }   // the 3rd item = the logged set itself, so an untouched row is saved back whole (rest-pause rounds, their weights, RIR)
+      st.ex[e.id] = ls ? { on: !dayLg || !!own || e.id === focusId, rows: ls.map(q => { const r = [+q.kg > 0 ? String(toDisp(+q.kg, u)) : "", String(q.reps ?? "")]; if (own) r.push({ q, kg: r[0], reps: r[1], date: st.date }); else if (q.myo) r.push({ q: { kg: +q.kg || 0, reps: +q.reps, ...roundsPart(q) }, kg: r[0], reps: r[1], date: "" }); return r; }) }   // the 3rd item = the logged set itself, so an untouched row is saved back whole (rest-pause rounds, their weights, RIR); a Myo-Reps set copied from last time keeps its rounds too (date "" = any day)
         : { on: false, rows: Array.from({ length: +e.s || 3 }, () => ["", ""]), rp }; });   // never done: empty, target reps as the hint
     const had = () => logs.some(l => l.date === st.date && l.prog === k);
     const exBlock = e => { const x = st.ex[e.id], u = (uOf(e.id) || "kg");
       return `<div class="tw-bfe${x.on ? " on" : ""}" data-bfe="${esc(e.id)}"><button type="button" class="tw-bfck" data-bfck aria-pressed="${x.on}" aria-label="${esc(exN({ id: e.id, n: e.n }))}"></button>
-        <b>${esc(exN({ id: e.id, n: e.n }))} <small>· ${esc(`${e.s || 3}×${e.r || "8-12"}`)}</small></b>
+        <b>${esc(exN({ id: e.id, n: e.n }))} <small>· ${esc(planTxt(e))}</small></b>
         ${x.on ? `<div class="tw-bfr">${x.rows.map((r, i) => `<span class="tw-bfn">${i + 1}</span><input type="text" inputmode="decimal" data-bfkg="${i}" value="${esc(r[0])}" placeholder="${u === "lb" ? "lb" : "kg"}" aria-label="${L("เซ็ต", "Set")} ${i + 1} ${u}"><span class="tw-bfx">×</span><input type="text" inputmode="numeric" data-bfrp="${i}" value="${esc(r[1])}" placeholder="${esc(x.rp || L("ครั้ง", "reps"))}" aria-label="${L("เซ็ต", "Set")} ${i + 1} ${L("ครั้ง", "reps")}">`).join("")}</div>
         <span class="tw-bfs"><button type="button" data-bfadd>+ ${L("เซ็ต", "Set")}</button>${x.rows.length > 1 ? `<button type="button" data-bfdel>− ${L("เซ็ต", "Set")}</button>` : ""}</span>` : ""}</div>`; };
     const dLab = ds => new Date(ds + "T12:00:00").toLocaleDateString(LOC(), { weekday: "short", day: "numeric", month: "short" });
@@ -380,7 +388,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
         sync();
         const ex = {}, names = {};
         (P.ex || []).forEach(e => { const x = st.ex[e.id]; if (!x || !x.on) return; const u = uOf(e.id);
-          const sets = x.rows.filter(r => +r[1] > 0).map(r => r[2] && r[2].kg === r[0] && r[2].reps === r[1] && r[2].date === st.date ? r[2].q : { kg: +fromDisp(r[0] === "" ? "" : +String(r[0]).replace(",", "."), u) || 0, reps: +r[1] });
+          const sets = x.rows.filter(r => +r[1] > 0).map(r => r[2] && r[2].kg === r[0] && r[2].reps === r[1] && (!r[2].date || r[2].date === st.date) ? r[2].q : { kg: +fromDisp(r[0] === "" ? "" : +String(r[0]).replace(",", "."), u) || 0, reps: +r[1] });
           if (sets.length) { ex[e.id] = sets; names[e.id] = e.n; } });
         if (!Object.keys(ex).length) { toast(L("ใส่จำนวนครั้งอย่างน้อย 1 เซ็ต", "Enter reps for at least one set")); return; }
         const date = st.date > TODAY ? TODAY : st.date, i = logs.findIndex(l => l.date === date && l.prog === k);

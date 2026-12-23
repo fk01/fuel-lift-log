@@ -26,7 +26,7 @@ function renderMuscleSets(){const box=document.getElementById("mset-card");if(!b
   // option A (user choice): one thin bar per muscle group, most-trained first
   const rows=Object.entries(SET_TARGET).map(([g,tg])=>({g,tg,v:n[g]||0})).sort((a,b)=>b.v/b.tg-a.v/a.tg);
   box.innerHTML=`<div class="msb-list">${rows.map(({g,tg,v})=>`<div class="msb${v>=tg?" done":""}"><span class="msb-n">${groupName(g)}</span><span class="msb-t"><i style="width:${(Math.min(1,v/tg)*100).toFixed(0)}%"></i></span><span class="msb-v">${v}/${tg}</span></div>`).join("")}</div>`}
-function renderPRs(){const box=document.getElementById("pr-card");if(!box)return;const e1=s=>Math.max(...s.map(q=>(+q.kg||0)*(1+(+q.reps||0)/30)));
+function renderPRs(){const box=document.getElementById("pr-card");if(!box)return;const e1=s=>Math.max(...s.map(q=>(+q.kg||0)*(1+rmReps(q)/30)));
   const cut=dkey(addD(ds2d(TODAY),-30)),rows=[];
   HEAVY.forEach(id=>{const h=logs.filter(l=>l.ex[id]&&l.ex[id].length&&logLoc(l)===curLoc);if(!h.length)return;const recent=h.filter(l=>l.date>=cut),old=h.filter(l=>l.date<cut);
     const now=Math.max(...(recent.length?recent:h).map(l=>e1(l.ex[id]))),was=old.length?Math.max(...old.map(l=>e1(l.ex[id]))):null;

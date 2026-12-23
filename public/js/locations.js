@@ -91,7 +91,7 @@ function subFor(e,loc){const lib=(typeof EXLIB!=="undefined"&&EXLIB.find(q=>q.id
 // convert a program's exercises for loc: keep, swap (marked), or drop
 function convertEx(ex,loc){const out=[],log=[];ex.forEach(e=>{if(canDo(e,loc)){out.push(JSON.parse(JSON.stringify(e)));return}
   const s=subFor(e,loc);if(!s||out.some(o=>o.id===s.id)){log.push([e,null]);return}
-  const o={id:s.id,n:s.n,z:s.z||"🏋️",s:e.s,r:e.r,swap:e.id,swapN:e.n};["g","mp","ms","u","link","gif"].forEach(f=>{if(s[f])o[f]=s[f]});out.push(o);log.push([e,s])});return {ex:out,log}}
+  const o={id:s.id,n:s.n,z:s.z||"🏋️",...planOf(e),swap:e.id,swapN:e.n};["g","mp","ms","u","link","gif"].forEach(f=>{if(s[f])o[f]=s[f]});out.push(o);log.push([e,s])});return {ex:out,log}}
 function addSubsToLib(ex){if(typeof EXLIB==="undefined")return false;let ch=false;ex.forEach(e=>{if(!EXLIB.some(q=>q.id===e.id)&&SUB_EX[e.id]){EXLIB.push(subExObj(e.id));ch=true}});return ch}
 // first run: gym = everything that exists; condo = Push/Pull A/B converted to dumbbells
 // a bug re-ran the "add badminton court" step on every load once places had switched to `types`; drop duplicate place ids

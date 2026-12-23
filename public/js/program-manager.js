@@ -7,7 +7,7 @@ Object.assign(EN,{"จัดการโปรแกรม":"Manage programs","�
   "แก้ JSON แล้วกดบันทึก · ท่าที่ไม่มีในคลังจะถูกสร้างให้":"Edit and save · exercises not in the library are created"});
 let pmTab="ui",pmOnly=null,pmFromList=false;   // pmOnly: program key when opened from "Edit workout" — show just that program
 const pmFld="width:100%;box-sizing:border-box;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-xs);padding:8px;font:inherit";
-function progsToJson(){const out={};weightsHere().map(k=>[k,PROGS[k]]).forEach(([k,p])=>{out[k]={name:p.name,sub:p.sub||"",ex:p.ex.map(e=>{const o={id:e.id,n:e.n,s:e.s,r:e.r};if(e.main)o.main=true;if(e.alt)o.alt=e.alt;return o})}});return JSON.stringify(out,null,2)}
+function progsToJson(){const out={};weightsHere().map(k=>[k,PROGS[k]]).forEach(([k,p])=>{out[k]={name:p.name,sub:p.sub||"",ex:p.ex.map(e=>{const o={id:e.id,n:e.n,...planOf(e)};if(e.main)o.main=true;if(e.alt)o.alt=e.alt;return o})}});return JSON.stringify(out,null,2)}
 // parse + validate JSON text into PROGS; exercises are matched by id, then by name, else created in the library
 function jsonToProgs(txt){
   let d;try{d=JSON.parse(txt)}catch(e){throw new Error("JSON: "+e.message)}
@@ -27,7 +27,7 @@ function jsonToProgs(txt){
         if(GROUPS.some(g=>g[0]===e.g))lib.g=e.g;if(e.u==="lb")lib.u="lb";newLib.push(lib)}
       if(seen.has(lib.id))throw new Error(`"${k}": ${lib.n} ×2`);seen.add(lib.id);
       const s=Math.round(+e.s||5);if(s<1||s>10)throw new Error(`"${k}" ${lib.n}: s 1–10`);
-      const o={...libPick(lib),s,r:String(e.r??"5").trim()||"5"};if(e.main)o.main=1;if(e.alt)o.alt=String(e.alt);return o})}});
+      const r=String(e.r??"5").trim()||"5",o={...libPick(lib),...(isMyo(e)?planOf({method:e.method,myo:e.myo,s:1,r}):{s,r})};if(e.main)o.main=1;if(e.alt)o.alt=String(e.alt);return o})}});
   // locked main lifts must stay in their Push/Pull program as main
   weightsHere().map(k=>[k,PROGS[k]]).forEach(([k,p])=>p.ex.forEach(e=>{if(!isLocked(k,e))return;
     const n=out[k]&&out[k].ex.find(x=>x.id===e.id);if(!n)throw new Error(`🔒 ${p.name}: ${e.n} — ${t("ท่าหลักห้ามลบหรือเปลี่ยน")}`);n.main=1}));
@@ -41,11 +41,11 @@ function pmCommit(P,newLib){PROGS=P;if(newLib&&newLib.length){EXLIB.push(...newL
 function pmExRows(box,k){const list=PROGS[k].ex;box.innerHTML="";
   list.forEach((e,i)=>{const lock=isLocked(k,e);const r=document.createElement("div");r.className="pm-row";
     r.innerHTML=`<div class="pm-top"><i class="pi-no">${i+1}</i><span class="nm"><b>${lock?"🔒 ":""}${esc(e.n)}</b><button type="button" class="mg" data-mus-ed aria-label="${t("กล้ามที่โดน")}">${musOf(e)[0].map(m=>t(MUS_NAME[m])).join(", ")||groupName(groupOf(e))} ✎</button></span></div>
-      <div class="pm-ctl"><label class="pm-n"><input type="number" readonly inputmode="none" data-pad="sets" value="${e.s}" aria-label="${nU(esc(e.n),"เซ็ต")}"><small>${t("เซ็ต_w")}</small></label><span class="pm-x">×</span>
+      <div class="pm-ctl">${isMyo(e)?`<i class="myo-tag">MYO</i>`:`<label class="pm-n"><input type="number" readonly inputmode="none" data-pad="sets" value="${e.s}" aria-label="${nU(esc(e.n),"เซ็ต")}"><small>${t("เซ็ต_w")}</small></label><span class="pm-x">×</span>`}
         <label class="pm-n"><input readonly inputmode="none" data-pad="rng" value="${esc(e.r)}" aria-label="${esc(e.n)} ${t("ช่วงครั้ง")}"><small>${t("ครั้ง_pm").replace(/_pm$/,"")}</small></label>
         <span class="pm-ic"><button class="ib" data-up ${i===0?"disabled":""} aria-label="${t("เลื่อนขึ้น")}">↑</button><button class="ib" data-down ${i===list.length-1?"disabled":""} aria-label="${t("เลื่อนลง")}">↓</button>${lock?"":`<button class="ib" data-swap aria-label="${t("เปลี่ยนท่า")}">⇄</button><button class="ib del" data-rm aria-label="${t("ลบท่า")}">🗑</button>`}</span></div>`;
     const q=s=>r.querySelector(s);
-    q('[data-pad="sets"]').addEventListener("change",ev=>{e.s=Math.max(1,Math.min(10,+ev.target.value||1));if(draft.ex)delete draft.ex[e.id];saveProgs();renderGym()});
+    q('[data-pad="sets"]')?.addEventListener("change",ev=>{e.s=Math.max(1,Math.min(10,+ev.target.value||1));if(draft.ex)delete draft.ex[e.id];saveProgs();renderGym()});
     q('[data-pad="rng"]').addEventListener("change",ev=>{e.r=ev.target.value.trim()||e.r;saveProgs();renderGym()});
     q("[data-mus-ed]").addEventListener("click",()=>openMusPick(e.id,e.n,()=>pmExRows(box,k)));
     const mv=d=>{list.splice(i+d,0,list.splice(i,1)[0]);saveProgs();pmExRows(box,k);renderGym()};

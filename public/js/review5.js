@@ -22,7 +22,7 @@
   window.r5Card = function (e, last, u) {
     if (typeof allowsBlankWorkoutWeight === "function" && allowsBlankWorkoutWeight(e)) return "";
     try { if (isCardio(PROGS[cur])) return ""; } catch (x) {}
-    const up = last ? last.sets.filter(s => s.ok !== false && +s.reps > 0) : [];
+    const up = last ? last.sets.filter(s => s.ok !== false && +s.reps > 0 && !s.myo) : [];   // a Myo-Reps total says nothing about straight sets
     const hit = up.length > 0 && up.some(s => +s.kg > 0) && up.every(s => +s.reps >= UP_REPS);
     const best = hasHist(e.id) ? bestBefore(e.id, -1) : 0;
     let h = "";

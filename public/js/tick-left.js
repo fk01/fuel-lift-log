@@ -8,8 +8,8 @@ const box=document.getElementById("exs");if(!box)return;
 const cards=()=>[...box.querySelectorAll(":scope>.ex")];
 const rowsFor=n=>{const card=n.closest("#exs>.ex"),e=card&&sessEx()[cards().indexOf(card)];return e?{card,e,rows:(draft.ex||{})[e.id]||[]}:null};
 function press(n){const c=rowsFor(n);if(!c)return;const i=+n.dataset.i,r=c.rows[i];if(!r||typeof window.openRestPause!=="function")return;
-  if(isMyo(c.e)&&typeof window.openMyo==="function"){window.openMyo(c.card,c.e,i);return}
-  const first=c.rows.findIndex(x=>!x.ok);
+  const first=c.rows.findIndex(x=>!x.ok),myo=(isMyo(c.e)||r.myo)&&typeof window.openMyo==="function";
+  if(myo&&(r.ok||i===first)){window.openMyo(c.card,c.e,i);return}
   if(r.ok){window.openRestPause(c.card,c.e,i,Array.isArray(r.mini)&&r.mini.length>1?r.mini:+r.reps>0?[+r.reps]:[]);return}
   if(i!==first){toast(`${t("ทำเซ็ต")} ${first+1} ${t("ก่อน")}`);return}
   window.openRestPause(c.card,c.e,i)}
@@ -17,7 +17,7 @@ function press(n){const c=rowsFor(n);if(!c)return;const i=+n.dataset.i,r=c.rows[
 function valOf(n,c,i){const id=CSS.escape(c.e.id),kb=c.card.querySelector(`#kg-${id}-${i}`),rb=c.card.querySelector(`#rp-${id}-${i}`),u=c.e.u||"kg";
   // a blank weight shows what the sheet will start from (rest-pause.js ensureKg): the set before it, else the greyed suggestion
   const prev=kb&&kb.value===""?c.rows.slice(0,i).reverse().find(q=>+q.kg>0):null;
-  const kg=kb?(kb.value!==""?kb.value:prev?String(toDisp(prev.kg,u)):/\d/.test(kb.placeholder||"")?kb.placeholder:""):"",rp=rb?(rb.value!==""?(isMyo(c.e)?repTxt(c.rows[i]):rb.value):isMyo(c.e)?repsTxt(c.e):rb.placeholder||""):"";
+  const kg=kb?(kb.value!==""?kb.value:prev?String(toDisp(prev.kg,u)):/\d/.test(kb.placeholder||"")?kb.placeholder:""):"",rp=rb?(rb.value!==""?(c.rows[i].myo?repTxt(c.rows[i]):rb.value):isMyo(c.e)?repsTxt(c.e):rb.placeholder||""):"";
   return {kg,rp,u,typed:!!(rb&&rb.value!==""),kgTyped:!!(kb&&kb.value!=="")}}
 function sync(){box.querySelectorAll(".sets.st-d .st-num").forEach(n=>{const c=rowsFor(n);if(!c)return;const i=+n.dataset.i,r=c.rows[i];if(!r)return;
   const first=c.rows.findIndex(x=>!x.ok);n.classList.toggle("done",!!r.ok);n.classList.toggle("locked",!r.ok&&i!==first);

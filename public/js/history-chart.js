@@ -17,7 +17,7 @@ function histSeries(){
     pts=Object.keys(by).sort().map(d=>({date:d,v:Math.round(by[d]),note:""}));return{pts,unit:"kg"}}
   const u=uOf(histEx),k=u==="lb"?LB:1;
   pts=logs.filter(l=>l.ex[histEx]&&l.ex[histEx].length&&logLoc(l)===curLoc).map(l=>{const s=l.ex[histEx];
-    const v=histMetric==="max"?best(s)*k:histMetric==="vol"?s.reduce((a,q)=>a+setVol(q),0)*k:Math.max(...s.map(q=>(+q.kg||0)*(1+(+q.reps||0)/30)))*k;
+    const v=histMetric==="max"?best(s)*k:histMetric==="vol"?s.reduce((a,q)=>a+setVol(q),0)*k:Math.max(...s.map(q=>(+q.kg||0)*(1+rmReps(q)/30)))*k;
     return{date:l.date,v:Math.round(v*10)/10,note:setsTxt(s,u)+" "+u}}).sort((a,b)=>a.date.localeCompare(b.date));
   return{pts,unit:u}}
 function niceTicks(lo,hi,n){if(hi<=lo){hi=lo+1;lo=Math.max(0,lo-1)}const raw=(hi-lo)/n,p=Math.pow(10,Math.floor(Math.log10(raw))),f=raw/p,step=(f<1.5?1:f<3?2:f<7?5:10)*p;

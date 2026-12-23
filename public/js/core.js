@@ -14,6 +14,8 @@ function setTxt(s,u){return miniKgOk(s)&&s.miniKg.some(w=>+w!==+s.miniKg[0])?s.m
 const MYO_DEF={first:40,reps:3,max:5,rest:20};
 const isMyo=e=>!!e&&e.method==="myo_reps";
 function myoCfg(e){const m=(e&&e.myo)||{},n=(k,lo,hi)=>{const v=Math.round(+m[k]);return v>=lo&&v<=hi?v:MYO_DEF[k]};return{first:n("first",5,300),reps:n("reps",1,20),max:n("max",1,10),rest:n("rest",5,300)}}
+// reps for an estimated 1RM: a Myo-Reps set counts its first set only (12+3+3+3 is not a 21-rep set)
+const rmReps=s=>s&&s.myo&&Array.isArray(s.mini)&&s.mini.length>1?+s.mini[0]||0:+(s&&s.reps)||0;
 // sets, reps and method to carry over when an exercise is copied or swapped
 const planOf=e=>({s:e.s,r:e.r,...(isMyo(e)?{method:"myo_reps",myo:myoCfg(e)}:{})});
 // the reps part of "3×8-12"; Myo-Reps reads "9-12 + 3×5"

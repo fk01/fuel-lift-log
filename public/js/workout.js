@@ -22,11 +22,11 @@ function renderEx(){
     // Imported History rows can retain null or omitted kg. The keypad writes "" when cleared.
     const needsWeight=kg=>draft.fromHist?kg==="":!allowsBlank&&isBlankWorkoutWeight(kg);
     const rows=draft.ex[e.id]||(draft.ex[e.id]=Array.from({length:e.s},(_,i)=>({kg:last?.sets[i]?.kg??"",reps:"",ok:false})));
-    const upSets=last?last.sets.filter(s=>s.ok!==false&&+s.reps>0):[],hitAll=upSets.length>0&&upSets.some(s=>+s.kg>0)&&upSets.every(s=>+s.reps>=UP_REPS);   // user rule, same sets as the workout hint rule: every recorded set reached UP_REPS (bodyweight: no hint)
+    const upSets=last&&!isMyo(e)?last.sets.filter(s=>s.ok!==false&&+s.reps>0&&!s.myo):[],hitAll=upSets.length>0&&upSets.some(s=>+s.kg>0)&&upSets.every(s=>+s.reps>=UP_REPS);   // user rule, same sets as the workout hint rule: every recorded set reached UP_REPS (bodyweight: no hint)
     const card=document.createElement("div");card.className="ex";
     let lastTxt=last?`${t("ล่าสุด")} ${thDate(last.date,{day:"numeric",month:"short"})}: ${last.sets.map(s=>`${toDisp(s.kg,u)}×${repTxt(s)}`).join(" · ")} ${u}`:firstHint(e);
     if(hitAll)lastTxt+=` <span class="up">↑ ${t("ลอง")} ${u==="kg"?"+2.5 kg":"+5 lb"}</span>`;
-    const th=gifOf(e),e1=last?Math.round(Math.max(...last.sets.map(q=>(+q.kg||0)*(1+(+q.reps||0)/30)))*(u==="lb"?LB:1)):0;
+    const th=gifOf(e),e1=last?Math.round(Math.max(...last.sets.map(q=>(+q.kg||0)*(1+rmReps(q)/30)))*(u==="lb"?LB:1)):0;
     card.innerHTML=`<div class="row-head"><span class="ex-name" data-fold role="button" tabindex="0" aria-label="${t("ย่อ/ขยาย")} ${esc(e.n)}" style="display:flex;gap:8px;align-items:center;cursor:pointer"><span class="fold-i"></span>${howBtn(e)}<span>${e.z} ${esc(e.n)}${e.swap?` <i class="swap-tag">${t("แปลงแล้ว")}${e.swapN?" · "+t("แทน")+" "+esc(e.swapN):""}</i>`:""}${safeUrl(e.link)?` <a href="${esc(safeUrl(e.link))}" target="_blank" rel="noopener" style="color:var(--up);font-size:var(--t-meta);white-space:nowrap">▶ ${t("ดูวิธีเล่น")}</a>`:""}</span></span><span style="display:flex;gap:8px;align-items:center"><span class="macro">${e.s} ${t("เซ็ต")} × ${e.r} ${t("ครั้ง")}${HEAVY.includes(e.id)?` · ${t("วอม")}`:""} · <b style="color:var(--fg)">${u}</b></span><button class="btn sm" data-edit aria-label="${t("แก้ไข")} ${esc(e.n)}">✎ ${t("แก้ไข")}</button></span></div>
       <div class="last fold-sum"></div>
       <div class="row-head"><div class="last">${lastTxt}</div><div class="restset">⏱ <button data-rm-rest aria-label="− ${esc(e.n)}">−</button><b>${fmt(restFor(e))}</b><button data-add-rest aria-label="+ ${esc(e.n)}">+</button></div></div>
@@ -70,7 +70,8 @@ function renderEx(){
         delete foldPref[e.id];foldCard();try{renderHero()}catch(_){}if(r.ok){const p=woProgress();if(p.done===p.total){stopRest();setTimeout(()=>document.getElementById("wl-fin")?.scrollIntoView({behavior:smoothB(),block:"center"}),150)}else startRest(e,i,rows)}});   // nothing left to rest for: show "Finish workout" instead
     });
     card.querySelector("[data-load]")?.addEventListener("click",()=>{   // copy last session's weights and reps into this session
-      last.sets.forEach((q,i)=>{if(!rows[i])rows.push({kg:"",reps:"",ok:false});rows[i].kg=q.kg;rows[i].reps=String(q.reps)});save("gymdraft",draft);renderEx();toast("↺ "+e.n)});
+      if(isMyo(e)){const r=rows.find(q=>!q.ok);if(r&&last.sets[0]){r.kg=last.sets[0].kg;delete r.live}}   // Myo-Reps: the weight only; the rounds are entered on its own sheet
+      else last.sets.forEach((q,i)=>{if(!rows[i])rows.push({kg:"",reps:"",ok:false});rows[i].kg=q.kg;rows[i].reps=String(q.reps)});save("gymdraft",draft);renderEx();toast("↺ "+e.n)});
     card.querySelector("[data-memo]").addEventListener("input",ev=>{draft.memo=draft.memo||{};draft.memo[e.id]=ev.target.value;save("gymdraft",draft)});
     card.querySelector("[data-unextra]")?.addEventListener("click",async()=>{if(!await cfm(`${t("เอาท่านี้ออก?")}<br>${esc(e.n)}`,t("เซ็ตที่บันทึกในท่านี้จะหายด้วย"),t("เอาออก_cf").replace(/_cf$/,""),1))return;draft.extra=draft.extra.filter(x=>x!==e);if(draft.ex)delete draft.ex[e.id];save("gymdraft",draft);renderEx();updWoBar()});
     card.querySelector("[data-all]").addEventListener("click",()=>{
@@ -196,6 +197,8 @@ function historyChanges(saved,proposed){
   if(!changes.length)return `<p class="note">${t("ค่าที่บันทึกเหมือนกับฉบับร่าง")}</p>`;
   return `<table style="width:100%;table-layout:fixed;white-space:pre-wrap;overflow-wrap:anywhere"><thead><tr><th>${t("ข้อมูล")}</th><th>${t("ค่าที่บันทึก")}</th><th>${t("หลังใช้ฉบับร่าง")}</th></tr></thead><tbody>${changes.join("")}</tbody></table>`;
 }
+// the rounds of a set (rest-pause / Myo-Reps), copied so an edit never touches the saved workout
+const roundsPart=s=>({...(Array.isArray(s.mini)?{mini:s.mini.slice()}:{}),...(Array.isArray(s.miniKg)?{miniKg:s.miniKg.slice()}:{}),...(s.myo?{myo:{...s.myo}}:{})});
 function historyDraft(log,prior){
   const historyExercises=[],ex={};
   // A pre-upgrade draft already contained every recorded exercise. Missing
@@ -203,13 +206,14 @@ function historyDraft(log,prior){
   for(const [id,sets] of Object.entries(prior?.ex||log.ex)){
     // Any old row could have been edited to match another saved set. Only
     // indices captured together with a verified source can carry metadata.
-    ex[id]=prior?.ex?sets.map(({kg,reps,ok,rir})=>({kg,reps,ok,...(rir!=null?{rir}:{})})):sets.map((s,sourceIndex)=>({kg:s.kg,reps:s.reps,ok:true,sourceIndex,...(s.rir!=null?{rir:s.rir}:{})}));
+    ex[id]=prior?.ex?sets.map(({kg,reps,ok,rir,mini,miniKg,myo})=>({kg,reps,ok,...(rir!=null?{rir}:{}),...roundsPart({mini,miniKg,myo})})):sets.map((s,sourceIndex)=>({kg:s.kg,reps:s.reps,ok:true,sourceIndex,...(s.rir!=null?{rir:s.rir}:{}),...roundsPart(s)}));
     if(prior?.extra?.some(e=>e.id===id))continue;
     if(!log.ex[id]&&!sets.some(row=>row.ok||row.reps!==""&&row.reps!=null))continue;
     const template=PROGS[log.prog]?.ex.find(e=>e.id===id)||EXLIB.find(e=>e.id===id)||{};
-    historyExercises.push({...libPick(template),id,n:exName(id,log),s:sets.length,r:template.r||"8-12"});
+    const my=sets.find(s=>s.myo)?.myo;   // the method and the targets of that day, not of today's program
+    historyExercises.push({...libPick(template),id,n:exName(id,log),s:sets.length,r:my&&+my.lo?(+my.hi>+my.lo?`${+my.lo}-${+my.hi}`:String(+my.lo)):template.r||"8-12",...(my?{method:"myo_reps",myo:myoCfg({myo:{...template.myo,reps:my.t,max:my.m}})}:{})});
   }
-  return {...prior,fromHist:1,started:1,day:log.date,prog:log.prog,loc:prior?.loc??log.loc,note:prior?.note??log.note,memo:{...log.memo,...prior?.memo},historyExercises,ex};
+  return {...prior,fromHist:1,rounds:1,started:1,day:log.date,prog:log.prog,loc:prior?.loc??log.loc,note:prior?.note??log.note,memo:{...log.memo,...prior?.memo},historyExercises,ex};
 }
 function editedHistoryRecord(log,edit=draft){
   const rec={...log,ex:{}},names={...log.names},memo={...log.memo};
@@ -222,11 +226,17 @@ function editedHistoryRecord(log,edit=draft){
       const set={...original};
       if(row.kg!==original?.kg){
         if(row.kg==="")continue;
-        set.kg=row.kg===null?null:+row.kg;delete set.miniKg;
+        set.kg=row.kg===null?null:+row.kg;if(original?.kg==null||set.kg!==+original.kg)delete set.miniKg;
       }
       if(row.reps!==original?.reps){
         if(row.reps==="")continue;
-        set.reps=+row.reps;delete set.mini;delete set.miniKg;delete set.myo;   // edited total no longer matches the rest-pause rounds
+        set.reps=+row.reps;if(original?.reps==null||set.reps!==+original.reps){delete set.mini;delete set.miniKg;delete set.myo}   // edited total no longer matches the rest-pause rounds
+      }
+      // rounds entered on the set sheet. Drafts opened by an older version never carried them (no `rounds` flag): theirs stay as saved.
+      if(edit.rounds)for(const k of ["mini","miniKg","myo"]){
+        if(JSON.stringify(row[k])===JSON.stringify(set[k]))continue;
+        const good=row[k]&&(k==="myo"||(k==="mini"?row.mini.length>1&&row.mini.reduce((x,y)=>x+y,0)===set.reps:miniKgOk(row)));
+        if(good)set[k]=k==="myo"?{...row.myo}:row[k].slice();else delete set[k];
       }
       if(row.rir!=null&&row.rir!==""&&isFinite(+row.rir))set.rir=+row.rir;else delete set.rir;   // RIR picked (or cleared) on the set sheet
       sets.push(set);

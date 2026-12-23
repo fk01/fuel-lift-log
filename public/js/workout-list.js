@@ -176,7 +176,7 @@
       const i = list.findIndex(p => p.id === e.id); if (i < 0) return;
       list[i] = nx;
       draft.ex = draft.ex || {};
-      draft.ex[x.id] = (draft.ex[e.id] || []).map(({ kg, reps, ok }) => ({ kg, reps, ok }));
+      draft.ex[x.id] = (draft.ex[e.id] || []).map(({ kg, reps, ok, rir, ...x }) => ({ kg, reps, ok, ...(rir != null ? { rir } : {}), ...roundsPart(x) }));
       delete draft.ex[e.id];
       if (draft.memo && draft.memo[e.id] != null) { draft.memo[x.id] = draft.memo[e.id]; delete draft.memo[e.id]; }
       draft.histSwap = draft.histSwap || {};
