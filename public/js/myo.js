@@ -37,11 +37,11 @@ const rowOf=()=>S&&((draft.ex||{})[S.e.id]||[])[S.i];
 const mine=()=>{const r=rowOf();return !!r&&!r.ok&&!!r.live&&r.live.sid===S.sid};
 const shown=()=>{const sh=document.getElementById("gen-sheet");return !!sh&&!sh.hidden&&!!document.querySelector("#gen-body .myo")};
 function keep(first){const r=rowOf();if(!r||r.ok||!first&&!mine())return;r.live={sid:S.sid,man:S.manual?1:0,ask:S.ask?1:0,q:{lo:S.lo,hi:S.hi,t:S.c.reps,m:S.c.max},u:S.u,kg:S.kg,R:S.R.slice(),ph:S.ph,end:S.end||0,tot:S.tot||0,stop:S.stop||""};save("gymdraft",draft)}
-// the workout is being saved with a set left half way: the rounds done so far are the set. Returns a function that puts the rows back, for when the save is refused
-window.myoSettle=function(d){const old=[];Object.values((d&&d.ex)||{}).flat().forEach(r=>{const v=r&&!r.ok&&r.live;if(!v||!v.R||!v.R.length)return;old.push([r,{...r}]);
+// the workout is being saved with a set left half way: the rounds done so far are the set. Returns {blank: one of them still needs its weight, undo: puts the rows back when the save is refused}
+window.myoSettle=function(d){const old=[];let blank=false;Object.values((d&&d.ex)||{}).flat().forEach(r=>{const v=r&&!r.ok&&r.live;if(!v||!v.R||!v.R.length)return;old.push([r,{...r}]);if(v.kg===""&&v.ask)blank=true;
   const R=v.R.filter((x,k)=>!k||x>0),q=v.q||{lo:9,hi:12,t:MYO_DEF.reps,m:MYO_DEF.max};r.kg=v.kg===""?"":fromDisp(String(v.kg),v.u);r.reps=sum(R);if(R.length>1)r.mini=R;else delete r.mini;delete r.miniKg;
   r.myo={lo:q.lo,hi:q.hi,t:q.t,m:q.m,end:endOf(v.R,{reps:q.t,max:q.m},v.stop)};r.ok=true;delete r.live});
-  return()=>old.forEach(([r,o])=>{Object.keys(r).forEach(k=>delete r[k]);Object.assign(r,o)})};
+  return{blank,undo:()=>old.forEach(([r,o])=>{Object.keys(r).forEach(k=>delete r[k]);Object.assign(r,o)})}};
 function rest(sec,first){S.ph="rest";S.tot=sec;S.end=Date.now()+sec*1000;keep(first);clock()}
 function clock(){clearInterval(iv);iv=setInterval(()=>{if(!S||S.ph!=="rest"){clearInterval(iv);return}
   if(!mine()){clearInterval(iv);if(shown())closeGen();S=null;return}   // the workout was cancelled or replaced while this ran
@@ -91,7 +91,7 @@ function render(){const body=document.getElementById("gen-body");if(!body||!S)re
   const by=id=>id==="myo-kg"?stepKg(e,S.u):1,val=id=>id==="myo-kg"?+S.kg||0:S.a;
   all("[data-dec]",x=>setV(x.dataset.dec,val(x.dataset.dec)-by(x.dataset.dec)));all("[data-inc]",x=>setV(x.dataset.inc,val(x.dataset.inc)+by(x.dataset.inc)));
   ["myo-kg","myo-a"].forEach(id=>q("#"+id)?.addEventListener("change",ev=>setV(id,ev.target.value===""?"":+ev.target.value)));
-  const need=()=>{if(S.ask&&isBlankWorkoutWeight(S.kg)){toast(t("ใส่น้ำหนักก่อนติ๊ก"));openPad(q("#myo-kg"));return true}return false};
+  const need=()=>{if(isBlankWorkoutWeight(S.kg)&&(S.ask||String(S.kg)!==String(S.kg0)&&(draft.fromHist||!allowsBlankWorkoutWeight(e)))){toast(t("ใส่น้ำหนักก่อนติ๊ก"));openPad(q("#myo-kg"));return true}return false};
   all("#myo-start",()=>{if(need())return;if(!(S.a>0)){toast(L("ใส่จำนวนครั้ง","Enter reps"));return}S.R=[S.a];rest(S.c.first,true);render()});
   all("#myo-all",()=>{if(!(S.a>0)){toast(L("ใส่จำนวนครั้ง","Enter reps"));return}S.R=[S.a];S.manual=true;S.ph="done";render()});
   all("#myo-skip",()=>{S.ph="mini";keep();render()});
@@ -108,7 +108,7 @@ function render(){const body=document.getElementById("gen-body");if(!body||!S)re
   if(S.ph==="rest"){paint((S.end-Date.now())/1000);clock()}}
 function open(card,e,i){const r=((draft.ex||{})[e.id]||[])[i];if(!r)return;const q=r.ok&&r.myo,now=range(e.r),lo=q?+q.lo||now.lo:now.lo,hi=q?+q.hi||now.hi:now.hi,c={...myoCfg(e),...(q?{reps:+q.t||MYO_DEF.reps,max:+q.m||MYO_DEF.max}:{})},u=e.u||"kg",g=rpsStartKg(card,e,i),live=!r.ok&&r.live&&r.live.R.length?r.live:null;   // a saved set keeps the targets of its own day
   const l=lastMyo(e,lastFor(e.id));
-  S={sid:live?live.sid:Date.now(),e,i,u,c,lo,hi,kg:g.kg,ask:g.ask,R:[],a:l?l.R[0]:hi,ph:"act",stop:"",was:!!r.ok};
+  S={sid:live?live.sid:Date.now(),e,i,u,c,lo,hi,kg:g.kg,kg0:g.kg,ask:g.ask,R:[],a:l?l.R[0]:hi,ph:"act",stop:"",was:!!r.ok};
   if(live)Object.assign(S,{kg:live.kg===""||!live.u||live.u===u?live.kg:toDisp(fromDisp(String(live.kg),live.u),u),R:live.R.slice(),ph:live.ph,end:live.end,tot:live.tot,stop:live.stop,stopped:!!live.stop,manual:!!live.man});
   if(live&&S.ph==="rest"&&S.end<=Date.now())S.ph="mini";
   if(r.ok){S.R=roundsOf(r);S.ph="done";S.manual=true;if(q){S.stop=q.end==="form"||q.end==="pain"?q.end:"";if(q.end==="miss"&&S.R.length-1<c.max&&S.R[S.R.length-1]>=c.reps)S.R.push(0)}}   // a 0-rep mini-set is not stored: put it back for the table

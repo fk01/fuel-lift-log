@@ -258,12 +258,11 @@ function editedHistoryRecord(log,edit=draft){
   return rec;
 }
 function newWorkoutRecord(day,prog){
-  const unsettle=typeof myoSettle==="function"?myoSettle(draft):null;   // a Myo-Reps set left half way counts with the rounds done so far
   const P=PROGS[prog];
   const sw=draft.swap&&draft.swap.prog===prog?draft.swap.map||{}:{};
   // a replaced exercise keeps its already-ticked sets in the record next to the replacement
   const all=P.ex.flatMap(e=>{const r=sw[e.id];if(!r)return [e];return (draft.ex[e.id]||[]).some(x=>x.ok)?[e,r]:[r]}).concat(draft.extra||[]),ex={};
-  if(hasMissingWorkoutWeight(all)){unsettle?.();return null}
+  if(hasMissingWorkoutWeight(all))return null;
   all.forEach(e=>{const s=(draft.ex[e.id]||[]).filter(r=>r.ok&&r.reps!=="").map(r=>({kg:+(r.kg??0),reps:+r.reps,...(Array.isArray(r.mini)&&r.mini.length>1&&r.mini.reduce((x,y)=>x+y,0)===+r.reps?{mini:r.mini.slice()}:{}),...(miniKgOk(r)?{miniKg:r.miniKg.slice()}:{}),...(r.myo?{myo:{...r.myo}}:{}),...(r.rir!=null&&r.rir!==""&&isFinite(+r.rir)?{rir:+r.rir}:{})}));if(s.length)ex[e.id]=s});   // rest-pause rounds (rest-pause.js) ride along only while they still add up to reps
   const names={};all.forEach(e=>{if(ex[e.id])names[e.id]=e.n});
   const memo={};Object.entries(draft.memo||{}).forEach(([k,v])=>{if(ex[k]&&v.trim())memo[k]=v.trim()});const note=(draft.note||"").trim();
@@ -278,13 +277,15 @@ function historyTargetIndex(entries,day,prog){
   return index>=0&&historyVersion(entries[index])===draft.historyVersion?index:-1;
 }
 function commitDraft(day,prog,notify=false){
-  const refuse=message=>{if(notify)toast(t(message));return false};
+  let half=null;const refuse=message=>{half?.undo();if(notify)toast(t(message));return false};
   if(!draft.ex||(!draft.fromHist&&!PROGS[prog]))return refuse("ยังไม่ได้ติ๊กเซ็ตไหนเลย");
   // Another tab can save a workout while this draft is open.
   const entries=load("gymlog",draft.fromHist?[]:logs);
   const i=draft.fromHist?historyTargetIndex(entries,day,prog):entries.findIndex(l=>l.date===day&&l.prog===prog);
   if(draft.fromHist&&(i<0||historyTargetIndex(logs,day,prog)<0))return false;
   if(!draft.fromHist&&i>=0)return refuse("มีบันทึกโปรแกรมนี้ในวันที่ฝึกแล้ว ฉบับร่างยังอยู่");
+  half=typeof myoSettle==="function"?myoSettle(draft):null;   // a Myo-Reps set left half way counts with the rounds done so far
+  if(half?.blank)return refuse("เซ็ตที่ติ๊กยังไม่ได้ใส่น้ำหนัก");
   const rec=draft.fromHist?editedHistoryRecord(entries[i]):newWorkoutRecord(day,prog);
   if(!rec||!Object.keys(rec.ex).length){
     const missingKg=!rec||hasMissingWorkoutWeight(sessEx());
@@ -313,7 +314,7 @@ Object.assign(EN,{"Myo-Reps ที่ค้างจะบันทึกเท�
 // finishing with exercises left untouched: confirm once, listing what will be skipped
 function finishWorkout(){if(!checkHistoryTarget())return;const left=sessEx().filter(e=>!((draft.ex||{})[e.id]||[]).some(hasWork));
   if(!sessEx().some(e=>((draft.ex||{})[e.id]||[]).some(hasWork))){toast(t("ยังไม่ได้ติ๊กเซ็ตไหนเลย"));return}
-  {const pg=woProgress();if(!left.length&&pg.done<pg.total){cfm(`${t("จบวันนี้เลยไหม?")}`,`${t("ทำไป")} ${pg.done}/${pg.total} ${t("เซ็ต")} · ${t(draftHalf()?"Myo-Reps ที่ค้างจะบันทึกเท่าที่ทำ":"เซ็ตที่ยังไม่ติ๊กจะไม่ถูกบันทึก")}`,"✓ "+t("บันทึกเท่าที่เล่น"),0,t("เล่นต่อ")).then(ok=>{if(ok)doSave()});return}}
+  {const pg=woProgress();if(!left.length&&pg.done<pg.total){cfm(`${t("จบวันนี้เลยไหม?")}`,`${t("ทำไป")} ${pg.done}/${pg.total} ${t("เซ็ต")} · ${t("เซ็ตที่ยังไม่ติ๊กจะไม่ถูกบันทึก")}${draftHalf()?` · ${t("Myo-Reps ที่ค้างจะบันทึกเท่าที่ทำ")}`:""}`,"✓ "+t("บันทึกเท่าที่เล่น"),0,t("เล่นต่อ")).then(ok=>{if(ok)doSave()});return}}
   if(left.length){openGen(t("จบวันนี้เลยไหม?"),`<p class="note">${t("ท่าที่ยังไม่ได้เล่นจะไม่ถูกบันทึก")}${draftHalf()?` · ${t("Myo-Reps ที่ค้างจะบันทึกเท่าที่ทำ")}`:""}</p><ul class="prog-ex" style="margin:0">${left.map(e=>`<li><b class="no">–</b><em class="nm">${e.z} ${esc(e.n)}</em><span class="ss"></span></li>`).join("")}</ul>
     <div class="actions sheet-act"><button class="btn" data-gen-close>${t("เล่นต่อ")}</button><button class="btn primary" id="fin-ok" style="flex:1">✓ ${t("บันทึกเท่าที่เล่น")}</button></div>`,b=>b.querySelector("#fin-ok").addEventListener("click",()=>{document.getElementById("gen-sheet").hidden=true;doSave()}));return}
   doSave()}

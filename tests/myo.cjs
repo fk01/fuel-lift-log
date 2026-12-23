@@ -165,7 +165,7 @@ const FIELDS = { type: "weightgram.programs", version: 1, programs: [{ name: "F"
     await p.evaluate(() => { closeGen(); document.querySelector("#exs [data-load]").click(); }); await p.waitForTimeout(100);
     let r = await row(p); assert.deepEqual(r.live.R, [12, 3]); assert.equal(+r.kg, 6, "last values never overwrite it");
     assert.equal(await p.evaluate(() => document.querySelectorAll("#exs>.ex")[0].querySelectorAll(".wl-sw").length), 0);
-    const rec = await p.evaluate(() => { const keep = JSON.stringify(draft), x = newWorkoutRecord(TODAY, "tmyo").ex; draft = JSON.parse(keep); return x; });
+    const rec = await p.evaluate(() => { const keep = JSON.stringify(draft), L = JSON.stringify(logs), x = commitDraft(TODAY, "tmyo").ex; draft = JSON.parse(keep); logs = JSON.parse(L); save("gymlog", logs); return x; });
     assert.deepEqual(rec, { "db-lat-raise": [{ kg: 6, reps: 15, mini: [12, 3], myo: { lo: 9, hi: 12, t: 3, m: 5, end: "miss" } }] });
     // the workout was put aside and its day is over
     const past = await p.evaluate(() => { const d = JSON.parse(JSON.stringify(draft)); d.day = "2026-02-02"; dayStash = { "2026-02-02": { draft: d, cur: "tmyo" } }; commitStash(); return [logs.find(l => l.date === "2026-02-02").ex["db-lat-raise"][0].mini, Object.keys(dayStash)]; });
@@ -187,8 +187,24 @@ const FIELDS = { type: "weightgram.programs", version: 1, programs: [{ name: "F"
     assert.equal(await p.evaluate(() => draftWork(draft)), false);
     await openSet(p); await p.click("#myo-all"); await p.click('[data-ru="1"]'); assert.deepEqual((await row(p)).live.R, [12, 3]); await p.click(".myo .rps-act [data-gen-close]"); await p.waitForTimeout(100);
     assert.equal(await p.evaluate(() => draftWork(draft)), false); assert.deepEqual(await p.evaluate(() => newWorkoutRecord(TODAY, "tmyo").ex), {});
-    const r = await p.evaluate(() => { const x = draft.ex["db-lat-raise"][0]; x.kg = ""; x.live = { sid: 1, man: 1, ask: 1, u: "kg", kg: "", R: [12, 3], ph: "done", stop: "" }; return [newWorkoutRecord(TODAY, "tmyo"), draft.ex["db-lat-raise"][0]]; });
-    assert.equal(r[0], null); assert.equal(r[1].ok, false); assert.deepEqual(r[1].live.R, [12, 3]);
+    const r = await p.evaluate(() => { const x = draft.ex["db-lat-raise"][0]; x.kg = ""; x.live = { sid: 1, man: 1, ask: 1, u: "kg", kg: "", R: [12, 3], ph: "done", stop: "" }; return [commitDraft(TODAY, "tmyo"), draft.ex["db-lat-raise"][0]]; });
+    assert.equal(r[0], false); assert.equal(r[1].ok, false); assert.deepEqual(r[1].live.R, [12, 3]);
+  });
+
+  await tc("a weight cleared on the sheet blocks Start and Save instead of losing the set", async ({ p }) => {
+    const clear = () => p.evaluate(() => { const k = document.getElementById("myo-kg"); k.value = ""; k.dispatchEvent(new Event("change", { bubbles: true })); });
+    await begin(p); await setKg(p, 5); await openSet(p); await clear(); await p.click("#myo-start"); await p.waitForTimeout(100);
+    assert.equal(await p.locator("#myo-cd").count(), 0, "no rest started"); await p.evaluate(() => { try { padClose(); } catch (e) {} closeGen(); });
+    await openSet(p); await p.click("#myo-all"); await p.click("#myo-save"); await p.waitForTimeout(600); await p.evaluate(() => { stopRest(); goEx(0); }); await p.waitForTimeout(300);
+    await openSet(p); await clear(); await p.evaluate(() => document.getElementById("myo-save").click()); await p.waitForTimeout(150);
+    const r = await row(p); assert.equal(r.ok, true, "a saved set stays saved"); assert.equal(+r.kg, 5); assert.ok(await p.locator(".myo-tb").count());
+  });
+
+  await tc("history edit: a set cleared and re-entered half way is saved with its rounds when the edit is finished", async ({ p }) => {
+    const r = await p.evaluate(() => { PROGS.tmyo = { name: "T", loc: "gym", ex: [{ id: "db-lat-raise", n: "Dumbbell Lateral Raise", z: "🏋️", s: 1, r: "9-12", method: "myo_reps", myo: { first: 40, reps: 3, max: 5, rest: 20 } }] };
+      logs = [{ date: "2026-01-01", prog: "tmyo", pn: "T", loc: "gym", ex: { "db-lat-raise": [{ kg: 5, reps: 12 }] } }]; save("gymlog", logs); openHistoryEdit(logs[0]);
+      const x = draft.ex["db-lat-raise"][0]; x.ok = false; x.live = { sid: 1, u: "kg", kg: 6, R: [11, 3], ph: "mini", stop: "", q: { lo: 9, hi: 12, t: 3, m: 5 } }; return commitDraft("2026-01-01", "tmyo").ex; });
+    assert.deepEqual(r, { "db-lat-raise": [{ kg: 6, reps: 14, mini: [11, 3], myo: { lo: 9, hi: 12, t: 3, m: 5, end: "miss" } }] });
   });
 
   await tc("imported text: numbers clamped and ordered, near misses read, markup shown as text, the same exercise twice is named", async ({ p }) => {
