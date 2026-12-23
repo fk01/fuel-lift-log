@@ -18,7 +18,7 @@ Projects set the actual values in their DESIGN.md / `design-system/tokens.css`. 
 | `surface` | #F5F5F7 | #181D24 | cards, panels, section blocks |
 | `surface-raised` | #EBEBED | #242930 | modals, popovers, sticky bars |
 | `text` | #1D1D1F | #F5F9FE | body and headings |
-| `text-muted` | #6E6E73 | #9BA0A6 | secondary text, captions, placeholders |
+| `text-muted` | #66666B | #9BA0A6 | secondary text, captions, placeholders |
 | `border` | #D2D2D7 | #30353B | dividers, input borders (hairline) |
 | `accent` | project brand | project brand | primary CTA, links, focus, active states |
 | `on-accent` | per contrast | per contrast | text on accent (≥ 4.5:1) |
