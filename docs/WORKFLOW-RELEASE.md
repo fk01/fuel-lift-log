@@ -1,0 +1,31 @@
+# WORKFLOW-RELEASE v3.6 — read before a change to the running app, except S without a visible UI change
+
+Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
+
+- Test site — a change to the running app is tried there before merge; S without a visible UI change may skip it.
+  - Apart from production: own URL, own database, own file storage, own secrets. Customers and orders are made up, never a copy of real ones; public data (products, prices, photos) may be copied. It cannot send mail or messages to real people or take real payments. Closed to outsiders and hidden from search engines; the agent has its own way in (test login, test keys for bot checks), kept out of the repo. Never one URL that switches between the real and the test database.
+  - A branch preview counts only when it meets all of this; a platform's preview often runs on production data. Check the platform config before the user is asked to try it:
+    - Cloudflare Workers: a Version URL (`wrangler versions upload`, the older "preview URL") uses the production resources. Use Worker Previews (`wrangler preview`, Wrangler 4.135.0 or later) with a `previews` block that binds D1, KV and R2 to separate resources; a service binding always calls a deployed Worker, so point it at a non-production one.
+    - Railway: a PR environment has its own services but copies the variables; make sure none of them points at a production database, storage, mail or payment account.
+  - The URL goes in the Preview line of Project facts, with "own data: yes/no".
+  - Free plan only: check the platform's limits and tell the user the cost before creating it; anything that can bill → ask first.
+  - A migration runs on the test database first, then on production (restore point below).
+  - None yet → ask once whether to set one up, as its own task. Until then: try it locally with made-up data, release new features switched off, and write "not tried on a test site" in the report. Never use production data to try things out.
+- Safe release — update during the day without closing the system. Scale it to the change:
+  - Every release: know the way back before merge (which version, by which step). A plain revert is enough for S and for repos with no real users yet; no extra work or PR text needed.
+  - New user-facing feature, or risky change (tier L, or any risk touchpoint in core §2) that real users will meet: add one `Release:` line to the PR: who tries it on the test site before it opens · what is watched after · the way back. Use both, each for its own job; one that does not fit → say which and why in the `Release:` line:
+    1) Feature flag — every new feature gets its own switch, so only the broken one is turned off and the rest keeps working. New features start off. Not for bug or security fixes, copy or styling. The switch works in production without a new deploy, and the server enforces it, not only the screen. When off, users see in plain words that it is unavailable and what to do instead.
+    2) Blue-green — the old version stays ready beside the new one, so users can be moved back at once. A platform's rollback to the previous version counts.
+  - Use what the platform and the app already have. A new service, dependency or paid plan for this → ask first (§4). Neither fits → release at the quietest time.
+  - Everyone on production sees the same version: never split visitors between an old and a new one, by percentage or by group. The first try belongs to the user and their team, on the test site.
+  - Order for a change behind a switch — the user approves twice, the mockup and "deploy":
+    1) Mockup approved (gate 1, visible UI only).
+    2) Automatic check on the test site (§6), switch on and off.
+    3) The user and their team try it once on the test site with the switch on, on a real phone when a screen changed. This is gate 2; there is no separate approval for the preview.
+    4) The user says "deploy" → the agent merges with the switch off, verifies production, then turns it on for everyone and checks the main flow. One word covers merge and opening. Stop and report if any step fails.
+    "approve" instead of "deploy" → merge with the switch off and leave it off until "deploy".
+    A change without a switch → "approve" closes gate 2 and the merge follows by itself (core §6).
+  - Data: going back restores code, never data. Migrations only add while the previous version may still return; removing or renaming what it uses is a later, separate release. Both versions must run on the same data.
+  - Restore point — before a migration or any script that changes or deletes data on production: confirm that the database can be put back to the moment before, and write how in the `Release:` line. D1: Time Travel is always on (7 days on the free plan, 30 on paid); note the time or bookmark just before. Any other database: a fresh backup or export that is known to have finished. No restore point → do not run it; say so. Restoring also removes everything written since, so it needs the user's yes, unlike switching off or going back to old code.
+  - After each release that changes the running app, check the main user flow on the real site, without creating real orders, payments or messages.
+  - Remove a temporary switch, and its old path, once the feature is open to everyone and stable; until then list it under Known issues.
