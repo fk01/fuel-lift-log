@@ -12,6 +12,7 @@ html:root body #exs .mk-h .mk-t>:not(b){grid-column:1/-1;margin:0!important;line
 html:root body #exs .mk-h .mk-how,html:root body #exs .mk-h .wl-rep{margin-top:8px}
 html:root body #exs .mk-h .wl-rep{grid-column:1/-1;justify-self:start}
 html:root body #exs .mk-h .mk-how~.wl-rep{grid-column:2/-1}
+@media (max-width:359px){html:root body #exs .mk-h :is(.mk-how,.wl-rep){padding:0 8px!important;gap:4px}}   /* room for larger text on the smallest phones */
 /* what it stands in for */
 html:root body #exs .wl-was{display:flex;align-items:flex-start;gap:4px;color:var(--c-fg);font-size:12px;line-height:18px}
 html:root body #exs .wl-was svg{width:14px;height:14px;margin-top:2px}

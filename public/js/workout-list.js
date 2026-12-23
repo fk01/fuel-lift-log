@@ -79,11 +79,12 @@
   function headerExtras(card, e) {
     const hd = card.querySelector(".mk-h"); if (!hd) return;
     hd.querySelector(".wl-rep")?.remove(); card.querySelector(".wl-was")?.remove();
+    hd.querySelector(".mk-more")?.setAttribute("data-layout-ignore", "");   // the corner button sits off the left edge on purpose
     if (canReplace()) {
       const bt = document.createElement("button");
       bt.type = "button"; bt.className = "wl-rep"; bt.innerHTML = `${SWAP}<span>${L("เปลี่ยนท่า", "Change exercise")}</span>`;
       bt.addEventListener("click", () => openReplace(e));
-      const more = hd.querySelector(".mk-more"); if (more) { more.before(bt); more.setAttribute("data-layout-ignore", ""); }   // the corner button sits off the left edge on purpose
+      hd.querySelector(".mk-more")?.before(bt);
     }
     const was = wasName(e);
     if (was) hd.querySelector(".mk-t b")?.insertAdjacentHTML("afterend", `<small class="wl-was">${SWAP}<span>${L("แทน", "Replaces")} ${esc(was)} · ${hist() ? L("เฉพาะ workout นี้", "this workout") : L("เฉพาะวันนี้", "today")}</span></small>`);

@@ -156,9 +156,9 @@ const srv = http.createServer((q, r) => {
   });
 
   // mock tab 87: the name keeps the card's width, actions sit under it, folded rows say what they stand in for
-  for (const w of [320, 390]) await tc(`swap UI is readable at ${w}px`, async ({ p }) => {
+  for (const l of ["en", "th"]) for (const w of [320, 390]) await tc(`swap UI is readable at ${w}px (${l})`, async ({ p }) => {
     await p.setViewportSize({ width: w, height: 844 });
-    await p.evaluate(() => goEx(1)); await p.waitForTimeout(300);
+    await p.evaluate(l => { lang = l; renderAll(); goEx(1); }, l); await p.waitForTimeout(300);
     const m = await p.evaluate(() => { const r = q => document.querySelector("#exs .pg-on " + q).getBoundingClientRect(), hd = r(".mk-h"), rep = r(".wl-rep"), how = document.querySelector("#exs .pg-on .mk-how")?.getBoundingClientRect();
       return { hd: hd.width, name: r(".mk-t>b").width, hint: r(".mk-t>small").width, below: rep.top - r(".mk-t>small").bottom, inCard: rep.right <= hd.right + 1, h: rep.height, apart: !how || how.right <= rep.left, rows: [...document.querySelectorAll("#exs .wl-row .wl-sw")].map(b => Math.round(b.getBoundingClientRect().right)), over: document.documentElement.scrollWidth - innerWidth }; });
     assert.ok(m.name >= m.hd - 60, `name gets the width: ${m.name} of ${m.hd}`); assert.ok(m.hint >= m.hd - 1, "hint gets the full width");
@@ -179,6 +179,19 @@ const srv = http.createServer((q, r) => {
       const tx = await p.evaluate(() => { const r = document.querySelectorAll("#exs>.ex")[2]; return [r.querySelector(".wl-sw").textContent, r.querySelector(".wl-s").textContent, document.querySelector("#exs .pg-on .wl-rep").textContent]; });
       assert.equal(tx[0], chg); assert.ok(tx[1].includes(tag + was), tx[1]); assert.ok(tx[2].startsWith(chg), tx[2]);
     }
+    await p.evaluate(() => goEx(2)); await p.waitForTimeout(300);
+    assert.equal(await p.textContent("#exs .pg-on .wl-was span"), `แทน ${was} · เฉพาะวันนี้`, "open card says it too");
+  });
+
+  await tc("sheet shows the current exercise's picture; a name with HTML stays text", async ({ p }) => {
+    await p.click("#exs .pg-on .wl-rep"); await p.waitForSelector("#gen-sheet:not([hidden]) .rp-now");
+    const [want, src] = await p.evaluate(() => { const e = sessEx()[woIdx]; return [gifOf(EXLIB.find(z => z.id === e.id) || e) || null, document.querySelector(".rp-now img")?.getAttribute("src") || null]; });
+    assert.equal(src, want); await p.evaluate(() => closeGen());
+    const bad = `<img src=x onerror="window.__xss=1">`;
+    await p.evaluate(n => { PROGS[cur].ex[1].n = n; PROGS[cur].ex[2].n = n; draft.swap = { prog: cur, map: { [PROGS[cur].ex[2].id]: { ...PROGS[cur].ex[2], id: "x-swap", n } } }; renderEx(); goEx(1); }, bad);
+    await p.waitForTimeout(300); await p.click("#exs .pg-on .wl-rep"); await p.waitForTimeout(300);
+    assert.equal(await p.textContent(".rp-now b"), bad); assert.ok((await p.locator("#exs>.ex").nth(2).locator(".wl-s").textContent()).includes(bad));
+    assert.equal(await p.evaluate(() => window.__xss), undefined, "no script ran");
   });
 
   await tc("replace while editing a past workout moves its sets", async ({ p }) => {
