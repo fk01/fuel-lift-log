@@ -62,7 +62,7 @@ S may skip independent review, never a gate or a merge condition.
 ## Project facts (edit per repo)
 - Mockup artifact: https://claude.ai/artifact/6iKgKEf5wjDoNctkzN6rS6
 - Preview: Cloudflare Worker Previews (`previews` block in wrangler.jsonc), own data: yes (D1 `fuel-lift-log-preview`); production auto-deploys on merge to main
-- Test site: needed — sign-up is open and several accounts hold data, long-term training logs cannot be made again, and the app sends real Telegram/push reminders (2026-12-23). It is the branch preview (URL in the Cloudflare comment on each PR); still open to anyone with the link
+- Test site: needed — sign-up is open and several accounts hold data, long-term training logs cannot be made again, and the app sends real Telegram/push reminders (2026-12-23). It is the branch preview (URL in the Cloudflare comment on each PR), closed by Cloudflare Access (app `fuel-lift-log previews`: previews only, members of the Cloudflare account). The agent has no way in yet → automatic check runs locally
 - Tests: `npm test` (node tests/smoke.cjs); API: `npm run test:api`
 - Merge: auto ("hold" pauses a PR, "M" releases it; write "manual (M)" here to require M on every PR)
 
