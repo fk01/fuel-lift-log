@@ -74,7 +74,7 @@ const srv = http.createServer((q, r) => {
   });
 
   await tc("change exercise: text button + image cards, pick still replaces", async ({ p }) => {
-    const label = await p.evaluate(() => getComputedStyle(document.querySelector("#exs .pg-on .wl-rep"), "::after").content);
+    const label = await p.evaluate(() => document.querySelector("#exs .pg-on .wl-rep").textContent);
     assert.ok(/เปลี่ยน|Change|Replace/.test(label), "text label on change button: " + label);
     await p.click("#exs .pg-on .wl-rep");
     await p.waitForSelector("#gen-sheet:not([hidden]) .rp-opt");
