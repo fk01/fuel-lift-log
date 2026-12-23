@@ -182,6 +182,15 @@ const FIELDS = { type: "weightgram.programs", version: 1, programs: [{ name: "F"
     assert.doesNotMatch(adv, /kg|\b0\b/);
   });
 
+  await tc("'all at once' then Cancel logs nothing; a half-done set without its weight refuses the save and stays open", async ({ p }) => {
+    await begin(p, { kg: 5, reps: 12 }); await setKg(p, 5); await openSet(p); await p.click("#myo-all"); await p.click(".myo .rps-act [data-gen-close]"); await p.waitForTimeout(100);
+    assert.equal(await p.evaluate(() => draftWork(draft)), false);
+    await openSet(p); await p.click("#myo-all"); await p.click('[data-ru="1"]'); assert.deepEqual((await row(p)).live.R, [12, 3]); await p.click(".myo .rps-act [data-gen-close]"); await p.waitForTimeout(100);
+    assert.equal(await p.evaluate(() => draftWork(draft)), false); assert.deepEqual(await p.evaluate(() => newWorkoutRecord(TODAY, "tmyo").ex), {});
+    const r = await p.evaluate(() => { const x = draft.ex["db-lat-raise"][0]; x.kg = ""; x.live = { sid: 1, man: 1, ask: 1, u: "kg", kg: "", R: [12, 3], ph: "done", stop: "" }; return [newWorkoutRecord(TODAY, "tmyo"), draft.ex["db-lat-raise"][0]]; });
+    assert.equal(r[0], null); assert.equal(r[1].ok, false); assert.deepEqual(r[1].live.R, [12, 3]);
+  });
+
   await tc("imported text: numbers clamped and ordered, near misses read, markup shown as text, the same exercise twice is named", async ({ p }) => {
     const r = await p.evaluate(() => [{ reps: "MYO 500" }, { reps: "MYO 12-9" }, { reps: "10-15 + 4x3", method: "myo_reps" }, { reps: "MYO 9-12 + 3x5 each side" }, { reps: "myo-reps" }, { reps: "8-12" }, { reps: "30 sec/side" }, { reps: "Myofascial 5" }].map(x => { const m = readMyo(x); return m && [m.r, m.myo.reps, m.myo.max]; }));
     assert.deepEqual(r, [["99", 3, 5], ["9-12", 3, 5], ["10-15", 4, 3], ["9-12", 3, 5], ["9-12", 3, 5], null, null, null]);

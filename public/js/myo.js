@@ -27,7 +27,7 @@ const roundsOf=s=>Array.isArray(s&&s.mini)&&s.mini.length>1?s.mini.map(clampN):[
 const lastMyo=(e,last)=>{const s=last&&last.sets&&last.sets.find(x=>x&&x.myo);return s?{s,R:roundsOf(s)}:null};
 // card line: what last time's result says about today's weight
 window.myoCard=function(e,last,u){const l=lastMyo(e,last);if(!l||!(+l.s.kg>0))return"";
-  const a=advise(e,u,toDisp(l.s.kg,u),l.R,l.s.myo),rows=(draft.ex||{})[e.id]||[],left=rows.filter(r=>!r.ok);if(!left.length)return"";
+  const a=advise(e,u,toDisp(l.s.kg,u),l.R,l.s.myo),rows=(draft.ex||{})[e.id]||[],left=rows.filter(r=>!hasWork(r));if(!left.length)return"";
   if(a.k==="stop")return `<span class="r5-e1">${l.s.myo.end==="pain"?L("ครั้งก่อนเจ็บ เช็กก่อนเล่น","Pain last time: check first"):L("ครั้งก่อนฟอร์มเสีย อย่าเพิ่มน้ำหนัก","Form broke last time: don't add weight")}</span>`;
   if(a.k==="same"||left.every(r=>+toDisp(r.kg,u)===a.kg))return `<span class="r5-up on">✓ ${L("วันนี้","Today")} ${a.kg} ${esc(u)}</span>`;
   return `<button type="button" class="r5-up" data-r5up="${a.kg}" aria-label="${L("ใช้","Use")} ${a.kg} ${esc(u)}">${a.k==="up"?"↑":"↓"} ${L("ลอง","Try")} ${a.kg} ${esc(u)}</button>`};
@@ -37,10 +37,11 @@ const rowOf=()=>S&&((draft.ex||{})[S.e.id]||[])[S.i];
 const mine=()=>{const r=rowOf();return !!r&&!r.ok&&!!r.live&&r.live.sid===S.sid};
 const shown=()=>{const sh=document.getElementById("gen-sheet");return !!sh&&!sh.hidden&&!!document.querySelector("#gen-body .myo")};
 function keep(first){const r=rowOf();if(!r||r.ok||!first&&!mine())return;r.live={sid:S.sid,man:S.manual?1:0,ask:S.ask?1:0,q:{lo:S.lo,hi:S.hi,t:S.c.reps,m:S.c.max},u:S.u,kg:S.kg,R:S.R.slice(),ph:S.ph,end:S.end||0,tot:S.tot||0,stop:S.stop||""};save("gymdraft",draft)}
-// the workout is being saved with a set left half way: the rounds done so far are the set (no weight on it → left out, like any set without one)
-window.myoSettle=function(d){Object.values((d&&d.ex)||{}).flat().forEach(r=>{const v=r&&!r.ok&&r.live;if(!v||!v.R||!v.R.length||v.kg===""&&v.ask)return;
+// the workout is being saved with a set left half way: the rounds done so far are the set. Returns a function that puts the rows back, for when the save is refused
+window.myoSettle=function(d){const old=[];Object.values((d&&d.ex)||{}).flat().forEach(r=>{const v=r&&!r.ok&&r.live;if(!v||!v.R||!v.R.length)return;old.push([r,{...r}]);
   const R=v.R.filter((x,k)=>!k||x>0),q=v.q||{lo:9,hi:12,t:MYO_DEF.reps,m:MYO_DEF.max};r.kg=v.kg===""?"":fromDisp(String(v.kg),v.u);r.reps=sum(R);if(R.length>1)r.mini=R;else delete r.mini;delete r.miniKg;
-  r.myo={lo:q.lo,hi:q.hi,t:q.t,m:q.m,end:endOf(v.R,{reps:q.t,max:q.m},v.stop)};r.ok=true;delete r.live})};
+  r.myo={lo:q.lo,hi:q.hi,t:q.t,m:q.m,end:endOf(v.R,{reps:q.t,max:q.m},v.stop)};r.ok=true;delete r.live});
+  return()=>old.forEach(([r,o])=>{Object.keys(r).forEach(k=>delete r[k]);Object.assign(r,o)})};
 function rest(sec,first){S.ph="rest";S.tot=sec;S.end=Date.now()+sec*1000;keep(first);clock()}
 function clock(){clearInterval(iv);iv=setInterval(()=>{if(!S||S.ph!=="rest"){clearInterval(iv);return}
   if(!mine()){clearInterval(iv);if(shown())closeGen();S=null;return}   // the workout was cancelled or replaced while this ran
@@ -86,20 +87,21 @@ function render(){const body=document.getElementById("gen-body");if(!body||!S)re
   body.querySelector(".myo")?.remove();
   body.insertAdjacentHTML("beforeend",`<div class="rps myo" data-ph="${S.ph}"><p class="rps-sub"><span><i class="myo-tag">MYO</i> ${S.lo}${S.hi>S.lo?`–${S.hi}`:""} + ${S.c.reps}×${S.c.max} · ${L("นับเป็น 1 เซ็ต","counts as 1 set")}</span></p>${S.ph==="done"?"":track()}${S.ph==="act"?vAct():S.ph==="rest"?vRest():S.ph==="mini"?vMini():vDone()}</div>`);
   const m=body.querySelector(".myo"),q=s=>m.querySelector(s),all=(s,f)=>m.querySelectorAll(s).forEach(x=>x.addEventListener("click",()=>{sound();f(x)}));
-  const setV=(id,v)=>{if(id==="myo-kg")S.kg=v===""?"":Math.max(0,Math.round(v*100)/100);else S.a=clampN(v);if(S.ph==="done"){keep();render()}else q("#"+id).value=id==="myo-kg"?S.kg:S.a};
+  const setV=(id,v)=>{if(id==="myo-kg")S.kg=v===""?"":Math.max(0,Math.round(v*100)/100);else S.a=clampN(v);if(S.ph==="done"){keep(S.manual);render()}else q("#"+id).value=id==="myo-kg"?S.kg:S.a};
   const by=id=>id==="myo-kg"?stepKg(e,S.u):1,val=id=>id==="myo-kg"?+S.kg||0:S.a;
   all("[data-dec]",x=>setV(x.dataset.dec,val(x.dataset.dec)-by(x.dataset.dec)));all("[data-inc]",x=>setV(x.dataset.inc,val(x.dataset.inc)+by(x.dataset.inc)));
   ["myo-kg","myo-a"].forEach(id=>q("#"+id)?.addEventListener("change",ev=>setV(id,ev.target.value===""?"":+ev.target.value)));
   const need=()=>{if(S.ask&&isBlankWorkoutWeight(S.kg)){toast(t("ใส่น้ำหนักก่อนติ๊ก"));openPad(q("#myo-kg"));return true}return false};
   all("#myo-start",()=>{if(need())return;if(!(S.a>0)){toast(L("ใส่จำนวนครั้ง","Enter reps"));return}S.R=[S.a];rest(S.c.first,true);render()});
-  all("#myo-all",()=>{if(!(S.a>0)){toast(L("ใส่จำนวนครั้ง","Enter reps"));return}S.R=[S.a];S.manual=true;S.ph="done";keep(true);render()});
+  all("#myo-all",()=>{if(!(S.a>0)){toast(L("ใส่จำนวนครั้ง","Enter reps"));return}S.R=[S.a];S.manual=true;S.ph="done";render()});
   all("#myo-skip",()=>{S.ph="mini";keep();render()});
   all("[data-n]",x=>log(+x.dataset.n));
   all("#myo-undo",()=>{S.stop="";S.why=false;if(S.manual){S.manual=false;S.a=S.R[0]||S.a;S.R=[];S.ph="act"}else if(S.R.length<=1){S.a=S.R[0]||S.a;S.R=[];S.ph="act"}else if(S.ph==="done"&&S.stopped){S.ph="mini"}else{S.R.pop();S.ph="mini"}S.stopped=false;keep();render()});
   all("#myo-stop",()=>{S.why=true;render()});all("[data-nostop]",()=>{S.why=false;render()});
   all("[data-stop]",x=>{S.stop=x.dataset.stop;S.stopped=true;S.why=false;S.ph="done";keep();render()});
-  all("[data-ru]",x=>{const k=+x.dataset.ru;if(k===S.R.length)S.R.push(S.c.reps);else S.R[k]=k?Math.min(S.c.reps,S.R[k]+1):Math.min(99,S.R[k]+1);keep();render()});   // a new mini-set starts at its target: one tap
-  all("[data-rd]",x=>{const k=+x.dataset.rd;if(k&&S.R[k]===0)S.R.length=k;else{S.R[k]=Math.max(k?0:1,S.R[k]-1);if(k)S.R.length=k+1}keep();render()});   // a missed mini-set ends the set: nothing after it
+  all("[data-ru]",x=>{const k=+x.dataset.ru;if(k===S.R.length)S.R.push(S.c.reps);else S.R[k]=k?Math.min(S.c.reps,S.R[k]+1):Math.min(99,S.R[k]+1);keep(S.manual);render()});   // a new mini-set starts at its target: one tap
+  all("[data-rd]",x=>{const k=+x.dataset.rd;if(k&&S.R[k]===0)S.R.length=k;else{S.R[k]=Math.max(k?0:1,S.R[k]-1);if(k)S.R.length=k+1}keep(S.manual);render()});   // a missed mini-set ends the set: nothing after it
+  all(".rps-act [data-gen-close]",()=>{const r=rowOf();if(S.manual&&r&&!r.ok&&r.live){delete r.live;save("gymdraft",draft)}});   // "all at once" is kept from its first correction on; Cancel drops it (✕ keeps it)
   all("#myo-save",()=>{if(need())return;const {e,i,kg}=S,res=resOf(),R=S.R.filter((x,k)=>!k||x>0),r=rowOf();if(!rpsCommit(e,i,R,kg,res))return;   // not saved: everything stays on the sheet
     clearInterval(iv);S=null;if(r)delete r.live;save("gymdraft",draft)});
   all("#myo-clear",()=>{const {e,i}=S,r=rowOf(),card=[...box.querySelectorAll(":scope>.ex")][sessEx().findIndex(x=>x.id===e.id)],okb=card&&card.querySelector(`#ok-${CSS.escape(e.id)}-${i}`);S=null;closeGen();if(r){delete r.mini;delete r.miniKg;delete r.myo;delete r.live}if(okb&&okb.checked)okb.click()});

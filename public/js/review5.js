@@ -41,7 +41,7 @@
     ev.stopPropagation(); ev.preventDefault();
     const card = b.closest(".ex"), cards = [...document.querySelectorAll("#exs>.ex")], e = sessEx()[cards.indexOf(card)]; if (!e) return;
     const id = CSS.escape(e.id), v = b.dataset.r5up;
-    ((draft.ex || {})[e.id] || []).forEach((r, i) => { if (r.ok) return; const kb = card.querySelector(`#kg-${id}-${i}`); if (kb) { kb.value = v; kb.dispatchEvent(new Event("input", { bubbles: true })); } });
+    ((draft.ex || {})[e.id] || []).forEach((r, i) => { if (hasWork(r)) return; const kb = card.querySelector(`#kg-${id}-${i}`); if (kb) { kb.value = v; kb.dispatchEvent(new Event("input", { bubbles: true })); } });
     save("gymdraft", draft); delete card.dataset.mk; card.querySelector(".mk-h")?.remove();
     try { renderEx(); } catch (x) {}
     toast("✓ " + t("ใส่น้ำหนักเป้าให้เซ็ตที่ยังไม่ทำแล้ว"));
