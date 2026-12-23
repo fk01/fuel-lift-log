@@ -15,7 +15,8 @@
     "d1_databases": [
       { "binding": "DB", "database_name": "fuel-lift-log-preview", "database_id": "bdd37cd8-8eab-4634-be0a-b7d152991e1a" }
     ],
-    "vars": { "GOOGLE_CLIENT_ID": "" }
+    // TEST_SITE turns on the "เว็บทดสอบ" strip; never add it to the production vars below
+    "vars": { "GOOGLE_CLIENT_ID": "", "TEST_SITE": "1" }
   },
   // ทุก 15 นาที (UTC) — โค้ดแปลงเป็นเวลาไทยแล้วเช็กมื้อที่ถึงเวลา
   "triggers": { "crons": ["*/5 * * * *"] },

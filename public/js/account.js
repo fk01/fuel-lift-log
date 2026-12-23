@@ -9,6 +9,7 @@ function wipeLocal(uid){const keep={};ACCT_KEEP.forEach(k=>{try{const v=localSto
 const localUid=()=>{try{return localStorage.getItem("uid")}catch(e){return null}};
 // startup gate: nothing is synced until we know who is signed in and the local data is theirs
 async function acctBoot(){let st;try{st=await acctStatus()}catch(e){cloudLoad();return}   // offline → keep working locally
+  if(st.testSite){const s=document.createElement("script");s.src="/js/test-strip.js?v=1";document.head.appendChild(s)}
   ME=st.me;window.GOOGLE_CLIENT_ID=st.googleClientId;
   if(!ME){showLogin();return}
   const lu=localUid();
