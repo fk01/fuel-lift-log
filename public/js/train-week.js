@@ -149,6 +149,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
   const table = (title, sub, rows, kgLab, nd) => `<div class="tw-tb"><b>${esc(title)}${sub ? `<small>${esc(sub)}</small>` : ""}</b>${rows.length
     ? `<table><tr class="h"><td>${L("เซ็ต", "SET")}</td><td>${kgLab}</td><td>${L("ครั้ง", "REPS")}</td></tr>${rows.map((q, i) => `<tr><td>${twPad(i + 1)}</td><td>${q[0]}</td><td>${q[1]}</td></tr>`).join("")}</table>`
     : `<small class="tw-nd">${nd || L("ยังไม่เคยเล่น", "not done yet")}</small>`}</div>`;
+  const methKeep = new Map();   // sets / reps an exercise had before it was switched to Myo-Reps (this visit only)
   function openSheet(k, tab) {
     const P = PROGS[k]; if (!P) return;
     if (isCardio(P)) { planItemDone(k) ? openDoneItem(k) : openPlanItem(k); return; }
@@ -158,16 +159,22 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     if (!tab) { exOpen = null; hs = null; }
     // ---- Exercises tab (shared by "not started" and "done"): edit the program itself — never the workouts already logged ----
     const exRow = (e, i) => { const lock = (() => { try { return isLocked(k, e); } catch (_) { return false; } })(), on = exOpen === e.id, nm = esc(exN({ id: e.id, n: e.n }));
-      const sr = `${esc(twPad(e.s || 3))}×${esc(twPad(e.r || "8-12"))}`;
+      const my = isMyo(e), mc = myoCfg(e), sr = my ? `MYO ${esc(twPad(e.r || "9-12"))}` : `${esc(twPad(e.s || 3))}×${esc(twPad(e.r || "8-12"))}`;
+      const tile = (lab, val, k, a, b) => `<div class="tw-tile"><small>${lab}</small>${val}<span class="tw-pm"><button type="button" data-${k}="-1" aria-label="${a}">−</button><button type="button" data-${k}="1" aria-label="${b}">+</button></span></div>`;
       // ▶ how-to (user choice A): only for exercises that have a demo (GIF / steps / link); opens the how-to sheet, ✕ comes back here
       let how = ""; try { const lc = v => String(v || "").trim().toLowerCase(), q = (typeof EXLIB !== "undefined" && EXLIB.find(z => z.id === e.id || lc(z.n) === lc(e.n))) || e; how = howBtn({ ...q, n: exN({ id: e.id, n: e.n }) }); } catch (_) {}
       // no demo: same ▶ (rows line up) → muscles worked + a YouTube search
       if (!how) how = `<button type="button" class="how-btn" data-nohow="${i}" aria-label="${L("วิธีเล่น", "How to")} ${nm}"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg></button>`;
       return `<div class="tw-cr${on ? " open" : ""}" data-ei="${i}"><div class="tw-cl"><span class="tw-chip">${how}<button type="button" class="tw-cx" data-etog2 aria-hidden="true" tabindex="-1">${sr}</button></span><button type="button" class="tw-ct" data-etog aria-expanded="${on}"><b>${lock ? "🔒 " : ""}${nm}</b><span class="tw-cv">${on ? "⌃" : "›"}</span></button></div>
-        ${on ? `<div class="tw-tiles">
+        ${on ? `<div class="myo-seg" role="group" aria-label="${L("วิธีเล่น", "Training method")}"><button type="button" data-meth="straight" aria-pressed="${!my}">Straight Sets</button><button type="button" data-meth="myo" aria-pressed="${my}">Myo-Reps</button></div>${my ? `<div class="tw-tiles myo-t1">
+          <div class="tw-tile"><small>${L("เซ็ตแรก · ครั้ง", "FIRST SET")}</small><input type="text" data-er value="${esc(twPad(e.r || "9-12"))}" aria-label="${L("ครั้งของเซ็ตแรก", "Reps of the first set")}"><span class="tw-pm"><button type="button" data-sm="r" aria-label="${L("ลดครั้ง", "Fewer reps")}">−</button><button type="button" data-sp="r" aria-label="${L("เพิ่มครั้ง", "More reps")}">+</button></span></div>
+          ${tile(L("แล้วพัก", "THEN REST"), `<b>${fmt(mc.first)}</b>`, "mfirst", L("พักน้อยลง", "Less rest"), L("พักเพิ่ม", "More rest"))}</div>
+        <div class="tw-tiles">${tile(L("Mini · ครั้ง", "MINI REPS"), `<b>${mc.reps}</b>`, "mreps", L("ลดครั้งต่อ mini", "Fewer mini reps"), L("เพิ่มครั้งต่อ mini", "More mini reps"))}
+          ${tile(L("สูงสุด · เซ็ต", "MAX MINIS"), `<b>${mc.max}</b>`, "mmax", L("ลด mini-set", "Fewer mini-sets"), L("เพิ่ม mini-set", "More mini-sets"))}
+          ${tile(L("พัก mini", "MINI REST"), `<b>${fmt(mc.rest)}</b>`, "mrest", L("พัก mini น้อยลง", "Less mini rest"), L("พัก mini เพิ่ม", "More mini rest"))}</div>` : `<div class="tw-tiles">
           <div class="tw-tile"><small>${L("เซ็ต", "SETS")}</small><b data-es>${esc(twPad(e.s || 3))}</b><span class="tw-pm"><button type="button" data-sm="s" aria-label="${L("ลดเซ็ต", "Fewer sets")}">−</button><button type="button" data-sp="s" aria-label="${L("เพิ่มเซ็ต", "More sets")}">+</button></span></div>
           <div class="tw-tile"><small>${L("ครั้ง", "REPS")}</small><input type="text" data-er value="${esc(twPad(e.r || "8-12"))}" aria-label="${L("ครั้ง", "Reps")}"><span class="tw-pm"><button type="button" data-sm="r" aria-label="${L("ลดครั้ง", "Fewer reps")}">−</button><button type="button" data-sp="r" aria-label="${L("เพิ่มครั้ง", "More reps")}">+</button></span></div>
-          <div class="tw-tile"><small>${L("พัก/เซ็ต", "REST")}</small><b data-rest>${(() => { try { return fmt(restFor(e)); } catch (_) { return "1:30"; } })()}</b><span class="tw-pm"><button type="button" data-rsm aria-label="${L("ลดเวลาพัก", "Less rest")}">−</button><button type="button" data-rsp aria-label="${L("เพิ่มเวลาพัก", "More rest")}">+</button></span></div></div>
+          <div class="tw-tile"><small>${L("พัก/เซ็ต", "REST")}</small><b data-rest>${(() => { try { return fmt(restFor(e)); } catch (_) { return "1:30"; } })()}</b><span class="tw-pm"><button type="button" data-rsm aria-label="${L("ลดเวลาพัก", "Less rest")}">−</button><button type="button" data-rsp aria-label="${L("เพิ่มเวลาพัก", "More rest")}">+</button></span></div></div>`}
         <div class="tw-icb">${lock ? "" : `<button type="button" data-esw><i>⇄</i>${L("เปลี่ยน", "Change")}</button>`}<button type="button" data-eup${i ? "" : " disabled"}><i>↑</i>${L("ขึ้น", "Up")}</button><button type="button" data-edn${i < list.length - 1 ? "" : " disabled"}><i>↓</i>${L("ลง", "Down")}</button>${lock ? "" : `<button type="button" data-erm><i><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></i>${L("ลบ", "Remove")}</button>`}</div>` : ""}</div>`; };
     const exHtml = () => `<div class="tw-el">${list.map(exRow).join("")}</div>
       <div class="tw-eadd"><button type="button" class="tw-eaddb" data-eadd>+ ${L("เพิ่มท่า", "Add exercise")}</button><button type="button" class="tw-efull" data-efull>${L("แก้โปรแกรมเต็ม", "Full editor")} ›</button></div>`;
@@ -190,8 +197,8 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
             <a class="btn" href="https://www.youtube.com/results?search_query=${encodeURIComponent(name + " how to")}" target="_blank" rel="noopener">▶ ${L("ค้นใน YouTube", "Search YouTube")}</a><button class="btn primary sticky-b" data-gen-close>${t("เข้าใจแล้ว")}</button>`); });
         if (exOpen !== e.id) return;
         const setS = v => { v = Math.max(1, Math.min(10, v)); if (v === +e.s) return; e.s = v; drop(e.id); redraw(); };
-        r.querySelector('[data-sm="s"]').addEventListener("click", () => setS((+e.s || 3) - 1));
-        r.querySelector('[data-sp="s"]').addEventListener("click", () => setS((+e.s || 3) + 1));
+        r.querySelector('[data-sm="s"]')?.addEventListener("click", () => setS((+e.s || 3) - 1));
+        r.querySelector('[data-sp="s"]')?.addEventListener("click", () => setS((+e.s || 3) + 1));
         const setR = v => { v = String(v || "").trim().replace(/(^|[^\d.:])0+(?=\d)/g, "$1"); if (!v || v === String(e.r)) return; e.r = v; redraw(); };
         r.querySelector('[data-sm="r"]').addEventListener("click", () => setR(stepR(e.r || "8", -1)));
         r.querySelector('[data-sp="r"]').addEventListener("click", () => setR(stepR(e.r || "8", 1)));
@@ -200,12 +207,18 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
         ri.addEventListener("keydown", ev => { if (ev.key === "Enter") ri.blur(); });
         // rest per set: the same per-exercise setting as ⏱ in the workout (restCfg, synced), 15 s steps, 0:15–10:00
         const setRest = d => { try { restCfg[e.id] = Math.max(15, Math.min(600, restFor(e) + d)); save("restcfg", restCfg); r.querySelector("[data-rest]").textContent = fmt(restCfg[e.id]); } catch (err) { console.error(err); } };
-        r.querySelector("[data-rsm]").addEventListener("click", () => setRest(-15));
-        r.querySelector("[data-rsp]").addEventListener("click", () => setRest(15));
+        r.querySelector("[data-rsm]")?.addEventListener("click", () => setRest(-15));
+        r.querySelector("[data-rsp]")?.addEventListener("click", () => setRest(15));
+        // training method: straight sets ⇄ Myo-Reps; switching back brings the old sets / reps with it
+        r.querySelectorAll("[data-meth]").forEach(x => x.addEventListener("click", () => { const on = x.dataset.meth === "myo"; if (on === isMyo(e)) return;
+          if (on) { methKeep.set(e, { s: e.s, r: e.r }); e.s = 1; e.r = "9-12"; e.method = "myo_reps"; e.myo = { ...MYO_DEF }; }
+          else { const o = methKeep.get(e) || { s: 3, r: "8-12" }; e.s = o.s; e.r = o.r; delete e.method; delete e.myo; } drop(e.id); redraw(); }));
+        const setM = (k, step, lo, hi) => r.querySelectorAll(`[data-m${k}]`).forEach(x => x.addEventListener("click", () => { const c = myoCfg(e), v = Math.max(lo, Math.min(hi, c[k] + step * +x.dataset["m" + k])); if (v === c[k]) return; e.myo = { ...c, [k]: v }; redraw(); }));
+        setM("first", 5, 10, 180); setM("reps", 1, 1, 10); setM("max", 1, 1, 8); setM("rest", 5, 5, 120);
         const mv = d => { list.splice(i + d, 0, list.splice(i, 1)[0]); redraw(); };
         r.querySelector("[data-eup]").addEventListener("click", () => mv(-1));
         r.querySelector("[data-edn]").addEventListener("click", () => mv(1));
-        r.querySelector("[data-esw]")?.addEventListener("click", () => pick(x => { keepNames(e.id, e.n); const n = { ...libPick(x), s: e.s, r: e.r }; if (e.main) n.main = 1; list[i] = n; drop(e.id); exOpen = n.id; }, e));
+        r.querySelector("[data-esw]")?.addEventListener("click", () => pick(x => { keepNames(e.id, e.n); const n = { ...libPick(x), ...planOf(e) }; if (e.main) n.main = 1; list[i] = n; drop(e.id); exOpen = n.id; }, e));
         r.querySelector("[data-erm]")?.addEventListener("click", async () => {
           if (list.length < 2) { toast(L("โปรแกรมต้องมีอย่างน้อย 1 ท่า", "A program needs at least 1 exercise")); return; }
           if (!await cfm(`${L("ลบท่า", "Remove")}?<br>${esc(exN({ id: e.id, n: e.n }))}`, "", L("ลบท่า", "Remove"), 1)) return;
@@ -285,7 +298,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       const head = `<div class="tw-hdh"><span><b>${esc(dFmt(hs.sel, { weekday: "short", day: "numeric", month: "short" }))}</b>${where ? ` · ${esc(where)}` : ""}${others ? ` · ${esc(others)}` : ""}</span><span>${ago === 0 ? L("วันนี้", "today") : ago === 1 ? L("เมื่อวาน", "yesterday") : `${ago} ${L("วันก่อน", "days ago")}`}</span></div>`;
       const seen = new Set(), nd = `— ${L("ไม่ได้เล่นวันนั้น", "not done that day")}`;
       const rows = list.map(e => { const u = uOf(e.id); let hit = null; for (const l of dl) { hit = setsIn(l, e.id); if (hit) { seen.add(hit[0]); break; } }
-        return table(exN({ id: e.id, n: e.n }), `${twPad(e.s || 3)}×${twPad(e.r || "8-12")}`, hit ? hit[1].map(q => setRow(q, u)) : [], (u || "kg").toUpperCase(), nd).replace('<div class="tw-tb">', `<div class="tw-tb" data-twbf="${esc(e.id)}" role="button" tabindex="0">`); });
+        return table(exN({ id: e.id, n: e.n }), isMyo(e) ? planTxt(e) : `${twPad(e.s || 3)}×${twPad(e.r || "8-12")}`, hit ? hit[1].map(q => setRow(q, u)) : [], (u || "kg").toUpperCase(), nd).replace('<div class="tw-tb">', `<div class="tw-tb" data-twbf="${esc(e.id)}" role="button" tabindex="0">`); });
       if (ml) Object.keys(ml.ex).filter(id => !seen.has(id) && ml.ex[id].length).forEach(id => { const u = uOf(id); let nm = id; try { nm = exName(id, ml); } catch (e) {}
         rows.push(table(nm, "", ml.ex[id].map(q => setRow(q, u)), (u || "kg").toUpperCase())); });   // done that day but no longer in the program
       return `${strip}${head}<div class="tw-tbs">${rows.join("")}</div>`; };
@@ -399,7 +412,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     const sub = k => { const P = PROGS[k]; if (!P) return ""; return isCardio(P) ? L("คาร์ดิโอ", "Cardio") : `${nU(P.ex.length, "ท่า")} · ~${estMin(P)} ${t("นาที")}`; };
     const subD = k => [detail(PROGS[k] && PROGS[k].name), sub(k)].filter(Boolean).join(" · ");
     const exList = k => { const P = PROGS[k]; if (!P || isCardio(P)) return ""; const ex = P.ex || [];   // always the whole list (no fold button, 2026-12-06)
-      return `<div class="tw-ex"><p class="tw-exh"><span>${L("เซ็ต", "SET")}</span><span>${L("ครั้ง", "REPS")}</span><span>${L("พัก", "REST")}</span><span>${L("ท่า", "EXERCISE")}</span></p>${ex.map(e => `<div><span class="tw-xs">${esc(twPad(e.s || 3))}</span><span class="tw-xs">${esc(twPad(e.r || "8-12"))}</span><span class="tw-xs">${restMS(e)}</span><span>${esc(exN(e))}</span></div>`).join("")}</div>`; };
+      return `<div class="tw-ex"><p class="tw-exh"><span>${L("เซ็ต", "SET")}</span><span>${L("ครั้ง", "REPS")}</span><span>${L("พัก", "REST")}</span><span>${L("ท่า", "EXERCISE")}</span></p>${ex.map(e => `<div><span class="tw-xs">${esc(twPad(e.s || 3))}</span><span class="tw-xs">${esc(twPad(e.r || "8-12"))}</span><span class="tw-xs">${isMyo(e) ? fmt(myoCfg(e).first) : restMS(e)}</span><span>${esc(exN(e))}${isMyo(e) ? ` <i class="myo-tag">MYO</i>` : ""}</span></div>`).join("")}</div>`; };
     const ipTxt = () => { const sets = Object.values((draft && draft.ex) || {}).flat(); return `${L("กำลังเล่น", "In progress")} · ${sets.filter(x => x && x.ok).length}/${sets.length} ${t("เซ็ต")}`; };
     const when = ds => { const n = Math.round((new Date(today + "T12:00:00") - new Date(ds + "T12:00:00")) / 864e5);
       return n === 0 ? L("วันนี้", "today") : n < 7 ? dayName(ds) : new Date(ds + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short" }); };

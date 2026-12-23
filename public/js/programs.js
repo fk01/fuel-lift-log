@@ -81,7 +81,7 @@ function renderProgs(){
     b.classList.add("row-card");b.innerHTML=`<span class="row-ic">${licon("dumbbell")}</span><span class="row-tx"><span class="pc-top"><b>${esc(p.name)}</b>${k===selProg()?`<span class="pill p-cyan">${t("วันนี้")}</span>`:""}</span>
       <small>${nU(p.ex.length,"ท่า")} · ${esc(groups)}</small>
       <small class="pc-when">${t("เล่นล่าสุด:")} ${last?thDate(last.date,{day:"numeric",month:"short"}):t("ยังไม่เคย")}</small></span><span class="pc-act"><span class="btn pc-go" role="button" tabindex="0" data-go>▶ ${t("เริ่ม")}</span><span class="pc-more" role="button" tabindex="0" aria-label="${t("แก้โปรแกรม")} ${esc(p.name)}">•••</span></span>
-      <ul class="prog-ex"${open?"":" hidden"}>${p.ex.map((e,n)=>`<li><b class="no">${n+1}</b><em class="nm">${e.z} ${esc(e.n)}</em><span class="ss">${e.s}×${e.r}</span><i class="mg">${groupName(groupOf(e))}</i></li>`).join("")}</ul>`;
+      <ul class="prog-ex"${open?"":" hidden"}>${p.ex.map((e,n)=>`<li><b class="no">${n+1}</b><em class="nm">${e.z} ${esc(e.n)}</em><span class="ss">${esc(planTxt(e))}</span><i class="mg">${groupName(groupOf(e))}</i></li>`).join("")}</ul>`;
     b.addEventListener("click",ev=>{if(ev.target.closest("[data-go]")){if(picked)return;try{chooseProg(k)}catch(e){}if(cur!==k)draft.ex={};cur=k;draft.prog=k;chosen=true;document.getElementById("start-w").click();return}if(ev.target.closest(".pc-more")){pmOnly=k;pmFromList=false;renderPM();document.getElementById("pm-modal").hidden=false;return}
       if(!picked){openSheet(k);return}
       if(!picked){if(chosen&&cur===k){chosen=false;renderGym();return}if(cur!==k){draft.ex={}}cur=k;draft.prog=k;chosen=true;save("gymdraft",draft);renderGym();setTimeout(()=>document.getElementById("start-row").scrollIntoView({behavior:smoothB(),block:"center"}),50);return}
@@ -99,13 +99,13 @@ let sheetK=null;
 // sets per muscle group (biggest first) and a duration estimate
 function groupSets(p){const m={};p.ex.forEach(e=>{const g=groupOf(e);m[g]=(m[g]||0)+e.s});return Object.entries(m).sort((a,b)=>b[1]-a[1])}
 // duration: per exercise, each set ≈ 40 s of work, the rest between sets (none after the last), ~1 min to set up / move on; nearest 5 min
-function estMin(p){const sec=((p&&p.ex)||[]).reduce((a,e)=>{const s=Math.max(1,+e.s||3);let r=90;try{r=+restFor(e)||0}catch(_){}return a+s*40+(s-1)*r+60},0);return sec?Math.max(5,Math.round(sec/60/5)*5):0}
+function estMin(p){const sec=((p&&p.ex)||[]).reduce((a,e)=>{if(isMyo(e)){const c=myoCfg(e);return a+40+c.first+c.max*(c.reps*3+c.rest)+60}const s=Math.max(1,+e.s||3);let r=90;try{r=+restFor(e)||0}catch(_){}return a+s*40+(s-1)*r+60},0);return sec?Math.max(5,Math.round(sec/60/5)*5):0}
 function openSheet(k){const p=PROGS[k];if(!p)return;sheetK=k;const last=[...logs].reverse().find(l=>l.prog===k);
   document.getElementById("sheet-body").innerHTML=`<div class="sheet-h"><b>${esc(p.name)}</b><small>${esc(t(p.sub||""))}</small>
     <small>${nU(p.ex.length,"ท่า")} · ~${estMin(p)} ${t("นาที")} · ${last?t("ล่าสุด")+" "+thDate(last.date,{day:"numeric",month:"short"}):t("ยังไม่เคยเล่น")}</small></div>
     <div class="sheet-body-fig">${bodySVG(...musUnion(p.ex),180)}</div>
     <div class="mgsum">${groupSets(p).map(([g,n])=>`<span><b>${n}</b> ${t("เซ็ต")}<small>${groupName(g)}</small></span>`).join("")}</div>
-    <div class="sx">${p.ex.map(e=>{const gif=gifOf(e);return `<div class="sx-row"><span class="sx-mini">${bodySVG(...musOf(e),44)}</span><span style="flex:1;min-width:0"><b>${esc(e.n)}</b>${e.swap?` <i class="swap-tag">${t("แปลงแล้ว")}</i>`:""}<small>${nU(e.s,"เซ็ต")} × ${esc(e.r)} · ${groupName(groupOf(e))}</small></span>${howBtn(e)}</div>`}).join("")}</div>`;
+    <div class="sx">${p.ex.map(e=>{const gif=gifOf(e);return `<div class="sx-row"><span class="sx-mini">${bodySVG(...musOf(e),44)}</span><span style="flex:1;min-width:0"><b>${esc(e.n)}</b>${e.swap?` <i class="swap-tag">${t("แปลงแล้ว")}</i>`:""}<small>${isMyo(e)?esc(planTxt(e)):`${nU(e.s,"เซ็ต")} × ${esc(e.r)}`} · ${groupName(groupOf(e))}</small></span>${howBtn(e)}</div>`}).join("")}</div>`;
   const m=document.getElementById("prog-sheet");m.hidden=false;m.querySelector(".sheet-in").style.transform="";m.querySelector(".sheet-in").scrollTop=0}
 function closeSheet(){document.getElementById("prog-sheet").hidden=true;sheetK=null}
 document.getElementById("prog-sheet").addEventListener("click",ev=>{if(ev.target.id==="prog-sheet")closeSheet()});

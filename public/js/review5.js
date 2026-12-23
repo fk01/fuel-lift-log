@@ -26,7 +26,8 @@
     const hit = up.length > 0 && up.some(s => +s.kg > 0) && up.every(s => +s.reps >= UP_REPS);
     const best = hasHist(e.id) ? bestBefore(e.id, -1) : 0;
     let h = "";
-    if (hit) {
+    if (isMyo(e)) h += typeof myoCard === "function" ? myoCard(e, last, u) : "";   // Myo-Reps has its own progression rule (myo.js)
+    else if (hit) {
       const top = Math.max(...up.map(s => +s.kg || 0)), tgt = roundTo(toDisp(top, u) + step(u), step(u));
       const rows = (draft.ex || {})[e.id] || [], left = rows.filter(r => !r.ok), set = !left.length || left.every(r => +toDisp(r.kg, u) >= tgt);
       h += set ? (left.length ? `<span class="r5-up on">✓ ${t("วันนี้")} ${tgt} ${esc(u)}</span>` : "")

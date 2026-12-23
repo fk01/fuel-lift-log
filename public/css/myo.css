@@ -1,0 +1,68 @@
+/* myo — Myo-Reps: method tag + switch, the guided set sheet (first set → rest → mini-sets → result) */
+.myo-tag{display:inline-block;padding:0 4px;border-radius:4px;background:rgb(var(--c-accent-rgb)/.16);color:var(--c-accent)!important;font:700 12px/20px var(--f-num)!important;font-style:normal!important;vertical-align:baseline;white-space:nowrap}
+html body #gen-body .myo-seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:8px 0;padding:4px;border-radius:999px;background:rgb(var(--c-fg-rgb)/.08)}
+html body #gen-body .myo-seg button{min-height:44px;margin:0;padding:0 8px;border:0;border-radius:999px;background:none;color:rgb(var(--c-fg-rgb)/.8);font:inherit;font-size:14px;cursor:pointer}
+html body #gen-body .myo-seg button[aria-pressed=true]{background:var(--c-fg);color:var(--c-black);font-weight:700}
+html body #gen-body .tw-tiles.myo-t1{grid-template-columns:1fr 1fr}
+html body #gen-body .tw-tiles.myo-t1+.tw-tiles{margin-top:8px}
+html body #gen-body .tw-cr:has(.myo-seg) .tw-tile small{letter-spacing:0;font-family:var(--f-body)}
+html body #gen-body .tw-cr:has(.myo-seg) .tw-pm button{min-height:44px}
+/* progress strip */
+#gen-body .myo-track{list-style:none;display:grid;grid-template-columns:1.6fr repeat(var(--n),1fr);gap:4px;margin:0;padding:0}
+#gen-body .myo-track li{display:grid;justify-items:center;gap:0;padding:8px 0;border-radius:8px;background:rgb(var(--c-fg-rgb)/.06);color:rgb(var(--c-fg-rgb)/.75)}
+#gen-body .myo-track small{font-size:12px;line-height:16px;white-space:nowrap}
+#gen-body .myo-track b{font:700 21px/28px var(--f-num)}
+#gen-body .myo-track .ok b{color:var(--c-green)}
+#gen-body .myo-track .low b{color:var(--c-orange)}
+#gen-body .myo-track .now{outline:2px solid var(--c-accent);outline-offset:-2px;color:var(--c-white)}
+/* one big number per step */
+#gen-body .myo-cd{display:grid;justify-items:center;gap:4px;padding:16px 0 8px;text-align:center}
+#gen-body .myo-cd small{font-size:17px;line-height:24px;color:rgb(var(--c-fg-rgb)/.8)}
+#gen-body .myo-cd b{font:700 112px/112px var(--f-num);color:var(--c-white);font-variant-numeric:tabular-nums}
+#gen-body .myo-cd span{font-size:17px;line-height:24px;color:rgb(var(--c-fg-rgb)/.8)}
+#gen-body .myo-bar{width:100%;height:8px;margin-top:8px;border-radius:999px;background:rgb(var(--c-fg-rgb)/.14);overflow:hidden}
+#gen-body .myo-bar i{display:block;height:100%;border-radius:999px;background:var(--c-cyan);transform-origin:left}
+#gen-body .myo-next{margin:0;text-align:center;font-size:17px;line-height:24px;color:rgb(var(--c-fg-rgb)/.85)}
+#gen-body .myo-next b{color:var(--c-white)}
+#gen-body .myo-note{margin:0;font-size:14px;line-height:22px;text-align:center;color:rgb(var(--c-fg-rgb)/.8)}
+html body #gen-body .myo .myo-go{width:100%;min-height:56px!important;margin:0;font-size:17px}
+html body #gen-body .myo .myo-big{min-height:88px!important;font-size:21px!important;font-weight:700}
+#gen-body .myo-less{display:grid;grid-template-columns:auto repeat(var(--n),1fr);gap:8px;align-items:center}
+#gen-body .myo-less span{padding-right:8px;font-size:14px;color:rgb(var(--c-fg-rgb)/.8)}
+#gen-body .myo-less button,#gen-body .myo-why button{min-height:56px;margin:0;padding:0 8px;border:0;border-radius:12px;background:rgb(var(--c-fg-rgb)/.12);color:var(--c-fg);font:700 21px var(--f-num);cursor:pointer}
+#gen-body .myo-why{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+#gen-body .myo-why button{min-height:48px;font:400 14px var(--f-body)}
+#gen-body .myo-why [data-stop]{background:rgb(var(--c-orange-rgb)/.18);color:var(--c-white)}
+#gen-body .myo-foot{display:flex;justify-content:space-between}
+#gen-body .myo-foot button,#gen-body .myo-lnk{min-height:44px;margin:0;padding:0 8px;border:0;background:none;color:rgb(var(--c-fg-rgb)/.8);font:inherit;font-size:14px;cursor:pointer}
+#gen-body .myo-lnk{text-decoration:underline;text-underline-offset:4px}
+/* result */
+#gen-body .myo-tb{width:100%;border-collapse:collapse;font-size:14px}
+#gen-body .myo-tb th,#gen-body .myo-tb td{padding:0;height:44px;border-bottom:1px solid rgb(var(--c-fg-rgb)/.12);text-align:left;font-weight:400;color:var(--c-fg)}
+#gen-body .myo-tb thead th{height:32px;font-size:12px;color:rgb(var(--c-fg-rgb)/.75)}
+#gen-body .myo-tb .tg{font-family:var(--f-num);color:rgb(var(--c-fg-rgb)/.75)}
+#gen-body .myo-tb thead th:nth-child(3){text-align:center}
+#gen-body .myo-st{display:grid;grid-template-columns:44px 40px 44px;justify-content:center;align-items:center}
+#gen-body .myo-st b{grid-column:2;font:700 21px var(--f-num);text-align:center}
+#gen-body .myo-st button{width:44px;height:44px;margin:0;padding:0;border:0;background:none;color:rgb(var(--c-fg-rgb)/.85);font-size:21px;cursor:pointer}
+#gen-body .myo-st button:disabled{opacity:.3}
+#gen-body .myo-tb .myo-sx{width:72px;text-align:right;color:var(--c-green)}
+#gen-body .myo-tb .myo-sx svg{display:inline-block;vertical-align:middle}
+#gen-body .myo-tb .low{color:var(--c-orange)}
+#gen-body .myo-tb .mut{color:rgb(var(--c-fg-rgb)/.6)}
+#gen-body .myo-tb .off th,#gen-body .myo-tb .off td{color:rgb(var(--c-fg-rgb)/.6)}
+#gen-body .myo-vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#gen-body .myo-sum{display:grid;grid-template-columns:repeat(3,1fr);text-align:center}
+#gen-body .myo-sum span{display:grid}
+#gen-body .myo-sum b{font:700 28px/32px var(--f-num);color:var(--c-white)}
+#gen-body .myo-sum small{font-size:12px;line-height:20px;color:rgb(var(--c-fg-rgb)/.75)}
+#gen-body .myo-adv{display:grid;gap:4px;padding:12px 16px;border-radius:12px;background:rgb(var(--c-fg-rgb)/.08)}
+#gen-body .myo-adv b{font-size:17px;line-height:24px;color:var(--c-white)}
+#gen-body .myo-adv span{font-size:14px;line-height:22px;color:rgb(var(--c-fg-rgb)/.8)}
+#gen-body .myo-adv.up{background:rgb(var(--c-green-rgb)/.12)}
+#gen-body .myo-adv.down,#gen-body .myo-adv.stop{background:rgb(var(--c-orange-rgb)/.16)}
+html body #v-gym .ex .myo-live{display:block;width:100%;min-height:44px;margin:8px 0 0;padding:0 12px;border:0;border-radius:12px;background:rgb(var(--c-accent-rgb)/.14);color:var(--c-accent);font:inherit;font-size:14px;text-align:left;cursor:pointer}
+#gen-body .myo button:focus-visible,#gen-body .myo-seg button:focus-visible{outline:2px solid var(--c-accent);outline-offset:2px}
+html body #gen-body .myo #myo-skip{background:rgb(var(--c-fg-rgb)/.14)!important;color:var(--c-white)!important}
+/* one Myo-Reps set per exercise: no add / remove set on its card */
+html:root body #v-gym#v-gym .ex.myo-card .ls-bar,html:root body #v-gym#v-gym .ex.myo-card .ls-add,html:root body #v-gym#v-gym .ex.myo-card .ls-delx{display:none!important}

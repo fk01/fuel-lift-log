@@ -20,7 +20,7 @@ function wire(){box.querySelectorAll(":scope>.ex").forEach(card=>{
     const del=card.querySelector(`.ls-del[aria-label$=" ${i+1}"]`)||[...card.querySelectorAll(".ls-del")][i];if(!del)return;
     const c=document.createElement("button");c.type="button";c.className="rps-cap";c.setAttribute("data-layout-ignore","");
     const w=miniKgOk(r)?r.miniKg:null,u=e.u||"kg";
-    c.innerHTML=`${bolt}<span>Rest-pause · ${w?esc(r.mini.map((x,k)=>`${toDisp(w[k],u)}×${x}`).join(" + ")):r.mini.join("+")}</span>`;c.addEventListener("click",()=>open(card,e,i,r.mini));del.after(c)})})}
+    c.innerHTML=`${bolt}<span>${r.myo?"Myo-Reps":"Rest-pause"} · ${w?esc(r.mini.map((x,k)=>`${toDisp(w[k],u)}×${x}`).join(" + ")):r.mini.join("+")}</span>`;c.addEventListener("click",()=>open(card,e,i,r.mini));del.after(c)})})}
 const mo=new MutationObserver(()=>{mo.disconnect();try{wire()}finally{mo.observe(box,{childList:true,subtree:true})}});
 mo.observe(box,{childList:true,subtree:true});wire();
 box.addEventListener("input",()=>{mo.disconnect();try{wire()}finally{mo.observe(box,{childList:true,subtree:true})}});   // typing a new total hides a stale caption
@@ -85,7 +85,7 @@ function render(){const body=document.getElementById("gen-body");if(!body||!st)r
     if(isBlankWorkoutWeight(st.kg)&&(st.askKg||String(st.kg)!==String(st.kg0)&&(draft.fromHist||!allowsBlankWorkoutWeight(e)))){toast(t("ใส่น้ำหนักก่อนติ๊ก"));openPad(kgIn);return}   // weight cleared ON the sheet: same rule as the tick, ask here instead of after the sheet closed (an untouched blank keeps the tick's own rule, e.g. imported History rows)
     commit(g,ix.map(k=>st.K[k]===""||st.K[k]==null?st.kg:st.K[k]))});
   body.querySelector("#rps-clear")?.addEventListener("click",()=>{clearTimeout(clk);clk=0;const {card,e,i}=st,ok=card.isConnected?card.querySelector(`#ok-${CSS.escape(e.id)}-${i}`):null;st=null;closeGen();const row=rowsOf(e)[i];if(row){delete row.mini;delete row.miniKg;delete row.rir}if(ok&&ok.checked)ok.click()})}
-function commit(rounds,kgs){clearTimeout(clk);clk=0;const {e,i,rir}=st,kgv=kgs&&kgs.length?kgs[0]:st.kg,u=e.u||"kg",id=CSS.escape(e.id),tot=sum(rounds);
+function commit(rounds,kgs,myo){clearTimeout(clk);clk=0;const {e,i,rir}=st,kgv=kgs&&kgs.length?kgs[0]:st.kg,u=e.u||"kg",id=CSS.escape(e.id),tot=sum(rounds);
   const card=[...box.querySelectorAll(":scope>.ex")][sessEx().indexOf(e)];   // re-query: the card may have been re-rendered while the sheet was open
   const rp=card?.querySelector(`#rp-${id}-${i}`),ok=card?.querySelector(`#ok-${id}-${i}`),row=rowsOf(e)[i];st=null;closeGen();
   if(!rp||!ok||!row){toast(t("ไม่พบเซ็ตนี้ ลองใหม่"));return}
@@ -93,6 +93,7 @@ function commit(rounds,kgs){clearTimeout(clk);clk=0;const {e,i,rir}=st,kgv=kgs&&
   const was=ok.checked;rp.value=String(tot);rp.dispatchEvent(new Event("input",{bubbles:true}));
   if(rounds.length>1)row.mini=rounds.slice();else delete row.mini;   // after the input event: a typed total clears mini
   if(rounds.length>1&&kgs&&kgs.some(v=>String(v)!==String(kgs[0])))row.miniKg=kgs.map(v=>String(v===""?kgs[0]:v)===String(kgs[0])?+row.kg:fromDisp(String(v),u));else delete row.miniKg;   // weights per round only when they differ; round-1 weight = row.kg itself (a lb box keeps the stored kg, so miniKgOk holds)
+  if(myo)row.myo=myo;else delete row.myo;   // Myo-Reps result: targets + why it ended (myo.js)
   if(typeof r5Commit==="function")r5Commit(e,i,row,rir);   // optional RIR + "new best" note (review5.js)
   if(!was)ok.click();   // the app's own tick → rest timer, fold, hero
   else{save("gymdraft",draft);renderEx();try{updWoBar();renderHero()}catch(_){}}
@@ -118,4 +119,7 @@ function open(card,e,i,prefill){const r=rowsOf(e)[i];if(!r)return;
   st.askKg=ask;
   openGen(t("บันทึกเซ็ต_t"),"",()=>{render();startClock()})}   // no keypad on open (user 2026-12-17: it popped up before they could see the sheet); a blank weight is asked for when Save is tapped
 window.openRestPause=open;
+// myo.js runs its own sheet but starts from the same weight rule and saves through the same path (tick, rest timer, new best)
+window.rpsStartKg=(card,e,i)=>{const ask=ensureKg(card,e,i)==="ask",kb=card.querySelector(`#kg-${CSS.escape(e.id)}-${i}`);return{ask,kg:kb?kb.value:toDisp(rowsOf(e)[i].kg,e.u||"kg")}};
+window.rpsCommit=(e,i,rounds,kg,myo)=>{const r=rowsOf(e)[i]||{};st={e,i,kg,rir:r.rir!=null&&r.rir!==""?+r.rir:null};commit(rounds,rounds.map(()=>kg),myo)};
 })();

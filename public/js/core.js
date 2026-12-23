@@ -9,6 +9,21 @@ function miniKgOk(s){const m=s&&s.mini,w=s&&s.miniKg;return Array.isArray(m)&&m.
 function setVol(s){return !s?0:miniKgOk(s)?s.mini.reduce((a,r,k)=>a+(+s.miniKg[k]||0)*(+r||0),0):(+s.kg||0)*(+s.reps||0)}
 // a logged set as text in unit u: "80×6", "80×8+4+3+2" (rest-pause rounds) or "80×5+75×3" (rounds with their own weight)
 function setTxt(s,u){return miniKgOk(s)&&s.miniKg.some(w=>+w!==+s.miniKg[0])?s.mini.map((r,k)=>`${toDisp(s.miniKg[k],u)}×${r}`).join("+"):`${toDisp(s.kg,u)}×${repTxt(s)}`}
+// Training method of a program exercise. No `method` (every program made before Myo-Reps) = straight sets.
+// Myo-Reps: {method:"myo_reps", s:1, r:"9-12", myo:{first,reps,max,rest}} = one activation set of r reps, `first` s rest, then up to `max` mini-sets of `reps` reps with `rest` s between them.
+const MYO_DEF={first:40,reps:3,max:5,rest:20};
+const isMyo=e=>!!e&&e.method==="myo_reps";
+function myoCfg(e){const m=(e&&e.myo)||{},n=(k,lo,hi)=>{const v=Math.round(+m[k]);return v>=lo&&v<=hi?v:MYO_DEF[k]};return{first:n("first",5,300),reps:n("reps",1,20),max:n("max",1,10),rest:n("rest",5,300)}}
+// sets, reps and method to carry over when an exercise is copied or swapped
+const planOf=e=>({s:e.s,r:e.r,...(isMyo(e)?{method:"myo_reps",myo:myoCfg(e)}:{})});
+// the reps part of "3×8-12"; Myo-Reps reads "9-12 + 3×5"
+function repsTxt(e){const r=String((e&&e.r)||"8-12");if(!isMyo(e))return r;const c=myoCfg(e);return `${r.replace("-","–")} + ${c.reps}×${c.max}`}
+const planTxt=e=>isMyo(e)?`MYO ${repsTxt(e)}`:`${+e.s||3}×${repsTxt(e)}`;
+// Myo-Reps from imported data: {method:"myo_reps", reps:"9-12", rest_sec, myo_config} or the text form reps:"MYO 9-12 + 3x5". null = straight sets
+function readMyo(x){const txt=String((x&&x.reps)??"").trim(),m=/^myo(?:[\s-]*reps?)?\s*(\d+(?:\s*[-–]\s*\d+)?)?\s*(?:\+\s*(\d+)\s*[x×]\s*(\d+))?$/i.exec(txt);
+  if(!m&&!/^myo/i.test(String((x&&x.method)||"")))return null;
+  const c=(x&&x.myo_config)||{},r=((m?m[1]:/^\d+(\s*[-–]\s*\d+)?$/.test(txt)?txt:"")||"9-12").replace(/\s*[-–]\s*/,"-");
+  return{r,myo:myoCfg({myo:{first:x.rest_sec,reps:c.mini_set_reps??(m&&m[2]),max:c.max_mini_sets??(m&&m[3]),rest:c.mini_rest_sec}})}}
 function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
 // progsRev: when programs / exercise library were last edited on this device; the server keeps whichever copy is newer
 let progsRev=(()=>{try{return +localStorage.getItem("progsrev")||0}catch(e){return 0}})();

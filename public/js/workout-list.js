@@ -49,7 +49,7 @@
       row.setAttribute("role", "button"); row.tabIndex = 0;
       row.innerHTML = `<span class="wl-n">${d ? "✓ " : ""}${esc(e.n)}</span>` +
         (d ? `<span class="wl-s">${esc(summary(e))}</span>`
-           : `<span class="wl-r">${canReplace() && (hist() || !ticked(e)) ? `<button type="button" class="wl-sw" aria-label="${L("เปลี่ยนท่า", "Replace")} ${esc(e.n)}">⇄</button>` : ""}<span class="wl-s">${e.s} ${L("เซ็ต", "sets")} ›</span></span>`);
+           : `<span class="wl-r">${canReplace() && (hist() || !ticked(e)) ? `<button type="button" class="wl-sw" aria-label="${L("เปลี่ยนท่า", "Replace")} ${esc(e.n)}">⇄</button>` : ""}<span class="wl-s">${isMyo(e) ? "MYO" : `${e.s} ${L("เซ็ต", "sets")}`} ›</span></span>`);
       row.addEventListener("click", ev => { if (ev.target.closest(".wl-sw")) { ev.stopPropagation(); openReplace(e); return; } goEx(i); });
       row.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); goEx(i); } });
       c.prepend(row);
@@ -171,7 +171,7 @@
     const prevRaw = JSON.stringify(draft);
     const orig = origOf(e) || e.id;
     if (hist()) {   // editing a past workout: fix the exercise in this log; its sets move to the new exercise
-      const nx = { ...libPick(x), s: e.s, r: e.r };
+      const nx = { ...libPick(x), ...planOf(e) };
       const list = draft.historyExercises.some(p => p.id === e.id) ? draft.historyExercises : (draft.extra || []);
       const i = list.findIndex(p => p.id === e.id); if (i < 0) return;
       list[i] = nx;
@@ -184,11 +184,11 @@
       if (first !== x.n) draft.histSwap[x.id] = first;
     } else if (!(PROGS[cur].ex || []).some(p => p.id === orig)) {   // an added (extra) exercise: replace it in place
       const i = (draft.extra || []).findIndex(p => p.id === e.id);
-      if (i >= 0) draft.extra[i] = { ...libPick(x), s: e.s, r: e.r };
+      if (i >= 0) draft.extra[i] = { ...libPick(x), ...planOf(e) };
     } else {
       if (!draft.swap || draft.swap.prog !== cur) draft.swap = { prog: cur, map: {} };
       if (x.id === orig) delete draft.swap.map[orig];           // swapped back to the program's own exercise
-      else draft.swap.map[orig] = { ...libPick(x), s: e.s, r: e.r, ...(e.main ? { main: 1 } : {}) };
+      else draft.swap.map[orig] = { ...libPick(x), ...planOf(e), ...(e.main ? { main: 1 } : {}) };
     }
     if (!hist() && draft.ex && !ticked(e)) delete draft.ex[e.id];
     closeGen();
