@@ -1,8 +1,15 @@
-# WORKFLOW-RELEASE v3.6 — read before a change to the running app, except S without a visible UI change
+# WORKFLOW-RELEASE v3.7 — read before a change to the running app, except S without a visible UI change
 
 Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
 
-- Test site — a change to the running app is tried there before merge; S without a visible UI change may skip it.
+- Does this project need a test site? The agent decides, not the user, and writes one line in Project facts: `Test site: needed — <why> (<date>)` or `Test site: not needed yet — <why> (<date>)`.
+  - Needed when any one is true: (a) someone other than the user uses the production app; (b) production holds data that cannot simply be made again (bookings, orders, members, other people's records, the user's own long-term log); (c) the app sends real messages or takes real payments.
+  - None is true → not needed yet: check locally, then on the branch preview. No second database, and no switch is required.
+  - No database and no file storage → never needed; the branch preview is enough.
+  - Look for evidence first: sign-up or several accounts, tables, mail/chat/payment code, platform config. Production data is only counted, never read out. Still unclear whether other people use it → ask that one question; until answered write "undecided" and treat it as needed.
+  - Decide again when a trigger appears: before the app opens to other people, and before the first change that adds sign-up, payment or messages to real people. The line changes in the same PR; tell the user in one line.
+  - A switch does not replace a test site: the switch hides a feature on production, the test site is where it is tried with other data. New features behind a switch need somewhere to be tried switched on.
+- Test site (when needed) — a change to the running app is tried there before merge; S without a visible UI change may skip it.
   - Apart from production: own URL, own database, own file storage, own secrets. Customers and orders are made up, never a copy of real ones; public data (products, prices, photos) may be copied. It cannot send mail or messages to real people or take real payments. Closed to outsiders and hidden from search engines; the agent has its own way in (test login, test keys for bot checks), kept out of the repo. Never one URL that switches between the real and the test database.
   - A branch preview counts only when it meets all of this; a platform's preview often runs on production data. Check the platform config before the user is asked to try it:
     - Cloudflare Workers: a Version URL (`wrangler versions upload`, the older "preview URL") uses the production resources. Use Worker Previews (`wrangler preview`, Wrangler 4.135.0 or later) with a `previews` block that binds D1, KV and R2 to separate resources; a service binding always calls a deployed Worker, so point it at a non-production one.
@@ -10,7 +17,7 @@ Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
   - The URL goes in the Preview line of Project facts, with "own data: yes/no".
   - Free plan only: check the platform's limits and tell the user the cost before creating it; anything that can bill → ask first.
   - A migration runs on the test database first, then on production (restore point below).
-  - None yet → ask once whether to set one up, as its own task. Until then: try it locally with made-up data, release new features switched off, and write "not tried on a test site" in the report. Never use production data to try things out.
+  - Needed but not there yet → tell the user why and what it costs, and ask once whether to set one up, as its own task. Until then: try it locally with made-up data, release new features switched off, and write "not tried on a test site" in the report. Never use production data to try things out.
 - Safe release — update during the day without closing the system. Scale it to the change:
   - Every release: know the way back before merge (which version, by which step). A plain revert is enough for S and for repos with no real users yet; no extra work or PR text needed.
   - New user-facing feature, or risky change (tier L, or any risk touchpoint in core §2) that real users will meet: add one `Release:` line to the PR: who tries it on the test site before it opens · what is watched after · the way back. Use both, each for its own job; one that does not fit → say which and why in the `Release:` line:
