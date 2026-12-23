@@ -9,7 +9,9 @@
   st.textContent = `
 #test-strip{position:fixed;top:0;left:0;right:0;z-index:1;box-sizing:border-box;height:calc(24px + env(safe-area-inset-top,0px));padding-top:env(safe-area-inset-top,0px);background:#F5B301;color:#1D1D1F;font:600 12px/24px "IBM Plex Sans Thai",system-ui,sans-serif;text-align:center}
 html body{position:fixed;inset:24px 0 0;height:auto;transform:translateZ(0);--app-h:calc(100dvh - 24px)}
-html body .gs-tips{top:-24px}`;   // the first-workout tips are placed in screen coordinates
+html body .gs-tips{top:-24px}
+html:root body #pm-modal#pm-modal#pm-modal>.modal-in{max-height:calc(100dvh - 24px - max(40px, env(safe-area-inset-top,0px) + 8px))!important}`;
+  // .gs-tips: the first-workout tips are placed in screen coordinates. #pm-modal: pm-sheet.css sizes it from the whole screen
   document.head.appendChild(st);
   const bar = document.createElement("div");
   bar.id = "test-strip"; bar.lang = "th"; bar.textContent = "เว็บทดสอบ";

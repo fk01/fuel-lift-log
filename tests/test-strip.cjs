@@ -17,9 +17,11 @@ const H = 24;   // strip height without a notch
   const tc = async (name, fn) => { try { await fn(); console.log("ok", name); } catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n").slice(0, 6).join(" ")); } };
   const page = async (o, fn) => {
     const ctx = await b.newContext({ viewport: o.vp || { width: 390, height: 844 } }), p = await ctx.newPage(), errs = [], loads = [];
+    if (o.notch) await (await ctx.newCDPSession(p)).send("Emulation.setSafeAreaInsetsOverride", { insets: { top: o.notch, bottom: 34 } });
     p.on("pageerror", e => errs.push(e.message)); p.on("request", q => loads.push(new URL(q.url()).pathname));
     await p.route("**/api/**", r => {
       const u = new URL(r.request().url()).pathname, j = v => r.fulfill({ contentType: "application/json", body: JSON.stringify(v) });
+      if (u === "/api/auth/status" && o.down) return r.fulfill({ status: 500, contentType: "application/json", body: "{}" });
       if (u === "/api/auth/status") return j({ me: o.signedOut ? null : { id: "u1", name: "Fk", owner: true }, googleClientId: "", legacy: false, ...(o.test ? { testSite: true } : {}) });
       return j(u === "/api/docs" ? [] : {});
     });
@@ -79,6 +81,21 @@ const H = 24;   // strip height without a notch
 
   await tc("test site: first-workout tips still point at their control", () => page({ test: true }, async p => {
     assert.equal(await p.evaluate(() => { const o = document.createElement("div"); o.className = "gs-tips"; document.body.appendChild(o); return o.getBoundingClientRect().top; }), 0);
+  }));
+
+  await tc("test site: the strip stays when the server stops answering, also after a sign-out wipe", () => { const o = { test: true }; return page(o, async p => {
+    await p.evaluate(() => wipeLocal("u1")); o.down = true; await p.reload(); await p.waitForSelector("#test-strip", { timeout: 8000 }); assert.equal(await p.title(), "[ทดสอบ] WeightGram");
+  }); });
+
+  await tc("real site: server not answering shows no strip", () => page({ down: true }, async p => { assert.equal(await p.locator("#test-strip").count(), 0); }));
+
+  await tc("test site with a notch: strip fills the safe area, header and the tallest program sheet start below it", () => page({ test: true, notch: 59 }, async p => {
+    assert.equal((await box(p, "#test-strip")).bottom, 59 + H);
+    await p.evaluate(() => { location.hash = "home"; }); await p.waitForTimeout(300);
+    assert.equal((await box(p, ".wrap")).top, 59 + H);
+    await p.evaluate(() => { pmOnly = null; renderPM(); document.getElementById("pm-modal").hidden = false; }); await p.waitForTimeout(500);
+    const s = await box(p, "#pm-modal > .modal-in"); assert.ok(s.top >= 59 + H, "sheet top " + s.top); assert.ok(s.bottom >= 843, "sheet bottom " + s.bottom);   // 1px = the window's own border
+    assert.ok(s.height > 700, "long sheet: " + s.height);
   }));
 
   await b.close(); srv.close();

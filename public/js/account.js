@@ -1,15 +1,18 @@
 // account.js — sign in (Google, email + password, Face ID), first-run claim of the old single-user data, account menu, sign out.
 // Classic script: shares globals with the other files in /js (load order is set in index.html; must load before app.js).
 // Local data belongs to one account: localStorage "uid" remembers whose it is; another account on this device starts clean.
-const ACCT_KEEP=["lang","recpal","libView","sttab","hasPasskey"];
+const ACCT_KEEP=["lang","recpal","libView","sttab","hasPasskey","testSite"];
 let ME=null,acctMode="login";
 async function acctStatus(){const r=await fetch("/api/auth/status",{credentials:"same-origin"});if(!r.ok)throw new Error(r.status);return r.json()}
 function wipeLocal(uid){const keep={};ACCT_KEEP.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)keep[k]=v}catch(e){}});
   try{localStorage.clear();Object.entries(keep).forEach(([k,v])=>localStorage.setItem(k,v));if(uid)localStorage.setItem("uid",uid)}catch(e){}}
 const localUid=()=>{try{return localStorage.getItem("uid")}catch(e){return null}};
+// "เว็บทดสอบ" strip: only when the server says this is the test site. Its last answer is remembered, so the strip also shows when the server cannot be reached
+function testStrip(on){try{if(on===undefined)on=localStorage.getItem("testSite")==="1";else if(on)localStorage.setItem("testSite","1");else localStorage.removeItem("testSite")}catch(e){}
+  if(on){const s=document.createElement("script");s.src="/js/test-strip.js?v=1";document.head.appendChild(s)}}
 // startup gate: nothing is synced until we know who is signed in and the local data is theirs
-async function acctBoot(){let st;try{st=await acctStatus()}catch(e){cloudLoad();return}   // offline → keep working locally
-  if(st.testSite){const s=document.createElement("script");s.src="/js/test-strip.js?v=1";document.head.appendChild(s)}
+async function acctBoot(){let st;try{st=await acctStatus()}catch(e){testStrip();cloudLoad();return}   // offline → keep working locally
+  testStrip(!!st.testSite);
   ME=st.me;window.GOOGLE_CLIENT_ID=st.googleClientId;
   if(!ME){showLogin();return}
   const lu=localUid();
