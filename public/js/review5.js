@@ -71,7 +71,7 @@
       if (best > 0 && now > best + 0.05) pr = `<p class="r5-pr">🏆 ${t("สถิติใหม่")} · e1RM ${toDisp(Math.round(now * 10) / 10, u)} ${esc(u)} <span>(${t("เดิม")} ${toDisp(Math.round(best * 10) / 10, u)})</span></p>`;
     }
     ex.innerHTML = pr;   // the "reps left" (RIR) chips were cut (mock tab 75, user); a RIR stored earlier stays on its set
-    let wb = box.querySelector(".r5-wub"); if (!wb) { wb = document.createElement("div"); wb.className = "r5-wub"; box.querySelector(".rps-sub")?.after(wb); }
+    let wb = box.querySelector(".r5-wub"); if (!wb) { wb = document.createElement("div"); wb.className = "r5-wub"; ex.after(wb); }   // below the rounds: it comes and goes with the weight, so it must not push them
     wb.innerHTML = wu;
   };
   window.r5Commit = function (e, i, row, rir) {
