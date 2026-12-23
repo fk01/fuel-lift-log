@@ -76,8 +76,28 @@ const srv = http.createServer((q, r) => {
     await p.click("#rps-add"); assert.equal((await rows(p)).length, 3);
     await p.click('#gen-body [data-x="2"]'); assert.equal((await rows(p)).length, 2, "✕ removes the round");
     r = await rows(p); const sum = r.reduce((a, b) => a + b, 0);
-    assert.equal(await p.textContent("#rps-sum"), String(sum)); assert.match(await p.textContent("#rps-save"), new RegExp(r.join("\\+") + " = " + sum));
+    assert.equal(await p.textContent("#rps-sum"), String(sum)); assert.match(await p.textContent("#rps-save"), new RegExp("· " + sum + " (reps|ครั้ง)"), "Save shows the total only");
     await setRounds(p, [0]); assert.equal(await p.isDisabled("#rps-save"), true, "nothing to save at 0");
+  });
+
+  await tc("nothing jumps (mock tab 88): round 1's − / +, the sheet and Save keep their place when rounds, warm-up or 'same as last time' come and go", async ({ p }) => {
+    const id = await p.evaluate(() => sessEx()[0].id);
+    await p.evaluate(id => { logs.push({ date: "2026-01-01", prog: draft.prog, ex: { [id]: [{ kg: 25, reps: 17, mini: [9, 5, 3] }] }, names: {}, dur: 3000 }); }, id);
+    await setKg(p); await p.evaluate(id => { const k = document.getElementById("kg-" + id + "-0"); k.value = "25"; k.dispatchEvent(new Event("input", { bubbles: true })); }, id);
+    for (const [w, h] of [[375, 812], [320, 568], [768, 1024]]) {
+      await p.setViewportSize({ width: w, height: h }); await openRp(p, true); await p.waitForTimeout(400);
+      const at = () => p.evaluate(() => Object.fromEntries([["sheet", "#gen-sheet .sheet-in"], ["kg−", "#rps-kg-m"], ["kg", "#rps-kg"], ["kg+", "#rps-kg-p"], ["reps−", '[data-m="0"]'], ["reps", "#rps-in-0"], ["reps+", '[data-p="0"]'], ["save", "#rps-save"]]
+        .map(([k, s]) => { const r = document.querySelector("#gen-sheet " + s.replace("#gen-sheet ", "")).getBoundingClientRect(); return [k, [r.left, r.top, r.width].map(Math.round)]; })));
+      const tap = s => p.evaluate(s => document.querySelector("#gen-body " + s).click(), s), same = async (a, why) => { const b = await at(); for (const k in a) a[k].forEach((v, i) => assert.ok(Math.abs(v - b[k][i]) <= 1, `${w}px ${why}: ${k} moved ${a[k]} → ${b[k]}`)); };
+      const a = await at(), n0 = (await rows(p))[0];
+      assert.equal(await p.isVisible("#rps-last"), true); assert.equal(await p.locator("#gen-body .r5-wu").count(), 0);
+      await tap("#rps-kg-p"); await tap("#rps-kg-p"); assert.equal(await p.locator("#gen-body .r5-wu").count(), 1, "warm-up line shows from 30 kg"); await same(a, "warm-up appears");
+      await tap("#rps-add"); assert.equal((await rows(p))[0], n0, "adding a round leaves round 1's reps alone"); await same(a, "round 2 added");
+      await tap("#rps-last"); assert.deepEqual(await rows(p), [9, 5, 3]); await same(a, "same as last time taken"); assert.equal(await p.locator("#rps-last").count(), 0);
+      await tap('[data-p="0"]'); await same(a, "+ rep, 'same as last time' is back"); await tap("#rps-add"); await same(a, "round 4 added");
+      for (const k of [3, 2, 1]) await tap(`[data-x="${k}"]`); await same(a, "back to one round");
+      await p.evaluate(() => closeGen()); await p.waitForTimeout(200);
+    }
   });
 
   await tc("last session's rounds are one tap away ('same as last time'); reps typed in the row win (one round, no mini)", async ({ p }) => {
@@ -121,6 +141,8 @@ const srv = http.createServer((q, r) => {
     await p.evaluate(() => { const r = document.getElementById("rest"); if (r) r.hidden = true; });
     await p.click("#exs .pg-on .st-num.done >> nth=0"); await p.waitForSelector("#rps-clear");
     assert.deepEqual(await rows(p), [8, 4]);
+    const top = () => p.evaluate(() => Math.round(document.getElementById("rps-save").getBoundingClientRect().top)); await p.waitForTimeout(300); const y2 = await top();
+    await setRounds(p, [8]); assert.ok(Math.abs(await top() - y2) <= 1, "Save stays put on a done set too (2 → 1 round)");
     await setRounds(p, [8, 4, 2]); await p.click("#rps-save"); await p.waitForTimeout(400);
     assert.deepEqual(await p.evaluate(() => draft.ex[sessEx()[0].id][0].mini), [8, 4, 2], "edited");
     await p.click("#exs .pg-on .st-num.done >> nth=0"); await p.waitForSelector("#rps-clear");
@@ -283,7 +305,7 @@ const srv = http.createServer((q, r) => {
     await p.evaluate(() => { sessEx()[0].u = "lb"; renderEx(); }); await p.waitForTimeout(200);
     await openRp(p, true); const v0 = +(await p.inputValue("#rps-kg")); await p.click("#rps-kg-p");
     assert.equal(+(await p.inputValue("#rps-kg")), v0 + 5, "lb step 5");
-    assert.match(await p.textContent("#gen-body .rps-kg .rps-u"), /lb/);
+    assert.match(await p.textContent("#gen-body .rps-li2 .rps-rl"), /lb/);
   });
 
   await tc("each round is a pair [kg × reps]: + add round copies the last weight; different weights saved as miniKg and summed in volume", async ({ p }) => {

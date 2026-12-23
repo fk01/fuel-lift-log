@@ -8,7 +8,7 @@ html body #v-gym .ex .sets.ls .rps-cap svg{flex:none;opacity:.8}
 #gen-body .rps-last{display:flex;justify-content:center;gap:6px;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:1.5px dashed rgb(var(--c-fg-rgb)/.4);background:transparent;color:var(--c-fg);font:inherit;font-size:var(--t-sm,15px);cursor:pointer}
 #gen-body .rps-last b{font-variant-numeric:tabular-nums}
 #gen-body .rps-rows{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-#gen-body .rps-rows li{display:grid;grid-template-columns:64px minmax(0,1fr) 44px;align-items:center;gap:8px;padding:4px 8px;border-radius:12px;background:rgb(var(--c-fg-rgb)/.06)}
+#gen-body .rps-rows li{border-radius:12px;background:rgb(var(--c-fg-rgb)/.06)}
 #gen-body .rps-rl{font-size:var(--t-sm,14px);color:rgb(var(--c-fg-rgb)/.75)}
 #gen-body .rps-step{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;align-items:center;gap:8px}
 #gen-body .rps-pm{display:grid;place-items:center;width:48px;height:48px;margin:0;padding:0;border:0;border-radius:50%;background:rgb(var(--c-fg-rgb)/.14);color:var(--c-fg);font-size:24px;line-height:1;cursor:pointer}
@@ -27,11 +27,30 @@ html body #gen-body .rps-act .btn{min-height:56px!important;font-size:17px}
 #gen-body .rps-clock .rps-ss{font-weight:700;color:var(--c-accent)}
 #gen-body .rps-kg{display:grid;grid-template-columns:64px minmax(0,1fr) 44px;align-items:center;gap:8px;padding:4px 8px;border-radius:12px;background:rgb(var(--c-fg-rgb)/.06)}
 #gen-body .rps-u{text-align:center;font-size:var(--t-sm,14px);color:rgb(var(--c-fg-rgb)/.75)}
-/* mock tab 75: two rounds or more = one pair per round [− kg +] × [− reps +] (each round keeps its own weight) */
+/* set sheet (mock tab 88): one card per round, [− kg +] × [− reps +], the same card for a plain set; the sheet keeps one height, so nothing jumps when a round is added */
+html:root body #gen-sheet .sheet-in:has(.rps-set){height:min(82dvh,720px);grid-template-rows:auto 1fr}
+#gen-body .rps-set{flex:1 0 auto;display:flex;flex-direction:column;gap:16px}
+#gen-body .rps-main{flex:1 0 auto;display:grid;gap:16px;align-content:start}
 #gen-body .rps-rows li.rps-li2{display:flex;flex-direction:column;align-items:stretch;gap:4px;padding:8px}
-#gen-body .rps-lh{display:flex;align-items:center;justify-content:space-between;min-height:44px;padding-left:4px}
-#gen-body .rps-pair{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:4px}
-#gen-body .rps-pair .rps-step{grid-template-columns:44px minmax(0,1fr) 44px;gap:2px}
+#gen-body .rps-lh{position:relative;display:grid;grid-template-columns:minmax(0,1fr) 12px minmax(0,1fr);gap:4px;align-items:center;height:44px}
+#gen-body .rps-lh .rps-rl{padding-left:4px;white-space:nowrap}
+#gen-body .rps-lh .rps-rl+.rps-rl{grid-column:3}
+#gen-body .rps-lh .rps-x{position:absolute;right:0;top:0}
+#gen-body .rps-pair{display:grid;grid-template-columns:minmax(0,1fr) 12px minmax(0,1fr);align-items:center;gap:4px}
+#gen-body .rps-pair .rps-step{grid-template-columns:44px minmax(0,1fr) 44px;gap:0}
 #gen-body .rps-pair .rps-pm{width:44px;height:44px;font-size:22px}
 html body #gen-body .rps .rps-pair .rps-in{font-size:22px;min-height:44px;line-height:44px}
-#gen-body .rps-xx{font-size:13px;color:rgb(var(--c-fg-rgb)/.7);white-space:nowrap}
+#gen-body .rps-xx{font-size:14px;text-align:center;color:rgb(var(--c-fg-rgb)/.7)}
+/* a plain set shows where round 2 goes: same size as a round card, so tapping it fills the slot and moves nothing */
+#gen-body .rps-slot{display:grid;gap:4px;align-content:center;justify-items:center;min-height:108px;margin-top:-8px;padding:8px 16px;text-align:center}
+#gen-body .rps-slot b{font-weight:600}
+#gen-body .rps-slot small{font-size:13px;line-height:18px;color:rgb(var(--c-fg-rgb)/.7)}
+/* Save keeps its edges while the numbers on it change */
+html:root body #gen-sheet #gen-body .rps-set .rps-act .btn{flex:0 0 88px!important}
+html:root body #gen-sheet #gen-body .rps-set .rps-act .btn.primary{flex:1 1 0!important;min-width:0!important}
+/* no browser spinner inside the box: it pushed the number off centre between − and + */
+#gen-body .rps-pair .rps-in{appearance:textfield;-moz-appearance:textfield}
+#gen-body .rps-pair .rps-in::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+#gen-body .rps-set .rps-hint{margin-top:-8px;padding:0;background:none;font-size:13px;line-height:18px;color:rgb(var(--c-fg-rgb)/.7)}
+#gen-body .rps-set .rps-hint svg{margin-top:0}
+@media(max-width:359px){#gen-body .rps-rows li.rps-li2{padding:8px 4px}html body #gen-body .rps .rps-pair .rps-in.rps-in{font-size:15px!important}}

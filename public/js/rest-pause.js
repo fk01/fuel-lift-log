@@ -46,27 +46,28 @@ function render(){const body=document.getElementById("gen-body");if(!body||!st)r
   const {e,i,R,L}=st,r=rowsOf(e)[i]||{},u=e.u||"kg",good=R.filter(x=>x>0),tot=sum(good);
   const one=R.length===1;   // one round = a plain set: a single "reps" row; rest-pause rounds are added on demand
   const K=st.K,kgv=k=>K[k]===""||K[k]==null?"":K[k];
+  // One layout for every state (mock tab 88): each round is the same card, a header line then [− kg +] × [− reps +], and a plain set is just the first card.
+  // Adding, removing or changing a round never moves a card that is already there: optional lines go BELOW the cards and the sheet keeps one height.
   const repStep=(x,k)=>`<div class="rps-step"><button type="button" class="rps-pm" data-m="${k}" aria-label="${one?t("ลดครั้ง_r"):`${t("ลด_r")} ${k+1}`}">−</button><input type="number" readonly inputmode="none" data-pad="reps" class="rps-in" id="rps-in-${k}" data-k="${k}" value="${x}" aria-label="${one?t("ครั้ง_d"):`${t("รอบ")} ${k+1}`}"><button type="button" class="rps-pm" data-p="${k}" aria-label="${one?t("เพิ่มครั้ง_r"):`${t("เพิ่ม_r")} ${k+1}`}">+</button></div>`;
-  // two rounds or more: each round is a pair [− kg +] × [− reps +]; round 1's weight is the set's weight (#rps-kg)
-  const kgStepH=k=>`<div class="rps-step rps-ks"><button type="button" class="rps-pm" ${k?`data-km="${k}"`:'id="rps-kg-m"'} aria-label="${t("ลดน้ำหนัก_r")} ${t("รอบ")} ${k+1}">−</button><input type="number" readonly inputmode="none" data-pad="kg" class="rps-in rps-kgv" ${k?`id="rps-kg-${k}" data-kk="${k}"`:'id="rps-kg"'} value="${kgv(k)}" placeholder="0" aria-label="${t("น้ำหนัก_r")} ${t("รอบ")} ${k+1} (${u})"><button type="button" class="rps-pm" ${k?`data-kp="${k}"`:'id="rps-kg-p"'} aria-label="${t("เพิ่มน้ำหนัก_r")} ${t("รอบ")} ${k+1}">+</button></div>`;
-  const rows=one?"":R.map((x,k)=>`<li class="rps-li2"><div class="rps-lh"><span class="rps-rl">${t("รอบ")} ${k+1}</span><button type="button" class="rps-x" data-x="${k}" aria-label="${t("ลบ_r")} ${k+1}">✕</button></div><div class="rps-pair">${kgStepH(k)}<span class="rps-xx">${esc(u)} ×</span>${repStep(x,k)}</div></li>`).join("");
-  const row1=R.map((x,k)=>`<li><span class="rps-rl">${one?t("ครั้ง_d"):`${t("รอบ")} ${k+1}`}</span><div class="rps-step"><button type="button" class="rps-pm" data-m="${k}" aria-label="${one?t("ลดครั้ง_r"):`${t("ลด_r")} ${k+1}`}">−</button><input type="number" readonly inputmode="none" data-pad="reps" class="rps-in" id="rps-in-${k}" data-k="${k}" value="${x}" aria-label="${one?t("ครั้ง_d"):`${t("รอบ")} ${k+1}`}"><button type="button" class="rps-pm" data-p="${k}" aria-label="${one?t("เพิ่มครั้ง_r"):`${t("เพิ่ม_r")} ${k+1}`}">+</button></div>${R.length>1?`<button type="button" class="rps-x" data-x="${k}" aria-label="${t("ลบ_r")} ${k+1}">✕</button>`:'<span class="rps-x" aria-hidden="true"></span>'}</li>`).join("");
+  const rd=k=>one?"":` ${t("รอบ")} ${k+1}`;   // round 1's weight is the set's weight (#rps-kg)
+  const kgStepH=k=>`<div class="rps-step rps-ks"><button type="button" class="rps-pm" ${k?`data-km="${k}"`:'id="rps-kg-m"'} aria-label="${t("ลดน้ำหนัก_r")}${rd(k)}">−</button><input type="number" readonly inputmode="none" data-pad="kg" class="rps-in rps-kgv" ${k?`id="rps-kg-${k}" data-kk="${k}"`:'id="rps-kg"'} value="${kgv(k)}" placeholder="0" aria-label="${t("น้ำหนัก_r")}${rd(k)} (${u})"><button type="button" class="rps-pm" ${k?`data-kp="${k}"`:'id="rps-kg-p"'} aria-label="${t("เพิ่มน้ำหนัก_r")}${rd(k)}">+</button></div>`;
+  const rows=R.map((x,k)=>`<li class="rps-li2"><div class="rps-lh"><span class="rps-rl">${one?t("น้ำหนัก_r"):`${t("รอบ")} ${k+1}`} · ${esc(u)}</span><span class="rps-rl">${t("ครั้ง_d")}</span>${one?"":`<button type="button" class="rps-x" data-x="${k}" aria-label="${t("ลบ_r")} ${k+1}">✕</button>`}</div><div class="rps-pair">${kgStepH(k)}<span class="rps-xx" aria-hidden="true">×</span>${repStep(x,k)}</div></li>`).join("");
   const LK=st.LK,lastTxt=L?L.map((x,k)=>LK?`${LK[k]}×${x}`:x).join(" + "):"",sameLast=L&&L.join("+")===R.join("+")&&(!LK||LK.join("+")===K.join("+"));
   const last=L&&L.length>1&&!sameLast?`<button type="button" class="rps-last" id="rps-last">${t("ใช้แบบครั้งก่อน")} <b>${esc(lastTxt)}</b></button>`:"";
   body.querySelector(".rps")?.remove();
-  body.insertAdjacentHTML("beforeend",`<div class="rps">
+  body.insertAdjacentHTML("beforeend",`<div class="rps rps-set"><div class="rps-main">
     <p class="rps-clock" id="rps-clock" role="timer" aria-label="${t("เวลาตอนนี้")}">${clockHtml()}</p>
     <p class="rps-sub"><b>${esc(e.n)}</b><span>${t("เซ็ต")} ${i+1}${e.r?` · ${t("เป้า_r")} ${esc(e.r)} ${t("ครั้ง_r")}`:""}</span></p>
-    ${one?`<div class="rps-kg"><span class="rps-rl">${t("น้ำหนัก_r")}</span><div class="rps-step"><button type="button" class="rps-pm" id="rps-kg-m" aria-label="${t("ลดน้ำหนัก_r")}">−</button><input type="number" readonly inputmode="none" data-pad="kg" class="rps-in rps-kgv" id="rps-kg" value="${st.kg}" placeholder="0" aria-label="${t("น้ำหนัก_r")} (${u})"><button type="button" class="rps-pm" id="rps-kg-p" aria-label="${t("เพิ่มน้ำหนัก_r")}">+</button></div><span class="rps-u">${esc(u)}</span></div>`:""}
-    ${last}<ol class="rps-rows">${one?row1:rows}</ol>
-    ${R.length<MAX_ROUNDS?`<button type="button" class="rps-add" id="rps-add">+ ${t(one?"เพิ่มรอบ · Rest-pause":"เพิ่มรอบ")}</button>`:""}${one?`<p class="rps-what">${t("Rest-pause = เล่นจนเกือบหมดแรง พักสั้นๆ 10–15 วิ แล้วเล่นต่อ นับรวมเป็นเซ็ตเดียว")}</p>`:""}
-    ${one?"":`<p class="rps-tot"><b id="rps-sum">${tot}</b> ${t("ครั้ง_r")} · <span id="rps-n">${good.length}</span> ${typeof lang!=="undefined"&&lang!=="th"?"rounds":"รอบ"} · ${t("นับเป็น 1 เซ็ต")}</p>`}
+    <ol class="rps-rows">${rows}</ol>
+    ${one?`<button type="button" class="rps-add rps-slot" id="rps-add"><b>+ ${t("เพิ่มรอบ · Rest-pause")}</b><small>${t("Rest-pause = เล่นจนเกือบหมดแรง พักสั้นๆ 10–15 วิ แล้วเล่นต่อ นับรวมเป็นเซ็ตเดียว")}</small></button>`:R.length<MAX_ROUNDS?`<button type="button" class="rps-add" id="rps-add">+ ${t("เพิ่มรอบ")}</button>`:""}
+    ${last}
+    ${one?"":`<p class="rps-tot"><b id="rps-sum">${tot}</b> ${t("ครั้ง_r")} · <span id="rps-n">${good.length}</span> ${typeof lang!=="undefined"&&lang!=="th"?"rounds":"รอบ"} · ${t("นับเป็น 1 เซ็ต")}</p>
+    <p class="rps-hint">${bolt}<span>${t("เล่นต่อเนื่อง พักสั้นๆ นับในใจ จนรอบไหนได้ไม่ถึง 5 ครั้งก็หยุด แล้วค่อยมากรอกทีเดียว").replace("5",MIN_REPS)}</span></p>`}
+    ${r.ok?`<div class="rps-foot"><button type="button" id="rps-clear">${t("ยกเลิกเซ็ตนี้")}</button></div>`:""}</div>
     <div class="actions sheet-act rps-act"><button type="button" class="btn" data-gen-close>${t("ยกเลิก")}</button><button class="btn primary" id="rps-save" type="button">✓ <span id="rps-save-t"></span></button></div>
-    ${r.ok?`<div class="rps-foot"><button type="button" id="rps-clear">${t("ยกเลิกเซ็ตนี้")}</button></div>`:""}
-    ${one?"":`<p class="rps-hint">${bolt}<span>${t("เล่นต่อเนื่อง พักสั้นๆ นับในใจ จนรอบไหนได้ไม่ถึง 5 ครั้งก็หยุด แล้วค่อยมากรอกทีเดียว").replace("5",MIN_REPS)}</span></p>`}
   </div>`);
   const sv=body.querySelector("#rps-save"),sync=()=>{const g=st.R.filter(x=>x>0),n=sum(g),sE=body.querySelector("#rps-sum"),nE=body.querySelector("#rps-n");if(sE)sE.textContent=n;if(nE)nE.textContent=g.length;
-    sv.disabled=!(n>0);sv.querySelector("#rps-save-t").textContent=n>0?`${t("บันทึกเซ็ต")} · ${g.length>1?g.join("+")+" = ":""}${n} ${t("ครั้ง_r")}`:t("ใส่จำนวนครั้ง");if(typeof r5Sheet==="function")r5Sheet(body,st)};sync();
+    sv.disabled=!(n>0);sv.querySelector("#rps-save-t").textContent=n>0?`${t("บันทึกเซ็ต")} · ${n} ${t("ครั้ง_r")}`:t("ใส่จำนวนครั้ง");if(typeof r5Sheet==="function")r5Sheet(body,st)};sync();
   const kgStep=u==="lb"?5:2.5,kgIn=body.querySelector("#rps-kg"),kgSet=v=>{st.kg=v===""?"":Math.max(0,Math.round(v*100)/100);st.K[0]=st.kg;kgIn.value=st.kg;sync()};
   const rkSet=(k,v)=>{st.K[k]=v===""?"":Math.max(0,Math.round(v*100)/100);const x=body.querySelector(`#rps-kg-${k}`);if(x)x.value=st.K[k];sync()};
   body.querySelectorAll("[data-kk]").forEach(x=>x.addEventListener("input",()=>rkSet(+x.dataset.kk,x.value===""?"":+x.value||0)));
