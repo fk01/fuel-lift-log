@@ -40,13 +40,16 @@ const H = 24;   // strip height without a notch
     const real = cfg("wrangler.jsonc"), t = cfg("wrangler.test.jsonc");
     assert.deepEqual([real.name, t.name], ["fuel-lift-log", "fuel-lift-log-test"]); assert.equal(t.preview_urls, true);
     for (const k of ["main", "compatibility_date", "assets", "observability", "keep_vars"]) assert.deepEqual(t[k], real[k], k);
-    // no cron there: the free plan has 5 for the whole account. Anything else added to one file is missing in the other until decided
+    // a bucket, a queue, a service, a domain … added to the real site needs one of its own on the test site: add it here with a check for that
+    assert.deepEqual(Object.keys(real).sort(), ["$schema", "assets", "compatibility_date", "d1_databases", "keep_vars", "main", "name", "observability", "triggers", "vars"]);
+    // no cron there: the free plan has 5 for the whole account
     assert.deepEqual(Object.keys(t).filter(k => !["preview_urls", "previews"].includes(k)).sort(), Object.keys(real).filter(k => k !== "triggers").sort());
     assert.deepEqual(Object.keys(t.previews).sort(), ["d1_databases", "vars"]);
     assert.equal(real.previews, undefined, "branches get their address from the test site, never from the real one");
   });
   await tc("config: nothing is shared with the real site's data", async () => {
     const real = cfg("wrangler.jsonc"), t = cfg("wrangler.test.jsonc");
+    assert.deepEqual(real.d1_databases.map(d => [d.binding, d.database_id]), [["DB", "67913da1-ae9a-43e1-b600-be92ab1d4c07"]], "the real site keeps its own database");
     for (const x of [t, t.previews]) {
       assert.deepEqual(x.d1_databases.map(d => d.binding), real.d1_databases.map(d => d.binding));
       for (const d of x.d1_databases) for (const r of real.d1_databases) { assert.notEqual(d.database_id, r.database_id); assert.notEqual(d.database_name, r.database_name); }
@@ -56,7 +59,7 @@ const H = 24;   // strip height without a notch
   await tc("config: only the test site carries TEST_SITE", async () => {
     const real = cfg("wrangler.jsonc"), t = cfg("wrangler.test.jsonc");
     for (const x of [t, t.previews]) assert.deepEqual(x.vars, { GOOGLE_CLIENT_ID: "", TEST_SITE: "1" });
-    assert.equal("TEST_SITE" in real.vars, false);
+    assert.deepEqual(Object.keys(real.vars), ["GOOGLE_CLIENT_ID"], "a new one: decide what the test site gets, and say it here");
   });
 
   await tc("API: testSite is reported only when TEST_SITE is 1", async () => {
