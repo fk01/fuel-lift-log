@@ -1,4 +1,4 @@
-# WORKFLOW v4.1 — read before any task that changes code, UI, config or docs
+# WORKFLOW v4.2 — read before any task that changes code, UI, config or docs
 
 Read more only when it applies: docs/WORKFLOW-UI.md (visible UI change) · docs/WORKFLOW-RELEASE.md (change to the running app, §8).
 
@@ -67,16 +67,17 @@ As M, plus:
 - Automatic check on the test site — every change to logic or to a screen, before the user is asked to look and before merge. The agent runs it by itself, with the Playwright MCP when the session has it, else the Playwright library already installed:
   1) Walk the changed flow from start to end as a real user would, on a phone and on a desktop width, plus one case that must fail (e.g. a wrong value). A feature with a switch: once on, once off.
   2) Screenshot each changed step and look at it: layout, wrong or missing text, wrong state, wrong numbers. Also check for console errors and failed requests.
-  3) Fix what it finds and run the failed step again. Report which flows ran, the actual result and what was not checked; when a screen changed, attach the screenshots the user needs to check it.
+  3) Then try it like somebody who cheats, wherever this change can be cheated: open another person's bill or data, reach an admin page without signing in or with a lower role, change a price or an amount in the request itself, pay or submit twice, use a used-up code. None may work. Nothing here to cheat → say so in one line.
+  4) Fix what it finds and run the failed step again. Report which flows ran, the actual result and what was not checked; when a screen changed, attach the screenshots the user needs to check it.
   - Made-up data only, on the test site (§8). None yet, or not needed → the same check on the app running locally. Never on production, where only the read-only look after a release (§8) is allowed.
   - It does not replace the automated tests, the independent review or the user's approval at gate 2.
 - Screenshots (core §5): as many as the check needs. The user gets the few that matter, not every one, as attachments in the chat or in an artifact, never committed to the repo. Take them with made-up data; a picture from production hides real customers' data first. A session that cannot take screenshots → "design critique and automatic check not done: no screenshots" in the report.
-- Integrity: quote the command and the actual result; never infer a pass from reading code; failed test → fix and re-run; never hide a failure or known issue. Automated pass ≠ UX approval.
+- Integrity: quote the command and the actual result; never infer a pass from reading code; failed test → fix the code and re-run; never hide a failure or known issue. No test or check is deleted, skipped, switched off or made easier to get a pass. One that is wrong because something new was agreed → tell the user before changing it, and name it with what was agreed in the PR and in the review package. Automated pass ≠ UX approval.
 
 ## 7. Independent review
 - Package = requirement, acceptance criteria, the full diff text (`git diff <base>..<head>`, produced by the main session), the test command with its actual output, relevant architecture context. Never the session history. The reviewer may read repo files for context but runs nothing and edits nothing.
 - Scope: requirement compliance, acceptance criteria, correctness, business logic, security, data integrity, regression risk, error handling, performance, maintainability, test coverage. Outside the diff only for regression risk.
-- The reviewer does not rewrite the implementation, add requirements, change design, judge aesthetics or ask for screenshots. Missing test output, or output that does not match the diff → High ("tests not verified"). When the design rather than the code is the problem, the reviewer states "wrong approach" explicitly (this triggers escalation, core §3).
+- The reviewer does not rewrite the implementation, add requirements, change design, judge aesthetics or ask for screenshots. Missing test output, or output that does not match the diff → High ("tests not verified"). In every round: a test or check that is gone, skipped or easier to pass than before, with nothing agreed behind it → High ("check loosened"). When the design rather than the code is the problem, the reviewer states "wrong approach" explicitly (this triggers escalation, core §3).
 - Severity: Critical (security, data loss, system failure) · High (requirement, business logic, significant regression) · Medium (quality, maintainability) · Low (suggestion). A release that breaks a §8 safe-release rule (no way back, a data change the previous version cannot run with, a data change with no restore point, or a preview or test site that can reach production data or real people) = High. Critical and High block the merge; Low is reported, never a reason to widen scope.
 - Review Brief (for a user-opened review chat): the package above + "Review only. Report findings by severity with file:line; say 'wrong approach' if the design is the problem. Do not implement."
 

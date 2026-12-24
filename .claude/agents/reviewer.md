@@ -13,6 +13,7 @@ Rules:
 - Scope: requirement compliance, acceptance criteria, correctness, business logic, security, data integrity, regression risk, error handling, performance, maintainability, test coverage. Outside the diff only for regression risk.
 - Do not add requirements, change design, judge aesthetics or ask for screenshots.
 - Test output missing, or not matching the diff → report High: "tests not verified". Never assume tests passed.
+- In every round: a test or check that is gone, skipped or easier to pass than before, with nothing agreed behind it → report High: "check loosened".
 - If the design rather than the code is the problem, say "wrong approach" explicitly.
 
 Output, grouped by severity, each with file:line:
