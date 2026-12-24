@@ -2,35 +2,28 @@
 
 Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
 
-- Does this project need a test site? The agent decides, not the user, and writes one line in Project facts: `Test site: needed — <why> (<date>)` or `Test site: not needed yet — <why> (<date>)`.
-  - Needed when any one is true: (a) someone other than the user uses the production app; (b) production holds data that cannot simply be made again (bookings, orders, members, other people's records, the user's own long-term log); (c) the app sends real messages or takes real payments.
-  - None is true → not needed yet: check locally, then on the branch preview. No second database, and no switch is required.
-  - No database and no file storage → never needed; the branch preview is enough.
-  - Look for evidence first: sign-up or several accounts, tables, mail/chat/payment code, platform config. Production data is only counted, never read out. Still unclear whether other people use it → ask that one question; until answered write "undecided" and treat it as needed.
-  - Decide again when a trigger appears: before the app opens to other people, and before the first change that adds sign-up, payment or messages to real people. The line changes in the same PR; tell the user in one line.
-  - A switch does not replace a test site: the switch hides a feature on production, the test site is where it is tried with other data. New features behind a switch need somewhere to be tried switched on.
-- Which form of test site? The agent picks the lightest one that fits this project and adds it to the same line: `form: preview` or `form: own site`, with why.
-  - Branch preview with its own data — the default. Same code as production, other data. Parts that reach real people (mail, messages, payment) are made safe by leaving their keys out of the preview; the rest of the app is tried as usual.
-  - A site of its own (second Worker or service with its own config, a permanent URL, and a preview per branch on top) — when leaving keys out is not enough, any one of:
-    (a) the money, mail or message steps themselves must be tried, so the app needs stand-ins for them;
-    (b) scheduled jobs must run for the app to be tried properly (platform previews often run none);
-    (c) sign-in works only on a fixed address (e.g. LINE, Google) and most of the app is behind it;
-    (d) people other than the user try it regularly and need one lasting link.
-  - A test site that already works stays as it is; never rebuild one only to match this list. Going from preview to own site is its own task and is asked first.
-  - A `Test site` line without a form → add it the next time that line changes, not in a PR of its own.
-- Test site (when needed) — a change to the running app is tried there before merge; S without a visible UI change may skip it.
-  - Apart from production: own URL, own database, own file storage, own secrets. Customers and orders are made up, never a copy of real ones; public data (products, prices, photos) may be copied. It cannot send mail or messages to real people or take real payments. Closed to outsiders and hidden from search engines; the agent has its own way in (test login, test keys for bot checks), kept out of the repo. Never one URL that switches between the real and the test database.
-  - A branch preview counts only when it meets all of this; a platform's preview often runs on production data. Check the platform config before the user is asked to try it:
-    - Cloudflare Workers: a Version URL (`wrangler versions upload`, the older "preview URL") uses the production resources. Use Worker Previews (`wrangler preview`, Wrangler 4.135.0 or later) with a `previews` block that binds D1, KV and R2 to separate resources; a service binding always calls a deployed Worker, so point it at a non-production one. Durable Objects are separate by themselves, and each branch starts empty. Secrets a preview needs go in the previews base settings, so every new branch has them; never production's values.
-    - Railway: a PR environment has its own services but copies the variables; make sure none of them points at a production database, storage, mail or payment account.
-  - The URL goes in the Preview line of Project facts, with "own data: yes/no".
+- Two sites — every app has both from its first version, whatever its size, no exception: production and a lasting test site. Nobody weighs whether one is needed, and branch previews alone are not one.
+  - Each is its own Worker (another platform: its own service), made from the same repo and the same code; only the config differs. The test one carries the app's name with `-test` at the end, and its address never changes.
+  - Apart from production: own database, own file storage, own secrets; an app without a database has none here either. Customers and orders are made up, never a copy of real ones; public data (products, prices, photos) may be copied. Never one URL that switches between the real and the test database.
+  - It reaches no real people and no real money: stand-ins answer for mail, messages and payment, so those steps are tried too. Closed to outsiders and hidden from search engines; the agent has its own way in (test login, test keys for bot checks), kept out of the repo.
+  - What runs where: the lasting address runs `main`, so it is the real site with made-up data. Every other branch gets an address of its own, made from the test Worker and with test data; a job is tried there before it goes live. Scheduled jobs run on the lasting address only (platform previews often run none). The production Worker builds `main` and nothing else: its branch builds are switched off once the test site is up.
+  - Cloudflare Workers:
+    - The test Worker has its own config file, `wrangler.test.jsonc`, and builds with `npx wrangler deploy --config wrangler.test.jsonc` on `main` and `npx wrangler preview --config wrangler.test.jsonc` on the other branches (Wrangler 4.135.0 or later). Without `--config` it takes production's file, database included. After its first build, read on the platform what it is bound to before anybody opens it.
+    - The `previews` block of that file names the test database and storage for the branches. Secrets go in the test Worker and again in its previews base settings, so every new branch has them; never production's values. A service binding always calls a deployed Worker, so point it at a test one. Durable Objects are separate by themselves, and each branch starts empty.
+    - A test in the repo fails when the two config files name the same database, storage or namespace.
+    - Never use a Version URL (`wrangler versions upload`, the older "preview URL") of the production Worker: it runs on production's resources.
+  - Railway: a second service with its own variables. A PR environment copies the variables: make sure none of them points at a production database, storage, mail or payment account.
+  - Free plan only: check the platform's limits, which count for the whole account, and tell the user the cost before creating it; anything that can bill → ask first.
+  - One line in Project facts: `Test site: <lasting address> · <how to get in: where the code is kept, never the code itself>`. The branch addresses go in the Preview line, with "own data: yes".
+  - Existing app without one → tell the user once what is missing and offer it as a task of its own. Never build it unasked inside another task, and never hold another task back for it. Until it is there, a branch preview with its own data takes its place; not even that → try it locally with made-up data, release new features switched off, and write "not tried on a test site" in the report. Never use production data to try things out.
+- Using the test site:
+  - A change to the running app is tried there before merge; S without a visible UI change may skip it.
+  - A switch does not replace it: the switch hides a feature on production, the test site is where it is tried switched on, with other data.
+  - A migration runs on the test database first; on production only after "deploy", before the merge that needs it (restore point below).
   - Easy to tell apart: every page of a test site or preview, back office included, shows a strip with the words "เว็บทดสอบ", and its browser tab title starts with "[ทดสอบ]". Same look in every project: a thin strip along the top, amber (#F5B301) with dark text (#1D1D1F), 12px or larger, always visible while scrolling, not closable; the page, a sticky header included, moves down by its height so it covers nothing.
     - It is switched on by the test or preview config, or by matching the test addresses; never by "not the production address", so a new real domain can never show it to customers.
     - The automatic check (§6) confirms it is there on the test page; the look after a release confirms it is not on the real site. On the real site = High.
     - Approved by the user for all projects on 2026-12-23: no mockup or gate 1 for the strip itself. Missing → add it in the same PR as the next change the user is asked to try. A project with a mark of its own → replace it with this strip in that same way, so all projects look alike.
-  - Free plan only: check the platform's limits and tell the user the cost before creating it; anything that can bill → ask first.
-  - A migration runs on the test database first; on production only after "deploy", before the merge that needs it (restore point below).
-  - Needed but not there yet → tell the user why and what it costs, and ask once whether to set one up, as its own task. Until then: try it locally with made-up data, release new features switched off, and write "not tried on a test site" in the report. Never use production data to try things out.
 - Admin page — every app has one, whatever its size. There is no "not needed yet": a project that wants none does not install this policy.
   - It lets the user run the app without calling an agent. At least: see and correct the data the app keeps, and turn each new feature on and off (the switches under Safe release). What else it holds is agreed in its mockup.
   - Sign-in comes first, and the server checks it on every request, for the page and for every address behind it. A hidden link is not a lock; the automatic check tries to get in without signing in (§6).
