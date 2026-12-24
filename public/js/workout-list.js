@@ -139,7 +139,7 @@
     };
     const meta = x => {
       let ms = ""; try { ms = musOf(x)[0].slice(0, 2).map(m => t(MUS_NAME[m])).join(", "); } catch (_) {}
-      const l = lastFor(x.id), u = x.u || "kg";
+      const l = lastFor(x.id), u = unitOf(x);
       return [ms, l && l.sets && l.sets[0] ? `${L("ล่าสุด", "Last")} ${toDisp(l.sets[0].kg, u)} ${u} × ${repTxt(l.sets[0])}` : ""].filter(Boolean).join(" · ");
     };
     const draw = b => {

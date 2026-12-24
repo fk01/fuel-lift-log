@@ -42,7 +42,7 @@ function render(){if(!S)return;const {i,rows,u}=S,r=rows[i]||{},L=left(),s=step(
 function open(e,i,rows){S=null;box.hidden=true;R.classList.remove("ra-on","ra-nogif");
   if(!e||!rows||!rows[i])return;
   try{if(allowsBlankWorkoutWeight(e)||isCardio(PROGS[cur]))return}catch(_){}
-  S={e,i,rows,u:e.u||"kg"};
+  S={e,i,rows,u:unitOf(e)};
   if(!left().length&&!missed()){S=null;return}   // last set of the exercise and nothing to say: the plain rest screen
   box.hidden=false;R.classList.add("ra-on");render()}
 // leave the demo image only the room above the panel; hide it when that room is too small to show anything

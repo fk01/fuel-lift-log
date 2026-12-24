@@ -43,7 +43,7 @@
       const sub = isCardio(P) ? L("คาร์ดิโอ", "Cardio") : names.slice(0, 3).join(" · ") + (names.length > 3 ? ` · +${names.length - 3}` : "");
       return { id: q, h, n: P.name, head: [loc, P.tod ? hhmm(h) : ""].filter(Boolean).join(" · "), sub, done: !!planItemDone(q), ip: typeof inProg === "function" && inProg(q) }; })
       .sort((a, b) => a.h - b.h);
-    const tRow = i => `<div class="hqq-tr${i.done ? " done" : ""}"><span class="hqq-mid" data-hqp="${i.id}"><span><b>${esc(i.n)}</b>${i.head ? ` <span class="hqq-at">· ${esc(i.head)}</span>` : ""}</span>${i.sub ? `<small>${esc(i.sub)}</small>` : ""}</span>${i.done ? `<span class="hqq-ok">✓</span>` : i.ip ? `<button type="button" class="hqq-go" data-resume>▶ ${L("เล่นต่อ", "Resume")}</button>` : `<button type="button" class="hqq-go" data-hqs="${i.id}">▶ ${L("เริ่ม", "Start")}</button>`}</div>`;
+    const tRow = i => `<div class="hqq-tr${i.done ? " done" : ""}"><span class="hqq-mid" data-hqp="${esc(i.id)}"><span><b>${esc(i.n)}</b>${i.head ? ` <span class="hqq-at">· ${esc(i.head)}</span>` : ""}</span>${i.sub ? `<small>${esc(i.sub)}</small>` : ""}</span>${i.done ? `<span class="hqq-ok">✓</span>` : i.ip ? `<button type="button" class="hqq-go" data-resume>▶ ${L("เล่นต่อ", "Resume")}</button>` : `<button type="button" class="hqq-go" data-hqs="${esc(i.id)}">▶ ${L("เริ่ม", "Start")}</button>`}</div>`;
     const rest = !ks.length && typeof dayMode === "function" && dayMode() === "rest";
     let tHtml = train.map(tRow).join("");
     // a day that has passed shows what was really done (its log), never today's queue with a Start button

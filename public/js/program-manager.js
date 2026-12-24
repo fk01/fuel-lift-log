@@ -41,7 +41,7 @@ function pmCommit(P,newLib){PROGS=P;if(newLib&&newLib.length){EXLIB.push(...newL
 function pmExRows(box,k){const list=PROGS[k].ex;box.innerHTML="";
   list.forEach((e,i)=>{const lock=isLocked(k,e);const r=document.createElement("div");r.className="pm-row";
     r.innerHTML=`<div class="pm-top"><i class="pi-no">${i+1}</i><span class="nm"><b>${lock?"🔒 ":""}${esc(e.n)}</b><button type="button" class="mg" data-mus-ed aria-label="${t("กล้ามที่โดน")}">${musOf(e)[0].map(m=>t(MUS_NAME[m])).join(", ")||groupName(groupOf(e))} ✎</button></span></div>
-      <div class="pm-ctl">${isMyo(e)?`<i class="myo-tag">MYO</i>`:`<label class="pm-n"><input type="number" readonly inputmode="none" data-pad="sets" value="${e.s}" aria-label="${nU(esc(e.n),"เซ็ต")}"><small>${t("เซ็ต_w")}</small></label><span class="pm-x">×</span>`}
+      <div class="pm-ctl">${isMyo(e)?`<i class="myo-tag">MYO</i>`:`<label class="pm-n"><input type="number" readonly inputmode="none" data-pad="sets" value="${esc(e.s)}" aria-label="${nU(esc(e.n),"เซ็ต")}"><small>${t("เซ็ต_w")}</small></label><span class="pm-x">×</span>`}
         <label class="pm-n"><input readonly inputmode="none" data-pad="rng" value="${esc(e.r)}" aria-label="${esc(e.n)} ${t("ช่วงครั้ง")}"><small>${t("ครั้ง_pm").replace(/_pm$/,"")}</small></label>
         <span class="pm-ic"><button class="ib" data-up ${i===0?"disabled":""} aria-label="${t("เลื่อนขึ้น")}">↑</button><button class="ib" data-down ${i===list.length-1?"disabled":""} aria-label="${t("เลื่อนลง")}">↓</button>${lock?"":`<button class="ib" data-swap aria-label="${t("เปลี่ยนท่า")}">⇄</button><button class="ib del" data-rm aria-label="${t("ลบท่า")}">🗑</button>`}</span></div>`;
     const q=s=>r.querySelector(s);
@@ -84,7 +84,7 @@ function renderPM(){
   const groups=LOCS.map(L=>[L.icon||"📍",t(L.name),Object.keys(PROGS).filter(k=>k!=="free"&&locOf(PROGS[k])===L.id)]).concat([["🏃",t("ที่ไหนก็ได้"),Object.keys(PROGS).filter(k=>k!=="free"&&locOf(PROGS[k])==="*")]]).filter(g=>g[2].length);
   groups.forEach(([ic,nm,keys])=>{const lh=document.createElement("div");lh.className="pick-h";lh.textContent=`${ic} ${nm}`;box.appendChild(lh);
   keys.forEach((k,i)=>{const p=PROGS[k];const r=document.createElement("div");r.className="pm-li";
-    r.innerHTML=`<button class="pm-open" aria-label="${t("แก้โปรแกรม")} ${esc(p.name)}"><b>${esc(p.name)}</b><small>${esc(t(p.sub||""))}</small><small>${isCardio(p)?(p.icon||"🏃")+" "+t("คาร์ดิโอ"):nU(p.ex.length,"ท่า")}${(p.days||[]).length?" · "+p.days.map(d=>lang==="th"?WD[d]:WD_EN[d]).join(" "):""} ›</small></button>
+    r.innerHTML=`<button class="pm-open" aria-label="${t("แก้โปรแกรม")} ${esc(p.name)}"><b>${esc(p.name)}</b><small>${esc(t(p.sub||""))}</small><small>${isCardio(p)?esc(p.icon||"🏃")+" "+t("คาร์ดิโอ"):nU(p.ex.length,"ท่า")}${(p.days||[]).length?" · "+p.days.map(d=>lang==="th"?WD[d]:WD_EN[d]).join(" "):""} ›</small></button>
       <div class="pm-li-act"><button class="btn sm pm-more" data-menu aria-label="${t("แก้โปรแกรม")} ${esc(p.name)}">•••</button></div>`;
     const on=(s,ev,fn)=>r.querySelector(s).addEventListener(ev,fn);
     on(".pm-open","click",()=>{if(isCardio(p)){openCardioEdit(k);return}pmOnly=k;pmFromList=true;renderPM();pmTop()});

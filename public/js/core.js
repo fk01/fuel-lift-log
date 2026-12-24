@@ -18,6 +18,8 @@ function myoCfg(e){const m=(e&&e.myo)||{},n=(k,lo,hi)=>{const v=Math.round(+m[k]
 const rmReps=s=>s&&s.myo&&Array.isArray(s.mini)&&s.mini.length>1?+s.mini[0]||0:+(s&&s.reps)||0;
 // sets, reps and method to carry over when an exercise is copied or swapped
 const planOf=e=>({s:e.s,r:e.r,...(isMyo(e)?{method:"myo_reps",myo:myoCfg(e)}:{})});
+// an exercise's weight unit: only ever kg or lb, whatever an imported exercise says (it is written into the page in many places)
+const unitOf=e=>e&&e.u==="lb"?"lb":"kg";
 // the reps part of "3×8-12"; Myo-Reps reads "9-12 + 3×5"
 function repsTxt(e){const r=String((e&&e.r)||"8-12");if(!isMyo(e))return r;const c=myoCfg(e);return `${r.replace("-","–")} + ${c.reps}×${c.max}`}
 const planTxt=e=>isMyo(e)?`MYO ${repsTxt(e)}`:`${+e.s||3}×${repsTxt(e)}`;

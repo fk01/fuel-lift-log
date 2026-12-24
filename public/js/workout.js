@@ -17,17 +17,17 @@ function renderEx(){
   draft.ex=draft.ex||{};
   if(picked&&!editing){const n=document.createElement("input");n.className="note-in";n.placeholder="✎ "+t("โน้ตวันนี้…");n.value=draft.note||"";n.addEventListener("input",()=>{draft.note=n.value;save("gymdraft",draft)});box.appendChild(n)}
   (editing?PROGS[cur].ex:sessEx()).forEach((e,ei)=>{if(e.id===editId){editCard(box,e,ei);return}
-    const last=lastFor(e.id),u=e.u||"kg",id=CSS.escape(e.id);
+    const last=lastFor(e.id),u=unitOf(e),id=CSS.escape(e.id);
     const allowsBlank=!draft.fromHist&&allowsBlankWorkoutWeight(e);
     // Imported History rows can retain null or omitted kg. The keypad writes "" when cleared.
     const needsWeight=kg=>draft.fromHist?kg==="":!allowsBlank&&isBlankWorkoutWeight(kg);
     const rows=draft.ex[e.id]||(draft.ex[e.id]=Array.from({length:e.s},(_,i)=>({kg:last?.sets[i]?.kg??"",reps:"",ok:false})));
     const upSets=last&&!isMyo(e)?last.sets.filter(s=>s.ok!==false&&+s.reps>0&&!s.myo):[],hitAll=upSets.length>0&&upSets.some(s=>+s.kg>0)&&upSets.every(s=>+s.reps>=UP_REPS);   // user rule, same sets as the workout hint rule: every recorded set reached UP_REPS (bodyweight: no hint)
     const card=document.createElement("div");card.className="ex";
-    let lastTxt=last?`${t("ล่าสุด")} ${thDate(last.date,{day:"numeric",month:"short"})}: ${last.sets.map(s=>`${toDisp(s.kg,u)}×${repTxt(s)}`).join(" · ")} ${u}`:firstHint(e);
+    let lastTxt=last?`${t("ล่าสุด")} ${thDate(last.date,{day:"numeric",month:"short"})}: ${last.sets.map(s=>`${toDisp(s.kg,u)}×${esc(repTxt(s))}`).join(" · ")} ${u}`:firstHint(e);
     if(hitAll)lastTxt+=` <span class="up">↑ ${t("ลอง")} ${u==="kg"?"+2.5 kg":"+5 lb"}</span>`;
     const th=gifOf(e),e1=last?Math.round(Math.max(...last.sets.map(q=>(+q.kg||0)*(1+rmReps(q)/30)))*(u==="lb"?LB:1)):0;
-    card.innerHTML=`<div class="row-head"><span class="ex-name" data-fold role="button" tabindex="0" aria-label="${t("ย่อ/ขยาย")} ${esc(e.n)}" style="display:flex;gap:8px;align-items:center;cursor:pointer"><span class="fold-i"></span>${howBtn(e)}<span>${e.z} ${esc(e.n)}${e.swap?` <i class="swap-tag">${t("แปลงแล้ว")}${e.swapN?" · "+t("แทน")+" "+esc(e.swapN):""}</i>`:""}${safeUrl(e.link)?` <a href="${esc(safeUrl(e.link))}" target="_blank" rel="noopener" style="color:var(--up);font-size:var(--t-meta);white-space:nowrap">▶ ${t("ดูวิธีเล่น")}</a>`:""}</span></span><span style="display:flex;gap:8px;align-items:center"><span class="macro">${e.s} ${t("เซ็ต")} × ${esc(e.r)} ${t("ครั้ง")}${HEAVY.includes(e.id)?` · ${t("วอม")}`:""} · <b style="color:var(--fg)">${u}</b></span><button class="btn sm" data-edit aria-label="${t("แก้ไข")} ${esc(e.n)}">✎ ${t("แก้ไข")}</button></span></div>
+    card.innerHTML=`<div class="row-head"><span class="ex-name" data-fold role="button" tabindex="0" aria-label="${t("ย่อ/ขยาย")} ${esc(e.n)}" style="display:flex;gap:8px;align-items:center;cursor:pointer"><span class="fold-i"></span>${howBtn(e)}<span>${esc(e.z||"")} ${esc(e.n)}${e.swap?` <i class="swap-tag">${t("แปลงแล้ว")}${e.swapN?" · "+t("แทน")+" "+esc(e.swapN):""}</i>`:""}${safeUrl(e.link)?` <a href="${esc(safeUrl(e.link))}" target="_blank" rel="noopener" style="color:var(--up);font-size:var(--t-meta);white-space:nowrap">▶ ${t("ดูวิธีเล่น")}</a>`:""}</span></span><span style="display:flex;gap:8px;align-items:center"><span class="macro">${esc(e.s)} ${t("เซ็ต")} × ${esc(e.r)} ${t("ครั้ง")}${HEAVY.includes(e.id)?` · ${t("วอม")}`:""} · <b style="color:var(--fg)">${u}</b></span><button class="btn sm" data-edit aria-label="${t("แก้ไข")} ${esc(e.n)}">✎ ${t("แก้ไข")}</button></span></div>
       <div class="last fold-sum"></div>
       <div class="row-head"><div class="last">${lastTxt}</div><div class="restset">⏱ <button data-rm-rest aria-label="− ${esc(e.n)}">−</button><b>${fmt(restFor(e))}</b><button data-add-rest aria-label="+ ${esc(e.n)}">+</button></div></div>
       ${HEAVY.includes(e.id)?(()=>{const w=+(last&&last.sets[0]&&last.sets[0].kg)||0,r=v=>toDisp(Math.max(0,Math.round(v/2.5)*2.5),u);return `<div class="zone">${t("วอร์มก่อน")}: ${w?`${r(w*.5)}${u} × 8 → ${r(w*.75)}${u} × 3`:t("เบาๆ 8 ครั้ง แล้วหนักขึ้น 3 ครั้ง")}</div>`})():""}
@@ -39,7 +39,7 @@ function renderEx(){
       ${exHistory(e.id)}`;
     const allOk=()=>rows.length>0&&rows.every(r=>r.ok);
     const foldCard=()=>{const f=foldPref[e.id]??allOk();card.classList.toggle("folded",f);card.querySelector("[data-fold]").setAttribute("aria-expanded",!f);
-      const done=rows.filter(r=>r.ok);card.querySelector(".fold-sum").innerHTML=`<span class="${allOk()?"up":""}">✓ ${done.length}/${rows.length}</span>${done.length?" · "+done.map(r=>`${toDisp(r.kg,u)}×${r.reps}`).join(" · ")+" "+u:""}${allOk()?` <span class="fold-edit">· ✎ ${t("แตะเพื่อแก้")}</span>`:""}`};
+      const done=rows.filter(r=>r.ok);card.querySelector(".fold-sum").innerHTML=`<span class="${allOk()?"up":""}">✓ ${done.length}/${rows.length}</span>${done.length?" · "+done.map(r=>`${toDisp(r.kg,u)}×${esc(r.reps)}`).join(" · ")+" "+u:""}${allOk()?` <span class="fold-edit">· ✎ ${t("แตะเพื่อแก้")}</span>`:""}`};
     card.querySelector("[data-fold]").addEventListener("click",ev=>{if(ev.target.closest("a"))return;foldPref[e.id]=!card.classList.contains("folded");foldCard()});
     card.querySelector(".fold-sum").addEventListener("click",()=>{if(!card.classList.contains("folded"))return;foldPref[e.id]=false;foldCard()});
     foldCard();
@@ -100,7 +100,7 @@ function renderEx(){
 function exHistory(id){const u=uOf(id);
   const all=logs.filter(l=>l.ex[id]&&l.ex[id].length&&logLoc(l)===workoutLoc()),h=all.slice(-1);   // latest only; the rest lives in the chart
   if(!h.length)return"";
-  return `<details class="log"><summary>${t("ประวัติ")} (${all.length})</summary><button class="btn sm" data-chart="${id}" style="margin-top:6px">📈 ${t("ดูกราฟ")}</button><table>${h.map(l=>`<tr><td>${thDate(l.date,{day:"numeric",month:"short"})}</td><td>${l.ex[id].map(s=>esc(setTxt(s,u))).join(" · ")} ${u}</td><td>${t("สูงสุด")} ${toDisp(best(l.ex[id]),u)}</td></tr>`).join("")}</table></details>`;
+  return `<details class="log"><summary>${t("ประวัติ")} (${all.length})</summary><button class="btn sm" data-chart="${esc(id)}" style="margin-top:6px">📈 ${t("ดูกราฟ")}</button><table>${h.map(l=>`<tr><td>${thDate(l.date,{day:"numeric",month:"short"})}</td><td>${l.ex[id].map(s=>esc(setTxt(s,u))).join(" · ")} ${u}</td><td>${t("สูงสุด")} ${toDisp(best(l.ex[id]),u)}</td></tr>`).join("")}</table></details>`;
 }
 function historySetsTable(log){
   return `<table>${Object.entries(log.ex).map(([id,sets])=>`<tr><td>${esc(exName(id,log))}</td><td>${sets.map(s=>`${esc(setTxt(s,uOf(id)))}${s.rir!=null&&isFinite(+s.rir)?` <small class="r5-rir">RIR ${+s.rir}</small>`:""}`).join(" · ")} ${uOf(id)}</td></tr>`).join("")}</table>`;
@@ -316,7 +316,7 @@ Object.assign(EN,{"Myo-Reps ที่ค้างจะบันทึกเท�
 function finishWorkout(){if(!checkHistoryTarget())return;const left=sessEx().filter(e=>!((draft.ex||{})[e.id]||[]).some(hasWork));
   if(!sessEx().some(e=>((draft.ex||{})[e.id]||[]).some(hasWork))){toast(t("ยังไม่ได้ติ๊กเซ็ตไหนเลย"));return}
   {const pg=woProgress();if(!left.length&&pg.done<pg.total){cfm(`${t("จบวันนี้เลยไหม?")}`,`${t("ทำไป")} ${pg.done}/${pg.total} ${t("เซ็ต")} · ${t("เซ็ตที่ยังไม่ติ๊กจะไม่ถูกบันทึก")}${draftHalf()?` · ${t("Myo-Reps ที่ค้างจะบันทึกเท่าที่ทำ")}`:""}`,"✓ "+t("บันทึกเท่าที่เล่น"),0,t("เล่นต่อ")).then(ok=>{if(ok)doSave()});return}}
-  if(left.length){openGen(t("จบวันนี้เลยไหม?"),`<p class="note">${t("ท่าที่ยังไม่ได้เล่นจะไม่ถูกบันทึก")}${draftHalf()?` · ${t("Myo-Reps ที่ค้างจะบันทึกเท่าที่ทำ")}`:""}</p><ul class="prog-ex" style="margin:0">${left.map(e=>`<li><b class="no">–</b><em class="nm">${e.z} ${esc(e.n)}</em><span class="ss"></span></li>`).join("")}</ul>
+  if(left.length){openGen(t("จบวันนี้เลยไหม?"),`<p class="note">${t("ท่าที่ยังไม่ได้เล่นจะไม่ถูกบันทึก")}${draftHalf()?` · ${t("Myo-Reps ที่ค้างจะบันทึกเท่าที่ทำ")}`:""}</p><ul class="prog-ex" style="margin:0">${left.map(e=>`<li><b class="no">–</b><em class="nm">${esc(e.z||"")} ${esc(e.n)}</em><span class="ss"></span></li>`).join("")}</ul>
     <div class="actions sheet-act"><button class="btn" data-gen-close>${t("เล่นต่อ")}</button><button class="btn primary" id="fin-ok" style="flex:1">✓ ${t("บันทึกเท่าที่เล่น")}</button></div>`,b=>b.querySelector("#fin-ok").addEventListener("click",()=>{document.getElementById("gen-sheet").hidden=true;doSave()}));return}
   doSave()}
 document.getElementById("save-w").addEventListener("click",finishWorkout);
@@ -441,7 +441,7 @@ function decorateSets(){const ex=sessEx();document.querySelectorAll("#exs>.ex").
   const add=card.querySelector("[data-add]");if(add&&!card.querySelector(".ls-add")){const b=document.createElement("button");b.type="button";b.className="ls-add";b.innerHTML=`<span>${t("เพิ่มเซ็ต")}</span><i>+</i>`;b.addEventListener("click",()=>add.click());sets.after(b)}});
   /* next exercise as a compact card under the current one */
   const box=document.getElementById("exs");box.querySelectorAll(".ls-next").forEach(x=>x.remove());const cur=box.querySelector(".ex.pg-on");if(cur){const i=[...box.querySelectorAll(":scope>.ex")].indexOf(cur),n=ex[i+1];
-    if(n){const g=(()=>{try{return gifOf(EXLIB.find(q=>q.id===n.id)||n)}catch(x){return ""}})();cur.insertAdjacentHTML("afterend",`<button type="button" class="ls-next"><span class="ls-th"${g?` style="background-image:url('${esc(g)}')"`:""}>${g?"":licon("dumbbell")}</span><span><b>${esc(n.n)}</b><small>${n.s} ${t("เซ็ต")} · ${t("ถัดไป_n")}</small></span><i>›</i></button>`);box.querySelector(".ls-next").addEventListener("click",()=>goEx(i+1))}}}
+    if(n){const g=(()=>{try{return gifOf(EXLIB.find(q=>q.id===n.id)||n)}catch(x){return ""}})();cur.insertAdjacentHTML("afterend",`<button type="button" class="ls-next"><span class="ls-th"${g?` style="background-image:url('${esc(g)}')"`:""}>${g?"":licon("dumbbell")}</span><span><b>${esc(n.n)}</b><small>${esc(n.s)} ${t("เซ็ต")} · ${t("ถัดไป_n")}</small></span><i>›</i></button>`);box.querySelector(".ls-next").addEventListener("click",()=>goEx(i+1))}}}
 {const o=renderEx;renderEx=function(){const r=o.apply(this,arguments);try{decorateSets()}catch(e){console.error(e)}return r}}
 {const o=applyPager;applyPager=function(){const r=o.apply(this,arguments);try{decorateSets()}catch(e){}return r}}
 Object.assign(EN,{"เพิ่มเซ็ต":"Add set"});
@@ -450,9 +450,9 @@ const woPosTxt=n=>` · ${sessEx().filter(e=>{const r=(draft.ex||{})[e.id]||[];re
 function mockTop(){const tp=document.getElementById("wo-top");if(!tp)return;if(!tp.querySelector(".wt-fin")){tp.insertAdjacentHTML("beforeend",`<span class="wt-pos" id="wt-pos" data-layout-ignore></span><button class="wt-fin" aria-label="${t("จบและบันทึก")}"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M5 12.5l4.5 4.5L19 7.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`);tp.querySelector(".wt-fin").addEventListener("click",()=>document.getElementById("save-w").click())}
   const n=document.querySelectorAll("#exs>.ex").length;const p=document.getElementById("wt-pos");if(p)p.textContent=n?woPosTxt(n):""}
 function mockCards(){const ex=sessEx();document.querySelectorAll("#exs>.ex").forEach((card,ci)=>{const e=ex[ci];if(!e||card.dataset.mk)return;card.dataset.mk=1;
-  const L=lastFor(e.id),rows=(draft.ex||{})[e.id]||[],u=e.u||"kg";const kind=(()=>{try{return isCardio(PROGS[cur])?t("คาร์ดิโอ"):t("เวท")}catch(x){return ""}})();
+  const L=lastFor(e.id),rows=(draft.ex||{})[e.id]||[],u=unitOf(e);const kind=(()=>{try{return isCardio(PROGS[cur])?t("คาร์ดิโอ"):t("เวท")}catch(x){return ""}})();
   const g=(()=>{try{return gifOf(EXLIB.find(q=>q.id===e.id)||e)}catch(x){return ""}})();
-  const hd=document.createElement("div");hd.className="mk-h";hd.innerHTML=`<span class="ls-th"${g?` style="background-image:url('${esc(g)}')"`:""}>${g?"":licon("dumbbell")}</span><span class="mk-t"><b>${esc(e.n)}</b><small>${isMyo(e)?`<i class="myo-tag">MYO</i>`:`<em>${kind}</em> · ${rows.length} ${t("เซ็ต")}`}${L&&L.sets[0]?` · ${t("ล่าสุด")} ${toDisp(L.sets[0].kg,u)}${u} × ${repTxt(L.sets[0])}`:(kind===t("เวท")&&!allowsBlankWorkoutWeight(e)?`<span class="mk-first">${firstHint(e)}</span>`:"")}</small>${typeof r5Card==="function"?r5Card(e,L,u):""}</span><button type="button" class="mk-more" aria-label="${t("ตัวเลือก")}">⋯</button>`;
+  const hd=document.createElement("div");hd.className="mk-h";hd.innerHTML=`<span class="ls-th"${g?` style="background-image:url('${esc(g)}')"`:""}>${g?"":licon("dumbbell")}</span><span class="mk-t"><b>${esc(e.n)}</b><small>${isMyo(e)?`<i class="myo-tag">MYO</i>`:`<em>${kind}</em> · ${rows.length} ${t("เซ็ต")}`}${L&&L.sets[0]?` · ${t("ล่าสุด")} ${toDisp(L.sets[0].kg,u)}${u} × ${esc(repTxt(L.sets[0]))}`:(kind===t("เวท")&&!allowsBlankWorkoutWeight(e)?`<span class="mk-first">${firstHint(e)}</span>`:"")}</small>${typeof r5Card==="function"?r5Card(e,L,u):""}</span><button type="button" class="mk-more" aria-label="${t("ตัวเลือก")}">⋯</button>`;
   card.prepend(hd);
   hd.querySelector(".mk-more").addEventListener("click",()=>{const q=s=>card.querySelector(s);
     openGen(esc(e.n),`<div class="pm-menu">${[["how","▶","วิธีเล่น"],["edit","✎","แก้ไขท่า"],["load","↺","ใช้ค่าครั้งก่อน"],["memo","✎","เมโม"],["rest","⏱",`${t("เวลาพัก")} ${fmt(restFor(e))}`],["unit","⇄",`${t("หน่วย")}: ${u}`],["dels","−","ลบเซ็ต…"],["cancel","✕","ยกเลิกการออก"]].filter(([k])=>k!=="load"||q("[data-load]")).map(([k,i,l])=>`<button class="menu-row${k==="cancel"?" warn":""}" data-mk="${k}"><span class="mi">${i}</span><span class="mt"><b>${t(l)}</b></span></button>`).join("")}</div><button class="btn" data-gen-close>${t("ปิด")}</button>`,

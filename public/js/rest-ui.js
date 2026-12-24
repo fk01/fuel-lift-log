@@ -27,7 +27,7 @@
       const ex = sessEx(), k = ex.indexOf(e), more = i + 1 < rows.length;
       const up = more ? e : ex[k + 1], set = more ? i + 2 : 1;
       const nr = more ? rows[i + 1] : ((draft.ex || {})[up?.id] || [])[0];
-      const load = nr && nr.kg !== "" && nr.kg != null ? ` · ${toDisp(nr.kg, up?.u)} ${up?.u || "kg"}${nr.reps ? " × " + nr.reps : ""}` : "";
+      const load = nr && nr.kg !== "" && nr.kg != null ? ` · ${toDisp(nr.kg, up?.u)} ${unitOf(up)}${nr.reps ? " × " + nr.reps : ""}` : "";
       const img = !R.classList.contains("photo");               // rest-timer.js sets .photo when there is no gif
       R.classList.add("rv-on"); R.classList.toggle("rv-b", img); R.classList.toggle("rv-a", !img);
       $("rv-next").innerHTML = up ? `<small>${L("ถัดไป", "Next")}</small> ${esc(t(up.n))} · ${L("เซ็ต", "Set")} ${set}` : `<small>${L("ครบทุกท่าแล้ว", "All exercises done")}</small>`;

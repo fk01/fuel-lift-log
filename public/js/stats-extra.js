@@ -214,9 +214,9 @@ function openMuscle(m){const lt=lastTrained(),d=lt[m]?Math.round((ds2d(TODAY)-ds
   const best=s=>s.reduce((a,q)=>(+q.kg||0)>(+a.kg||0)?q:a,s[0]);
   openGen(`<span class="msh-h">${t(MUS_NAME[m])}</span>`,`<div class="msh-st" style="color:${REC_C[st]}"><i style="background:${REC_C[st]}"></i>${stTxt}${d!=null&&(!ro||ro.pct>=100||st===4)?` · ${t("เล่นล่าสุด")} ${d===0?t("วันนี้"):nU(d,"วันก่อน")}`:""}</div>${ro&&st!==4?`<i class="rec-bar big"><i style="width:${ro.pct}%;background:${REC_C[st]}"></i></i>`:""}
     <div class="msh-fig">${bodySVG(m==="none"?[]:[m],[],220,q=>q===m?REC_C[st===0?4:st]:null)}</div>
-    ${rec.length?`<div class="sec-t" style="font-size:var(--t-md)">${t("ท่าที่เล่นล่าสุด")}</div><div class="sx">${rec.map(o=>{const u=uOf(o.x.id),b=best(o.sets);return row(o.x,`${o.sets.length} × ${toDisp(b.kg,u)} ${u} · ${b.reps} ${t("ครั้ง")}`,thDate(o.l.date,{weekday:"short",day:"numeric",month:"short"}),o.role)}).join("")}</div>`:""}
+    ${rec.length?`<div class="sec-t" style="font-size:var(--t-md)">${t("ท่าที่เล่นล่าสุด")}</div><div class="sx">${rec.map(o=>{const u=uOf(o.x.id),b=best(o.sets);return row(o.x,`${o.sets.length} × ${toDisp(b.kg,u)} ${u} · ${esc(b.reps)} ${t("ครั้ง")}`,thDate(o.l.date,{weekday:"short",day:"numeric",month:"short"}),o.role)}).join("")}</div>`:""}
     <div class="sec-t" style="font-size:var(--t-md)">${t("ท่าที่ช่วยมัดนี้ในโปรแกรม")}</div>
-    ${prog.length?`<div class="sx">${prog.map(o=>row(o.e,o.ps.join(", "),"",o.role)).join("")}</div>`:emptyBox("bar","ยังไม่มีท่าในโปรแกรมที่โดนมัดนี้","เพิ่มท่าได้ที่ จัดการโปรแกรม")}
+    ${prog.length?`<div class="sx">${prog.map(o=>row(o.e,esc(o.ps.join(", ")),"",o.role)).join("")}</div>`:emptyBox("bar","ยังไม่มีท่าในโปรแกรมที่โดนมัดนี้","เพิ่มท่าได้ที่ จัดการโปรแกรม")}
     <div class="sec-t" style="font-size:var(--t-md)">${t("ท่าในคลังที่ใช้กล้ามนี้")}</div><div class="sx msh-lib"><small class="note">${t("กำลังโหลด…")}</small></div>
     <button class="btn" data-gen-close>${t("ปิด")}</button>`,b=>mshLib(b,m,prog.map(o=>o.e.id)))}
 /* catalog exercises for this muscle: tap ▶ for how-to, + to add to a program */

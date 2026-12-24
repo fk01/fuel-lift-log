@@ -106,7 +106,7 @@ function render(){const body=document.getElementById("gen-body");if(!body||!S)re
     clearInterval(iv);S=null;if(r)delete r.live;save("gymdraft",draft)});
   all("#myo-clear",()=>{const {e,i}=S,r=rowOf(),card=[...box.querySelectorAll(":scope>.ex")][sessEx().findIndex(x=>x.id===e.id)],okb=card&&card.querySelector(`#ok-${CSS.escape(e.id)}-${i}`);S=null;closeGen();if(r){delete r.mini;delete r.miniKg;delete r.myo;delete r.live}if(okb&&okb.checked)okb.click()});
   if(S.ph==="rest"){paint((S.end-Date.now())/1000);clock()}}
-function open(card,e,i){const r=((draft.ex||{})[e.id]||[])[i];if(!r)return;const q=r.ok&&r.myo,now=range(e.r),lo=q?+q.lo||now.lo:now.lo,hi=q?+q.hi||now.hi:now.hi,c={...myoCfg(e),...(q?{reps:+q.t||MYO_DEF.reps,max:+q.m||MYO_DEF.max}:{})},u=e.u||"kg",g=rpsStartKg(card,e,i),live=!r.ok&&r.live&&r.live.R.length?r.live:null;   // a saved set keeps the targets of its own day
+function open(card,e,i){const r=((draft.ex||{})[e.id]||[])[i];if(!r)return;const q=r.ok&&r.myo,now=range(e.r),lo=q?+q.lo||now.lo:now.lo,hi=q?+q.hi||now.hi:now.hi,c={...myoCfg(e),...(q?{reps:+q.t||MYO_DEF.reps,max:+q.m||MYO_DEF.max}:{})},u=unitOf(e),g=rpsStartKg(card,e,i),live=!r.ok&&r.live&&r.live.R.length?r.live:null;   // a saved set keeps the targets of its own day
   const l=lastMyo(e,lastFor(e.id));
   S={sid:live?live.sid:Date.now(),e,i,u,c,lo,hi,kg:g.kg,kg0:g.kg,ask:g.ask,R:[],a:l?l.R[0]:hi,ph:"act",stop:"",was:!!r.ok};
   if(live)Object.assign(S,{kg:live.kg===""||!live.u||live.u===u?live.kg:toDisp(fromDisp(String(live.kg),live.u),u),R:live.R.slice(),ph:live.ph,end:live.end,tot:live.tot,stop:live.stop,stopped:!!live.stop,manual:!!live.man});

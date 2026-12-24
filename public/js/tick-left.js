@@ -14,7 +14,7 @@ function press(n){const c=rowsFor(n);if(!c)return;const i=+n.dataset.i,r=c.rows[
   if(i!==first){toast(`${t("ทำเซ็ต")} ${first+1} ${t("ก่อน")}`);return}
   window.openRestPause(c.card,c.e,i)}
 // the set's line: the row's own kg / reps boxes (value, else their greyed suggestion)
-function valOf(n,c,i){const id=CSS.escape(c.e.id),kb=c.card.querySelector(`#kg-${id}-${i}`),rb=c.card.querySelector(`#rp-${id}-${i}`),u=c.e.u||"kg";
+function valOf(n,c,i){const id=CSS.escape(c.e.id),kb=c.card.querySelector(`#kg-${id}-${i}`),rb=c.card.querySelector(`#rp-${id}-${i}`),u=unitOf(c.e);
   // a blank weight shows what the sheet will start from (rest-pause.js ensureKg): the set before it, else the greyed suggestion
   const prev=kb&&kb.value===""?c.rows.slice(0,i).reverse().find(q=>+q.kg>0):null;
   const kg=kb?(kb.value!==""?kb.value:prev?String(toDisp(prev.kg,u)):/\d/.test(kb.placeholder||"")?kb.placeholder:""):"",rp=rb?(rb.value!==""?(c.rows[i].myo?repTxt(c.rows[i]):rb.value):isMyo(c.e)?repsTxt(c.e):rb.placeholder||""):"";
