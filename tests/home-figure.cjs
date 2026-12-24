@@ -31,12 +31,12 @@ const S = (kg, ...reps) => reps.map(r => ({ kg, reps: r }));
   const log = (date, ex) => ({ date, prog: "pull", ex });
   const H1 = { lang: "th", gymlog: [log("2026-11-25", { "lat-pulldown": S(50, 8, 8, 9), squat: S(60, 5, 5, 5) })] };
 
-  await tc("hero: title %, 8 rows sorted ascending, old cards hidden, body card kept below", H1, async ({ p }) => {
+  await tc("hero: title = ready areas, 8 rows sorted ascending, old cards hidden, body card kept below", H1, async ({ p }) => {
     const s = await p.evaluate(() => { const v = document.querySelector("#v-home .vk"), d = e => e && getComputedStyle(e).display;
       const pcs = [...v.querySelectorAll(".vk-r b")].map(b => parseInt(b.textContent));
       return { title: v.querySelector(".vk-ti b").textContent, rows: pcs.length, pcs, quest: d(document.querySelector("#v-home .hq-quest")), body: d(document.querySelector("#v-home .hq-body")),
         order: [...document.getElementById("v-home").children].map(c => c.id || c.className.split(" ")[0]), coach: !!document.querySelector("#v-home .hq-coach"), above: v.nextElementSibling.classList.contains("hq-body") }; });
-    assert.match(s.title, /พร้อมเล่น \d+%/); assert.equal(s.rows, 8); assert.deepEqual(s.pcs, [...s.pcs].sort((a, b) => a - b), "lowest % first");
+    assert.match(s.title, /^พร้อมเล่น \d+\/19 ส่วน$/); assert.notEqual(s.title, "พร้อมเล่น 19/19 ส่วน", "trained yesterday: not every area is ready"); assert.equal(s.rows, 8); assert.deepEqual(s.pcs, [...s.pcs].sort((a, b) => a - b), "lowest % first");
     assert.ok(s.pcs[0] < 100, "a muscle trained yesterday is below 100%");
     assert.equal(s.quest, "none"); assert.notEqual(s.body, "none"); assert.equal(s.coach, false, "coach card is gone");
     assert.ok(s.above, "hero sits right above the body card");
@@ -87,14 +87,14 @@ const S = (kg, ...reps) => reps.map(r => ({ kg, reps: r }));
     assert.equal(await p.evaluate(() => location.hash), "#gym");
   });
 
-  await tc("no history: 100%, no crash", { lang: "th" }, async ({ p }) => {
+  await tc("no history: every area ready, no crash", { lang: "th" }, async ({ p }) => {
     const t = await p.locator("#v-home .vk").textContent();
-    assert.match(t, /พร้อมเล่น 100%/); assert.match(t, /ยังไม่มีประวัติ/); assert.equal(await p.locator("#v-home .vk-r").count(), 8);
+    assert.match(t, /พร้อมเล่น 19\/19 ส่วน/); assert.match(t, /ยังไม่มีประวัติ/); assert.equal(await p.locator("#v-home .vk-r").count(), 8);
   });
 
   await tc("English: no Thai in hero text except muscle-free chrome", { gymlog: [log("2026-11-25", { "lat-pulldown": S(50, 8, 8, 9) })] }, async ({ p }) => {
     const t = await p.locator("#v-home .vk").textContent();
-    assert.match(t, /Ready \d+%/); assert.match(t, /Front/); assert.doesNotMatch(t, /[฀-๿]/, "hero is fully English");
+    assert.match(t, /Ready \d+\/19 areas/); assert.match(t, /Front/); assert.doesNotMatch(t, /[฀-๿]/, "hero is fully English");
   });
 
   await tc("week segment and past day: no hero, old cards back", H1, async ({ p }) => {

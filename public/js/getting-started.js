@@ -7,6 +7,14 @@
   const L = (th, en) => (typeof lang !== "undefined" && lang === "th" ? th : en);
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 
+  /* ---------- meal reminders: on = this account gets them on some device or in Telegram (GET /api/tg) ---------- */
+  const remOn = () => !!(TG.linked || TG.push), remCan = () => remOn() || TG.ready || pushCan();
+  // this phone when it can, else (or when refused) Telegram
+  const remGo = async () => { if (pushCan() && !document.documentElement.classList.contains("tg")) { try { if (await pushEnable()) return; } catch (e) { toast(t("เปิดแจ้งเตือนไม่สำเร็จ")); } } if (TG.ready) openTg(); };
+  let remWas = "";
+  window.gsRemind = () => { const s = `${remCan()}${remOn()}`; if (s !== remWas) { remWas = s; checklist(); } };   // the answer comes after Today is drawn
+  Object.assign(EN, { "เปิดแจ้งเตือนไม่สำเร็จ": "Couldn't turn reminders on" });
+
   /* ---------- checklist ---------- */
   const items = () => {
     const anyMeal = Object.values(typeof food !== "undefined" ? food : {}).some(d => d && d.done && Object.values(d.done).some(Boolean));
@@ -16,6 +24,7 @@
       { k: "wo", t: L("เล่น workout แรก", "Do your first workout"), s: nextK ? `${PROGS[nextK].name} · ~${estMin(PROGS[nextK])} ${t("นาที")}` : L("ที่แท็บ Train", "on the Train tab"), done: logs.length > 0, lead: true,
         go: () => { location.hash = "gym"; if (nextK) setTimeout(() => { try { startPlanItem(nextK, true); } catch (e) {} }, 80); } },
       { k: "meal", t: L("ติ๊กมื้อแรก", "Tick your first meal"), s: L("Eat → กด ✓ กินแล้ว", "Eat → tap ✓ Ate it"), done: anyMeal, go: () => { location.hash = "food"; } },
+      ...(remCan() ? [{ k: "rem", t: L("เปิดเตือนมื้อ", "Turn on meal reminders"), s: L("เตือนตามเวลามื้อในแผนของคุณ", "at the meal times in your plan"), done: remOn(), go: remGo }] : []),
       { k: "bw", t: L("บันทึกน้ำหนัก", "Log your weight"), s: L("เพื่อดูความเปลี่ยนแปลง", "so we can track progress"), done: typeof BODY !== "undefined" && BODY.length > 0,
         go: () => { const w = document.querySelector("#v-home [data-weigh]"); if (w) w.click(); else try { openBodyLog(DAY, true); } catch (e) {} } },
       { k: "share", t: L("แชร์การ์ดแรก", "Share your first card"), s: L("หลังเล่นจบ", "after the workout"), done: ls.get("gs-shared") === "1",

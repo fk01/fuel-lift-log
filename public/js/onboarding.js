@@ -7,7 +7,8 @@ function calcTargets(p){const w=+p.w||70,h=+p.h||170,a=+p.age||30,bmr=10*w+6.25*
   return{k,p:Math.round(w*({cut:2,bulk:1.8,keep:1.6}[p.goal]||1.6))}}
 const MEAL_SETS={3:[["08:00","เช้า",.3],["12:30","กลางวัน",.4],["19:00","เย็น",.3]],4:[["08:00","เช้า",.25],["12:30","กลางวัน",.3],["16:00","ว่างบ่าย",.15],["19:30","เย็น",.3]],
   5:[["08:00","เช้า",.22],["10:30","ว่างเช้า",.1],["12:30","กลางวัน",.28],["16:00","ว่างบ่าย",.12],["19:30","เย็น",.28]],6:[["08:00","เช้า",.2],["10:30","ว่างเช้า",.1],["12:30","กลางวัน",.25],["16:00","ว่างบ่าย",.12],["19:30","เย็น",.23],["21:30","ก่อนนอน",.1]]};
-function buildMeals(n,k,p){return(MEAL_SETS[n]||MEAL_SETS[4]).map(([time,name,r],i)=>({id:"m"+(i+1),time,name,k:Math.round(k*r/10)*10,p:Math.round(p*r),items:[]}))}
+function buildMeals(n,k,p){const ms=(MEAL_SETS[n]||MEAL_SETS[4]).map(([time,name,r],i)=>({id:"m"+(i+1),time,name,k:Math.round(k*r/10)*10,p:Math.round(p*r),items:[]}));
+  const big=ms.reduce((a,m)=>m.k>a.k?m:a);["k","p"].forEach(f=>{big[f]+=({k,p})[f]-ms.reduce((a,m)=>a+m[f],0)});return ms}   // the biggest meal takes the rounding, so the meals add up to the target
 // --- workout templates: each movement has a gym / dumbbell / bodyweight version ---
 const MOVES={
   squat:{gym:["squat","Squat","🏋️",["quad","glute"],["ham"]],db:["goblet-squat","Goblet Squat","🏋️",["quad","glute"],[]],body:["bw-squat","Bodyweight Squat","🤸",["quad","glute"],[]]},
@@ -92,6 +93,7 @@ function openOnboarding(){const pr=PROFILE||{name:(ME&&ME.name)||"",sex:"m",age:
   draw()}
 function finishOnboarding(pr,tg,o,go){PROFILE={...pr,at:Date.now()};save("profile",PROFILE);
   MP={meals:buildMeals(o.meals,tg.k,tg.p),run:EXTRAS_DEF.run,bad:EXTRAS_DEF.bad,k:tg.k,p:tg.p};mpApply();save("mealplan",MP);
+  if(signupKg()&&!BODY.some(x=>x.kg>0))setBodyKg(signupKg());   // the weight typed here is the first weigh-in
   const b=buildPlan(o);LOCS=b.locs;saveLocs();PROGS=b.progs;b.lib.forEach(x=>{if(!EXLIB.some(q=>q.id===x.id))EXLIB.push(x)});save("exlib",EXLIB);saveProgs();
   curLoc=LOCS[0].id;cur=nextProg();draft={};save("gymdraft",draft);document.getElementById("onb").hidden=true;
   // the day plan was worked out before these programs existed: start it over so today gets the first one in line
@@ -99,7 +101,7 @@ function finishOnboarding(pr,tg,o,go){PROFILE={...pr,at:Date.now()};save("profil
   location.hash=go?"gym":"home";renderAll();try{renderHome()}catch(e){}setTimeout(()=>{undoLast=null;const u=document.getElementById("undo-bar");if(u)u.hidden=true},50);
   if(go){const k=(()=>{try{return planList().find(q=>PROGS[q]&&!isCardio(PROGS[q]))}catch(e){return null}})();if(k)setTimeout(()=>{try{startPlanItem(k,true)}catch(e){console.error(e)}},120)}}
 // --- More › Profile ---
-function openProfile(){const pr={...(PROFILE||{sex:"m",age:30,h:170,w:70,goal:"keep",act:"mid"})};try{const bw=BODY.slice().sort((a,b)=>a.d.localeCompare(b.d)).pop();if(bw)pr.w=bw.kg}catch(e){}
+function openProfile(){const pr={...(PROFILE||{sex:"m",age:30,h:170,w:70,goal:"keep",act:"mid"})};try{const bw=BODY.filter(x=>x.kg>0).sort((a,b)=>a.d.localeCompare(b.d)).pop();if(bw&&bw.kg>0)pr.w=bw.kg}catch(e){}const w0=+pr.w;
   pr.bio=pr.bio||(ME&&ME.bio)||"";const draw=b=>{const tg=calcTargets(pr),ch=(f,opts)=>`<div class="chips">${opts.map(([v,l])=>`<button class="chip${pr[f]===v?" on":""}" data-pf="${f}" data-v="${v}">${t(l)}</button>`).join("")}</div>`;
     b.querySelector(".pf").innerHTML=`<input class="le-in" data-p="name" placeholder="${t("ชื่อ")}" value="${esc(pr.name||"")}"><input class="le-in" data-p="bio" maxlength="160" placeholder="${t("แนะนำตัวสั้นๆ")}" value="${esc(pr.bio||"")}">${ch("sex",[["m","ชาย"],["f","หญิง"]])}
       <div class="onb-3"><label>${t("อายุ")}<input class="le-in" inputmode="numeric" data-p="age" value="${pr.age}"></label><label>${t("ส่วนสูง")} cm<input class="le-in" inputmode="numeric" data-p="h" value="${pr.h}"></label><label>${t("น้ำหนัก")} kg<input class="le-in" inputmode="decimal" data-p="w" value="${pr.w}"></label></div>
@@ -109,7 +111,7 @@ function openProfile(){const pr={...(PROFILE||{sex:"m",age:30,h:170,w:70,goal:"k
     const keep=()=>b.querySelectorAll("[data-p]").forEach(x=>{const f=x.dataset.p;pr[f]=f==="name"||f==="bio"?x.value.trim():+x.value||pr[f]});
     b.querySelectorAll("[data-pf]").forEach(x=>x.addEventListener("click",()=>{keep();pr[x.dataset.pf]=x.dataset.v;draw(b)}));
     b.querySelectorAll("[data-p]").forEach(x=>x.addEventListener("change",()=>{keep();draw(b)}));
-    b.querySelector("[data-pfs]").addEventListener("click",()=>{keep();delete pr.est;PROFILE={...pr,at:Date.now()};save("profile",PROFILE);
+    b.querySelector("[data-pfs]").addEventListener("click",()=>{keep();delete pr.est;PROFILE={...pr,at:Date.now()};save("profile",PROFILE);if(+pr.w!==w0)setBodyKg(pr.w);   // a new weight here is a weigh-in too, else the older one comes back
       if(pr.name)fetch("/api/me/profile",{method:"PUT",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({name:pr.name,bio:pr.bio||""})}).then(r=>{if(r.ok&&ME){ME.name=pr.name;ME.bio=pr.bio;renderAcct()}}).catch(()=>{});
       if(b.querySelector("#pf-apply").checked){const tg2=calcTargets(pr),sk=K_GOAL||1,sp=P_TARGET||1;MP=MP||{meals:MEALS.map(x=>({...x})),run:EXTRAS.run,bad:EXTRAS.bad};
         MP.meals=(MP.meals||MEALS).map(x=>({...x,k:Math.round((+x.k||0)*tg2.k/sk),p:Math.round((+x.p||0)*tg2.p/sp)}));MP.k=tg2.k;MP.p=tg2.p;mpApply();save("mealplan",MP)}

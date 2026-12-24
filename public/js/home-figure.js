@@ -38,7 +38,6 @@
     const pc = m => (!R[m] || st(m) === 4) ? 100 : R[m].pct;   // never trained / neglected = fully rested
     const col = m => REC_C[R[m] ? st(m) : 3];                  // read live: the palette is a setting
     const nRec = hist.filter(m => [1, 2].includes(st(m))).length, nRdy = REC_ORDER.length - nRec;
-    const sc = hist.length ? Math.round(hist.reduce((a, m) => a + pc(m), 0) / hist.length) : 100;
     let nxQ = null; try { nxQ = planList().filter(q => PROGS[q] && !planItemDone(q))[0] || null; } catch (e) {}
 
     const wip = picked && !draft.fromHist && PROGS[cur] && inProg(cur) ? cur : null;   // a workout is running: carry on with it, never offer to start another
@@ -53,7 +52,7 @@
     const seg = (s, lbl) => `<button type="button" data-side="${s}">${lbl}</button>`;
 
     const sec = document.createElement("section"); sec.className = "vk";
-    sec.innerHTML = `<div class="vk-hd"><div class="vk-ti"><b>${L("พร้อมเล่น", "Ready")} ${sc}%</b><small>${hist.length ? `${nRec ? `${L("ยังฟื้น", "Recovering")} ${nRec} ${L("ส่วน", "areas")} · ` : ""}${L("พร้อม", "Ready")} ${nRdy} ${L("ส่วน", "areas")}` : L("ยังไม่มีประวัติ — เล่นครั้งแรกแล้วจะเห็นว่ากล้ามส่วนไหนพร้อม", "No history yet — after your first workout you will see which muscles are ready")}</small></div>
+    sec.innerHTML = `<div class="vk-hd"><div class="vk-ti"><b>${L("พร้อมเล่น", "Ready")} ${nRdy}/${REC_ORDER.length} ${L("ส่วน", "areas")}</b><small>${hist.length ? (nRec ? `${L("ยังฟื้น", "Recovering")} ${nRec} ${L("ส่วน", "areas")}` : L("พร้อมทุกส่วน", "Every area is ready")) : L("ยังไม่มีประวัติ — เล่นครั้งแรกแล้วจะเห็นว่ากล้ามส่วนไหนพร้อม", "No history yet — after your first workout you will see which muscles are ready")}</small></div>
       <div class="vk-t" role="group" aria-label="${L("ด้านของหุ่น", "Figure side")}">${seg("f", L("หน้า", "Front"))}${seg("b", L("หลัง", "Back"))}</div></div>
       <div class="vk-bd"><div class="vk-stg" style="height:${H}px;width:${HW}px"><div class="vk-w vk-F">${fig("f")}</div><div class="vk-w vk-B">${fig("b")}</div></div>
       <div class="vk-ls">${rows}<small class="vk-hint">${L("แตะชื่อกล้ามเพื่อดูตำแหน่งบนหุ่น", "Tap a muscle to see it on the figure")}</small></div></div>

@@ -3,7 +3,8 @@
 export const TZ_HOURS = 7; // Asia/Bangkok
 export const COOKIE = "fl_auth";
 
-// มื้อและวิตามินที่จะเตือน (ตรงกับ MEALS ใน public/js/food.js)
+// Default menu only (an account with no meal plan of its own, or a meal left as it was): wording + card images of its
+// reminders. Same ids and times as public/js/meals-def.js. Accounts with their own plan: src/meal-plan.js.
 // rows = what the Telegram card image shows (scripts/tg-cards.mjs renders public/img/tg/*.jpg from them)
 export const TG_CARD_V = 2;   // bump after re-rendering the card images (Telegram caches them by URL)
 export const REMINDERS = [

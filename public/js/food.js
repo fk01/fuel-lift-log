@@ -1,15 +1,7 @@
 // food.js — meal checklist, calorie/protein totals, 7-day strip
 // Classic script: shares globals with the other files in /js (load order is set in index.html).
 /* ---------- FOOD ---------- */
-const MEALS_DEF=[
- {id:"m1",time:"08:00",name:"เช้า",k:560,p:45,c:78,f:7,items:["Iso Soy 2 สกู๊ป + Mass 2 สกู๊ป ชงน้ำ","กล้วย 2 ลูก"]},
- {id:"v1",time:"08:15",name:"วิตามินหลังมื้อเช้า",k:0,p:0,vit:1,items:["วิตามินชุดเช้า"]},
- {id:"m2",time:"12:30",name:"กลางวัน",k:444,p:31,c:50,f:13,items:["ข้าวกล้อง 150 g","เนื้อวัว 90% 100 g","ไข่ต้ม 1 + ผัก 1-2 ถ้วย"]},
- {id:"m3",time:"15:00",name:"บ่าย",k:500,p:48,c:38,f:17,items:["Iso Soy 2 สกู๊ป + Mass 2 สกู๊ป ชงน้ำ","อัลมอนด์ / ถั่วอบ 1 กำมือ (~25 g)"]},
- {id:"m4",time:"19:00",name:"เย็น (มื้อสุดท้าย)",k:388,p:34,c:48,f:6,items:["ข้าวกล้อง 150 g","ปลาหรืออกไก่ 100 g","ไข่ต้ม 1 + ผัก 1-2 ถ้วย"]},
- {id:"v2",time:"19:15",name:"วิตามินหลังมื้อเย็น",k:0,p:0,vit:1,items:["วิตามินชุดเย็น"]},
- {id:"m5",time:"21:00",name:"หลังเวท / ก่อนนอน",k:140,p:30,c:2,f:2,items:["Iso Soy 2 สกู๊ป ชงน้ำ"]},
-];
+/* MEALS_DEF (the default menu) is in meals-def.js, shared with the Worker */
 const EXTRAS_DEF={
  run:{id:"x-run",time:"หลังวิ่ง",name:"เติมหลังวิ่ง",k:210,p:13,c:38,f:1,items:["Mass 2 สกู๊ป ชงน้ำ"]},
  bad:{id:"x-bad",time:"19:00",name:"เพิ่มวันแบด",k:105,p:1,c:27,f:0,items:["กล้วย 1 ลูก (กินพร้อมมื้อเย็น)"]},
@@ -79,7 +71,7 @@ function renderFood(){renderFoodHist();
     const xs=logOf(DAY).filter(x=>x.slot===m.id);if(xs.length)box.appendChild(logRows(xs));
   });
   const sn=logOf(DAY).filter(x=>!meals.some(m=>m.id===x.slot));if(sn.length){const h=document.createElement("div");h.className="label";h.style.margin="6px 0 -6px";h.textContent=t("ของว่าง");box.appendChild(h);box.appendChild(logRows(sn))}
-  const xs0=logSum(DAY);let k=xs0.k,p=xs0.p,kt=0;mealList(true).forEach(m=>{kt+=m.k});meals.forEach(m=>{if(fs().done[m.id]){k+=m.k;p+=m.p}});/* target = the plan, eaten = today (a swapped meal counts what was eaten) */
+  const xs0=logSum(DAY);let k=xs0.k,p=xs0.p,kx=0;const kt=K_GOAL;mealList(true).forEach(m=>{if(m.id[0]==="x")kx+=+m.k||0});meals.forEach(m=>{if(fs().done[m.id]){k+=m.k;p+=m.p}});/* target = the plan's daily goal, the same number as everywhere else (meals are rounded, so their sum can differ); kx = run / badminton extras, only so that eating them is not "over" */
   {const c=document.getElementById("mp-cur");if(c){const n=(MP&&MP.name)||t("แผนหลัก"),many=MP&&MP.saved&&MP.saved.length>1;c.innerHTML=`<small>${t("แผนที่ใช้")}</small><b>${esc(n)}</b>${many?`<small>${MP.saved.length} ${t("แผน_n").replace(/_n$/,"")}</small>`:""}`}}
   document.getElementById("kcal-t").textContent=`${k} / ${kt}`;drawFoodRing(k,kt,p);
   {let c=0,f=0,ct=0,ft=0;mealList(true).forEach(m=>{ct+=+m.c||0;ft+=+m.f||0});meals.forEach(m=>{if(fs().done[m.id]){c+=+m.c||0;f+=+m.f||0}});ct=+(MP&&MP.c)||ct;ft=+(MP&&MP.f)||ft;
@@ -90,7 +82,7 @@ function renderFood(){renderFoodHist();
   document.getElementById("kcal-f").style.width=Math.min(100,k/kt*100)+"%";
   document.getElementById("p-f").style.width=Math.min(100,p/P_TARGET*100)+"%";
   const left=meals.filter(m=>!fs().done[m.id]);
-  const over=k-kt,PAST=DAY!==TODAY;
+  const over=k-kt-kx,PAST=DAY!==TODAY;
   document.getElementById("status").textContent=PAST?`${thDate(DAY,{weekday:"short",day:"numeric",month:"short"})} · ${t("กินไป")} ${k.toLocaleString()} kcal`:over>50?`${t("เกินเป้า")} ${over.toLocaleString()} kcal — ${left.length?t("มื้อที่เหลือกินเบาลงได้"):t("พรุ่งนี้กลับมาตามแผน")}`:left.length===0?t("ครบทุกมื้อแล้ว ✅"):
     p>=P_TARGET?`${t("ถึงเป้าแล้ว")} · ${left.length} ${t("เหลือ")}`:`${t("ขาดโปรตีน")} ${P_TARGET-p} g · ${t("ถัดไป")} ${left[0].time} ${t(left[0].name)}`;
   const h=document.getElementById("hist");if(h){h.innerHTML="";
