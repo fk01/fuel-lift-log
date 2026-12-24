@@ -8,7 +8,7 @@ const EXTRAS_DEF={
 };
 // the live meal plan is editable (meal-plan.js) and synced in the settings doc; MEALS_DEF / EXTRAS_DEF are only defaults
 let MP=load("mealplan",null),MEALS,EXTRAS,P_TARGET,K_GOAL;
-function mpApply(){const m=MP||{};MEALS=Array.isArray(m.meals)&&m.meals.length?m.meals:MEALS_DEF;/* plans saved before carbs/fat existed: fill C/F from the default meal with the same id */const fill=x=>{if(!x||x.c!=null)return;const d=MEALS_DEF.concat(Object.values(EXTRAS_DEF)).find(q=>q.id===x.id);if(d&&d.k===x.k&&d.p===x.p){x.c=d.c;x.f=d.f}};MEALS.forEach(fill);fill(m.run);fill(m.bad);EXTRAS={run:m.run||EXTRAS_DEF.run,bad:m.bad||EXTRAS_DEF.bad};P_TARGET=+m.p||160;K_GOAL=+m.k||2032}
+function mpApply(){const m=MP||{};MEALS=Array.isArray(m.meals)&&m.meals.length?m.meals:MEALS_DEF;/* plans saved before carbs/fat existed: fill C/F from the default meal with the same id */const fill=x=>{if(!x||x.c!=null)return;const d=MEALS_DEF.concat(Object.values(EXTRAS_DEF)).find(q=>q.id===x.id);if(d&&d.k===x.k&&d.p===x.p){x.c=d.c;x.f=d.f}};/* amounts are numbers, also in a plan saved with something else in them: they go into the page and into sums */const num=x=>{if(x)["k","p","c","f"].forEach(q=>{if(x[q]!=null&&typeof x[q]!=="number")x[q]=+x[q]||0})};[...MEALS,m.run,m.bad].forEach(x=>{num(x);fill(x)});EXTRAS={run:m.run||EXTRAS_DEF.run,bad:m.bad||EXTRAS_DEF.bad};P_TARGET=+m.p||160;K_GOAL=+m.k||2032}
 mpApply();
 // custom food entries per day: food[ds].log=[{id,n,k,p,slot,q}] (k / p per serving, q servings)
 const logOf=ds=>((food[ds]||{}).log)||[];
@@ -47,7 +47,7 @@ function renderFoodHist(){
     const planned=MEALS.length+(tg.run?1:0)+(tg.bad?1:0);
     const el=document.createElement("details");el.className="ex log";
     el.innerHTML=`<summary><b>${thDate(ds,{weekday:"short",day:"numeric",month:"short"})}</b> · ${k} kcal · <span style="color:${p>=P_TARGET?"var(--up)":"inherit"}">P${p}</span> · ${eaten.length}/${planned}${tg.run?" 🏃":""}${tg.bad?" 🏸":""}${tg.late?" 🏋️":""}</summary>
-      <table>${all.filter(m=>m.id[0]!=="x"||(m.id==="x-run"&&tg.run)||(m.id==="x-bad"&&tg.bad)).map(m=>`<tr><td>${(d.done||{})[m.id]?"✓":"·"}</td><td>${m.time.length<6?m.time:t(m.time)}</td><td>${t(m.name)}</td><td>${m.vit?"💊":m.k+" kcal"}</td></tr>`).join("")}${logOf(ds).map(x=>`<tr><td>✎</td><td></td><td>${esc(x.n)}${x.q!=1?" ×"+x.q:""}</td><td>${Math.round(x.k*x.q)} kcal</td></tr>`).join("")}</table>
+      <table>${all.filter(m=>m.id[0]!=="x"||(m.id==="x-run"&&tg.run)||(m.id==="x-bad"&&tg.bad)).map(m=>`<tr><td>${(d.done||{})[m.id]?"✓":"·"}</td><td>${esc(t(m.time))}</td><td>${esc(t(m.name))}</td><td>${m.vit?"💊":m.k+" kcal"}</td></tr>`).join("")}${logOf(ds).map(x=>`<tr><td>✎</td><td></td><td>${esc(x.n)}${x.q!=1?" ×"+x.q:""}</td><td>${Math.round(x.k*x.q)} kcal</td></tr>`).join("")}</table>
       <div class="actions" style="margin-top:8px"><button class="btn sm" data-open>✎ ${t("แก้ไข")}</button></div>`;
     el.querySelector("[data-open]").addEventListener("click",()=>{DAY=ds;dayDraft();renderAll();scrollAppTop(true)});
     box.appendChild(el)});
@@ -65,7 +65,7 @@ function renderFood(){renderFoodHist();
     const done=!!fs().done[m.id],late=!done&&DAY===TODAY&&/^\d\d:\d\d$/.test(m.time)&&m.time<nowHM,isNext=m.id===nextId;
     const el=document.createElement("label");el.className="meal"+(done?" done mini":"")+(m.id.startsWith("x")?" extra":"")+(isNext?" next":"");
     el.dataset.flag=isNext?t("มื้อถัดไป"):late?t("ยังไม่ติ๊ก"):"";if(late&&!isNext)el.classList.add("late");el.classList.toggle("lead",isNext);
-    el.innerHTML=`<span class="row-ic">${licon(m.vit?"pill":m.id.startsWith("x")?"run":"bowl")}</span><input type="checkbox" id="c-${m.id}" ${done?"checked":""}><div><div class="row-head"><span class="hq-chip time">${t(m.time)}</span><b class="mn">${t(m.name)}</b><span class="macro">${m.vit||!m.k?t("วิตามิน_m").replace(/_m$/,""):`${m.k} kcal · P ${m.p} g · C ${m.c!=null?m.c:"–"} g · F ${m.f!=null?m.f:"–"} g`}</span></div><ul>${m.items.map(i=>`<li>${esc(t(i))}</li>`).join("")}</ul></div>`;
+    el.innerHTML=`<span class="row-ic">${licon(m.vit?"pill":m.id.startsWith("x")?"run":"bowl")}</span><input type="checkbox" id="c-${esc(m.id)}" ${done?"checked":""}><div><div class="row-head"><span class="hq-chip time">${esc(t(m.time))}</span><b class="mn">${esc(t(m.name))}</b><span class="macro">${m.vit||!m.k?t("วิตามิน_m").replace(/_m$/,""):`${m.k} kcal · P ${m.p} g · C ${m.c!=null?m.c:"–"} g · F ${m.f!=null?m.f:"–"} g`}</span></div><ul>${m.items.map(i=>`<li>${esc(t(i))}</li>`).join("")}</ul></div>`;
     el.querySelector("input").addEventListener("change",e=>{fs().done[m.id]=e.target.checked;save("mealcheck",food);renderFood()});
     box.appendChild(el);
     const xs=logOf(DAY).filter(x=>x.slot===m.id);if(xs.length)box.appendChild(logRows(xs));

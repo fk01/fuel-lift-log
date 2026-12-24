@@ -5,7 +5,7 @@ const { execFileSync } = require("node:child_process");
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
 (async () => {
 if (process.argv.length === 2) {
-  for (const suite of ["workout-blank-kg.cjs", "workout-weight-controls.cjs", "workout-replace.cjs", "ux-round3.cjs", "ux-round4.cjs", "ux-round5.cjs", "ux-round6.cjs", "ux-round7.cjs", "ux-round8.cjs", "ux-round9.cjs", "rest-pause.cjs", "review5.cjs", "review6.cjs", "pm-reorder.cjs", "pm-sheet.cjs", "number-keys.cjs", "home-quest.cjs", "home-figure.cjs", "workout-up.cjs", "eat-next.cjs", "bg-picker.cjs", "train-week.cjs", "telegram.cjs", "tg-unit.mjs", "meal-plan.mjs", "flow-fixes.cjs", "new-user.cjs", "ai-json.cjs", "a11y-zoom-focus.cjs", "a11y-colors.cjs", "a11y-labels.cjs", "myo.cjs", "test-strip.cjs"]) {
+  for (const suite of ["workout-blank-kg.cjs", "workout-weight-controls.cjs", "workout-replace.cjs", "ux-round3.cjs", "ux-round4.cjs", "ux-round5.cjs", "ux-round6.cjs", "ux-round7.cjs", "ux-round8.cjs", "ux-round9.cjs", "rest-pause.cjs", "review5.cjs", "review6.cjs", "pm-reorder.cjs", "pm-sheet.cjs", "number-keys.cjs", "home-quest.cjs", "home-figure.cjs", "workout-up.cjs", "eat-next.cjs", "bg-picker.cjs", "train-week.cjs", "telegram.cjs", "tg-unit.mjs", "meal-plan.mjs", "flow-fixes.cjs", "new-user.cjs", "ai-json.cjs", "meal-plan-safe.cjs", "a11y-zoom-focus.cjs", "a11y-colors.cjs", "a11y-labels.cjs", "myo.cjs", "test-strip.cjs"]) {
     execFileSync(process.execPath, [path.join(__dirname, suite)], { stdio: "inherit" });
   }
 }

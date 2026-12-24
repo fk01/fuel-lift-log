@@ -72,7 +72,7 @@
     const mDone = items.filter(i => i.done).length;
     let nowAt = today ? items.findIndex(i => i.h > nowH) : -1; if (today && nowAt < 0) nowAt = items.length;
     const nextAt = items.findIndex((i, j) => !i.done && (!today || j >= nowAt));
-    const row = (i, j) => `<div class="hqq-r q-meal${i.done ? " done" : ""}${j === nextAt ? " next" : ""}"><span class="hqq-tm">${i.time || ""}</span><span class="hqq-mid" data-hqm="${i.ids.join(",")}"><b>${esc(i.n)}</b>${i.sub ? `<small>${i.sub}</small>` : ""}</span><button type="button" class="hqq-ck" data-hqm="${i.ids.join(",")}" aria-pressed="${i.done}" aria-label="${esc(i.n)}"></button></div>`;
+    const row = (i, j) => `<div class="hqq-r q-meal${i.done ? " done" : ""}${j === nextAt ? " next" : ""}"><span class="hqq-tm">${esc(i.time || "")}</span><span class="hqq-mid" data-hqm="${esc(i.ids.join(","))}"><b>${esc(i.n)}</b>${i.sub ? `<small>${i.sub}</small>` : ""}</span><button type="button" class="hqq-ck" data-hqm="${esc(i.ids.join(","))}" aria-pressed="${i.done}" aria-label="${esc(i.n)}"></button></div>`;
     const rows = items.map(row);
     if (today && items.length) rows.splice(nowAt, 0, `<div class="hqq-now">${L("ตอนนี้", "NOW")} ${hhmm(nowH)}</div>`);
 
