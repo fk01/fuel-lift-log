@@ -71,6 +71,7 @@ const T = (o = {}) => ({ ready: true, linked: false, push: false, username: "", 
     const st = () => p.evaluate(() => [BODY.map(x => x.kg), signupKg(), PROFILE.est || 0]), save = async () => { await p.keyboard.press("Tab"); await p.click("[data-pfs]"); await p.waitForTimeout(200); };
     await setup(p, null); await p.evaluate(() => { ME = { name: "x", email: "" }; renderAcct(); }); assert.doesNotMatch(await p.locator("[data-profile]").textContent(), /70|kg/);
     await p.evaluate(() => openProfile()); assert.equal(await p.inputValue('.pf [data-p="w"]'), ""); await p.fill('.pf [data-p="name"]', "มิน"); await save(); assert.deepEqual(await st(), [[], 0, 1]);
+    await p.evaluate(() => openProfile()); await p.fill('.pf [data-p="w"]', "abc"); await p.keyboard.press("Tab"); assert.equal(await p.inputValue('.pf [data-p="w"]'), "", "no number: still empty, not 70"); await save(); assert.deepEqual(await st(), [[], 0, 1]);
     await p.evaluate(() => openProfile()); await p.fill('.pf [data-p="w"]', "70"); await save(); assert.deepEqual(await st(), [[70], 70, 0]);
     await p.evaluate(() => { logs = []; PROFILE = null; BODY = []; openOnboarding(); }); await p.fill('#onb [data-p="age"]', "41"); await p.click('#onb [data-onb="skip"]'); await p.click('#onb [data-onb="back"]');
     assert.deepEqual(await p.evaluate(() => ["age", "h", "w"].map(k => document.querySelector(`#onb [data-p="${k}"]`).value)), ["41", "", ""]); assert.equal(await p.locator('#onb [data-onb="next"]').isDisabled(), true);
