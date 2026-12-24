@@ -88,6 +88,17 @@ const T = (o = {}) => ({ ready: true, linked: false, push: false, username: "", 
     const want = await p.evaluate(() => calcTargets({ sex: "f", age: 40, h: 180, w: 80, goal: "cut", act: "mid" })); await f("name").fill("  มิน "); await p.click("[data-pfs]"); assert.equal(await shut(), true);
     assert.deepEqual(await p.evaluate(() => [PROFILE.name, PROFILE.w, PROFILE.h, PROFILE.age, PROFILE.goal, K_GOAL, P_TARGET, BODY.map(x => x.kg)]), ["มิน", 80, 180, 40, "cut", want.k, want.p, [80]]);
   });
+  await tc("Meal plan: the first tap after typing the plan's name counts — Add meal, Duplicate, Use — and the list shows the new name", th, async p => {
+    const nm = () => p.locator("#gen-body [data-mpname]"), st = () => p.evaluate(() => [MP.name, MP.saved.map(x => x.name).join(), MP.meals.length]), on = () => p.locator("#gen-body .mp-li.on b").innerText();
+    await p.evaluate(() => { mpAdd({ k: 2000, p: 100, meals: [{ id: "m1", time: "08:00", name: "A", k: 1, p: 1, items: [] }] }, "สอง"); openMealPlan(); }); await p.waitForTimeout(150);   // the sheet focuses its first button after 50 ms
+    const first = await p.evaluate(() => MP.saved[0].name);
+    await nm().fill(" ลดไขมัน "); await p.click("#gen-body [data-addm]"); assert.deepEqual(await st(), ["ลดไขมัน", first + ",ลดไขมัน", 2], "one tap adds a meal"); assert.equal(await on(), "ลดไขมัน");
+    await nm().fill("ลีน"); await p.click("#gen-body [data-mpdup]"); assert.deepEqual(await st(), ["ลีน (2)", first + ",ลีน,ลีน (2)", 2], "one tap duplicates");
+    await nm().fill("<b>สาม</b>"); await p.keyboard.press("Tab"); assert.equal(await on(), "<b>สาม</b>", "the name is text, not HTML");
+    await nm().fill("  "); await p.keyboard.press("Tab"); assert.equal(await nm().inputValue(), "แผนหลัก", "an empty name becomes the default"); assert.equal(await on(), "แผนหลัก");
+    await nm().fill("สาม"); await p.locator("#gen-body [data-mpuse]").nth(1).click(); assert.deepEqual(await st(), ["ลีน", first + ",ลีน,สาม", 2], "one tap switches, the new name is kept");
+    await nm().fill("จบ"); await p.click("[data-tx-save]"); assert.equal(await p.evaluate(() => TXS.length), 0); assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("mealplan")).name), "จบ", "one tap saves");
+  });
   await tc("setup with earlier weigh-ins: they stay as they are", { lang: "th" }, async p => {
     await p.evaluate(() => { PROFILE = { sex: "m", age: 30, h: 170, w: 60 }; BODY = [{ d: "2026-01-01", kg: 58 }]; finishOnboarding({ ...PROFILE }, { k: 2000, p: 100 }, { meals: 4, places: ["gym"], days: 4, plan: "tpl" }, false); });
     assert.deepEqual(await p.evaluate(() => BODY.map(x => x.kg)), [58]);
