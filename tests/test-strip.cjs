@@ -1,4 +1,4 @@
-// Test-site strip (WORKFLOW-RELEASE): amber "เว็บทดสอบ" bar + "[ทดสอบ]" tab title. Only the `previews` config turns it on;
+// Test-site strip (WORKFLOW-RELEASE): amber "เว็บทดสอบ" bar + "[ทดสอบ]" tab title. Only wrangler.test.jsonc turns it on;
 // the real site never shows it or even loads its code. Run: node tests/test-strip.cjs
 const { chromium } = require("playwright");
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
@@ -34,9 +34,29 @@ const H = 24;   // strip height without a notch
   // what a finger would hit in the middle of the strip
   const onTop = p => p.evaluate(() => document.elementFromPoint(innerWidth / 2, 12).id);
 
-  await tc("config: only previews carry TEST_SITE", async () => {
-    const cfg = fs.readFileSync("wrangler.jsonc", "utf8").replace(/^\s*\/\/.*$/gm, ""), c = JSON.parse(cfg);
-    assert.equal(c.previews.vars.TEST_SITE, "1"); assert.equal("TEST_SITE" in c.vars, false);
+  // two Workers from the same code: wrangler.jsonc = the real site, wrangler.test.jsonc = the test site and every branch's own address
+  const cfg = f => JSON.parse(fs.readFileSync(f, "utf8").replace(/^\s*\/\/.*$/gm, ""));
+  await tc("config: the test site is a Worker of its own that runs the same app", async () => {
+    const real = cfg("wrangler.jsonc"), t = cfg("wrangler.test.jsonc");
+    assert.deepEqual([real.name, t.name], ["fuel-lift-log", "fuel-lift-log-test"]); assert.equal(t.preview_urls, true);
+    for (const k of ["main", "compatibility_date", "assets", "observability", "keep_vars"]) assert.deepEqual(t[k], real[k], k);
+    // no cron there: the free plan has 5 for the whole account. Anything else added to one file is missing in the other until decided
+    assert.deepEqual(Object.keys(t).filter(k => !["preview_urls", "previews"].includes(k)).sort(), Object.keys(real).filter(k => k !== "triggers").sort());
+    assert.deepEqual(Object.keys(t.previews).sort(), ["d1_databases", "vars"]);
+    assert.equal(real.previews, undefined, "branches get their address from the test site, never from the real one");
+  });
+  await tc("config: nothing is shared with the real site's data", async () => {
+    const real = cfg("wrangler.jsonc"), t = cfg("wrangler.test.jsonc");
+    for (const x of [t, t.previews]) {
+      assert.deepEqual(x.d1_databases.map(d => d.binding), real.d1_databases.map(d => d.binding));
+      for (const d of x.d1_databases) for (const r of real.d1_databases) { assert.notEqual(d.database_id, r.database_id); assert.notEqual(d.database_name, r.database_name); }
+    }
+    for (const r of real.d1_databases) assert.equal(fs.readFileSync("wrangler.test.jsonc", "utf8").includes(r.database_id), false);
+  });
+  await tc("config: only the test site carries TEST_SITE", async () => {
+    const real = cfg("wrangler.jsonc"), t = cfg("wrangler.test.jsonc");
+    for (const x of [t, t.previews]) assert.deepEqual(x.vars, { GOOGLE_CLIENT_ID: "", TEST_SITE: "1" });
+    assert.equal("TEST_SITE" in real.vars, false);
   });
 
   await tc("API: testSite is reported only when TEST_SITE is 1", async () => {

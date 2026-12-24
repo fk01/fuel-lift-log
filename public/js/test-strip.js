@@ -1,5 +1,5 @@
 // "เว็บทดสอบ" strip + "[ทดสอบ]" tab title (docs/WORKFLOW-RELEASE.md). account.js loads this file only when the server
-// says testSite (TEST_SITE in the `previews` config), so the real site never runs it.
+// says testSite (TEST_SITE in wrangler.test.jsonc), so the real site never runs it.
 (() => {
   if (document.getElementById("test-strip")) return;
   const st = document.createElement("style");
