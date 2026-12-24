@@ -38,7 +38,7 @@ Every guide is told in pictures, screen by screen, never in words alone: the one
 - The form:
   - One picture for one press, in the order it happens (typing into a field counts as a press; a form filled in at one go is one picture, the frame around its fields): the app's own screen as it looks just before that press, with made-up data, at the size it is used at. Never a drawing of it, never two presses in one picture.
   - Above it, its number and the press in a few words, with the button's name exactly as on the screen: "2 กด ใส่ตะกร้า". One short line more only when it helps: what to type, "ไม่ต้องโอนจริง".
-  - On it, a red frame around the one thing to press, and from that frame a red line with an arrow to the next picture.
+  - On it, a red frame around the one thing to press, and from that frame a red line with an arrow to the next picture. The line runs over no other button and no words: something stands beside the frame → it leaves under it. A crowded screen → everything but the thing to press is faded.
   - What is new, or must be seen → that step is green and says it: "ของใหม่: …", "ต้องเห็น …". Nothing to press there → "ดูอย่างเดียว".
   - Another person, page or device → a band across with its name, and a button that opens it: "ไปที่หน้าครัว".
   - The first line says how to follow it and how long it is: "กดตรงกรอบแดง แล้วตามเส้นไปจอถัดไป มี 6 จอ". The last box says "จบแล้ว" and what to answer: the word to type, or the number of the screen that was different.
