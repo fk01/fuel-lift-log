@@ -48,6 +48,9 @@ const spy = () => { window.__bad = new Set();
       await go("missed workout", i => { wgBackfill(__K[i]); document.querySelectorAll("#gen-body [data-bfck]").forEach((_, j) => { const c = document.querySelectorAll("#gen-body [data-bfck]")[j]; if (c && c.getAttribute("aria-pressed") !== "true") c.click(); }); closeGen(); }, i);
       await go("manage one", i => { pmOnly = __K[i]; pmFromList = false; renderPM(); pmOnly = null; }, i);
       await go("workout", i => { cancelProg(); show("gym"); startPlanItem(__K[i], true); }, i); await p.waitForTimeout(120);
+      // left running: the Resume card on Home, and the question before another program starts, both count its sets
+      await go("home while it runs", () => { show("home"); renderHome(); if (!document.querySelector("#v-home [data-resume]")) throw new Error("no Resume card"); });
+      await go("switch while it runs", i => { openSwitchAsk(__K[(i + 1) % __K.length]); closeGen(); }, i); await go("back to the workout", () => { show("gym"); renderGym(); });
       const m = await p.evaluate(() => sessEx().length);
       for (let j = 0; j < m; j++) {
         await go("one exercise", j => { goEx(j); renderEx(); }, j); await go("exercise menu", () => { document.querySelector("#exs .mk-more")?.click(); closeGen(); });
@@ -58,7 +61,10 @@ const spy = () => { window.__bad = new Set();
         await go("tick all", j => { const e = sessEx()[j]; (draft.ex[e.id] || []).forEach(r => { r.reps = ""; r.ok = false; }); renderEx(); document.querySelector("#exs [data-all]")?.click(); stopRest(); renderEx(); }, j); await p.waitForTimeout(420);
         await go("edit exercise", j => { goEx(j); editId = sessEx()[j].id; renderEx(); editId = null; txCancel(); renderEx(); }, j);
       }
-      await go("finish early", () => { document.getElementById("finish")?.click(); }); await go("sheet away", () => closeGen());
+      // one exercise ticked, the others untouched: the sheet lists what will be skipped (closed again, nothing is saved)
+      await go("finish early", () => { const es = sessEx(), n = logs.length; es.forEach((e, j) => { draft.ex[e.id] = [{ kg: 20, reps: j ? "" : 8, ok: !j }]; }); renderEx(); if (es.length < 2) return;
+        document.getElementById("save-w").click(); const li = document.querySelectorAll("#gen-body .prog-ex li").length; if (document.getElementById("gen-sheet").hidden || !document.querySelector("#gen-body #fin-ok") || li !== es.length - 1 || logs.length !== n) throw new Error(`no finish sheet (${li} of ${es.length - 1} listed)`); });
+      await go("sheet away", () => closeGen());
       await go("edit list", () => { cancelProg(); }); await go("edit list", i => { cur = __K[i]; editing = true; renderGym(); editing = false; txCancel(); renderGym(); }, i);
     }
     await go("pickers", () => { openProgPick(); closeGen(); openPlanAdd(); closeGen(); openAddProg(); closeGen(); if (SCHED) openPlanPick(); closeGen(); openPlaces(); closeGen(); openLocChange(); closeGen(); openLocEdit(curLoc); closeGen(); openCreateProg(); closeGen(); wgBackPick(); closeGen(); });
@@ -87,7 +93,24 @@ const spy = () => { window.__bad = new Set();
   tc("shared link / community programs: name, place, icon, equipment, unit and ids stay text", { lang: "th" }, async p => {
     await p.evaluate(d => openImport(d), LINK); await p.click("#gen-body [data-igo]"); await clean(p, "import"); await walk(p, "link"); await open(p); await clean(p, "after a reload");
   }),
-  tc("bad programs saved earlier are harmless too", { lang: "th", exlib: ex, progs: { ["pa" + Q]: { name: X, sub: X, loc: "gym", days: [], ex: ex }, pb: { name: Q, sub: Q, loc: "gym", days: [], ex: ex.slice(0, 2).map(e => ({ ...e, s: B })) } } }, async p => { await clean(p, "start"); await walk(p, "saved"); }),
+  tc("bad programs saved earlier are harmless too", { lang: "th", exlib: ex, progs: { ["pa" + Q]: { name: X, sub: X, loc: "gym", days: [], ex: ex.map((e, i) => i === 1 ? { ...e, s: A } : e) }, pb: { name: Q, sub: Q, loc: "gym", days: [], ex: ex.slice(0, 2).map(e => ({ ...e, s: B })) } } }, async p => { await clean(p, "start"); await walk(p, "saved");
+    // a set count that is no number reads as 3 on the sheet, as in the plan and the week
+    await p.evaluate(() => { lang = "en"; openSheet("pb"); }); assert.doesNotMatch(await p.locator("#sheet-body").textContent(), /(^|\D)0 sets?/i); assert.match(await p.locator("#sheet-body").textContent(), /3 sets × /); }),
+  tc("a bad cardio program saved earlier is harmless too: name, icon, goal", { lang: "th", progs: { ["cx" + Q]: { name: X, icon: X, goal: X, kind: "cardio", track: "dist", loc: "*", days: [], ex: [] }, c2: { name: Q, icon: Q, goal: Q, kind: "cardio", track: "dist", loc: "*", days: [], ex: [] }, c3: { name: "Run", icon: "🏃", goal: 7.5, kind: "cardio", track: "dist", loc: "*", days: [], ex: [] } } }, async p => {
+    await clean(p, "start");
+    for (const lg of ["th", "en"]) {
+      const step = async (name, fn) => { const e = await p.evaluate(src => { try { (0, eval)("(" + src + ")")(); return ""; } catch (e) { return e.stack.split("\n").slice(0, 3).join(" "); } }, fn.toString()); if (e) p.probs.add(`${name}: ${e}`); await clean(p, `${name}, ${lg}`); };
+      await p.evaluate(lg => { lang = lg; cancelProg(); window.__C = Object.keys(PROGS).filter(k => isCardio(PROGS[k]) && /^c[x23]/.test(k)); LOCS.forEach(l => { l.types = ["gym", "cardio"]; }); __C.forEach(k => cxSet(k, null)); }, lg); assert.equal(await p.evaluate(() => __C.length), 3);
+      await step("train list", () => { setDayMode("train"); pickLoc(curLoc); show("gym"); renderProgs(); if (document.querySelectorAll(".prog.cardio").length < 3) throw new Error("no cardio rows"); });
+      assert.match(await p.locator(".prog.cardio", { hasText: "Run" }).locator("small").textContent(), / 7\.5 km · /);
+      await step("cardio editor", () => { for (const k of __C) { openCardioEdit(k); const v = document.querySelector('#gen-body [data-f="goal"]').value; if (v !== (k === "c3" ? "7.5" : "")) throw new Error("goal " + v); closeGen(); } });
+      await step("cardio screens", () => { for (const k of __C) { openCardio(k); closeGen(); openPlanItem(k); closeGen(); openProgMove(k); closeGen(); pmOnly = k; renderPM(); pmOnly = null; } openProgPick(); closeGen(); openPlanAdd(); closeGen(); if (SCHED) openPlanPick(); closeGen(); pmFromList = true; renderPM(); });
+      await step("planned", () => { __C.forEach(k => planAdd(k)); for (const v of ["home", "gym", "stats"]) show(v); renderAll(); });
+      // the place list names the program planned there (cardio is moved to "*" on load, so set after it)
+      await step("place list", () => { __C.forEach(k => { PROGS[k].loc = curLoc; }); setDayMode("train"); dayKind = {}; for (const k of __C) { __C.forEach(q => { PROGS[q].days = q === k ? [0, 1, 2, 3, 4, 5, 6] : []; }); show("gym"); pickAnyway = true; renderLocPick(); if (!document.getElementById("locpick").textContent.includes(PROGS[k].name)) throw new Error("not in the place list"); } });
+      await step("done", () => { __C.forEach(k => { PROGS[k].loc = "*"; PROGS[k].days = []; cxSet(k, { km: 5, sec: 1800 }); }); pickAnyway = false; renderAll(); for (const v of ["home", "gym", "stats"]) show(v); });
+    }
+  }),
   tc("ordinary programs look the same: & and <, equipment icon, lb and kg", { lang: "en", exlib: [ex[2], { id: "e4", n: "Row", z: "🔗" }], progs: { pa: { name: "A & B", sub: "", loc: "gym", days: [], ex: [ex[2], { id: "e4", n: "Row", z: "🔗", s: 2, r: "10" }] } } }, async p => {
     const r = await p.evaluate(() => { setDayMode("train"); pickLoc("gym"); show("gym"); planAdd("pa"); startPlanItem("pa", true); goEx(0); const e = sessEx()[0]; draft.ex[e.id].forEach(x => { x.kg = 20; x.reps = 8; }); startRest(e, draft.ex[e.id].length - 1, draft.ex[e.id]);
       const o = [uOf("e3"), uOf("e4"), document.getElementById("rest-next").textContent, document.querySelector("#exs .ex-name").textContent.includes("🔩") || !!document.querySelector("#exs .ex-name svg")]; stopRest(); return o; });

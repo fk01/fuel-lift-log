@@ -343,7 +343,7 @@ setInterval(()=>{const nd=dkey(new Date());if(nd===TODAY)return;
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&dkey(new Date())!==TODAY){const prev=TODAY;TODAY=dkey(new Date());autoCommitOld();if(DAY===prev&&!draft.fromHist)DAY=TODAY;renderAll()}});
 // calendar moved to the Stats tab; the 📅 button jumps there
 document.getElementById("fold-btn").textContent="📅";document.getElementById("fold-btn").addEventListener("click",()=>{location.hash="stats"});
-function woProgress(){const ex=draft.ex||{};let done=0,total=0;sessEx().forEach(e=>{const r=ex[e.id]||[];total+=r.length||e.s;done+=r.filter(x=>x.ok).length});return{done,total,any:Object.values(ex).some(r=>r.some(x=>hasWork(x)||x.reps!==""&&x.reps!=null))}}
+function woProgress(){const ex=draft.ex||{};let done=0,total=0;sessEx().forEach(e=>{const r=ex[e.id]||[];total+=r.length||+e.s||0;done+=r.filter(x=>x.ok).length});return{done,total,any:Object.values(ex).some(r=>r.some(x=>hasWork(x)||x.reps!==""&&x.reps!=null))}}
 function updWoBar(){const c=document.getElementById("wo-count");if(!c)return;const p=woProgress();c.textContent=`${p.done}/${p.total}`;
   const top=document.getElementById("wo-top");top.hidden=!picked||editing;const wl=document.getElementById("wo-loc");if(wl){const L=locById(workoutLoc());wl.textContent=`${L?.icon||"📍"} ${L?t(L.name):workoutLoc()}`}
   const vol=Object.values(draft.ex||{}).flat().filter(r=>r.ok).reduce((a,r)=>a+setVol(r),0);
