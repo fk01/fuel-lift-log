@@ -15,7 +15,7 @@ async function pushEnable(){const reg=await navigator.serviceWorker.ready;
   const sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64uToU8(key)});
   const r=await fetch("/api/push/subscribe",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify(sub)});
   if(!r.ok){await sub.unsubscribe();toast(t("บันทึกไม่สำเร็จ"));return false}
-  toast(t("เปิดแจ้งเตือนแล้ว 🔔"));tgRefresh();pushState();return true}
+  toast(t("เปิดแจ้งเตือนแล้ว 🔔"));markDirty("profile");tgRefresh();pushState();return true}   // settings carry the language the reminders use
 document.getElementById("push-on").addEventListener("click",async()=>{try{
   const reg=await navigator.serviceWorker.ready;const cur=await reg.pushManager.getSubscription();
   if(cur){await fetch("/api/push/unsubscribe",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({endpoint:cur.endpoint})});await cur.unsubscribe();tgRefresh();return pushState()}

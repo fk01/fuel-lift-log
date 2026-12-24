@@ -18,7 +18,7 @@ async function flush(){
         for(const id in syncedLogs)if(!(id in now2)){await col.doc(id).delete();delete syncedLogs[id]}
       }
       if(k==="body")await col.doc("body").set({list:BODY});
-      if(k==="restcfg"||k==="gymdraft"||k==="progs"||k==="unit"||k==="exlib"||k==="mealplan"||k==="rech"||k==="profile"||k==="sched")await col.doc("settings").set({restCfg,draft,progs:PROGS,locs:LOCS,lib:EXLIB,progsRev,unit,scheme:SCHEME,...(MP?{mealplan:MP}:{}),rech:REC_USER,...(PROFILE?{profile:PROFILE}:{}),sched:SCHED||{active:"",plans:[]}});
+      if(k==="restcfg"||k==="gymdraft"||k==="progs"||k==="unit"||k==="exlib"||k==="mealplan"||k==="rech"||k==="profile"||k==="sched")await col.doc("settings").set({restCfg,draft,progs:PROGS,locs:LOCS,lib:EXLIB,progsRev,unit,scheme:SCHEME,lang,...(MP?{mealplan:MP}:{}),rech:REC_USER,...(PROFILE?{profile:PROFILE}:{}),sched:SCHED||{active:"",plans:[]}});
     }
     syncMsg("ซิงก์แล้ว ✓");
   }catch(e){keys.forEach(k=>dirty.add(k));syncMsg("ซิงก์ไม่สำเร็จ")}

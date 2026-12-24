@@ -189,7 +189,7 @@ ok((await c(`/api/plans/${pid}`, null, "DELETE")).s === 200 && (await b("/api/pl
     ok((await plan([PM("m1", "08:00", "เช้า", 500), PM("m2", "12:30", "กลางวัน", 600), PM("m3", "16:00", "ว่างบ่าย", 300, ["โยเกิร์ต <1 ถ้วย>"]), PM("m4", "19:30", "เย็น", 600)])).s === 200, "P saves a 4-meal plan");
     const qq = jar(); await qq("/api/auth/signup", { email: email("q"), password: "password-q", name: "Cue" }); await qq("/api/push/subscribe", { endpoint: "https://push.example/q", keys: { p256dh: "x", auth: "y" } });
     ok((await fetch(BASE + "/api/tg")).status === 401 && (await qq("/api/tg")).j.push === true && (await pp("/api/tg")).j.push === false, "GET /api/tg says whether web push is on for the account");
-    await qq(`/api/docs/f-${day}`, null, "PUT"); await qq("/api/docs/settings", { mealplan: { meals: "junk" } }, "PUT");   // odd data in one account must not stop the others
+    await qq(`/api/docs/f-${day}`, null, "PUT"); await qq("/api/docs/settings", { lang: "en", mealplan: { meals: "junk" } }, "PUT");   // odd data in one account must not stop the others
     for (const t of ["08:15", "15:00", "19:00", "19:15"]) { await cron(at(t)); ok(mine().length === 0, `own plan: nothing at ${t} (default menu's time)`); }
     await cron(at("16:00")); const sn = mine();
     ok(sn.length === 1 && sn[0].text === "<b>🍽️ มื้อว่างบ่าย</b> · 16:00\nโยเกิร์ต &lt;1 ถ้วย&gt;\n300 kcal · โปรตีน 20 g" && sn[0].photo === "https://wg.test/img/tg/meal-due.jpg?v=2", "own plan 16:00: name, time and food with the general card");
@@ -198,6 +198,7 @@ ok((await c(`/api/plans/${pid}`, null, "DELETE")).s === 200 && (await b("/api/pl
     // plan changed during the day: m3 is dinner now. The old button must not tick it, and its own reminder still goes out
     await plan([PM("m1", "08:00", "เช้า", 500), PM("m2", "12:30", "กลางวัน", 600), PM("m3", "18:30", "เย็น", 600)]);
     ok((await cb(5151, data)).j.text === "ปุ่มนี้ใช้ไม่ได้แล้ว" && !((await pp("/api/docs")).j.some((x) => x.id === "f-" + day)), "button of a meal no longer in the plan: refused, nothing ticked");
+    ok((await cb(5151, `eat:${day}:m3`)).j.text === "ปุ่มนี้ใช้ไม่ได้แล้ว" && !((await pp("/api/docs")).j.some((x) => x.id === "f-" + day)), "button of the default 15:00 meal: cannot tick dinner either");
     await cron(at("18:30")); const di = mine(); ok(di.length === 1 && di[0].text.startsWith("<b>🍽️ มื้อเย็น</b> · 18:30"), "same id, another meal: reminded");
     calls.length = 0; ok((await tapPhoto(5151, di[0].reply_markup.inline_keyboard[0][0].callback_data)).j.text === "บันทึกแล้ว ✓", "own plan: ✅ ticks it");
     const e2 = calls.find(([m]) => m === "editMessageMedia"); ok(e2 && e2[1].media.media === "https://wg.test/img/tg/meal-done.jpg?v=2" && e2[1].media.caption.startsWith("<b>🍽️ มื้อเย็น</b> · ✅"), "own plan: the card turns into the eaten card");

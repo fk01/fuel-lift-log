@@ -34,7 +34,7 @@ export async function remind(env, nowMs = Date.now()) {
 
 async function remindUser(env, uid, { tg, nowMs, date, hhmm, origin, once }) {
   // the meals of this account's own plan at this time (default menu when it has none)
-  const { meals, done } = await dayReminders(env, uid, date, tg ? tg.lang : "th");
+  const { meals, done } = await dayReminders(env, uid, date, tg ? tg.lang : "");
   for (const r of meals) {
     // once, at its time (user's decision 2026-12-22: no repeats)
     if (r.time !== hhmm || done[r.id]) continue;

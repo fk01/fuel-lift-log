@@ -67,6 +67,15 @@ const T = (o = {}) => ({ ready: true, linked: false, push: false, username: "", 
     await setup(p, null); assert.deepEqual(await p.evaluate(() => [BODY.length, PROFILE.est, signupKg()]), [0, 1, 0]); assert.match(await p.locator("#v-home").innerText(), /ชั่งน้ำหนักเพื่อคำนวณ BMI/);
     await p.evaluate(() => { renderBody(); openBodyLog(TODAY, true); }); assert.deepEqual(await p.evaluate(() => ["b-kg", "b-mm", "b-fat"].map(i => document.getElementById(i).placeholder)), ["ใส่ค่า", "ใส่ค่า", "ใส่ค่า"]);
   });
+  await tc("skipped weight stays a guess: Profile saved without it, or Back, never turns 70 into a weigh-in; a typed 70 does", { lang: "th" }, async p => {
+    const st = () => p.evaluate(() => [BODY.map(x => x.kg), signupKg(), PROFILE.est || 0]), save = async () => { await p.keyboard.press("Tab"); await p.click("[data-pfs]"); await p.waitForTimeout(200); };
+    await setup(p, null); await p.evaluate(() => { ME = { name: "x", email: "" }; renderAcct(); }); assert.doesNotMatch(await p.locator("[data-profile]").textContent(), /70|kg/);
+    await p.evaluate(() => openProfile()); assert.equal(await p.inputValue('.pf [data-p="w"]'), ""); await p.fill('.pf [data-p="name"]', "มิน"); await save(); assert.deepEqual(await st(), [[], 0, 1]);
+    await p.evaluate(() => openProfile()); await p.fill('.pf [data-p="w"]', "70"); await save(); assert.deepEqual(await st(), [[70], 70, 0]);
+    await p.evaluate(() => { logs = []; PROFILE = null; BODY = []; openOnboarding(); }); await p.fill('#onb [data-p="age"]', "41"); await p.click('#onb [data-onb="skip"]'); await p.click('#onb [data-onb="back"]');
+    assert.deepEqual(await p.evaluate(() => ["age", "h", "w"].map(k => document.querySelector(`#onb [data-p="${k}"]`).value)), ["41", "", ""]); assert.equal(await p.locator('#onb [data-onb="next"]').isDisabled(), true);
+    await p.click('#onb [data-onb="skip"]'); for (let i = 0; i < 2; i++) await p.click('#onb [data-onb="next"]'); await p.click('#onb [data-onb="look"]'); await p.waitForTimeout(300); assert.deepEqual(await st(), [[], 0, 1]);
+  });
   await tc("setup with earlier weigh-ins: they stay as they are", { lang: "th" }, async p => {
     await p.evaluate(() => { PROFILE = { sex: "m", age: 30, h: 170, w: 60 }; BODY = [{ d: "2026-01-01", kg: 58 }]; finishOnboarding({ ...PROFILE }, { k: 2000, p: 100 }, { meals: 4, places: ["gym"], days: 4, plan: "tpl" }, false); });
     assert.deepEqual(await p.evaluate(() => BODY.map(x => x.kg)), [58]);

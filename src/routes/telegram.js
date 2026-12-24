@@ -5,7 +5,7 @@
 import { authed, newSession, sessionCookie } from "../auth.js";
 import { limited } from "../ratelimit.js";
 import { TZ_HOURS } from "../config.js";
-import { dayReminders } from "../meal-plan.js";
+import { dayReminders, mealOfButton } from "../meal-plan.js";
 import { appButton, appOrigin, bkk, botName, escHtml, ensureWebhook, hookSecret, linkTg, markEaten, mealCard, rememberOrigin, tgCall, tgRow, tgSend, tgToken, trainingFor, unlinkTg, verifyInitData } from "../telegram.js";
 import { b64u, json } from "../utils.js";
 
@@ -35,7 +35,7 @@ export async function tgPublicRoutes(req, env, url) {
       const lang = row && row.lang === "en" ? "en" : "th";
       const em = /^eat:(\d{4}-\d\d-\d\d):([\w-]{1,20})(?::(\w{1,8}))?$/.exec(typeof cq.data === "string" ? cq.data : "");
       // the meal must still be in the account's plan (and be the same meal: after a plan change an id can be another one)
-      const r = row && em && (await dayReminders(env, row.uid, em[1], lang)).meals.find((x) => x.id === em[2] && (!em[3] || x.sig === em[3]));
+      const r = row && em && mealOfButton((await dayReminders(env, row.uid, em[1], lang)).meals, em[2], em[3]);
       if (!r || em[1] > bkk(Date.now()).date) return ans(T(lang, "ปุ่มนี้ใช้ไม่ได้แล้ว", "This button no longer works"));
       const already = await markEaten(env, row.uid, em[1], r.id);
       const cm = cq.message;
