@@ -1,4 +1,4 @@
-# WORKFLOW-RELEASE v4.2 — read before a change to the running app, except S without a visible UI change
+# WORKFLOW-RELEASE v4.3 — read before a change to the running app, except S without a visible UI change
 
 Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
 
@@ -31,10 +31,16 @@ Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
   - Free plan only: check the platform's limits and tell the user the cost before creating it; anything that can bill → ask first.
   - A migration runs on the test database first; on production only after "deploy", before the merge that needs it (restore point below).
   - Needed but not there yet → tell the user why and what it costs, and ask once whether to set one up, as its own task. Until then: try it locally with made-up data, release new features switched off, and write "not tried on a test site" in the report. Never use production data to try things out.
+- Admin page — every app has one, whatever its size. There is no "not needed yet": a project that wants none does not install this policy.
+  - It lets the user run the app without calling an agent. At least: see and correct the data the app keeps, and turn each new feature on and off (the switches under Safe release). What else it holds is agreed in its mockup.
+  - Sign-in comes first, and the server checks it on every request, for the page and for every address behind it. A hidden link is not a lock; the automatic check tries to get in without signing in (§6).
+  - New app → part of its first version, mockup first like any other screen.
+  - Existing app without one, or whose admin page cannot correct data or has no switches → tell the user once what is missing and offer it as a task of its own (L). Never build it unasked inside another task, and never hold another task back for it.
+  - One line in Project facts, written in the PR of the app's next task, never by a policy update: `Admin page: <address> · <how to sign in, never the password> · missing: <what, or nothing>`, or `Admin page: none yet, offered <date>`.
 - Safe release — update during the day without closing the system. Scale it to the change:
   - Every release: know the way back before merge (which version, by which step). A plain revert is enough for S and for repos with no real users yet; no extra work or PR text needed.
   - New user-facing feature, or risky change (tier L, or any risk touchpoint in core §2) that real users will meet: add one `Release:` line to the PR: who tries it on the test site before it opens · what is watched after · the way back. Use both, each for its own job; one that does not fit → say which and why in the `Release:` line:
-    1) Feature flag — every new feature gets its own switch, so only the broken one is turned off and the rest keeps working. New features start off. Not for bug or security fixes, copy or styling. The switch works in production without a new deploy, and the server enforces it, not only the screen. When off, users see in plain words that it is unavailable and what to do instead.
+    1) Feature flag — every new feature gets its own switch, so only the broken one is turned off and the rest keeps working. New features start off. Not for bug or security fixes, copy or styling. The switch sits in the admin page (none yet → a setting on the platform until there is one), works in production without a new deploy, and the server enforces it, not only the screen. When off, users see in plain words that it is unavailable and what to do instead.
     2) Blue-green — the old version stays ready beside the new one, so users can be moved back at once. A platform's rollback to the previous version counts.
   - Use what the platform and the app already have. A new service, dependency or paid plan for this → ask first (§4). Neither fits → release at the quietest time.
   - Everyone on production sees the same version: never split visitors between an old and a new one, by percentage or by group. The first try belongs to the user and their team, on the test site.

@@ -1,4 +1,4 @@
-# WORKFLOW v4.2 — read before any task that changes code, UI, config or docs
+# WORKFLOW v4.3 — read before any task that changes code, UI, config or docs
 
 Read more only when it applies: docs/WORKFLOW-UI.md (visible UI change) · docs/WORKFLOW-RELEASE.md (change to the running app, §8).
 
