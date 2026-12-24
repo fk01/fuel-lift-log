@@ -19,7 +19,7 @@ function wire(){box.querySelectorAll(":scope>.ex").forEach(card=>{
   rowsOf(e).forEach((r,i)=>{if(!Array.isArray(r.mini)||r.mini.length<2||r.mini.reduce((x,y)=>x+y,0)!==+r.reps)return;
     const del=card.querySelector(`.ls-del[aria-label$=" ${i+1}"]`)||[...card.querySelectorAll(".ls-del")][i];if(!del)return;
     const c=document.createElement("button");c.type="button";c.className="rps-cap";c.setAttribute("data-layout-ignore","");
-    const w=miniKgOk(r)?r.miniKg:null,u=e.u||"kg";
+    const w=miniKgOk(r)?r.miniKg:null,u=unitOf(e);
     c.innerHTML=`${bolt}<span>${r.myo?"Myo-Reps":"Rest-pause"} · ${w?esc(r.mini.map((x,k)=>`${toDisp(w[k],u)}×${x}`).join(" + ")):r.mini.join("+")}</span>`;c.addEventListener("click",()=>r.myo&&typeof window.openMyo==="function"?window.openMyo(card,e,i):open(card,e,i,r.mini));del.after(c)})})}
 const mo=new MutationObserver(()=>{mo.disconnect();try{wire()}finally{mo.observe(box,{childList:true,subtree:true})}});
 mo.observe(box,{childList:true,subtree:true});wire();
@@ -33,7 +33,7 @@ function lastRounds(e,i){const before=draft.day||DAY;let l=null;for(const x of l
   const s=l.ex[e.id],r=s[i]||s[s.length-1];if(!r)return null;return Array.isArray(r.mini)&&r.mini.length>1?r.mini.map(clampN):+r.reps>0?[clampN(r.reps)]:null}
 // the weights of those rounds (display units), when that set had different weights per round
 function lastKg(e,i){const before=draft.day||DAY;let l=null;for(const x of logs)if(x&&x.ex&&x.date<before&&Array.isArray(x.ex[e.id])&&x.ex[e.id].length&&(!l||x.date>=l.date))l=x;if(!l)return null;
-  const s=l.ex[e.id],r=s[i]||s[s.length-1];return r&&miniKgOk(r)?r.miniKg.map(v=>toDisp(v,e.u||"kg")):null}
+  const s=l.ex[e.id],r=s[i]||s[s.length-1];return r&&miniKgOk(r)?r.miniKg.map(v=>toDisp(v,unitOf(e))):null}
 // Live wall clock hh:mm:ss on the sheet so the lifter can count the ~10s rests between rounds (one tick per second, only while the sheet is open).
 const p2=n=>String(n).padStart(2,"0");
 function clockHtml(){const d=new Date();return `<span class="rps-hm">${p2(d.getHours())}:${p2(d.getMinutes())}:</span><b class="rps-ss">${p2(d.getSeconds())}</b>`}
@@ -43,7 +43,7 @@ function tick(){const c=document.getElementById("rps-clock"),sh=document.getElem
   c.innerHTML=clockHtml();clk=setTimeout(tick,1000-Date.now()%1000+5)}
 function startClock(){clearTimeout(clk);clk=setTimeout(tick,1000-Date.now()%1000+5)}
 function render(){const body=document.getElementById("gen-body");if(!body||!st)return;
-  const {e,i,R,L}=st,r=rowsOf(e)[i]||{},u=e.u||"kg",good=R.filter(x=>x>0),tot=sum(good);
+  const {e,i,R,L}=st,r=rowsOf(e)[i]||{},u=unitOf(e),good=R.filter(x=>x>0),tot=sum(good);
   const one=R.length===1;   // one round = a plain set: a single card; rest-pause rounds are added on demand
   const K=st.K,kgv=k=>K[k]===""||K[k]==null?"":K[k];
   // One layout for every state (mock tab 88): each round is the same card, a header line then [− kg +] × [− reps +], and a plain set is just the first card.
@@ -88,7 +88,7 @@ function render(){const body=document.getElementById("gen-body");if(!body||!st)r
   body.querySelector("#rps-clear")?.addEventListener("click",()=>{clearTimeout(clk);clk=0;const {card,e,i}=st,ok=card.isConnected?card.querySelector(`#ok-${CSS.escape(e.id)}-${i}`):null;st=null;closeGen();const row=rowsOf(e)[i];if(row){delete row.mini;delete row.miniKg;delete row.myo;delete row.rir}if(ok&&ok.checked)ok.click()})}
 // returns true once the set is ticked. When its row is not on screen any more the sheet stays open, so nothing entered is lost.
 // When the tick itself is refused (no weight) the sheet has already closed: returns false, and a Myo-Reps set in progress keeps its `live` on the row, so the card can resume it
-function commit(rounds,kgs,myo){const {e,i,rir}=st,kgv=kgs&&kgs.length?kgs[0]:st.kg,u=e.u||"kg",id=CSS.escape(e.id),tot=sum(rounds);
+function commit(rounds,kgs,myo){const {e,i,rir}=st,kgv=kgs&&kgs.length?kgs[0]:st.kg,u=unitOf(e),id=CSS.escape(e.id),tot=sum(rounds);
   const card=[...box.querySelectorAll(":scope>.ex")][sessEx().findIndex(x=>x.id===e.id)];   // re-query by id: a sync or an undo replaces the program objects while the sheet is open
   const rp=card?.querySelector(`#rp-${id}-${i}`),ok=card?.querySelector(`#ok-${id}-${i}`),row=rowsOf(e)[i];
   if(!rp||!ok||!row){toast(t("ไม่พบเซ็ตนี้ ลองใหม่"));return false}
@@ -108,7 +108,7 @@ function ensureKg(card,e,i){const rows=rowsOf(e),r=rows[i];
   if(allowsBlankWorkoutWeight(e)||!isBlankWorkoutWeight(r.kg))return true;
   const kb=card.querySelector(`#kg-${CSS.escape(e.id)}-${i}`);if(!kb)return true;
   if(draft.fromHist)return "ask";   // history edit: the tick would refuse a blank weight after the sheet closed → ask for it on the sheet
-  const prev=rows.slice(0,i).reverse().find(q=>+q.kg>0),ph=+kb.placeholder,v=prev?toDisp(prev.kg,e.u||"kg"):ph>0?ph:null;
+  const prev=rows.slice(0,i).reverse().find(q=>+q.kg>0),ph=+kb.placeholder,v=prev?toDisp(prev.kg,unitOf(e)):ph>0?ph:null;
   if(v==null)return "ask";   // no weight to fill: open the sheet and ask for it there (the card has no weight box to type in any more, mock tab 75)
   kb.value=String(v);kb.dispatchEvent(new Event("input",{bubbles:true}));return true}
 // the reps the row suggests (its greyed placeholder = the target, else the program reps)
@@ -117,13 +117,13 @@ function open(card,e,i,prefill){const r=rowsOf(e)[i];if(!r)return;
   const ask=ensureKg(card,e,i)==="ask";
   const L=lastRounds(e,i),typed=clampN(r.reps);
   const kb=card.querySelector(`#kg-${CSS.escape(e.id)}-${i}`);
-  const kg0=kb?kb.value:toDisp(r.kg,e.u||"kg");
+  const kg0=kb?kb.value:toDisp(r.kg,unitOf(e));
   const RR=prefill&&prefill.length?prefill.map(clampN):typed>0?[typed]:[suggest(card,e,i)];
-  st={card,e,i,L,LK:L&&L.length>1?lastKg(e,i):null,K:prefill&&prefill.length>1&&miniKgOk(r)&&r.miniKg.length===RR.length?r.miniKg.map(v=>toDisp(v,e.u||"kg")):RR.map(()=>kg0),kg:kg0,kg0,rir:r.rir!=null&&r.rir!==""?+r.rir:null,R:RR};   // prefill: this set's rounds (editing) > reps typed > the row's suggestion as ONE round (a plain set; last session's rounds stay one tap away)
+  st={card,e,i,L,LK:L&&L.length>1?lastKg(e,i):null,K:prefill&&prefill.length>1&&miniKgOk(r)&&r.miniKg.length===RR.length?r.miniKg.map(v=>toDisp(v,unitOf(e))):RR.map(()=>kg0),kg:kg0,kg0,rir:r.rir!=null&&r.rir!==""?+r.rir:null,R:RR};   // prefill: this set's rounds (editing) > reps typed > the row's suggestion as ONE round (a plain set; last session's rounds stay one tap away)
   st.askKg=ask;
   openGen(t("บันทึกเซ็ต_t"),"",()=>{render();startClock()})}   // no keypad on open (user 2026-12-17: it popped up before they could see the sheet); a blank weight is asked for when Save is tapped
 window.openRestPause=open;
 // myo.js runs its own sheet but starts from the same weight rule and saves through the same path (tick, rest timer, new best)
-window.rpsStartKg=(card,e,i)=>{const ask=ensureKg(card,e,i)==="ask",kb=card.querySelector(`#kg-${CSS.escape(e.id)}-${i}`);return{ask,kg:kb?kb.value:toDisp(rowsOf(e)[i].kg,e.u||"kg")}};
+window.rpsStartKg=(card,e,i)=>{const ask=ensureKg(card,e,i)==="ask",kb=card.querySelector(`#kg-${CSS.escape(e.id)}-${i}`);return{ask,kg:kb?kb.value:toDisp(rowsOf(e)[i].kg,unitOf(e))}};
 window.rpsCommit=(e,i,rounds,kg,myo)=>{const r=rowsOf(e)[i]||{};st={e,i,kg,rir:r.rir!=null&&r.rir!==""?+r.rir:null};const ok=commit(rounds,rounds.map(()=>kg),myo);if(!ok)st=null;return ok};
 })();

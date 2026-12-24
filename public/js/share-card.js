@@ -22,7 +22,7 @@ async function drawCard(l){
   const pname=progName(l.prog);x.fillText(pname,P,P+185);
   // ring + muscle map
   const cx=W-P-160,cy=P+170,R=150;
-  const planned=ids.reduce((a,id)=>{for(const p of Object.values(PROGS)){const e=p.ex.find(q=>q.id===id);if(e)return a+e.s}return a+l.ex[id].length},0);
+  const planned=ids.reduce((a,id)=>{for(const p of Object.values(PROGS)){const e=p.ex.find(q=>q.id===id);if(e)return a+(+e.s||3)}return a+l.ex[id].length},0);
   const sets=Object.values(l.ex).flat().length;
   const wk=weekKey(l.date);const wkDays=new Set(logs.filter(q=>weekKey(q.date)===wk&&q.date<=l.date).map(q=>q.date)).size;
   x.lineCap="round";

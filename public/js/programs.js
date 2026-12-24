@@ -48,7 +48,7 @@ let unit=load("unit","kg");let editing=false;let editId=null;let picked=false;le
 const LB=2.20462;
 const toDisp=(kg,u)=>kg===""||kg==null?"":u!=="lb"?Math.round(kg*100)/100:Math.round(kg*LB*2)/2;
 const fromDisp=(v,u)=>v===""?"":u!=="lb"?+v:Math.round(v/LB*1000)/1000;
-function uOf(id){for(const p of Object.values(PROGS)){const e=p.ex.find(x=>x.id===id);if(e)return e.u||"kg"}return "kg"}
+function uOf(id){for(const p of Object.values(PROGS)){const e=p.ex.find(x=>x.id===id);if(e)return unitOf(e)}return "kg"}
 function exName(id,l){if(l&&l.names&&l.names[id])return l.names[id];for(const p of Object.values(PROGS)){const e=(p.ex||[]).find(x=>x.id===id);if(e)return e.n}const x=(typeof EXLIB!=="undefined"&&EXLIB.find(q=>q.id===id))||(typeof logs!=="undefined"&&(logs.find(q=>q.names&&q.names[id])||{}).names||{})[id];return typeof x==="string"?x:x&&x.n?x.n:id}
 let restCfg=load("restcfg",{});
 // rest by movement, not by "main": heavy compounds 2:30, small isolation 1:00, everything else 1:30
@@ -81,14 +81,14 @@ function renderProgs(){
     b.classList.add("row-card");b.innerHTML=`<span class="row-ic">${licon("dumbbell")}</span><span class="row-tx"><span class="pc-top"><b>${esc(p.name)}</b>${k===selProg()?`<span class="pill p-cyan">${t("วันนี้")}</span>`:""}</span>
       <small>${nU(p.ex.length,"ท่า")} · ${esc(groups)}</small>
       <small class="pc-when">${t("เล่นล่าสุด:")} ${last?thDate(last.date,{day:"numeric",month:"short"}):t("ยังไม่เคย")}</small></span><span class="pc-act"><span class="btn pc-go" role="button" tabindex="0" data-go>▶ ${t("เริ่ม")}</span><span class="pc-more" role="button" tabindex="0" aria-label="${t("แก้โปรแกรม")} ${esc(p.name)}">•••</span></span>
-      <ul class="prog-ex"${open?"":" hidden"}>${p.ex.map((e,n)=>`<li><b class="no">${n+1}</b><em class="nm">${e.z} ${esc(e.n)}</em><span class="ss">${esc(planTxt(e))}</span><i class="mg">${groupName(groupOf(e))}</i></li>`).join("")}</ul>`;
+      <ul class="prog-ex"${open?"":" hidden"}>${p.ex.map((e,n)=>`<li><b class="no">${n+1}</b><em class="nm">${esc(e.z||"")} ${esc(e.n)}</em><span class="ss">${esc(planTxt(e))}</span><i class="mg">${groupName(groupOf(e))}</i></li>`).join("")}</ul>`;
     b.addEventListener("click",ev=>{if(ev.target.closest("[data-go]")){if(picked)return;try{chooseProg(k)}catch(e){}if(cur!==k)draft.ex={};cur=k;draft.prog=k;chosen=true;document.getElementById("start-w").click();return}if(ev.target.closest(".pc-more")){pmOnly=k;pmFromList=false;renderPM();document.getElementById("pm-modal").hidden=false;return}
       if(!picked){openSheet(k);return}
       if(!picked){if(chosen&&cur===k){chosen=false;renderGym();return}if(cur!==k){draft.ex={}}cur=k;draft.prog=k;chosen=true;save("gymdraft",draft);renderGym();setTimeout(()=>document.getElementById("start-row").scrollIntoView({behavior:smoothB(),block:"center"}),50);return}
       if(cur===k){cancelProg();return}draft.ex={};cur=k;draft.prog=k;save("gymdraft",draft);renderGym();setTimeout(()=>document.getElementById("step3").scrollIntoView({behavior:smoothB(),block:"start"}),50)});box.appendChild(b)});
   if(hasType(L,"cardio")){if(hasType(L,"gym"))hd("คาร์ดิโอ");
     cardioHere().forEach(k=>{const p=PROGS[k],v=cxGet(k);const b=document.createElement("button");b.className="prog cardio";b.setAttribute("aria-pressed",!!v);
-      b.classList.add("row-card");b.innerHTML=`<span class="row-ic g">${esc(p.icon||"🏃")}</span><span class="row-tx"><span class="pc-top"><b>${esc(p.name)}</b>${k===pl&&!v?`<span class="pill p-cyan">${t("วันนี้")}</span>`:""}</span><small>${v?esc(cxTxt(k,v)):(p.goal?`${t("เป้า")} ${p.goal} km · `:"")+t(p.track==="dist"?"ใส่ระยะ / เวลา":"แตะเพื่อบันทึก")}</small></span><span class="pc-act">${v?"":`<span class="btn pc-go" role="button" tabindex="0" data-go>▶ ${t("เริ่ม")}</span>`}<span class="pc-more" role="button" tabindex="0" aria-label="${t("แก้โปรแกรม")} ${esc(p.name)}">•••</span></span>`;
+      b.classList.add("row-card");b.innerHTML=`<span class="row-ic g">${esc(p.icon||"🏃")}</span><span class="row-tx"><span class="pc-top"><b>${esc(p.name)}</b>${k===pl&&!v?`<span class="pill p-cyan">${t("วันนี้")}</span>`:""}</span><small>${v?esc(cxTxt(k,v)):(+p.goal?`${t("เป้า")} ${+p.goal} km · `:"")+t(p.track==="dist"?"ใส่ระยะ / เวลา":"แตะเพื่อบันทึก")}</small></span><span class="pc-act">${v?"":`<span class="btn pc-go" role="button" tabindex="0" data-go>▶ ${t("เริ่ม")}</span>`}<span class="pc-more" role="button" tabindex="0" aria-label="${t("แก้โปรแกรม")} ${esc(p.name)}">•••</span></span>`;
       b.addEventListener("click",ev=>{if(ev.target.closest(".pc-more")&&!ev.target.closest("[data-go]")){openCardioEdit(k);return}openCardio(k)});box.appendChild(b)})}
   const ew=document.getElementById("empty-w");if(ew)ew.hidden=!hasType(L,"gym");
   const add=document.createElement("button");add.className="btn ghost sm prog-add";add.textContent="+ "+t("เพิ่มโปรแกรม");add.addEventListener("click",openAddProg);box.appendChild(add);
@@ -97,7 +97,7 @@ function renderProgs(){
 /* ---------- program sheet: tap a card → slide-up sheet with its exercises, Start and Edit (cards never move) ---------- */
 let sheetK=null;
 // sets per muscle group (biggest first) and a duration estimate
-function groupSets(p){const m={};p.ex.forEach(e=>{const g=groupOf(e);m[g]=(m[g]||0)+e.s});return Object.entries(m).sort((a,b)=>b[1]-a[1])}
+function groupSets(p){const m={};p.ex.forEach(e=>{const g=groupOf(e);m[g]=(m[g]||0)+(+e.s||3)});return Object.entries(m).sort((a,b)=>b[1]-a[1])}
 // duration: per exercise, each set ≈ 40 s of work, the rest between sets (none after the last), ~1 min to set up / move on; nearest 5 min
 function estMin(p){const sec=((p&&p.ex)||[]).reduce((a,e)=>{if(isMyo(e)){const c=myoCfg(e);return a+40+c.first+c.max*(c.reps*3+c.rest)+60}const s=Math.max(1,+e.s||3);let r=90;try{r=+restFor(e)||0}catch(_){}return a+s*40+(s-1)*r+60},0);return sec?Math.max(5,Math.round(sec/60/5)*5):0}
 function openSheet(k){const p=PROGS[k];if(!p)return;sheetK=k;const last=[...logs].reverse().find(l=>l.prog===k);
@@ -105,7 +105,7 @@ function openSheet(k){const p=PROGS[k];if(!p)return;sheetK=k;const last=[...logs
     <small>${nU(p.ex.length,"ท่า")} · ~${estMin(p)} ${t("นาที")} · ${last?t("ล่าสุด")+" "+thDate(last.date,{day:"numeric",month:"short"}):t("ยังไม่เคยเล่น")}</small></div>
     <div class="sheet-body-fig">${bodySVG(...musUnion(p.ex),180)}</div>
     <div class="mgsum">${groupSets(p).map(([g,n])=>`<span><b>${n}</b> ${t("เซ็ต")}<small>${groupName(g)}</small></span>`).join("")}</div>
-    <div class="sx">${p.ex.map(e=>{const gif=gifOf(e);return `<div class="sx-row"><span class="sx-mini">${bodySVG(...musOf(e),44)}</span><span style="flex:1;min-width:0"><b>${esc(e.n)}</b>${e.swap?` <i class="swap-tag">${t("แปลงแล้ว")}</i>`:""}<small>${isMyo(e)?esc(planTxt(e)):`${nU(e.s,"เซ็ต")} × ${esc(e.r)}`} · ${groupName(groupOf(e))}</small></span>${howBtn(e)}</div>`}).join("")}</div>`;
+    <div class="sx">${p.ex.map(e=>{const gif=gifOf(e);return `<div class="sx-row"><span class="sx-mini">${bodySVG(...musOf(e),44)}</span><span style="flex:1;min-width:0"><b>${esc(e.n)}</b>${e.swap?` <i class="swap-tag">${t("แปลงแล้ว")}</i>`:""}<small>${isMyo(e)?esc(planTxt(e)):`${nU(+e.s||3,"เซ็ต")} × ${esc(e.r)}`} · ${groupName(groupOf(e))}</small></span>${howBtn(e)}</div>`}).join("")}</div>`;
   const m=document.getElementById("prog-sheet");m.hidden=false;m.querySelector(".sheet-in").style.transform="";m.querySelector(".sheet-in").scrollTop=0}
 function closeSheet(){document.getElementById("prog-sheet").hidden=true;sheetK=null}
 document.getElementById("prog-sheet").addEventListener("click",ev=>{if(ev.target.id==="prog-sheet")closeSheet()});
@@ -155,7 +155,7 @@ function renderToday(){const box=document.getElementById("today");if(!box)return
   if(box.hidden)return;
   box.className="today"+(done.length||(pl&&isCardio(PROGS[pl])&&cxGet(pl))?" is-done":"")+(btn?" live":"");
   box.innerHTML=`<small class="td-l">${lbl}</small><b class="td-t">${esc(title)}</b>${sub?`<span class="td-s">${esc(sub)}</span>`:""}${warn?`<span class="td-w">${esc(warn)}</span>`:""}
-    ${btn?`<button class="btn primary td-b" data-today="${act}">${esc(btn)}</button>`:""}${resting()?`<div class="td-rec">${weakest(3).map(([m,v])=>`<div class="row-head"><span>${t(MUS_NAME[m])}</span><small>${v}%</small></div><i class="rec-bar"><i style="width:${v}%;background:${REC_C[v<40?1:2]}"></i></i>`).join("")}</div><button class="btn text sm td-x" data-today="train">${t("เปลี่ยนใจ ออกกำลังกาย")}</button>`
+    ${btn?`<button class="btn primary td-b" data-today="${esc(act)}">${esc(btn)}</button>`:""}${resting()?`<div class="td-rec">${weakest(3).map(([m,v])=>`<div class="row-head"><span>${t(MUS_NAME[m])}</span><small>${v}%</small></div><i class="rec-bar"><i style="width:${v}%;background:${REC_C[v<40?1:2]}"></i></i>`).join("")}</div><button class="btn text sm td-x" data-today="train">${t("เปลี่ยนใจ ออกกำลังกาย")}</button>`
       :!btn&&!picked&&!done.length?`<button class="btn ghost sm td-x" data-today="any">${t(pl||dayMode()==="train"?"ดูโปรแกรม":"ออกนอกตาราง")} ↓</button>`:""}${!resting()&&!picked&&!done.length&&DAY===TODAY?`<button class="btn text sm td-rest" data-today="rest">${t("พักแทน")}</button>`:""}`;
   box.querySelectorAll("[data-today]").forEach(b=>b.addEventListener("click",()=>{const a=b.dataset.today;
     if(a.startsWith("cx:")){openCardio(a.slice(3));return}

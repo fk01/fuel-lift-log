@@ -50,7 +50,7 @@
   /* ---------- L4 + L5: set sheet ---------- */
   window.r5Sheet = function (body, st) {
     const box = body.querySelector(".rps"); if (!box || !st) return;
-    const { e, i } = st, u = e.u || "kg", weighted = !(typeof allowsBlankWorkoutWeight === "function" && allowsBlankWorkoutWeight(e));
+    const { e, i } = st, u = unitOf(e), weighted = !(typeof allowsBlankWorkoutWeight === "function" && allowsBlankWorkoutWeight(e));
     const good = st.R.filter(x => x > 0), reps = good.length ? good[0] : 0, kg = toKg(st.kg, u);   // first round = the set's real strength
     let ex = box.querySelector(".r5-sh");
     if (!ex) {
@@ -77,7 +77,7 @@
   window.r5Commit = function (e, i, row, rir) {
     if (rir == null) delete row.rir; else row.rir = rir;
     if (row.ok || allowsBlankWorkoutWeight(e) || !hasHist(e.id)) return;   // row.ok = it was done before this save: an edit is not a new best
-    const best = bestBefore(e.id, i), now = e1(row), u = e.u || "kg";
+    const best = bestBefore(e.id, i), now = e1(row), u = unitOf(e);
     if (best > 0 && now > best + 0.05) setTimeout(() => toast(`🏆 ${t("สถิติใหม่")} · ${e.n} e1RM ${toDisp(Math.round(now * 10) / 10, u)} ${u}`), 400);
   };
 
