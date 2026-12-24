@@ -17,6 +17,13 @@ Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
   - New screen: build it inside the real app's shell (real header, nav, footer captured as above) using the app's own CSS and tokens, with realistic data taken from the app (no lorem ipsum, no invented brand).
   - web-artifacts-builder tabs follow the same rule: import the captured CSS and tokens, reuse the app's real markup structure, and match the captured screen before changing anything.
   - Before showing the tab: screenshot the real screen and the tab's unchanged parts side by side; any visible difference that is not part of the proposal → fix it.
+- How to use it — every new mockup tab tells the user what to do with it. A mockup that only looks like the app leaves them guessing what changed:
+  - A guide on top of the tab, outside the app's own screen, in plain Thai: "ของใหม่ในภาพนี้ N จุด", then one numbered line for each: what is new · where to press · what must be seen. At most 4 lines; small changes that belong together share one. Tapping a line goes to its spot. Something to type → the line says what (e.g. a code that works, and one that must be refused).
+  - The same number stands on the changed spot in the screen, so nobody has to scroll and search.
+  - The guide and the numbers belong to the mockup: they are never implemented, and do not count as a difference when the tab is compared with the real screen.
+  - The message that sends the tab says the same lines with the same numbers (§9, mockup form).
+  - Walk the guide yourself first, at 375px and on a desktop width: every press does what its line says.
+  - Preview mode → no guide on the page, because it is the real app; the message carries it.
 - Preview mode (user says "preview" for the task, the change needs real data, real JS or real performance to judge, or the session has no artifact tool): skip the artifact tab; implement on the task branch, deploy the branch preview, and gate 1 = the user's approval of that preview on a real device. Nothing merges before that approval; rejected → revise on the branch or close it without merging. Gate 2 is then the same preview after review fixes.
 - Tabs are numbered in order and appended at the end; a new tab carries a "ใหม่" badge until approved; the tab name says what it shows or changes (e.g. `9 ลงชื่อ v2 · จำนวนรับ/สำรอง`).
 - Each tab is wrapped in `<section id="t<n>">`; every CSS selector of that tab starts with `#t<n>`; its JS is an IIFE that touches only `#t<n>`. Shared code = the tab switcher only; never change shared CSS or JS in a way that alters an earlier tab.

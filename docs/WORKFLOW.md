@@ -104,7 +104,7 @@ As M, plus:
 ## 9. Hand-off
 - Completion Report (core §7). Status stays Pending Human Review until the user answers, Pending Deploy until "deploy", Held until the user says to go on; Completed only after production is verified.
 - Each human action is one word: "approve mockup", "approve", "hold", "deploy".
-- "Try it" message — every time the user is asked to open a preview, a test site or the real site. Same shape in every project, sent as a message the user sees verbatim:
+- "Try it" message — every time the user is asked to open a mockup, a preview, a test site or the real site. Same shape in every project, sent as a message the user sees verbatim:
 
   ```
   🧪 เว็บทดสอบ — <what is ready, in a few words>
@@ -116,6 +116,18 @@ As M, plus:
   ยังไม่ได้ลอง: <e.g. real payment; leave the line out when nothing>
   โอเคแล้วพิมพ์: <approve / deploy> → <what happens then>
   ```
+
+  - A mockup → this form instead; the numbers are the ones on the picture (WORKFLOW-UI):
+
+    ```
+    🖼️ ภาพตัวอย่าง — <what it shows, in a few words>
+    ลิงก์: <mockup address> เปิดหน้า <tab number and name>
+    ข้อมูล: สมมติ กดเล่นได้ ยังไม่ใช่เว็บจริง
+    ของใหม่ เลขตรงกับในภาพ:
+    1) <what is new> กด <where> ต้องเห็น <what>
+    2) ...
+    โอเคแล้วพิมพ์: approve mockup → เริ่มทำของจริง
+    ```
 
   - The last line asks for "deploy" whenever the job is ready to go live, so one word is enough; "approve" only when more work follows (preview mode), then without the ความเสี่ยง line.
   - Nothing for the user to try → the same message to ask for "deploy": first line "🚀 พร้อมขึ้นเว็บจริง — <what changes>", no ลิงก์, เข้าใช้ or ข้อมูล, and "ตรวจแล้ว: <what was checked, the result>" in place of ลอง. Several jobs → one line each, with its number and risk level.
