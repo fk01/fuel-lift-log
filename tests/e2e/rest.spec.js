@@ -1,13 +1,10 @@
-import { test, expect, sets, logOf, YESTERDAY } from "./fixtures.js";
+import { test, expect, sets, logOf, logSet, YESTERDAY } from "./fixtures.js";
 
 test.describe("Rest screen", () => {
   test.beforeEach(async ({ page, openApp }) => {
     await openApp({ gymlog: [logOf(YESTERDAY, { squat: sets(60, 5) })] });
     await page.locator("#v-home .vk-pl").click();
-    await page.locator("#kg-pec-fly-0").click();
-    await page.locator('#pad-keys [data-k="1"]').click(); await page.locator('#pad-keys [data-k="0"]').click();   // 0–9 keypad (tab 77): 10 kg
-    await page.locator("#pad-done").click();
-    await page.locator("#ok-pec-fly-0").check({ force: true });
+    await logSet(page, "Peck Deck Fly", { kg: 10 });
   });
 
   test("ticking a set opens the rest screen with this exercise's rest time and what's next", async ({ page }) => {

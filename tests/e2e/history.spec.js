@@ -1,4 +1,4 @@
-import { test, expect, sets, logOf } from "./fixtures.js";
+import { test, expect, sets, logOf, logSet } from "./fixtures.js";
 
 // squat volume: 11/19 = 55×5×2 = 550 · 11/23 lat-pulldown = 50×(8+8+9) = 1250 · 11/25 = 60×5×3 = 900
 const history = {
@@ -47,10 +47,7 @@ test.describe("History (Stats tab)", () => {
   test("a workout logged just now shows up first in history", async ({ page, openApp }) => {
     await openApp(history);
     await page.locator("#v-home .vk-pl").click();
-    await page.locator("#kg-pec-fly-0").click();
-    await page.locator('#pad-keys [data-k="1"]').click(); await page.locator('#pad-keys [data-k="0"]').click();   // 0–9 keypad (tab 77): 10 kg
-    await page.locator("#pad-done").click();
-    await page.locator("#ok-pec-fly-0").check({ force: true });
+    await logSet(page, "Peck Deck Fly", { kg: 10 });
     await page.locator("#rv-skip").click();
     await page.locator(".wt-fin").click();
     await page.locator("#fin-ok").click();
