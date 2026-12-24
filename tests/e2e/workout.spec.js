@@ -79,6 +79,7 @@ test.describe("Log a workout", () => {
     const card = page.locator("#exs > .ex", { hasText: "Peck Deck Fly" });
     await check(card.locator(".st-num, .st-val"), 10, 44);       // 5 sets: number + line
     await openSet(page, "Peck Deck Fly");
+    await check(page.locator(".rps-pair .rps-pm"), 4, 44);       // − / + for kg and reps
     await check(page.locator(".rps-pair .rps-pm, .rps-pair .rps-in"), 6, 36);   // − kg + × − reps +
   });
 });
