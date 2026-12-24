@@ -71,10 +71,36 @@ const T = (o = {}) => ({ ready: true, linked: false, push: false, username: "", 
     const st = () => p.evaluate(() => [BODY.map(x => x.kg), signupKg(), PROFILE.est || 0]), save = async () => { await p.keyboard.press("Tab"); await p.click("[data-pfs]"); await p.waitForTimeout(200); };
     await setup(p, null); await p.evaluate(() => { ME = { name: "x", email: "" }; renderAcct(); }); assert.doesNotMatch(await p.locator("[data-profile]").textContent(), /70|kg/);
     await p.evaluate(() => openProfile()); assert.equal(await p.inputValue('.pf [data-p="w"]'), ""); await p.fill('.pf [data-p="name"]', "มิน"); await save(); assert.deepEqual(await st(), [[], 0, 1]);
+    await p.evaluate(() => openProfile()); await p.fill('.pf [data-p="w"]', "abc"); await p.keyboard.press("Tab"); assert.equal(await p.inputValue('.pf [data-p="w"]'), "", "no number: still empty, not 70"); await save(); assert.deepEqual(await st(), [[], 0, 1]);
     await p.evaluate(() => openProfile()); await p.fill('.pf [data-p="w"]', "70"); await save(); assert.deepEqual(await st(), [[70], 70, 0]);
     await p.evaluate(() => { logs = []; PROFILE = null; BODY = []; openOnboarding(); }); await p.fill('#onb [data-p="age"]', "41"); await p.click('#onb [data-onb="skip"]'); await p.click('#onb [data-onb="back"]');
     assert.deepEqual(await p.evaluate(() => ["age", "h", "w"].map(k => document.querySelector(`#onb [data-p="${k}"]`).value)), ["41", "", ""]); assert.equal(await p.locator('#onb [data-onb="next"]').isDisabled(), true);
     await p.click('#onb [data-onb="skip"]'); for (let i = 0; i < 2; i++) await p.click('#onb [data-onb="next"]'); await p.click('#onb [data-onb="look"]'); await p.waitForTimeout(300); assert.deepEqual(await st(), [[], 0, 1]);
+  });
+  await tc("Profile: the first tap after typing counts — Save, a goal, the tick — and a tick stays when a number changes", th, async p => {
+    const f = k => p.locator(`.pf [data-p="${k}"]`), note = () => p.locator(".pf .card .note").innerText(), open = () => p.evaluate(() => openProfile()), shut = () => p.evaluate(() => document.getElementById("gen-sheet").hidden);
+    await open(); await f("name").fill("ใหม่"); await p.click("[data-pfs]"); assert.equal(await shut(), true, "one tap saves"); assert.equal(await p.evaluate(() => PROFILE.name), "ใหม่");
+    await open(); const before = await note(); await f("w").fill("80"); await p.click('.pf [data-pf="goal"][data-v="cut"]');
+    assert.equal(await p.locator('.pf [data-v="cut"].on').count(), 1, "one tap picks the goal"); assert.equal(await f("w").inputValue(), "80"); assert.notEqual(await note(), before);
+    await f("age").fill("40"); await p.click("#pf-apply"); assert.equal(await p.isChecked("#pf-apply"), true, "one tap ticks");
+    const n1 = await note(); await f("h").fill("180"); await p.keyboard.press("Tab"); assert.equal(await p.isChecked("#pf-apply"), true, "a new number keeps the tick"); assert.notEqual(await note(), n1, "the target follows the number");
+    await f("age").fill(""); await p.keyboard.press("Tab"); assert.equal(await f("age").inputValue(), "40", "an emptied number comes back");
+    const want = await p.evaluate(() => calcTargets({ sex: "f", age: 40, h: 180, w: 80, goal: "cut", act: "mid" })); await f("name").fill("  มิน "); await p.click("[data-pfs]"); assert.equal(await shut(), true);
+    assert.deepEqual(await p.evaluate(() => [PROFILE.name, PROFILE.w, PROFILE.h, PROFILE.age, PROFILE.goal, K_GOAL, P_TARGET, BODY.map(x => x.kg)]), ["มิน", 80, 180, 40, "cut", want.k, want.p, [80]]);
+  });
+  await tc("Meal plan: the first tap after typing the plan's name counts — Add meal, Duplicate, Use — and the list shows the new name", th, async p => {
+    const nm = () => p.locator("#gen-body [data-mpname]"), st = () => p.evaluate(() => [MP.name, MP.saved.map(x => x.name).join(), MP.meals.length]), on = () => p.locator("#gen-body .mp-li.on b").innerText();
+    await p.evaluate(() => { mpAdd({ k: 2000, p: 100, meals: [{ id: "m1", time: "08:00", name: "A", k: 1, p: 1, items: [] }] }, "สอง"); openMealPlan(); }); await p.waitForTimeout(150);   // the sheet focuses its first button after 50 ms
+    const first = await p.evaluate(() => MP.saved[0].name);
+    await nm().fill(" ลดไขมัน "); await p.click("#gen-body [data-addm]"); assert.deepEqual(await st(), ["ลดไขมัน", first + ",ลดไขมัน", 2], "one tap adds a meal"); assert.equal(await on(), "ลดไขมัน");
+    await nm().fill("ลีน"); await p.click("#gen-body [data-mpdup]"); assert.deepEqual(await st(), ["ลีน (2)", first + ",ลีน,ลีน (2)", 2], "one tap duplicates");
+    await nm().fill("<b>สาม</b>"); await p.keyboard.press("Tab"); assert.equal(await on(), "<b>สาม</b>", "the name is text, not HTML");
+    await nm().fill("  "); await p.keyboard.press("Tab"); assert.equal(await nm().inputValue(), "แผนหลัก", "an empty name becomes the default"); assert.equal(await on(), "แผนหลัก");
+    await nm().fill("สาม"); await p.locator("#gen-body [data-mpuse]").nth(1).click(); assert.deepEqual(await st(), ["ลีน", first + ",ลีน,สาม", 2], "one tap switches, the new name is kept");
+    await nm().fill("จบ"); await p.click("[data-tx-save]"); assert.equal(await p.evaluate(() => TXS.length), 0); assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("mealplan")).name), "จบ", "one tap saves");
+    const save = p.locator("[data-tx-save]"), kept = () => p.evaluate(() => JSON.parse(localStorage.getItem("mealplan")).name), open = async () => { await p.evaluate(() => { closeGen(); openMealPlan(); }); await p.waitForTimeout(150); };
+    await open(); assert.equal(await save.isDisabled(), true); await nm().fill("แรก"); assert.equal(await save.isDisabled(), false, "Save is on while typing, before the field is left"); await save.click(); assert.equal(await kept(), "แรก", "the name as the only edit");
+    await open(); await nm().fill("ทิ้ง"); await p.click("[data-tx-cancel]"); await p.click("#tx-ask [data-drop]"); assert.equal(await p.evaluate(() => MP.name), "แรก", "Cancel brings the old name back"); assert.equal(await kept(), "แรก");
   });
   await tc("setup with earlier weigh-ins: they stay as they are", { lang: "th" }, async p => {
     await p.evaluate(() => { PROFILE = { sex: "m", age: 30, h: 170, w: 60 }; BODY = [{ d: "2026-01-01", kg: 58 }]; finishOnboarding({ ...PROFILE }, { k: 2000, p: 100 }, { meals: 4, places: ["gym"], days: 4, plan: "tpl" }, false); });
