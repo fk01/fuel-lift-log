@@ -8,7 +8,7 @@ Viewport 390×844 (iPhone), Chromium, clock pinned to Thu 2026-11-26 10:00, lang
 | Area | Flow | Spec |
 |---|---|---|
 | Today | hero % + 8 rows lowest-first; new user = 100%; front/back toggle; next program CTA; tab navigation | today.spec.js |
-| Log workout | start from Today · fill kg/reps via number pad · tick set updates sets/volume · finish with nothing ticked warns · finish saves + share card + Today recovery drops | workout.spec.js |
+| Log workout | start from Today · tap a set number → Log set sheet, kg/reps via number pad, Save updates sets/volume · finish with nothing ticked warns · finish saves + share card + Today recovery drops | workout.spec.js |
 | Rest | tick opens rest screen (time, next set) · ±15s · countdown → "Go!" · Skip | rest.spec.js |
 | History | list newest-first with volume · expand shows sets · chart/list modes · new workout appears · empty state | history.spec.js |
 | Auth | 401 backend → login dialog | login.spec.js |

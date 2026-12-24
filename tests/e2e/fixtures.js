@@ -10,6 +10,27 @@ export const YESTERDAY = "2026-11-25";
 export const sets = (kg, ...reps) => reps.map(r => ({ kg, reps: r, ok: true }));
 export const logOf = (date, ex, prog = "pull") => ({ date, prog, ex });
 
+// 0–9 number pad (mock tab 77): type the value, then Done
+export async function typePad(page, v) {
+  for (const k of String(v)) await page.locator(`#pad-keys [data-k="${k}"]`).click();
+  await page.locator("#pad-done").click();
+}
+// Tap a set number on the card → the "Log set" sheet opens (tick-left.js + rest-pause.js, mock tabs 61, 75, 88)
+export async function openSet(page, exName, n = 1) {
+  const card = page.locator("#exs > .ex", { hasText: exName });
+  await card.locator(".st-num").nth(n - 1).click();
+  await expect(page.locator("#rps-save")).toBeVisible();
+  return card;
+}
+// Finish a set the way a user does: tap its number, type the weight (and reps), Save. Saving opens the rest screen.
+export async function logSet(page, exName, { n = 1, kg, reps } = {}) {
+  await openSet(page, exName, n);
+  if (kg !== undefined) { await page.locator("#rps-kg").click(); await typePad(page, kg); await expect(page.locator("#rps-kg")).toHaveValue(String(kg)); }
+  if (reps !== undefined) { await page.locator("#rps-in-0").click(); await typePad(page, reps); await expect(page.locator("#rps-in-0")).toHaveValue(String(reps)); }
+  await page.locator("#rps-save").click();
+  await expect(page.locator("#rps-save")).toBeHidden();
+}
+
 export const test = base.extend({
   errors: async ({}, use) => { const list = []; await use(list); expect(list, "uncaught page errors").toEqual([]); },
 
