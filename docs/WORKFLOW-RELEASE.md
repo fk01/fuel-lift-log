@@ -1,4 +1,4 @@
-# WORKFLOW-RELEASE v4.0 — read before a change to the running app, except S without a visible UI change
+# WORKFLOW-RELEASE v4.1 — read before a change to the running app, except S without a visible UI change
 
 Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
 
@@ -29,7 +29,7 @@ Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
     - The automatic check (§6) confirms it is there on the test page; the look after a release confirms it is not on the real site. On the real site = High.
     - Approved by the user for all projects on 2026-12-23: no mockup or gate 1 for the strip itself. Missing → add it in the same PR as the next change the user is asked to try. A project with a mark of its own → replace it with this strip in that same way, so all projects look alike.
   - Free plan only: check the platform's limits and tell the user the cost before creating it; anything that can bill → ask first.
-  - A migration runs on the test database first, then on production (restore point below).
+  - A migration runs on the test database first; on production only after "deploy", before the merge that needs it (restore point below).
   - Needed but not there yet → tell the user why and what it costs, and ask once whether to set one up, as its own task. Until then: try it locally with made-up data, release new features switched off, and write "not tried on a test site" in the report. Never use production data to try things out.
 - Safe release — update during the day without closing the system. Scale it to the change:
   - Every release: know the way back before merge (which version, by which step). A plain revert is enough for S and for repos with no real users yet; no extra work or PR text needed.
@@ -43,8 +43,8 @@ Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
     2) Automatic check on the test site (§6), switch on and off.
     3) The user and their team try it once on the test site with the switch on, on a real phone when a screen changed. This is gate 2; there is no separate approval for the preview.
     4) The user says "deploy" → the agent merges with the switch off, verifies production, then turns it on for everyone and checks the main flow. One word covers merge and opening. Stop and report if any step fails.
-    "approve" instead of "deploy" → merge with the switch off and leave it off until "deploy".
-    A change without a switch → "approve" closes gate 2 and the merge follows by itself (core §6).
+    "approve" instead of "deploy" → nothing goes live yet. "deploy" with "not open yet" → merge with the switch off and leave it off until the user says to open it.
+    A change without a switch → everyone gets it the moment it goes live: say so in the message that asks for "deploy".
   - Data: going back restores code, never data. Migrations only add while the previous version may still return; removing or renaming what it uses is a later, separate release. Both versions must run on the same data.
   - Restore point — before a migration or any script that changes or deletes data on production: confirm that the database can be put back to the moment before, and write how in the `Release:` line. D1: Time Travel is always on (7 days on the free plan, 30 on paid); note the time or bookmark just before. Any other database: a fresh backup or export that is known to have finished. No restore point → do not run it; say so. Restoring also removes everything written since, so it needs the user's yes, unlike switching off or going back to old code.
   - After each release that changes the running app, check the main user flow on the real site, without creating real orders, payments or messages.

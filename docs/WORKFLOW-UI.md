@@ -1,4 +1,4 @@
-# WORKFLOW-UI v4.0 — read for every visible UI change, before the mockup
+# WORKFLOW-UI v4.1 — read for every visible UI change, before the mockup
 
 Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
 

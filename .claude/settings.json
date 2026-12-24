@@ -25,7 +25,6 @@
       "Bash(gh pr view:*)",
       "Bash(gh pr checks:*)",
       "Bash(gh pr diff:*)",
-      "Bash(gh pr merge:*)",
       "Bash(gh run:*)"
     ],
     "deny": [

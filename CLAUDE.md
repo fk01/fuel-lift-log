@@ -1,11 +1,11 @@
 <!-- BEGIN WORKING POLICY -->
-# WORKING POLICY — core v4.0
-Policy version: 4.0 (2026-12-23). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
+# WORKING POLICY — core v4.1
+Policy version: 4.1 (2026-12-24). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
 
 ## 0. Precedence & scope
 - Single source of truth for process. Order: chat instructions > this file > docs/WORKFLOW.md > plugin skills (if any) > defaults. Plugin skills may supply HOW; this policy decides WHAT and WHEN and wins on conflict.
 - Before any task that changes code, UI, config or docs: read docs/WORKFLOW.md and run its Session Capability Check. It names the one or two extra files a task needs; do not read them otherwise.
-- Auto-update: at the start of that task, compare this block's Policy version with github.com/fk01/working-policy (files/CLAUDE.policy-block.md). Newer there → install it first per its INSTALL.md (own S PR), re-read the policy, then continue. Unreachable → one line in the report and continue on the current version (WORKFLOW §11).
+- Auto-update: at the start of that task, compare this block's Policy version with github.com/fk01/working-policy (files/CLAUDE.policy-block.md). Newer there → open its install PR first, per its INSTALL.md, then read the policy from that branch and follow it at once; the PR itself waits for "deploy", asked together with the task's. Unreachable → one line in the report and continue on the current version (WORKFLOW §11).
 - A rule this session cannot follow → name the rule and the limitation before proceeding. Never skip silently, never simulate a result, never claim success without evidence.
 
 ## 1. Communication
@@ -41,23 +41,25 @@ Not an approval gate: continue at once unless §6 applies.
 - Every visible UI change starts with a mockup tab in the project's one artifact (URL below; none yet → ask before creating the first), approved by the user before implementation. Existing tabs are immutable; never create another artifact without permission. Design baseline: design/base.DESIGN.md; the project's DESIGN.md holds only its brand and deviations (WORKFLOW-UI). UI design loop: impeccable → look (screenshot critique) → layout-grid measures, before the user sees it. The user only says what they want; the agent picks the skills and commands. A complex tab may be built with the web-artifacts-builder skill, embedded per WORKFLOW-UI.
 - Automatic check (WORKFLOW §6): a change to logic or to a screen is tried by the agent itself with Playwright on the test site, with screenshots to check the UI, before the user is asked to look. Nobody has to ask for it.
 - Screenshots: allowed at any time, no limit, no need to ask. Take them to check the work, and show them to the user when a picture makes it easier to check together (name the screen, the size and what to look at). Real customers' data and secrets are hidden first; the files stay out of the repo; a mockup is still an interactive page, never a picture. Visual design and UX are approved by the user on a real device.
-- Merge only when every §6 merge condition holds, never earlier; after merge verify production (WORKFLOW §8) and, if production breaks, restore service first by the fastest safe way back (switch off → previous version → revert), then find the cause. Production fine → delete the merged branch, so its test address goes away too (WORKFLOW §8). "hold" from the user pauses auto-merge for that PR until "M". Never discard work without explicit approval. Silence ≠ approval for gates 1–2.
+- Nothing goes live before the user's "deploy" (§6), and nothing merges while a §6 condition is open; after merge verify production (WORKFLOW §8) and, if production breaks, restore service first by the fastest safe way back (switch off → previous version → revert), then find the cause. Production fine → delete the merged branch, so its test address goes away too (WORKFLOW §8). "hold" from the user parks that PR until they say to go on. Never discard work without explicit approval. Silence ≠ approval for any gate.
 - Safe release (WORKFLOW-RELEASE): the agent works out whether the project needs a test site (own URL, own database, made-up data) and in which form, a branch preview or a site of its own, and records both in Project facts. Needed → a change to the running app is tried there first, never on production. Every release has a known way back before merge. A new feature or a risky change that real users will meet uses both: a switch, and the old version kept ready. The user and their team try it on the test site before it opens; on production everyone sees the same version. No migration or data script on production without a restore point. A preview the user tries never writes to production data, unless Project facts say "Test site: not needed yet". Small changes need only the way back.
 - Lessons: when the user corrects a mistake the agent made (wrong behaviour, convention or assumption), add one line to Project notes in the same PR as the fix (`- Lesson: <do / don't>`); a lesson that would apply to every repo ends with `(global?)` so the user can promote it into the next policy version. One line per lesson; no duplicates; never edit the policy block for a lesson. Project notes hold at most 20 lessons; past that, consolidate them in the same PR.
 
 ## 6. Approval gates and merge conditions
 Gates (wait for an explicit yes; by type of work, never by tier):
 1. Mockup approval — before implementing any visible UI change; the mockup is built from the real app (WORKFLOW-UI), or is a branch preview when the user asks for "preview" or the session has no artifact tool
-2. UX/UI approval — after preview, for any visible UI change, on a real mobile device when applicable (S included). A change behind a switch is tried once, on the test site: "deploy" then closes this gate, merges it switched off and turns it on after production is verified
-Merge needs no approval word. Merge when ALL hold: tests ran and passed · visible UI change: UX check (WORKFLOW-UI) has no open High · M/L review has no open Critical or High · gates 1–2 passed where they apply · preview or test site verified (automatic check passed) where it applies · the way back is known, and the restore point when data changes (WORKFLOW-RELEASE) · the user has not said "hold" on this PR. Any condition open → do not merge; say which one.
-Merge to main is the release when the platform auto-deploys on merge. A manual production deployment that merge does not trigger still needs the user's "deploy"; so does turning on a switched-off feature for users. Going back to old code after a breakage needs no approval word; restoring a database does.
+2. UX/UI approval — after preview, for any visible UI change, on a real mobile device when applicable (S included). "approve" closes this gate and nothing goes live yet; "deploy" typed after trying closes it too
+3. "deploy" — before anything reaches production: every job, every tier, docs and policy updates too; looking the same does not mean a low risk. Ask once, when the agent's side of the conditions below is done, with the risk level and its reason (WORKFLOW §8). Only the user can let a risk level go live by itself (Project facts; none unless written there, high never)
+Where a merge to main deploys production, that merge is the release: nothing reaches main before "deploy". Whatever changes production another way waits for the user's word too: a deploy command, a migration or data script, a setting or secret, turning on a switched-off feature. Where main does not deploy production, merge when the conditions hold; going live still waits.
+Merge when ALL hold: tests ran and passed · visible UI change: UX check (WORKFLOW-UI) has no open High · M/L review has no open Critical or High · gates 1–3 passed where they apply · preview or test site verified (automatic check passed) where it applies · the way back is known, and the restore point when data changes (WORKFLOW-RELEASE) · the user has not said "hold" on this PR. Any condition open → do not merge, even after "deploy"; say which one.
+Production broken → going back to old code (switch off, previous version, revert) needs no word; the fix waits for "deploy", restoring a database for the user's yes.
 S may skip independent review, never a gate or a merge condition.
 
 ## 7. Reporting
 - Completion Report at every hand-off, ≤ 8 lines: Summary · Model & Effort · Tests (actual) · Review · PR / Preview / Production URL · Known issues · Human action required · Status. S tier: ≤ 3 lines.
 - Asking the user to try something → always the "try it" message (WORKFLOW §9): link, whose data, what to try, what to type. Plain Thai, no platform words. Every test page shows a "เว็บทดสอบ" strip; the real site never does (WORKFLOW-RELEASE).
-- Human actions are one word each: "approve mockup", "approve", "hold", "M" (release a held PR), "deploy" (merge and turn on a feature behind a switch, or a manual production deploy).
-- Status: Pending · In Progress · Pending Mockup Approval · Testing · In Code Review · Changes Required · Pending Human Review · Held · Blocked · Completed (only when merged and production verified, or the task needs no merge).
+- Human actions are one word each: "approve mockup", "approve" (tried and fine, not live yet), "hold", "deploy" (go live: merge, verify production, turn its switch on when it has one).
+- Status: Pending · In Progress · Pending Mockup Approval · Testing · In Code Review · Changes Required · Pending Human Review · Pending Deploy · Held · Blocked · Completed (only when merged and production verified, or the task needs no merge).
 <!-- END WORKING POLICY -->
 
 ## Project facts (edit per repo)
@@ -65,7 +67,7 @@ S may skip independent review, never a gate or a merge condition.
 - Preview: Cloudflare Worker Previews (`previews` block in wrangler.jsonc), own data: yes (D1 `fuel-lift-log-preview`); production auto-deploys on merge to main
 - Test site: needed — sign-up is open and several accounts hold data, long-term training logs cannot be made again, and the app sends real Telegram/push reminders (2026-12-23). form: preview — email sign-up works there and the Telegram key is left out; reminders (cron) are covered by tests, not tried there. URL in the Cloudflare comment on each PR; closed by Cloudflare Access (app `fuel-lift-log previews`: previews only, members of the Cloudflare account). The agent has no way in yet → automatic check runs locally
 - Tests: `npm test` (node tests/smoke.cjs); API: `npm run test:api`
-- Merge: auto ("hold" pauses a PR, "M" releases it; write "manual (M)" here to require M on every PR)
+- Goes live by itself: nothing, every job waits for "deploy" (only the user opens a risk level, WORKFLOW §8; write it here with the date)
 
 ## Project notes
 - Bump the `?v=` asset query in `public/index.html` on every UI change (iOS caches hard).

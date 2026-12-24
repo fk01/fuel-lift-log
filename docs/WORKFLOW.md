@@ -1,4 +1,4 @@
-# WORKFLOW v4.0 — read before any task that changes code, UI, config or docs
+# WORKFLOW v4.1 — read before any task that changes code, UI, config or docs
 
 Read more only when it applies: docs/WORKFLOW-UI.md (visible UI change) · docs/WORKFLOW-RELEASE.md (change to the running app, §8).
 
@@ -20,7 +20,7 @@ Missing optional capability → continue and report the limitation. Missing mand
 - Reviewer = the `reviewer` agent (tools Read, Grep, Glob — it cannot edit files or run commands) when custom agents are supported; else a fresh Thread or subagent. Without either: Review Brief (§7) + the user opens a new chat with it.
 
 ## 3. Workflow by tier
-Standard order for every tier: mockup → gate 1 (visible UI change) → implement → self-validation → automated tests → independent review (M/L) → resolve blocking findings → commit & push → open PR → preview or test site → automatic check (§6) → the user tries it: gate 2 (visible UI change) or "deploy" (change behind a switch) → merge (core §6 conditions) → verify production → delete the merged branch (§8) → Completed.
+Standard order for every tier: mockup → gate 1 (visible UI change) → implement → self-validation → automated tests → independent review (M/L) → resolve blocking findings → commit & push → open PR → preview or test site → automatic check (§6) → the user tries it: gate 2 (visible UI change) → "deploy": gate 3, every job (typed right after trying, it closes gate 2 too) → merge (core §6 conditions) → verify production → turn its switch on, when it has one → delete the merged branch (§8) → Completed.
 
 ### S
 1. Execution Plan in one line, all fields.
@@ -30,7 +30,7 @@ Standard order for every tier: mockup → gate 1 (visible UI change) → impleme
 5. Commit, push, open PR.
 6. Logic or a screen changed → automatic check (§6) on the preview or test site, else locally.
 7. Visible UI change → gate 2.
-8. Merge (core §6) → verify production → Completion Report ≤ 3 lines. No independent review.
+8. "deploy" (§8) → merge (core §6) → verify production → Completion Report ≤ 3 lines. No independent review.
 
 ### M
 1. Execution Plan.
@@ -42,7 +42,7 @@ Standard order for every tier: mockup → gate 1 (visible UI change) → impleme
 7. Fix Critical and High findings; re-run affected tests; the reviewer re-checks only the fixed findings and related regression risk. Same finding fails twice, or "wrong approach" → escalation (core §3).
 8. Commit, push, open PR.
 9. Logic or a screen changed → automatic check (§6) on the test site. A fix made here → re-run the affected tests; the reviewer re-checks that fix only.
-10. Behind a switch → the user tries it on the test site → "deploy" → merge switched off → verify production → turn on (WORKFLOW-RELEASE). Otherwise: visible UI change → gate 2 → merge (core §6) → verify production.
+10. Behind a switch → the user tries it on the test site → "deploy" → merge switched off → verify production → turn on (WORKFLOW-RELEASE). Otherwise: visible UI change → gate 2 → "deploy" (§8) → merge (core §6) → verify production.
 11. Completion Report → Completed.
 
 ### L
@@ -81,7 +81,15 @@ As M, plus:
 - Review Brief (for a user-opened review chat): the package above + "Review only. Report findings by severity with file:line; say 'wrong approach' if the design is the problem. Do not implement."
 
 ## 8. PR, merge & deployment
-- Order: commit & push → open PR → the platform builds the preview (e.g. Cloudflare Workers, Railway) → open the preview URL and confirm it responds → gate 2 if a visible UI changed → merge when every core §6 condition holds → confirm the production deploy succeeded (platform build status or the production URL responds) → Completion Report.
+- Order: commit & push → open PR → the platform builds the preview (e.g. Cloudflare Workers, Railway) → open the preview URL and confirm it responds → gate 2 if a visible UI changed → "deploy" → merge when every core §6 condition holds → confirm the production deploy succeeded (platform build status or the production URL responds) → Completion Report.
+- Going live waits for "deploy" (core §6 gate 3) — every job. Ask once, with the message in §9, when only the user's part is left.
+  - One "deploy" covers the jobs named in the message it answers, nothing added later; "deploy #12" only that one. "deploy" with "not open yet" → live with the switch off, until the user says to open it.
+  - A PR that waits can fall behind: main moved, or the code changed after the checks → bring the branch up to main and run the tests and the automatic check again before the merge. What the user tried now behaves differently → ask them again.
+  - Risk level — named with its reason every time "deploy" is asked. It only says whether the user may let such jobs go live by themselves; how much is checked follows the tier. Two levels fit, or unsure → the higher.
+    - Low: the app works exactly as before (a typo, a guide, a test, a policy update).
+    - Middle: something new, or another way of working that touches nothing under high, even when it looks the same (a new button, faster, cache, how data is fetched, a dependency update).
+    - High: money · customers' data · access rights · LINE, mail or other messages to real people · database structure · anything that cannot be undone.
+  - Going live by itself is off from the start. Only the user turns it on, by naming the level; the agent never does, and records it in Project facts with the date. Low can be opened; middle only for jobs with a switch; high never, nor a job the user has to look at or try. Such a job goes live alone, never with others that wait, after the automatic check passed on main plus this job only, and is reported at once. One of them breaks production → off again for every level until the user turns it back on.
 - No preview possible → say so and why; §1 fallback. Never report a merge or a deployment as done without checking it.
 - Read docs/WORKFLOW-RELEASE.md before a change to the running app: test site, safe release (switch, way back), restore point for data. S without a visible UI change → skip it; the way back is a plain revert.
 - Preview for the user = own data (Project facts "Test site: not needed yet" → this line does not apply). Before the user is asked to try a preview, check which database, storage and accounts it uses. It reaches production → do not ask them to try anything that saves; use the test site or set one up (WORKFLOW-RELEASE). A change with nothing to save (copy, colour, spacing) may be looked at there; say "look only".
@@ -89,12 +97,12 @@ As M, plus:
   - Only a branch whose PR is merged and that this task made. Never main, a branch with commits that are not in main, one with an open PR, or another thread's branch. A PR closed without merging → keep its branch and ask.
   - Cannot delete it here → name the branch in the report.
   - The platform says its limit is reached → count the old test addresses, tell the user, and ask once before deleting any in bulk. Never touch the production app or a database for this.
-- Production breaks after merge, or the user reports breakage → go back first, find the cause after: switch the feature off, else return to the previous version on the platform, else revert the merge commit. After a platform rollback also revert the merge commit on main, so the next deploy does not bring the fault back. Confirm the site works, report, status Changes Required.
-- A manual production deployment that merge does not trigger → only after the user's "deploy". Corporate or proxy-restricted environments: report the limitation; do not work around it.
+- Production breaks after merge, or the user reports breakage → go back first, find the cause after: switch the feature off, else return to the previous version on the platform, else revert the merge commit. After a platform rollback also revert the merge commit on main, so the next deploy does not bring the fault back. None of this waits for "deploy"; the fix does. Confirm the site works, report, status Changes Required.
+- Production changed by hand (a deploy command, a migration, a setting or secret) → only after the user's "deploy". Corporate or proxy-restricted environments: report the limitation; do not work around it.
 
 ## 9. Hand-off
-- Completion Report (core §7). Status stays Pending Human Review until the user answers, Held until "M"; Completed only after production is verified.
-- Each human action is one word: "approve mockup", "approve", "hold", "M", "deploy".
+- Completion Report (core §7). Status stays Pending Human Review until the user answers, Pending Deploy until "deploy", Held until the user says to go on; Completed only after production is verified.
+- Each human action is one word: "approve mockup", "approve", "hold", "deploy".
 - "Try it" message — every time the user is asked to open a preview, a test site or the real site. Same shape in every project, sent as a message the user sees verbatim:
 
   ```
@@ -103,9 +111,13 @@ As M, plus:
   เข้าใช้: <code or who to sign in as; leave the line out when not needed>
   ข้อมูล: สมมติ ไม่กระทบของจริง
   ลอง: 1) <step and what should happen> 2) ...
+  ความเสี่ยง: <ต่ำ / กลาง / สูง> เพราะ<why>
+  ยังไม่ได้ลอง: <e.g. real payment; leave the line out when nothing>
   โอเคแล้วพิมพ์: <approve / deploy> → <what happens then>
   ```
 
+  - The last line asks for "deploy" whenever the job is ready to go live, so one word is enough; "approve" only when more work follows (preview mode), then without the ความเสี่ยง line.
+  - Nothing for the user to try → the same message to ask for "deploy": first line "🚀 พร้อมขึ้นเว็บจริง — <what changes>", no ลิงก์, เข้าใช้ or ข้อมูล, and "ตรวจแล้ว: <what was checked, the result>" in place of ลอง. Several jobs → one line each, with its number and risk level.
   - The real site → first line "🟢 เว็บจริง — <what is live>", ข้อมูล: "ของจริง" and what not to tap; leave out the last line when nothing is asked.
   - "ดูอย่างเดียว" in place of the ข้อมูล line when the page reaches real data (§8 "look only").
   - At most 4 steps, words a first-time user understands. No branch, preview, Worker, D1, PR or tier in it; those go in the Completion Report. A password goes in only when it opens made-up data.
@@ -113,10 +125,10 @@ As M, plus:
 
 ## 10. Repo setup files (installed with the policy)
 - `.claude/agents/reviewer.md` — read-only reviewer (tools Read, Grep, Glob; no Bash, no Edit, no Write). It has no `model` field, so it inherits the app's default for subagents. After the first review in a repo, check the model it reports: if it is the Coordinator's model rather than the Threads model, add `model: opus` to its frontmatter (S change). install.py keeps that line on every update and replaces the rest of the file.
-- `.claude/settings.json` — pre-allowed safe commands (tests, typecheck, lint, build, git read, branch create, commit, push, revert, PR create/list/view/checks/merge, workflow runs) so work does not stall on permission prompts; force-push, hard reset, branch deletion and clean stay denied. Prefix matching cannot catch every flag order, so the real guard is GitHub branch protection on main (block force pushes and deletions, require a PR), enabled once per repo by the user. Adding a command to `allow` is an S change; its PR names the command and why.
+- `.claude/settings.json` — pre-allowed safe commands (tests, typecheck, lint, build, git read, branch create, commit, push, revert, PR create/list/view/checks, workflow runs) so work does not stall on permission prompts; merging a PR is left out on purpose, because it goes live; force-push, hard reset, branch deletion and clean stay denied. Prefix matching cannot catch every flag order, so the real guard is GitHub branch protection on main (block force pushes and deletions, require a PR), enabled once per repo by the user. Adding a command to `allow` is an S change; its PR names the command and why.
 - A permission prompt for a command not on the list → ask the user; never work around it. Pre-allowing a command never bypasses a gate or merge condition (core §6).
 - settings.json exists already → merge, never overwrite: keep the repo's own entries, add missing ones, no duplicates.
 
 ## 11. Policy updates
-- Auto-update (core §0): fetch `https://raw.githubusercontent.com/fk01/working-policy/main/files/CLAUDE.policy-block.md` (or clone the repo) and compare `Policy version`. Newer (compare number by number: 3.10 is newer than 3.9) → run INSTALL.md as its own S PR before the task's own branch, then re-read CLAUDE.md and this file. Same or older → continue silently. Fetch fails → "policy update check skipped: <reason>" in the report; never block the task on it. Never downgrade.
+- Auto-update (core §0): fetch `https://raw.githubusercontent.com/fk01/working-policy/main/files/CLAUDE.policy-block.md` (or clone the repo) and compare `Policy version`. Newer (compare number by number: 3.10 is newer than 3.9) → run INSTALL.md as its own S PR before the task's own branch, then re-read CLAUDE.md and this file from that branch and follow them at once. The PR waits for "deploy" like every job: name it in the message that asks for the task's own, so one word covers both. An install PR is open already → use that one, never open a second (INSTALL.md). Same or older → continue silently. Fetch fails → "policy update check skipped: <reason>" in the report; never block the task on it. Never downgrade.
 - A new version replaces only the block between `<!-- BEGIN WORKING POLICY -->` and `<!-- END WORKING POLICY -->` in CLAUDE.md and replaces docs/WORKFLOW*.md whole. Project facts and Project notes are kept; old policy text is never kept; a repeated install must not duplicate anything. The PR description lists every rule changed.
