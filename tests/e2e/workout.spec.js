@@ -1,16 +1,7 @@
-import { test, expect, sets, logOf, YESTERDAY } from "./fixtures.js";
+import { test, expect, sets, logOf, openSet, logSet, typePad, YESTERDAY } from "./fixtures.js";
 
 const trained = { gymlog: [logOf(YESTERDAY, { "lat-pulldown": sets(50, 8, 8, 9), squat: sets(60, 5, 5, 5) })] };
 
-// number pad = 0–9 keypad (tab 77): kg steps add up to the value typed; reps typed then Done
-async function typePad(page, v) { for (const k of String(v)) await page.locator(`#pad-keys [data-k="${k}"]`).click(); await page.locator("#pad-done").click(); }
-async function setKg(page, id, ...steps) {
-  const el = page.locator(`#${id}`), raw = await el.inputValue(), ph = +(await el.getAttribute("placeholder")) || 0;
-  await el.click(); await typePad(page, Math.max(0, steps.reduce((a, d) => a + d, raw !== "" ? +raw : ph)));
-}
-async function setReps(page, id, n) {
-  await page.locator(`#${id}`).click(); await typePad(page, n);
-}
 const savedLogs = page => page.evaluate(() => JSON.parse(localStorage.getItem("gymlog")));
 
 test.describe("Log a workout", () => {
@@ -24,15 +15,24 @@ test.describe("Log a workout", () => {
     await expect(page).toHaveURL(/#gym$/);
     await expect(page.locator("#wo-sets")).toHaveText("0");
     await expect(page.locator("#wo-vol")).toHaveText("0");
-    await expect(page.locator("#kg-pec-fly-0")).toBeVisible();
+    const card = page.locator("#exs > .ex", { hasText: "Peck Deck Fly" });
+    await expect(card.locator(".st-num")).toHaveCount(5);
+    await expect(card.locator(".st-val")).toHaveCount(5);
+    await expect(card.locator(".st-num").first()).toBeVisible();
+    await expect(card.locator(".st-val").first()).toBeVisible();
+    await expect(card.locator(".st-num.done")).toHaveCount(0);
   });
 
   test("fill kg + reps with the number pad, tick the set → counters update", async ({ page }) => {
-    await setKg(page, "kg-pec-fly-0", 10, 5);
-    await setReps(page, "rp-pec-fly-0", 10);
-    await expect(page.locator("#kg-pec-fly-0")).toHaveValue("15");
-    await expect(page.locator("#rp-pec-fly-0")).toHaveValue("10");
-    await page.locator("#ok-pec-fly-0").check({ force: true });
+    const card = await openSet(page, "Peck Deck Fly");
+    await page.locator("#rps-kg").click(); await typePad(page, 15);
+    await page.locator("#rps-in-0").click(); await typePad(page, 10);
+    await expect(page.locator("#rps-kg")).toHaveValue("15");
+    await expect(page.locator("#rps-in-0")).toHaveValue("10");
+    await expect(page.locator("#wo-sets")).toHaveText("0");      // nothing counts before Save
+    await page.locator("#rps-save").click();
+    await expect(card.locator(".st-num").first()).toHaveAttribute("aria-checked", "true");
+    await expect(card.locator(".st-val").first()).toHaveText(/^15 kg\s*×\s*10 ครั้ง$/);
     await expect(page.locator("#wo-sets")).toHaveText("1");
     await expect(page.locator("#wo-vol")).toHaveText("150");   // 15 kg × 10
   });
@@ -47,9 +47,7 @@ test.describe("Log a workout", () => {
     const chestRow = page.locator("#v-home .vk-r", { hasText: /^อก\s*\d/ });
     await expect(chestRow.locator("b")).toHaveText("100%");
 
-    await setKg(page, "kg-pec-fly-0", 10, 5);
-    await setReps(page, "rp-pec-fly-0", 10);
-    await page.locator("#ok-pec-fly-0").check({ force: true });
+    await logSet(page, "Peck Deck Fly", { kg: 15, reps: 10 });
     await page.locator("#rv-skip").click();                      // dismiss the rest screen
     await page.locator(".wt-fin").click();
     await page.locator("#fin-ok").click();                       // "save what I played" (other exercises untouched)
@@ -68,13 +66,20 @@ test.describe("Log a workout", () => {
     await expect(page.locator("#v-home .vk-r").first()).toContainText("อก");
   });
 
-  test("set row: +/− steppers and the tick do not overlap (each is fully tappable)", async ({ page }) => {
-    const boxes = await page.locator("#v-gym .sets.st-d").first().locator(".st-pm, .ls-n").evaluateAll(els => els.slice(0, 5).map(e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; }));
-    expect(boxes.length).toBe(5);
-    for (const x of boxes) { expect(x.w).toBeGreaterThanOrEqual(36); expect(x.h).toBeGreaterThanOrEqual(44); }
-    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
-      const a = boxes[i], c = boxes[j];
-      expect(a.l < c.r - 0.5 && c.l < a.r - 0.5 && a.t < c.b - 0.5 && c.t < a.b - 0.5, `boxes ${i}/${j} overlap`).toBe(false);
-    }
+  test("set lines and the Log set sheet: every tap target is big enough and none overlap", async ({ page }) => {
+    const check = async (loc, count, minW) => {
+      await expect(loc).toHaveCount(count);
+      const boxes = await loc.evaluateAll(els => els.map(e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, w: r.width, h: r.height }; }));
+      for (const x of boxes) { expect(x.w).toBeGreaterThanOrEqual(minW); expect(x.h).toBeGreaterThanOrEqual(44); }
+      for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+        const a = boxes[i], c = boxes[j];
+        expect(a.l < c.r - 0.5 && c.l < a.r - 0.5 && a.t < c.b - 0.5 && c.t < a.b - 0.5, `boxes ${i}/${j} overlap`).toBe(false);
+      }
+    };
+    const card = page.locator("#exs > .ex", { hasText: "Peck Deck Fly" });
+    await check(card.locator(".st-num, .st-val"), 10, 44);       // 5 sets: number + line
+    await openSet(page, "Peck Deck Fly");
+    await check(page.locator(".rps-pair .rps-pm"), 4, 44);       // − / + for kg and reps
+    await check(page.locator(".rps-pair .rps-pm, .rps-pair .rps-in"), 6, 36);   // − kg + × − reps +
   });
 });
