@@ -98,6 +98,9 @@ const T = (o = {}) => ({ ready: true, linked: false, push: false, username: "", 
     await nm().fill("  "); await p.keyboard.press("Tab"); assert.equal(await nm().inputValue(), "แผนหลัก", "an empty name becomes the default"); assert.equal(await on(), "แผนหลัก");
     await nm().fill("สาม"); await p.locator("#gen-body [data-mpuse]").nth(1).click(); assert.deepEqual(await st(), ["ลีน", first + ",ลีน,สาม", 2], "one tap switches, the new name is kept");
     await nm().fill("จบ"); await p.click("[data-tx-save]"); assert.equal(await p.evaluate(() => TXS.length), 0); assert.equal(await p.evaluate(() => JSON.parse(localStorage.getItem("mealplan")).name), "จบ", "one tap saves");
+    const save = p.locator("[data-tx-save]"), kept = () => p.evaluate(() => JSON.parse(localStorage.getItem("mealplan")).name), open = async () => { await p.evaluate(() => { closeGen(); openMealPlan(); }); await p.waitForTimeout(150); };
+    await open(); assert.equal(await save.isDisabled(), true); await nm().fill("แรก"); assert.equal(await save.isDisabled(), false, "Save is on while typing, before the field is left"); await save.click(); assert.equal(await kept(), "แรก", "the name as the only edit");
+    await open(); await nm().fill("ทิ้ง"); await p.click("[data-tx-cancel]"); await p.click("#tx-ask [data-drop]"); assert.equal(await p.evaluate(() => MP.name), "แรก", "Cancel brings the old name back"); assert.equal(await kept(), "แรก");
   });
   await tc("setup with earlier weigh-ins: they stay as they are", { lang: "th" }, async p => {
     await p.evaluate(() => { PROFILE = { sex: "m", age: 30, h: 170, w: 60 }; BODY = [{ d: "2026-01-01", kg: 58 }]; finishOnboarding({ ...PROFILE }, { k: 2000, p: 100 }, { meals: 4, places: ["gym"], days: 4, plan: "tpl" }, false); });
