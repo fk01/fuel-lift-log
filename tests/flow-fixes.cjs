@@ -76,6 +76,17 @@ const T = (o = {}) => ({ ready: true, linked: false, push: false, username: "", 
     assert.deepEqual(await p.evaluate(() => ["age", "h", "w"].map(k => document.querySelector(`#onb [data-p="${k}"]`).value)), ["41", "", ""]); assert.equal(await p.locator('#onb [data-onb="next"]').isDisabled(), true);
     await p.click('#onb [data-onb="skip"]'); for (let i = 0; i < 2; i++) await p.click('#onb [data-onb="next"]'); await p.click('#onb [data-onb="look"]'); await p.waitForTimeout(300); assert.deepEqual(await st(), [[], 0, 1]);
   });
+  await tc("Profile: the first tap after typing counts — Save, a goal, the tick — and a tick stays when a number changes", th, async p => {
+    const f = k => p.locator(`.pf [data-p="${k}"]`), note = () => p.locator(".pf .card .note").innerText(), open = () => p.evaluate(() => openProfile()), shut = () => p.evaluate(() => document.getElementById("gen-sheet").hidden);
+    await open(); await f("name").fill("ใหม่"); await p.click("[data-pfs]"); assert.equal(await shut(), true, "one tap saves"); assert.equal(await p.evaluate(() => PROFILE.name), "ใหม่");
+    await open(); const before = await note(); await f("w").fill("80"); await p.click('.pf [data-pf="goal"][data-v="cut"]');
+    assert.equal(await p.locator('.pf [data-v="cut"].on').count(), 1, "one tap picks the goal"); assert.equal(await f("w").inputValue(), "80"); assert.notEqual(await note(), before);
+    await f("age").fill("40"); await p.click("#pf-apply"); assert.equal(await p.isChecked("#pf-apply"), true, "one tap ticks");
+    const n1 = await note(); await f("h").fill("180"); await p.keyboard.press("Tab"); assert.equal(await p.isChecked("#pf-apply"), true, "a new number keeps the tick"); assert.notEqual(await note(), n1, "the target follows the number");
+    await f("age").fill(""); await p.keyboard.press("Tab"); assert.equal(await f("age").inputValue(), "40", "an emptied number comes back");
+    const want = await p.evaluate(() => calcTargets({ sex: "f", age: 40, h: 180, w: 80, goal: "cut", act: "mid" })); await f("name").fill("  มิน "); await p.click("[data-pfs]"); assert.equal(await shut(), true);
+    assert.deepEqual(await p.evaluate(() => [PROFILE.name, PROFILE.w, PROFILE.h, PROFILE.age, PROFILE.goal, K_GOAL, P_TARGET, BODY.map(x => x.kg)]), ["มิน", 80, 180, 40, "cut", want.k, want.p, [80]]);
+  });
   await tc("setup with earlier weigh-ins: they stay as they are", { lang: "th" }, async p => {
     await p.evaluate(() => { PROFILE = { sex: "m", age: 30, h: 170, w: 60 }; BODY = [{ d: "2026-01-01", kg: 58 }]; finishOnboarding({ ...PROFILE }, { k: 2000, p: 100 }, { meals: 4, places: ["gym"], days: 4, plan: "tpl" }, false); });
     assert.deepEqual(await p.evaluate(() => BODY.map(x => x.kg)), [58]);
