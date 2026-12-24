@@ -60,7 +60,7 @@ function showClaim(st){const m=document.getElementById("claim");m.hidden=false;d
 function renderAcct(){const box=document.getElementById("acct-menu");if(!box||!ME)return;
   const how=[ME.google?"Google":"",ME.password?t("อีเมล + รหัสผ่าน"):""].filter(Boolean).join(" · ");
   box.innerHTML=`<div class="menu-row" style="cursor:default"><span class="mi">${licon("user")||"👤"}</span><span class="mt"><b>${esc(ME.name||ME.email||"")}</b><small>${esc(ME.email||"")}${how?" · "+esc(how):""}</small></span></div>
-    <button class="menu-row" data-profile><span class="mi">${licon("dumbbell")}</span><span class="mt"><b>${t("โปรไฟล์")}</b><small>${PROFILE?esc(`${PROFILE.w} kg · ${t({cut:"ลดไขมัน",bulk:"เพิ่มกล้าม",keep:"รักษาหุ่น"}[PROFILE.goal]||"")}`):t("ตั้งค่าเป้าหมาย")}</small></span><span class="mc">›</span></button>
+    <button class="menu-row" data-profile><span class="mi">${licon("dumbbell")}</span><span class="mt"><b>${t("โปรไฟล์")}</b><small>${PROFILE?esc(`${PROFILE.est?"":`${PROFILE.w} kg · `}${t({cut:"ลดไขมัน",bulk:"เพิ่มกล้าม",keep:"รักษาหุ่น"}[PROFILE.goal]||"")}`):t("ตั้งค่าเป้าหมาย")}</small></span><span class="mc">›</span></button>
     ${ME.admin?`<button class="menu-row" data-mod><span class="mi">⚑</span><span class="mt"><b>${t("ดูแลชุมชน")}</b><small>${t("รายงานที่รอตรวจ")}</small></span><span class="mc">›</span></button>`:""}
     <button class="menu-row warn" data-logout><span class="mi">↩</span><span class="mt"><b>${t("ออกจากระบบ")}</b><small>${t("ล้างข้อมูลในเครื่องนี้")}</small></span></button>`;
   box.querySelector("[data-profile]").addEventListener("click",openProfile);box.querySelector("[data-mod]")?.addEventListener("click",openModeration);

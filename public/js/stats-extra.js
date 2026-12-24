@@ -5,6 +5,12 @@ Object.assign(EN,{"วอลุ่ม":"Volume","เฉลี่ยต่อว�
   "ยังไม่มีบันทึก":"Nothing logged","เทียบ 30 วันก่อน":"vs 30 days before"});
 const SET_TARGET={chest:10,back:12,shoulder:10,arms:12,legs:16,core:6};
 let volRange="1w",BODY=load("body",[]);           // BODY: [{d:"YYYY-MM-DD",kg}]
+// the weight typed at sign-up / in Profile (0 when it was skipped and only guessed)
+const signupKg=()=>PROFILE&&!PROFILE.est&&+PROFILE.w>0?Math.round(+PROFILE.w*10)/10:0;
+// today's weigh-in, keeping muscle / fat already logged today (one row per day)
+function setBodyKg(kg){kg=Math.round(+kg*10)/10;if(!(kg>0))return;const r=BODY.find(x=>x.d===TODAY);BODY=BODY.filter(x=>x!==r);BODY.push({...r,d:TODAY,kg});save("body",BODY)}
+// body rows to show: with no weigh-in yet, the sign-up weight stands in for the first one (accounts made before it was saved as one)
+const bodyRows=()=>{const kg=signupKg();return !kg||BODY.some(x=>x.kg>0)?BODY:[...BODY.filter(x=>x.d!==TODAY),{...BODY.find(x=>x.d===TODAY),d:TODAY,kg}]};
 const exOf=(id,l)=>EXLIB.find(x=>x.id===id)||{id,n:(l&&l.names&&l.names[id])||exName(id)};
 const ds2d=ds=>new Date(ds+"T12:00:00"),addD=(d,n)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 function volBuckets(){const today=ds2d(TODAY),vol={};logs.forEach(l=>{vol[l.date]=(vol[l.date]||0)+volOf(l)});const out=[];
@@ -125,7 +131,7 @@ function open1RM(){const best=rmBests(4),b0=best[0];PAD.kg1={steps:[1,2.5,5,10],
     b.querySelectorAll("input").forEach(i=>i.addEventListener("change",()=>{b.querySelectorAll("[data-rmb]").forEach(x=>x.setAttribute("aria-pressed","false"));calc()}));b.querySelectorAll("[data-rmb]").forEach(x=>x.addEventListener("click",()=>{const q=best[+x.dataset.rmb];b.querySelector("#rm-kg").value=+(+q.kg).toFixed(1);b.querySelector("#rm-rp").value=q.rp;b.querySelectorAll("[data-rmb]").forEach(y=>y.setAttribute("aria-pressed",String(y===x)));calc()}));calc()})}
 function openBadges(){openGen("🏆 "+t("เหรียญรางวัล"),`<div class="badges" id="badges"></div><button class="btn" data-gen-close>${t("ปิด")}</button>`,()=>{try{renderProgress()}catch(e){}})}
 /* ---------- body composition: weight + muscle mass + body fat ---------- */
-Object.assign(EN,{"เพิ่งเล่น (<40%)":"Just trained (<40%)","มวลกล้ามเนื้อ":"Muscle mass","ไขมัน":"Body fat","บันทึกร่างกาย":"Log body","บันทึก":"Save"});
+Object.assign(EN,{"เพิ่งเล่น (<40%)":"Just trained (<40%)","มวลกล้ามเนื้อ":"Muscle mass","ไขมัน":"Body fat","บันทึกร่างกาย":"Log body","ตอนสมัคร":"At sign-up","บันทึก":"Save"});
 let bodyMetric="kg",openBodyLog=null;   // body log sheet, exposed so Today can open it
 let bodyRange=90,bodyGoal=(()=>{try{return +localStorage.getItem("bodygoal")||0}catch(e){return 0}})();
 Object.assign(EN,{"เป้าหมาย":"Goal","ตั้งเป้า":"Set goal","อีก":"to go","ถึงเป้าแล้ว 🎉":"Goal reached 🎉","7 วัน":"7 days","30 วัน":"30 days","ต่อสัปดาห์":"per week","ประวัติ":"History","วันที่":"Date","ลบ":"Delete","แก้":"Edit","ใส่ค่า":"Enter value","สูงสุด":"High","ต่ำสุด":"Low","เพิ่มบันทึก":"Add entry"});
@@ -165,12 +171,12 @@ renderBody=function(){const box=document.getElementById("body-card");if(!box)ret
   box.querySelectorAll("[data-br]").forEach(b=>b.addEventListener("click",()=>{bodyRange=+b.dataset.br;renderBody()}));
   box.querySelector("#b-goal")?.addEventListener("click",()=>{PAD.bg={steps:[.1,.5,1,5],def:last?Math.round(last.kg):70,fix:1};const i=document.createElement("input");i.dataset.pad="bg";i.value=bodyGoal||"";i.setAttribute("aria-label",t("เป้าหมาย"));
     i.addEventListener("change",()=>{bodyGoal=Math.round(+i.value*10)/10||0;try{localStorage.setItem("bodygoal",bodyGoal)}catch(e){}renderBody()});openPad(i)});
-  const openLog=(ds,blank)=>{PAD.bw={steps:[.1,.5,1,5],def:70,fix:1};PAD.bf={steps:[.1,.5,1],def:15,fix:1};const t0=L.find(x=>x.d===ds)||{},l=lastOf("kg")||{},lm=lastOf("mm")||{},lf=lastOf("fat")||{};
+  const openLog=(ds,blank)=>{PAD.bw={steps:[.1,.5,1,5],def:70,fix:1};PAD.bf={steps:[.1,.5,1],def:15,fix:1};const t0=L.find(x=>x.d===ds)||{},l=lastOf("kg")||{},su=signupKg(),lm=lastOf("mm")||{},lf=lastOf("fat")||{};
     const prev=(k)=>{const a=L.filter(x=>x[k]!=null&&x.d<ds);return a.length?a[a.length-1][k]:null};
-    const row=(k,id,lab,u,pad,v,def)=>`<div class="bstep-row"><div class="row-head"><span>${t(lab)} (${u})</span><small class="bdiff" data-diff="${k}"></small></div>
-      <div class="bstep"><button class="bst" data-st="-" data-for="${id}" aria-label="−0.1">−</button><input id="${id}" readonly inputmode="none" data-pad="${pad}" data-k="${k}" data-def="${def}" value="${v??""}" placeholder="${blank&&def?t("ล่าสุด")+" "+def:t("ใส่ค่า")}" aria-label="${t(lab)}"><button class="bst" data-st="+" data-for="${id}" aria-label="+0.1">+</button></div></div>`;
+    const row=(k,id,lab,u,pad,v,def,ph)=>`<div class="bstep-row"><div class="row-head"><span>${t(lab)} (${u})</span><small class="bdiff" data-diff="${k}"></small></div>
+      <div class="bstep"><button class="bst" data-st="-" data-for="${id}" aria-label="−0.1">−</button><input id="${id}" readonly inputmode="none" data-pad="${pad}" data-k="${k}" data-def="${def}" value="${v??""}" placeholder="${blank&&ph?ph:t("ใส่ค่า")}" aria-label="${t(lab)}"><button class="bst" data-st="+" data-for="${id}" aria-label="+0.1">+</button></div></div>`;
     openGen(t("บันทึกร่างกาย"),`<label class="rm-in" style="grid-template-columns:1fr"><label>${t("วันที่")}<input id="b-d" type="date" value="${ds}" max="${TODAY}"></label></label>
-      ${row("kg","b-kg","น้ำหนักตัว","kg","bw",blank?t0.kg:t0.kg??l.kg,l.kg||70)}${row("mm","b-mm","มวลกล้ามเนื้อ","kg","bw",blank?t0.mm:t0.mm??lm.mm,lm.mm||30)}${row("fat","b-fat","ไขมัน","%","bf",blank?t0.fat:t0.fat??lf.fat,lf.fat||15)}
+      ${row("kg","b-kg","น้ำหนักตัว","kg","bw",blank?t0.kg:t0.kg??l.kg,l.kg||su||70,l.kg?t("ล่าสุด")+" "+l.kg:su?t("ตอนสมัคร")+" "+su:"")}${row("mm","b-mm","มวลกล้ามเนื้อ","kg","bw",blank?t0.mm:t0.mm??lm.mm,lm.mm||30,lm.mm?t("ล่าสุด")+" "+lm.mm:"")}${row("fat","b-fat","ไขมัน","%","bf",blank?t0.fat:t0.fat??lf.fat,lf.fat||15,lf.fat?t("ล่าสุด")+" "+lf.fat:"")}
       <div class="actions sheet-act">${L.some(x=>x.d===ds)?`<button class="btn ghost" id="b-del">${t("ลบ")}</button>`:""}<button class="btn primary" id="b-save" style="flex:1">✓ ${t("บันทึก")}</button></div>`,b=>{
       const touched=new Set(Object.keys(t0).filter(k=>k!=="d"));
       const diff=()=>b.querySelectorAll("[data-diff]").forEach(el=>{const k=el.dataset.diff,inp=b.querySelector(`[data-k="${k}"]`),v=+inp.value,p=prev(k);

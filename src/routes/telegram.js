@@ -4,8 +4,9 @@
 
 import { authed, newSession, sessionCookie } from "../auth.js";
 import { limited } from "../ratelimit.js";
-import { REMINDERS, TZ_HOURS } from "../config.js";
-import { appButton, appOrigin, bkk, botName, cardUrl, escHtml, ensureWebhook, hookSecret, linkTg, markEaten, rememberOrigin, tgCall, tgRow, tgSend, tgToken, trainingFor, unlinkTg, verifyInitData } from "../telegram.js";
+import { TZ_HOURS } from "../config.js";
+import { dayReminders, mealOfButton } from "../meal-plan.js";
+import { appButton, appOrigin, bkk, botName, escHtml, ensureWebhook, hookSecret, linkTg, markEaten, mealCard, rememberOrigin, tgCall, tgRow, tgSend, tgToken, trainingFor, unlinkTg, verifyInitData } from "../telegram.js";
 import { b64u, json } from "../utils.js";
 
 const CODE_MS = 10 * 60e3;
@@ -32,9 +33,10 @@ export async function tgPublicRoutes(req, env, url) {
       const ans = (text) => json({ method: "answerCallbackQuery", callback_query_id: cq.id, text });
       const row = cq.from && Number.isSafeInteger(cq.from.id) ? await env.DB.prepare("SELECT * FROM tg WHERE tid = ?1").bind(String(cq.from.id)).first() : null;
       const lang = row && row.lang === "en" ? "en" : "th";
-      const em = /^eat:(\d{4}-\d\d-\d\d):([\w-]{1,20})$/.exec(typeof cq.data === "string" ? cq.data : "");
-      const r = em && REMINDERS.find((x) => x.id === em[2]);
-      if (!row || !r || em[1] > bkk(Date.now()).date) return ans(T(lang, "ปุ่มนี้ใช้ไม่ได้แล้ว", "This button no longer works"));
+      const em = /^eat:(\d{4}-\d\d-\d\d):([\w-]{1,20})(?::(\w{1,8}))?$/.exec(typeof cq.data === "string" ? cq.data : "");
+      // the meal must still be in the account's plan (and be the same meal: after a plan change an id can be another one)
+      const r = row && em && mealOfButton((await dayReminders(env, row.uid, em[1], lang)).meals, em[2], em[3]);
+      if (!r || em[1] > bkk(Date.now()).date) return ans(T(lang, "ปุ่มนี้ใช้ไม่ได้แล้ว", "This button no longer works"));
       const already = await markEaten(env, row.uid, em[1], r.id);
       const cm = cq.message;
       if (cm && cm.chat && String(cm.chat.id) === String(row.chat)) {
@@ -44,7 +46,7 @@ export async function tgPublicRoutes(req, env, url) {
         // a card reminder turns into the "eaten" card; an older text reminder gets the line appended
         const cap = `<b>${escHtml(r.title)}</b> · ${done}`;
         if (cm.photo) {
-          const e = origin ? await tgCall(env, "editMessageMedia", { chat_id: cm.chat.id, message_id: cm.message_id, media: { type: "photo", media: cardUrl(origin, r.id, "done"), caption: cap, parse_mode: "HTML" }, ...markup }) : { ok: false };
+          const e = origin ? await tgCall(env, "editMessageMedia", { chat_id: cm.chat.id, message_id: cm.message_id, media: { type: "photo", media: mealCard(origin, r, "done", lang), caption: cap, parse_mode: "HTML" }, ...markup }) : { ok: false };
           if (!e.ok) await tgCall(env, "editMessageCaption", { chat_id: cm.chat.id, message_id: cm.message_id, caption: cap, parse_mode: "HTML", ...markup });
         } else await tgCall(env, "editMessageText", { chat_id: cm.chat.id, message_id: cm.message_id, text: `${(cm.text || cm.caption || r.title).slice(0, 3500)}\n\n${done}`,
           disable_web_page_preview: true, ...markup });
@@ -93,7 +95,8 @@ export async function tgRoutes(req, env, url, uid) {
     const r = await tgRow(env, uid), ql = url.searchParams.get("lang");
     // the bot speaks the app's language (the app sends it here), not the Telegram app's
     if (r && (ql === "th" || ql === "en") && r.lang !== ql) await env.DB.prepare("UPDATE tg SET lang = ?2 WHERE uid = ?1").bind(uid, ql).run();
-    return json({ ready: !!token, linked: !!r, username: r ? r.uname : "", days: r ? JSON.parse(r.days || "[]") : [], time: r ? r.time : "18:00" });
+    const push = await env.DB.prepare("SELECT 1 AS x FROM subs WHERE uid = ?1 LIMIT 1").bind(uid).first();   // web push on for this account, on any device
+    return json({ ready: !!token, push: !!push, linked: !!r, username: r ? r.uname : "", days: r ? JSON.parse(r.days || "[]") : [], time: r ? r.time : "18:00" });
   }
   if (p === "/api/tg" && m === "DELETE") { await unlinkTg(env, uid); return json({ ok: true }); }
   if (!token) return json({ error: "telegram not set up" }, 503);

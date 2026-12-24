@@ -101,8 +101,10 @@ export async function tgSend(env, row, text, buttons, opts = {}) {
 // card image of a meal reminder (scripts/tg-cards.mjs): st = due | due-late (moved time on a "late" day) | done
 export const cardUrl = (origin, id, st) => (origin ? `${origin}/img/tg/${id}-${st}.jpg?v=${TG_CARD_V}` : "");
 export const escHtml = (s) => String(s).replace(/[&<>]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[c]);
-// "eaten" button under a meal / vitamin reminder (callback data ≤ 64 bytes)
-export const eatButton = (lang, date, id) => ({ text: lang === "en" ? "✅ Done" : "✅ กินแล้ว", callback_data: `eat:${date}:${id}` });
+// a reminder's card: its own picture (default menu) or the general meal / vitamin one, which exists in Thai and English
+export const mealCard = (origin, r, st, lang) => cardUrl(origin, r.card, st + (!r.menuOnCard && lang === "en" ? "-en" : ""));
+// "eaten" button under a meal / vitamin reminder (callback data ≤ 64 bytes); sig: see src/meal-plan.js
+export const eatButton = (lang, date, id, sig) => ({ text: lang === "en" ? "✅ Done" : "✅ กินแล้ว", callback_data: `eat:${date}:${id}${sig ? ":" + sig : ""}` });
 // tick a meal from Telegram: done[id] = true in that day's food doc; tgDone keeps when, so an app that has not seen
 // this tick yet cannot drop it when it saves the day (see the f- merge in routes/docs.js)
 export async function markEaten(env, uid, date, id, nowMs = Date.now()) {

@@ -1,9 +1,10 @@
 // Meal reminders (cron) and push broadcast
 
-import { REMINDERS, TZ_HOURS } from "./config.js";
+import { TZ_HOURS } from "./config.js";
 import { conf } from "./db.js";
+import { dayReminders } from "./meal-plan.js";
 import { sendPush } from "./webpush.js";
-import { HOOK_V, appButton, appOrigin, cardUrl, dueTraining, eatButton, ensureWebhook, escHtml, tgSend, tgToken, trainingFor } from "./telegram.js";
+import { HOOK_V, appButton, appOrigin, dueTraining, eatButton, ensureWebhook, escHtml, mealCard, tgSend, tgToken, trainingFor } from "./telegram.js";
 
 export async function remind(env, nowMs = Date.now()) {
   const now = new Date(nowMs + TZ_HOURS * 3600e3);
@@ -20,19 +21,26 @@ export async function remind(env, nowMs = Date.now()) {
   const uids = new Set([...users.map((u) => u.uid), ...tgRows.keys()]);
   // claim a reminder before sending it, atomically (overlapping cron runs never send twice)
   const once = async (key) => { const r = await env.DB.prepare("INSERT OR IGNORE INTO sent (key, ts) VALUES (?1, ?2)").bind(key, Date.now()).run(); return !!(r.meta && r.meta.changes); };
+  // one account's bad data or failed call never stops the others
   for (const uid of uids) {
-  const tg = tgRows.get(uid);
-  const row = await env.DB.prepare("SELECT value FROM udocs WHERE uid = ?2 AND id = ?1").bind("f-" + date, uid).first();
-  const day = row ? JSON.parse(row.value) : { done: {}, tags: {} };
-  const late = !!(day.tags && day.tags.late);
+    try { await remindUser(env, uid, { tg: tgRows.get(uid), nowMs, date, hhmm, origin, once }); }
+    catch (e) { console.log("reminders failed for one account", e && e.message); }
+  }
+  // keep the bot's webhook pointed at the app (self-heals if it was moved): once an hour, and right after a deploy that changed it
+  if (tgOn && origin && (hhmm.endsWith(":00") || (await conf(env)).TG_HOOK_V !== HOOK_V)) { try { await ensureWebhook(env); } catch (e) {} }
+  // ล้างประวัติการส่งที่เก่ากว่า 7 วัน
+  await env.DB.prepare("DELETE FROM sent WHERE ts < ?1").bind(Date.now() - 7 * 864e5).run();
+}
 
-  for (const r of REMINDERS) {
-    const t = late && r.late ? r.late : r.time;
+async function remindUser(env, uid, { tg, nowMs, date, hhmm, origin, once }) {
+  // the meals of this account's own plan at this time (default menu when it has none)
+  const { meals, done } = await dayReminders(env, uid, date, tg ? tg.lang : "");
+  for (const r of meals) {
     // once, at its time (user's decision 2026-12-22: no repeats)
-    if (t !== hhmm || (day.done && day.done[r.id])) continue;
-    if (!(await once(`${uid}-${date}-${r.id}`))) continue;
+    if (r.time !== hhmm || done[r.id]) continue;
+    if (!(await once(`${uid}-${date}-${r.id}${r.sig ? "-" + r.sig : ""}`))) continue;
     // Telegram blocked just now → this reminder still goes out by web push; other send errors are not retried (same as web push)
-    const via = tg ? await tgMeal(env, tg, date, r, t, origin) : "";
+    const via = tg ? await tgMeal(env, tg, date, r, origin) : "";
     if (!tg || via === "gone") await broadcast(env, uid, { title: r.title, body: r.body, url: "/#food", tag: r.id });
   }
   // training reminder (Telegram only): picked weekday + time, next program in the queue, not if already trained today
@@ -42,18 +50,13 @@ export async function remind(env, nowMs = Date.now()) {
       if (!tr.trained && text && (await once(`${uid}-${date}-train`))) await tgSend(env, tg, text, appButton(tg.lang === "en" ? "Start training" : "เริ่มเทรน", origin, "gym"));
     } catch (e) { console.log("training reminder failed", e && e.message); }
   }
-  }
-  // keep the bot's webhook pointed at the app (self-heals if it was moved): once an hour, and right after a deploy that changed it
-  if (tgOn && origin && (hhmm.endsWith(":00") || (await conf(env)).TG_HOOK_V !== HOOK_V)) { try { await ensureWebhook(env); } catch (e) {} }
-  // ล้างประวัติการส่งที่เก่ากว่า 7 วัน
-  await env.DB.prepare("DELETE FROM sent WHERE ts < ?1").bind(Date.now() - 7 * 864e5).run();
 }
 
-// a meal / vitamin reminder in Telegram: the meal's card image + "eaten" and open-app buttons
-async function tgMeal(env, tg, date, r, t, origin) {
-  const head = `<b>${escHtml(r.title)}</b> · ${t}`;
-  return tgSend(env, tg, `${head}\n${escHtml(r.body)}`, [eatButton(tg.lang, date, r.id), appButton(tg.lang === "en" ? "Open WeightGram" : "เปิด WeightGram", origin, "food")],
-    { html: true, photo: cardUrl(origin, r.id, t === r.time ? "due" : "due-late"), caption: head });
+// a meal / vitamin reminder in Telegram: card image + "eaten" and open-app buttons
+async function tgMeal(env, tg, date, r, origin) {
+  const head = `<b>${escHtml(r.title)}</b> · ${r.time}`, text = r.body ? `${head}\n${escHtml(r.body)}` : head;
+  return tgSend(env, tg, text, [eatButton(tg.lang, date, r.id, r.sig), appButton(tg.lang === "en" ? "Open WeightGram" : "เปิด WeightGram", origin, "food")],
+    { html: true, photo: mealCard(origin, r, r.state, tg.lang), caption: r.menuOnCard ? head : text });
 }
 
 export async function broadcast(env, uid, msg) {

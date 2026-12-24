@@ -6,7 +6,7 @@ test.describe("Today tab: muscle figure + recovery %", () => {
   test("hero shows overall % and 8 muscle rows, lowest recovery first", async ({ page, openApp }) => {
     await openApp(trained);
     const hero = page.locator("#v-home .vk");
-    await expect(hero.locator(".vk-ti b")).toHaveText(/พร้อมเล่น \d+%/);
+    await expect(hero.locator(".vk-ti b")).toHaveText(/พร้อมเล่น \d+\/19 ส่วน/);
     const pcs = await hero.locator(".vk-r b").evaluateAll(els => els.map(e => parseInt(e.textContent)));
     expect(pcs).toHaveLength(8);
     expect(pcs, "ascending").toEqual([...pcs].sort((a, b) => a - b));
@@ -16,7 +16,7 @@ test.describe("Today tab: muscle figure + recovery %", () => {
 
   test("brand-new user: everything recovered, no recovery rows below 100%", async ({ page, openApp }) => {
     await openApp({ gymlog: [] });
-    await expect(page.locator("#v-home .vk .vk-ti b")).toHaveText(/พร้อมเล่น 100%/);
+    await expect(page.locator("#v-home .vk .vk-ti b")).toHaveText(/พร้อมเล่น 19\/19 ส่วน/);
     const pcs = await page.locator("#v-home .vk .vk-r b").evaluateAll(els => els.map(e => parseInt(e.textContent)));
     expect(pcs.every(p => p === 100)).toBe(true);
   });

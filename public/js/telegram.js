@@ -58,14 +58,14 @@ Object.assign(EN,{"ยังไม่เชื่อม":"Not linked","เชื
   "ส่งข้อความทดสอบไป Telegram แล้ว":"Test message sent to Telegram","ส่งไม่สำเร็จ ลองใหม่อีกครั้ง":"Couldn't send. Try again","Telegram บล็อก bot อยู่ เลยเลิกเชื่อมให้แล้ว":"The bot is blocked in Telegram, so it was unlinked",
   "เลิกเชื่อม Telegram?":"Unlink Telegram?","แจ้งเตือนจะกลับมาที่เครื่องนี้ (ถ้าเปิดไว้)":"Reminders come back to this phone (if turned on)","เลิกเชื่อมแล้ว":"Unlinked","เชื่อม Telegram แล้ว":"Telegram linked",
   "ทุก":"Every","เวลา_a":"at","Telegram ถูกเชื่อมกับบัญชีอื่นอยู่":"This Telegram is linked to another account"});
-let TG={ready:false,linked:false,username:"",days:[],time:"18:00"},tgPoll=null;
+let TG={ready:false,linked:false,push:false,username:"",days:[],time:"18:00"},tgPoll=null;
 const tgEsc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 async function tgRefresh(){try{const r=await fetch("/api/tg?lang="+(typeof lang!=="undefined"&&lang==="en"?"en":"th"),{credentials:"same-origin"});if(r.ok)TG=await r.json()}catch(e){}tgRow();return TG}
 function tgRow(){const r=document.querySelector('#v-more [data-act="tg"]');if(!r)return;r.style.display=TG.ready?"":"none";
   const st=document.getElementById("tg-state"),mc=document.getElementById("tg-mc");
   if(st)st.textContent=TG.linked?t("เชื่อมแล้ว")+" · @"+TG.username:t("ยังไม่เชื่อม");
   if(mc)mc.innerHTML=TG.linked?"›":`<span class="mc-btn">${t("เชื่อม")}</span>`;
-  tgPushVia()}
+  tgPushVia();try{gsRemind()}catch(e){}}
 // a linked Telegram replaces web push for this account
 function tgPushVia(){const row=document.querySelector('#v-more [data-act="push"]'),st=document.getElementById("push-state");if(!row)return;
   const via=!!(TG.ready&&TG.linked),was=row.classList.contains("tg-via");row.classList.toggle("tg-via",via);if(via&&st)st.textContent=t("ส่งทาง Telegram แทน");else if(was&&!via)try{pushState()}catch(e){}}

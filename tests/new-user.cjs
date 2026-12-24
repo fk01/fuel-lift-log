@@ -88,7 +88,7 @@ const srv = http.createServer((q, r) => {
   await tc("look around → Getting started, Train has the first program, Stats explains", async ({ p }) => {
     await p.locator('#onb [data-onb="look"]').click(); await p.waitForTimeout(700);
     const gs = await p.evaluate(() => ({ card: !!document.querySelector("#v-home .gs-card"), h: document.querySelector("#v-home .gs-h")?.textContent || "", done: document.querySelectorAll("#v-home .gs-i.done").length }));
-    assert.ok(gs.card, "checklist on Today"); assert.match(gs.h, /1\/5/); assert.equal(gs.done, 1, "setup is ticked");
+    assert.ok(gs.card, "checklist on Today"); assert.match(gs.h, /2\/6/); assert.equal(gs.done, 2, "setup and the weight typed in it are ticked");
     await p.evaluate(() => { location.hash = "gym"; }); await p.waitForTimeout(500);
     assert.ok(await p.locator('#locpick .tw-card [data-tw="start"]').isVisible(), "Start offered right after setup");
     await p.evaluate(() => { location.hash = "stats"; }); await p.waitForTimeout(400);

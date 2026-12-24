@@ -1,7 +1,9 @@
 // Renders the Telegram reminder card images (mock tab 80, style C) from REMINDERS in src/config.js:
 // public/img/tg/<id>-due.jpg · <id>-done.jpg (+ <id>-due-late.jpg when the meal moves on "late" days).
+// Plus the general cards for meals of a user's own plan (the caption carries name, time and food):
+// meal | vit -due | -done, and the same with -en.
 // Run after changing REMINDERS, then bump TG_CARD_V in src/config.js:
-//   node scripts/tg-cards.mjs
+//   node scripts/tg-cards.mjs            (--general = only the general cards)
 // Needs Playwright with Chromium (dev only; the Worker just serves the images).
 import { mkdirSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -33,12 +35,21 @@ const TAG = { due: (r) => `ถึงเวลา ${r.time}`, "due-late": (r) => 
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 400, height: 200 }, deviceScaleFactor: 2 });
 let n = 0;
-for (const r of REMINDERS) for (const st of ["due", "done", ...(r.late ? ["due-late"] : [])]) {
-  const cls = st === "due-late" ? "due" : st, rows = (r.rows || []).map(([a, b]) => `<div class="row"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join("");
-  await page.setContent(`<!doctype html><meta charset="utf-8"><style>${css}</style><div class="c"><span class="tag ${cls}">${esc(TAG[st](r))}</span><span class="brand">WeightGram</span><div class="nm">${esc(r.title)}</div>${rows}</div>`);
+const only = process.argv.includes("--general");   // leave the default-menu cards as they are
+const GENERAL = [["meal", "🍽️", ["ได้เวลากินแล้ว", "Time to eat"]], ["vit", "💊", ["ได้เวลาวิตามิน", "Vitamin time"]]];
+const shot = async (file, cls, tag, title, rows) => {
+  await page.setContent(`<!doctype html><meta charset="utf-8"><style>${css}</style><div class="c"><span class="tag ${cls}">${esc(tag)}</span><span class="brand">WeightGram</span><div class="nm">${esc(title)}</div>${rows}</div>`);
   await page.evaluate(() => document.fonts.ready);
-  await page.locator(".c").screenshot({ path: join(out, `${r.id}-${st}.jpg`), type: "jpeg", quality: 88 });
+  await page.locator(".c").screenshot({ path: join(out, file), type: "jpeg", quality: 88 });
   n++;
+};
+for (const [id, ic, nm] of GENERAL) for (const [i, sfx] of [[0, ""], [1, "-en"]]) {
+  await shot(`${id}-due${sfx}.jpg`, "due", i ? "From your plan" : "ตามแผนของคุณ", `${ic} ${nm[i]}`, "");
+  await shot(`${id}-done${sfx}.jpg`, "done", i ? "✓ Done" : "✓ กินแล้ว", `${ic} ${i ? "Logged in WeightGram" : "บันทึกในแอปแล้ว"}`, "");
+}
+if (!only) for (const r of REMINDERS) for (const st of ["due", "done", ...(r.late ? ["due-late"] : [])]) {
+  const cls = st === "due-late" ? "due" : st, rows = (r.rows || []).map(([a, b]) => `<div class="row"><span>${esc(a)}</span><b>${esc(b)}</b></div>`).join("");
+  await shot(`${r.id}-${st}.jpg`, cls, TAG[st](r), r.title, rows);
 }
 await browser.close();
 console.log(`tg-cards: ${n} images in public/img/tg`);

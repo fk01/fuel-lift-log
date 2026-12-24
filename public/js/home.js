@@ -47,7 +47,7 @@ function renderHome(){const box=document.getElementById("v-home");if(!box)return
   const late=nx&&DAY===TODAY&&(()=>{const [h,mi]=String(nx.time).split(":").map(Number);const n0=new Date();return n0.getHours()*60+n0.getMinutes()-(h*60+(mi||0))>120})();
   const foodAns=DAY!==TODAY?`${t("ติ๊กแล้ว")} ${meals.filter(m=>(d.done||{})[m.id]).length}/${meals.length} ${t("มื้อ_n").replace(/_n$/,"")}`:nx?`${late?t("ยังไม่ติ๊ก"):t("มื้อถัดไป")} ${esc(t(nx.time))} ${esc(t(nx.name))}`:t("ครบทุกมื้อแล้ว");
   // body weight: latest, change vs ~a week ago, one-tap weigh-in when today has none
-  const BL=(typeof BODY!=="undefined"?BODY:[]).slice().sort((x,y)=>x.d.localeCompare(y.d)),bwL=BL.filter(x=>x.kg>0).slice(-1)[0];
+  const BL=bodyRows().slice().sort((x,y)=>x.d.localeCompare(y.d)),bwL=BODY.filter(x=>x.kg>0).sort((x,y)=>x.d.localeCompare(y.d)).slice(-1)[0];
   const stat=(k,lbl,u)=>{const L=BL.filter(x=>x[k]>0),z=L.slice(-1)[0];if(!z)return `<span class="hq-st"><small>${t(lbl)}</small><b>–</b></span>`;
     const w=L.filter(x=>(ds2d(z.d)-ds2d(x.d))/864e5>=6).slice(-1)[0],dl=w?Math.round((z[k]-w[k])*10)/10:null;
     return `<span class="hq-st"><small>${t(lbl)}</small><b><span class="hq-num">${z[k]}</span> ${u}</b>${dl!==null?`<i>${dl>0?"+":""}${dl} ${k==="fat"?t("จุด"):u} · 7 ${t("วัน")}</i>`:""}</span>`};
@@ -202,7 +202,7 @@ Object.assign(EN,{"วันนี้ออกกำลังอะไร":"What
 const BMI_Z=[[0,18.5,"ต่ำกว่าเกณฑ์_b","rgba(217,218,220,.55)"],[18.5,23,"ปกติ","#FFC93C"],[23,25,"เกินนิด","#D9DADC"],[25,30,"เกิน_b","rgba(217,218,220,.4)"],[30,99,"เกินมาก","rgba(217,218,220,.25)"]];
 const bmiOf=(kg,h)=>kg>0&&h>0?kg/((h/100)**2):0,bmiZ=b=>BMI_Z.find(z=>b>=z[0]&&b<z[1])||BMI_Z[0];
 function bmiHTML(){const h=+((typeof PROFILE!=="undefined"&&PROFILE&&PROFILE.h)||0);
-  const L=(typeof BODY!=="undefined"?BODY:[]).filter(x=>x.kg>0).slice().sort((a,b)=>a.d.localeCompare(b.d));
+  const L=bodyRows().filter(x=>x.kg>0).sort((a,b)=>a.d.localeCompare(b.d));
   if(!h)return `<b class="hq-bmi-h">BMI</b><small class="hq-s">${t("ใส่ส่วนสูงในโปรไฟล์เพื่อคำนวณ BMI")}</small><button class="btn sm" data-bmih>${t("ใส่ส่วนสูง")}</button>`;
   if(!L.length)return `<b class="hq-bmi-h">BMI</b><small class="hq-s">${t("ชั่งน้ำหนักเพื่อคำนวณ BMI")}</small>`;
   const last=L[L.length-1],b=bmiOf(last.kg,h),z=bmiZ(b),lo=18.5*(h/100)**2,hi=22.9*(h/100)**2;
