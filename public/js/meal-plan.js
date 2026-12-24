@@ -27,7 +27,7 @@ function openMealPlan(){mpEnsure();
       <div class="card mp-card"><b>${t("มื้อประจำวัน")}</b>${MP.meals.map((m,i)=>mpMealRow(m,i,"meal")).join("")}<button class="pl-add" data-addm>+ ${t("เพิ่มมื้อ")}</button></div>`;
     body.querySelectorAll("[data-mpuse]").forEach(x=>x.addEventListener("click",()=>{mpUse(x.dataset.mpuse);draw(b)}));
     body.querySelectorAll("[data-mpdel]").forEach(x=>x.addEventListener("click",async()=>{const o=MP.saved.find(q=>q.id===x.dataset.mpdel);if(o&&await cfm(`${t("ลบแผน")}?<br>${esc(o.name)}`,"",t("ลบแผน"),1)){MP.saved=MP.saved.filter(q=>q!==o);mpTouch();draw(b)}}));
-    body.querySelector("[data-mpname]").addEventListener("change",ev=>{MP.name=ev.target.value.trim()||t("แผนหลัก");mpTouch();draw(b)});
+    body.querySelector("[data-mpname]").addEventListener("change",ev=>{MP.name=ev.target.value.trim()||t("แผนหลัก");mpTouch();ev.target.value=MP.name;const n=body.querySelector(".mp-li.on b");if(n)n.textContent=MP.name});   // no redraw here: it would remove the button under the finger and lose that tap
     body.querySelector("[data-mpdup]").addEventListener("click",()=>{mpSync();const o=mpSnap();delete o.id;mpAdd(o,(MP.name||t("แผนหลัก"))+" (2)");draw(b)});
     body.querySelector("[data-mpcopy]").addEventListener("click",async()=>{mpSync();const j={type:"weightgram.mealplan",version:1,name:MP.name||t("แผนหลัก"),daily_kcal:+MP.k||K_GOAL,daily_protein_g:+MP.p||P_TARGET,daily_carbs_g:+MP.c||0,daily_fat_g:+MP.f||0,
       meals:(MP.meals||[]).map(m=>({time:m.time||"",name:t(m.name||""),kcal:+m.k||0,protein_g:+m.p||0,carbs_g:+m.c||0,fat_g:+m.f||0,items:(m.items||[]).map(x=>t(x))}))},txt="```json\n"+JSON.stringify(j,null,2)+"\n```";
@@ -40,7 +40,8 @@ function openMealPlan(){mpEnsure();
       r.querySelectorAll("[data-mv]").forEach(x=>x.addEventListener("click",()=>{const j=i+ +x.dataset.mv;MP.meals.splice(j,0,MP.meals.splice(i,1)[0]);mpTouch();draw(b)}));
       r.querySelector("[data-del]")?.addEventListener("click",ev=>{const x=ev.currentTarget;if(!x.dataset.sure){x.dataset.sure=1;x.textContent=t("ลบ?");return}MP.meals.splice(i,1);mpTouch();draw(b)})});
     body.querySelector("[data-addm]").addEventListener("click",()=>{MP.meals.push({id:"m"+Date.now().toString(36),time:"",name:"",k:0,p:0,items:[]});mpTouch();draw(b);const r=b.querySelectorAll('.mp-row[data-kind="meal"]');r[r.length-1]?.querySelector('[data-f="name"]').focus()})};
-  openGen("✎ "+t("แผนกิน"),`<div class="mp-body stack" style="gap:10px"></div>`,b=>{setTimeout(()=>b.querySelector("input,button")?.focus(),50);txBegin("gen",{onEnd:()=>{genBack();try{renderFood();renderGym()}catch(e){}}});draw(b)})}
+  openGen("✎ "+t("แผนกิน"),`<div class="mp-body stack" style="gap:10px"></div>`,b=>{setTimeout(()=>b.querySelector("input,button")?.focus(),50);txBegin("gen",{onEnd:()=>{genBack();try{renderFood();renderGym()}catch(e){}}});draw(b);
+    b.querySelector(".mp-body").addEventListener("input",()=>txTouch("mealplan"))})}   // Save turns on while typing: a tap on a button that is still off can be lost
 Object.assign(EN,{"แผนกิน":"Meal plan","เป้าต่อวัน":"Daily targets","มื้อประจำวัน":"Daily meals","มื้อเสริมตามกิจกรรม":"Activity extras","เพิ่มมื้อ":"Add meal","ชื่อมื้อ":"Meal name","ลบมื้อ":"Delete meal","รายการอาหาร (บรรทัดละ 1 อย่าง)":"Items (one per line)","วิตามิน":"Vitamins","เวลา":"Time","จัดการแผน":"Manage plan","แผนกินวันนี้":"Today's meals","กินแล้ว":"Eaten"});
 document.getElementById("mp-open")?.addEventListener("click",openMealPlan);
 // "What to eat?" on the Today screen: the whole food view is moved under the plan (and back before each re-render)
