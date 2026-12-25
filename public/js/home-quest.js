@@ -68,7 +68,7 @@
       if (m.vit && g) g.vit.push(m.id); else groups.push({ m, vit: [] });
     });
     const items = groups.map(({ m, vit }) => ({ id: m.id, ids: [m.id, ...vit], h: hm(m.time), time: m.time, n: t(m.name),
-      sub: [+m.k ? `${N(m.k)} kcal · ${+m.p || 0} g` : "", vit.length ? `+ ${L("วิตามิน", "vitamins")}` : ""].filter(Boolean).join(" · "), done: !!dn[m.id] }));
+      sub: [+m.k && !teen() ? `${N(m.k)} kcal · ${+m.p || 0} g` : "", vit.length ? `+ ${L("วิตามิน", "vitamins")}` : ""].filter(Boolean).join(" · "), done: !!dn[m.id] }));
     const mDone = items.filter(i => i.done).length;
     let nowAt = today ? items.findIndex(i => i.h > nowH) : -1; if (today && nowAt < 0) nowAt = items.length;
     const nextAt = items.findIndex((i, j) => !i.done && (!today || j >= nowAt));
@@ -79,7 +79,7 @@
     const sec = document.createElement("section"); sec.className = "hq-quest";
     sec.innerHTML = week ? "" : `<div class="hqq-h">${L("ออกกำลัง", "Train")} · ${past ? did.length : `${train.filter(i => i.done).length}/${train.length}`}</div>
       <div class="hqq-train">${tHtml}</div>
-      <div class="hqq-h">${L("กิน", "Eat")} · ${mDone}/${items.length}<span class="hqq-kc" data-hqfood>${N(k)} / ${N(kg)} kcal ›</span></div>
+      <div class="hqq-h">${L("กิน", "Eat")} · ${mDone}/${items.length}<span class="hqq-kc" data-hqfood>${teen() ? L("ดูมื้ออาหาร", "See meals") : `${N(k)} / ${N(kg)} kcal`} ›</span></div>
       <div class="hqq-tl">${rows.join("")}</div>
       <button type="button" class="hqq-other">+ ${L("กินอย่างอื่น", "Ate something else")}</button>`;
     (box.querySelector("#home-cal") || box.firstElementChild).after(sec);

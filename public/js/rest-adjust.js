@@ -25,7 +25,7 @@ function setKg(v){const {e,rows,u}=S,card=cardOf(e),id=CSS.escape(e.id);v=Math.m
 // the rest screen's own "Next · Set 2 · 77.5 kg" lines (rest-ui.js / rest-timer.js) were written before the change: refresh their weight
 function nextLine(){const {e,i,rows,u}=S,j=i+1,nr=rows[j];if(!nr)return;
   const w=disp(nr.kg,u),load=w!==""?` · ${w} ${u}${nr.reps?" × "+nr.reps:""}`:"";
-  const up=document.getElementById("rv-up");if(up&&up.lastElementChild)up.lastElementChild.textContent=`${t(e.n)} · ${t("เซ็ต")} ${j+1}${load}`;
+  const up=document.getElementById("rv-up");if(up&&up.lastElementChild)up.lastElementChild.textContent=`${t(easyName(e))} · ${t("เซ็ต")} ${j+1}${load}`;
   const rn=document.getElementById("rest-next");if(rn)rn.innerHTML=`<b>${esc(e.n)}</b> ${t("เซ็ต")} ${j+1}/${rows.length}${w!==""?` · ${w} ${esc(u)}`:""}`}
 function render(){if(!S)return;const {i,rows,u}=S,r=rows[i]||{},L=left(),s=step(u),miss=missed();
   const base=disp(r.kg,u),reps=r.reps!==""&&r.reps!=null?r.reps:"–";

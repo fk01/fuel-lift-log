@@ -1,5 +1,5 @@
 // review5.js — full-app review round 4, part 2 (mock tab 74): lifter tools.
-// L4 progression: "try +2.5 kg today" on the exercise card (user rule UP_REPS: every set of last time reached it) + best e1RM; "new best" note on the set sheet.
+// L4 progression: "try +2.5 kg today" on the exercise card (user rule: every set of last time reached the top of the move's range, limits.js upTop / upStep) + best e1RM; "new best" note on the set sheet.
 // L5 warm-up guide on the first set's sheet (not logged, so never counted). The "reps left" (RIR) chips were cut (mock tab 75); a RIR already stored stays on its set and in History.
 // L6 replace: a short "suggested" strip on top of the swap picker (same main muscle, a real alternative).
 // L7 weekly summary on top of the workout history: days, sets, volume vs last week, sets per main muscle.
@@ -23,16 +23,18 @@
     if (typeof allowsBlankWorkoutWeight === "function" && allowsBlankWorkoutWeight(e)) return "";
     try { if (isCardio(PROGS[cur])) return ""; } catch (x) {}
     const up = last ? last.sets.filter(s => s.ok !== false && +s.reps > 0 && !s.myo) : [];   // a Myo-Reps total says nothing about straight sets
-    const hit = up.length > 0 && up.some(s => +s.kg > 0) && up.every(s => +s.reps >= UP_REPS);
+    const hit = up.length > 0 && up.some(s => +s.kg > 0) && up.every(s => +s.reps >= upTop(e)), quiet = !!(draft.easy || draft.light);   // an easy or light session is not the day to add weight
     const best = hasHist(e.id) ? bestBefore(e.id, -1) : 0;
     let h = "";
     if (isMyo(e)) h += typeof myoCard === "function" ? myoCard(e, last, u) : "";   // Myo-Reps has its own progression rule (myo.js)
+    else if (quiet) h = "";
     else if (hit) {
-      const top = Math.max(...up.map(s => +s.kg || 0)), tgt = roundTo(toDisp(top, u) + step(u), step(u));
+      const top = Math.max(...up.map(s => +s.kg || 0)), st = upStep(e, u, top), tgt = st < step(u) ? Math.floor((toDisp(top, u) + st) / st) * st : roundTo(toDisp(top, u) + st, st);
       const rows = (draft.ex || {})[e.id] || [], left = rows.filter(r => !r.ok), set = !left.length || left.every(r => +toDisp(r.kg, u) >= tgt);
       h += set ? (left.length ? `<span class="r5-up on">✓ ${t("วันนี้")} ${tgt} ${esc(u)}</span>` : "")
         : `<button type="button" class="r5-up" data-r5up="${tgt}" aria-label="${t("ลอง_u")} ${tgt} ${esc(u)} · ${t("ใช้น้ำหนักนี้กับเซ็ตที่ยังไม่ทำ")}">↑ ${t("ลอง_u")} ${tgt} ${esc(u)}</button>`;
     }
+    else if (feat("step") && up.some(s => +s.kg > 0) && ((draft.ex || {})[e.id] || []).some(r => !r.ok)) h += `<span class="r5-wait">${lang === "th" ? `ครบ ${upTop(e)} ครั้งทุกเซ็ต แล้วค่อยเพิ่ม` : `Add weight once every set hits ${upTop(e)}`}</span>`;
     if (best > 0) h += `<span class="r5-e1">${t("สถิติ_e")} e1RM ${toDisp(Math.round(best * 10) / 10, u)} ${esc(u)}</span>`;
     return h ? `<span class="r5-pg">${h}</span>` : "";
   };

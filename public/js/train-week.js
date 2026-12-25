@@ -36,7 +36,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
     return idx.map(j => f(R[j], j)).concat(rest > 0 ? [`<button type="button" class="tw-more" data-tw="all" aria-expanded="false"><b>+${rest}</b><small>${L("ทั้งหมด", "all")} ›</small></button>`] : []); };
   const rotation = () => ROT.rotation(PROGS, SCH() ? { active: SCH().id, plans: [SCH()] } : null, typeof WEEK !== "undefined" ? WEEK : undefined);
   const norm = n => short(n).trim().toLowerCase();
-  const logName = l => (PROGS[l.prog] && PROGS[l.prog].name) || l.pn || (typeof progName === "function" ? progName(l.prog) : "") || "";
+  const logName = l => (l.easy || l.light) && l.pn || (PROGS[l.prog] && PROGS[l.prog].name) || l.pn || (typeof progName === "function" ? progName(l.prog) : "") || "";
   // where the queue stands (shared with the Worker's training reminder)
   const rotState = () => ROT.rotState(PROGS, SCH() ? { active: SCH().id, plans: [SCH()] } : null, logs, typeof WEEK !== "undefined" ? WEEK : undefined, typeof progName === "function" ? progName : null);
   const copiesAt = (r, locs) => { const at = r.keys.filter(k => locs.has(locOf(PROGS[k]))); return at.length ? at : [r.keys.find(k => locOf(PROGS[k]) === curLoc) || r.keys[0]]; };

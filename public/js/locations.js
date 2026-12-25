@@ -298,7 +298,7 @@ function startPlanItem(k,go){const p=PROGS[k];
 function renderPastDay(box){box.classList.remove("tw-on");box.querySelector(".tw")?.remove();   // the week plan's styles hide this list
   const ls=logs.filter(l=>l.date===DAY),cx=Object.keys(PROGS).filter(k=>isCardio(PROGS[k])&&cxGet(k));
   box.innerHTML=`<div class="cal-slot"></div><h2 class="dp-sub pl-h">${t("ย้อนหลัง")} · ${thDate(DAY,{weekday:"long",day:"numeric",month:"short"})}</h2>
-    ${ls.map(l=>`<div class="pl-row st-done" data-pl="${esc(l.prog)}"><span class="row-ic">${licon("checkc")}</span><span class="row-tx"><span class="pl-st st-done">${t("Done")}</span><b>${esc(progName(l.prog))}</b><small>${esc(planSummary(l.prog,l))}</small></span></div>`).join("")}
+    ${ls.map(l=>`<div class="pl-row st-done" data-pl="${esc(l.prog)}"><span class="row-ic">${licon("checkc")}</span><span class="row-tx"><span class="pl-st st-done">${t("Done")}</span><b>${esc(logName(l))}</b><small>${esc(planSummary(l.prog,l))}</small></span></div>`).join("")}
     ${cx.map(k=>`<div class="pl-row st-done" data-pl="${esc(k)}"><span class="row-ic g">${licon("checkc")}</span><span class="row-tx"><span class="pl-st st-done">${t("Done")}</span><b>${esc(PROGS[k].name)}</b><small>${esc(cxTxt(k,cxGet(k)))}</small></span></div>`).join("")}
     ${ls.length||cx.length?"":`<small class="note pl-empty">${lang==="th"?"ไม่ได้ออกกำลัง":"No workout"}</small>`}
     <div class="pl-acts"><button class="btn primary pl-add-main" data-late>+ ${t("บันทึกย้อนหลัง")}</button></div>`;
@@ -330,7 +330,7 @@ function renderPlan(box){const ks=planList().slice();if(picked&&cur&&PROGS[cur]&
 // "where?" sheet for one row of today's plan. Weights (option A): each place has its own copy of a program,
 // so picking a place swaps today's row to that place's copy. Cardio: any cardio place, remembered as lastLoc.
 // a done row can always be reopened: edit (cardio) or remove what was saved
-function openSwitchAsk(k){const o=PROGS[cur].name,n=PROGS[k].name,s=woProgress();
+function openSwitchAsk(k){const o=runName(),n=PROGS[k].name,s=woProgress();
   openGen(`${esc(o)} ${t("ยังเล่นค้างอยู่")} (${s.done}/${s.total})`,`<small class="note">${t("จะทำยังไงกับ")} ${esc(o)} ${t("ก่อนเริ่ม")} ${esc(n)}?</small><div class="pm-menu">
     <button class="menu-row" data-sw="keep"><span class="mi">▶</span><span class="mt"><b>${t("เล่นต่อ")} ${esc(o)}</b><small>${t("ยังไม่เริ่ม")} ${esc(n)}</small></span></button>
     <button class="menu-row" data-sw="save"><span class="mi">✓</span><span class="mt"><b>${t("บันทึก")} ${esc(o)} ${t("แล้วเริ่ม")} ${esc(n)}</b><small>${t("เก็บเซ็ตที่ทำไว้")}</small></span></button>

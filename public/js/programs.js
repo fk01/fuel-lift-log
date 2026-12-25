@@ -41,6 +41,10 @@ const WEEK={1:"run",2:"push",3:"pull",4:"bad",6:"push2",0:"pull2"};
 const SCHEME=4;
 /* program name survives deleting the program: live program → name saved in a log → built-in default → readable key */
 const progName=k=>{if(k==="free")return t("ออกแบบอิสระ");if(PROGS[k])return PROGS[k].name;const l=(typeof logs!=="undefined"?logs:[]).find(x=>x.prog===k&&x.pn);if(l)return l.pn;if(typeof DEFAULT_PROGS!=="undefined"&&DEFAULT_PROGS[k])return DEFAULT_PROGS[k].name;return k==="legs"?"Legs":String(k).replace(/^ai-/,"").replace(/-/g," ")};
+// a saved workout's name: an easy or light session (easy-start.js) stands on the empty workout and carries its own
+const logName=l=>(l.easy||l.light)&&l.pn||progName(l.prog);
+// the running workout's name, the same way
+const runName=()=>(draft.easy||draft.light||draft.fromHist&&cur==="free")&&draft.prog===cur&&draft.pn||(PROGS[cur]||{}).name||"";
 let PROGS=load("progs",null)||JSON.parse(JSON.stringify(DEFAULT_PROGS));
 function to5x5(){const keep={};Object.values(PROGS).forEach(p=>p.ex.forEach(e=>keep[e.id]=e));PROGS=JSON.parse(JSON.stringify(DEFAULT_PROGS));Object.values(PROGS).forEach(p=>p.ex.forEach(e=>{const o=keep[e.id];if(o){if(o.u)e.u=o.u;if(o.link)e.link=o.link}}))}
 if(load("scheme",1)<SCHEME){to5x5();try{localStorage.setItem("progs",JSON.stringify(PROGS));localStorage.setItem("scheme",String(SCHEME))}catch(e){};var _clearDraft=true}
@@ -67,7 +71,7 @@ function nextProg(){if(DAY===TODAY&&typeof schedNext==="function"){const k=sched
   return ws[0]||Object.keys(PROGS)[0]}
 let cur=draft.prog&&PROGS[draft.prog]?draft.prog:nextProg();
 const workoutLoc=()=>draft.fromHist?(draft.loc||locOf(PROGS[draft.prog])):curLoc;
-function lastFor(id){for(let i=logs.length-1;i>=0;i--){if(logs[i].date>DAY||logLoc(logs[i])!==workoutLoc())continue;const s=logs[i].ex[id];if(s&&s.length)return{date:logs[i].date,sets:s}}return null}
+function lastFor(id){for(let i=logs.length-1;i>=0;i--){if(logs[i].date>DAY||logs[i].light||logLoc(logs[i])!==workoutLoc())continue;/* a light day (about 10% less) is not what the next real one starts from */const s=logs[i].ex[id];if(s&&s.length)return{date:logs[i].date,sets:s}}return null}
 function best(sets){return sets.reduce((m,s)=>Math.max(m,+s.kg||0),0)}
 function renderProgs(){
   const pl=planFor(DAY);const box=document.getElementById("progs");box.innerHTML="";
@@ -137,8 +141,8 @@ Object.assign(EN,{"เล่นล่าสุด:":"Last trained:","วัน�
 function renderToday(){const box=document.getElementById("today");if(!box)return;
   const pl=planFor(DAY),tg=fs().tags||{},done=logs.filter(l=>l.date===DAY),isT=DAY===TODAY,lbl=isT?t("วันนี้"):thDate(DAY,{weekday:"long"});
   let title,sub="",btn="",act="",warn="";
-  if(picked&&PROGS[cur]){title=PROGS[cur].name;sub=t("กำลังเล่น");btn=`▶ ${t("กลับไปเล่นต่อ")}`;act="resume"}
-  else if(done.length){title=done.map(l=>progName(l.prog)).join(" + ");const n=done.reduce((a,l)=>a+Object.values(l.ex).reduce((b,s)=>b+s.length,0),0),v=Math.round(done.reduce((a,l)=>a+volOf(l),0));
+  if(picked&&PROGS[cur]){title=runName();sub=t("กำลังเล่น");btn=`▶ ${t("กลับไปเล่นต่อ")}`;act="resume"}
+  else if(done.length){title=done.map(logName).join(" + ");const n=done.reduce((a,l)=>a+Object.values(l.ex).reduce((b,s)=>b+s.length,0),0),v=Math.round(done.reduce((a,l)=>a+volOf(l),0));
     sub=`✓ ${t("ทำแล้ว")} · ${nU(n,"เซ็ต")} · ${v.toLocaleString()} kg`;btn="";}
   else{const here=DAY===TODAY?selProg():(pl&&locOf(PROGS[pl])===curLoc?pl:null),p=here&&PROGS[here];
     if(p&&isCardio(p)){const v=cxGet(here);title=`${p.icon||"🏃"} ${p.name}`;sub=v?"✓ "+cxTxt(here,v):"";btn=v?"":`${p.icon||"🏃"} ${t("บันทึก")} ${p.name}`;act="cx:"+here}
