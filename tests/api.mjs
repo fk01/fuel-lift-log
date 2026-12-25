@@ -36,13 +36,13 @@ ok((await a("/api/auth/google", { credential: "x.y.z" })).s === 401, "bogus Goog
   ok((await v(id, null, "DELETE", at((await cur()).updated))).s === 200 && !(await cur()), "delete from the current version"); ok((await v(id, null, "DELETE", at(5))).s === 200, "already deleted: fine");
   const g = await v(id, { n: 1 }, "PUT", at(5)); ok(g.s === 409 && g.j.gone, "changed here, deleted there: 409 says it is gone"); ok((await v(id, { n: 1 }, "PUT", at("x"))).s === 400, "junk version refused");
   const me = (await v("/api/auth/status")).j.me.id; ok((await v(id, { n: 1 }, "PUT", { ...at(0), "x-uid": "someone-else" })).s === 403 && !(await cur()), "a page of another account cannot write here"); ok((await v("/api/docs", null, "GET", { "x-uid": "someone-else" })).s === 403 && (await v("/api/docs", null, "GET", { "x-uid": me })).s === 200, "nor read into its own copy"); }
-// ---- community is gone: every old address answers 404, also for the owner; name and bio are still saved ----
+// ---- community is gone: every old address answers 404, also for the owner (under /api/admin everybody else gets 403 first); name and bio are still saved ----
 const c = jar(); ok((await c("/api/auth/signup", { email: email("c"), password: "password-c", name: "Coach C" })).s === 200, "sign up C");
 ok((await c("/api/me/profile", { name: "Coach C2", bio: "PT" }, "PUT")).s === 200, "profile: name and bio saved"); ok((await c("/api/me/profile", { name: " " }, "PUT")).s === 400, "profile: an empty name is refused");
 { const me = (await c("/api/auth/status")).j.me; ok(me.name === "Coach C2" && me.bio === "PT", "profile: read back"); }
 for (const [path, body, method] of [["/api/plans"], ["/api/plans", { kind: "meal", title: "x", data: {} }], ["/api/plans/s12345"], ["/api/plans/s12345/like", {}], ["/api/plans/s12345/comments"], ["/api/plans/s12345/comments", { body: "x" }], ["/api/comments/c12345", null, "DELETE"],
   ["/api/people"], ["/api/people/u12345"], ["/api/people/u12345/follow", {}], ["/api/people/u12345/block", {}], ["/api/feed"], ["/api/activity", { kind: "workout", data: {} }], ["/api/me/privacy", { acts: true }, "PUT"], ["/api/report", { kind: "user", id: "x" }], ["/api/admin/reports"], ["/api/admin/hide", { kind: "plan", id: "x" }]])
-  for (const [who, j] of [["owner", a], ["B", b]]) { const r = await j(path, body, method); ok(r.s === 404, `gone: ${method || (body ? "POST" : "GET")} ${path} (${who})`); }
+  for (const [who, j] of [["owner", a], ["B", b]]) { const r = await j(path, body, method); ok(r.s === (who === "B" && path.startsWith("/api/admin/") ? 403 : 404), `gone: ${method || (body ? "POST" : "GET")} ${path} (${who})`); }
 // ---- Telegram (bot API faked on :8798; token 123456:TEST-token set by api-run.sh) ----
 {
   const http = await import("node:http"), { createHmac } = await import("node:crypto");

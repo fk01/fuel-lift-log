@@ -5,6 +5,7 @@ import { authed, endSession, hashPw, legacyPinOk, newSession, sessionCookie, ver
 import { conf } from "../db.js";
 import { derToRaw, newChallenge, rpOk, useChallenge } from "../passkey.js";
 import { limited } from "../ratelimit.js";
+import { allSwitches, isOn } from "../switches.js";
 import { b64uDec, concat, json } from "../utils.js";
 
 const okEmail = (e) => typeof e === "string" && e.length <= 120 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
@@ -24,10 +25,12 @@ export async function sessionRoutes(req, env, url) {
     const uid = await authed(req, env), c = await conf(env), lg = await legacyState(env);
     let me = null;
     if (uid) { const u = await env.DB.prepare("SELECT id, email, name, gsub, pw, bio FROM users WHERE id = ?1").bind(uid).first(); if (u) me = { id: u.id, email: u.email, name: u.name, google: !!u.gsub, password: !!u.pw, bio: u.bio || "", owner: c.LEGACY_OWNER === u.id, admin: c.LEGACY_OWNER === u.id }; }
-    return json({ me, googleClientId: c.GOOGLE_CLIENT_ID || "", ...(env.TEST_SITE === "1" ? { testSite: true } : {}), ...lg });
+    const sw = await allSwitches(env), off = Object.keys(sw).filter((k) => !sw[k].on);   // what the owner has switched off, so the app can say so
+    return json({ me, googleClientId: c.GOOGLE_CLIENT_ID || "", ...(env.TEST_SITE === "1" ? { testSite: true } : {}), ...(off.length ? { off } : {}), ...lg });
   }
   if (p === "/api/auth/signup" && m === "POST") {
     if (limited(req, "login", "LOGIN")) return json({ error: "too many attempts" }, 429);
+    if (!(await isOn(env, "signup"))) return json({ error: "signups closed" }, 403);
     const { email, password, name } = await req.json().catch(() => ({}));
     const e = String(email || "").trim().toLowerCase();
     if (!okEmail(e)) return json({ error: "bad email" }, 400);
@@ -52,6 +55,7 @@ export async function sessionRoutes(req, env, url) {
     let u = await env.DB.prepare("SELECT id FROM users WHERE gsub = ?1").bind(g.sub).first();
     const e = g.email_verified && okEmail(g.email) ? g.email.toLowerCase() : null;
     if (!u && e) { u = await env.DB.prepare("SELECT id FROM users WHERE email = ?1").bind(e).first(); if (u) await env.DB.prepare("UPDATE users SET gsub = ?2 WHERE id = ?1").bind(u.id, g.sub).run(); }
+    if (!u && !(await isOn(env, "signup"))) return json({ error: "signups closed" }, 403);
     if (!u) { u = { id: newId() }; await env.DB.prepare("INSERT INTO users (id, email, name, gsub, created) VALUES (?1, ?2, ?3, ?4, ?5)").bind(u.id, e, String(g.name || "").slice(0, 60) || (e || "").split("@")[0], g.sub, Date.now()).run(); }
     return signedIn(env, u.id);
   }
