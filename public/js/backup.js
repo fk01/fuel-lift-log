@@ -21,7 +21,7 @@ const BK=(()=>{
   function meal(m){m=food1(deep(m));if(m.items!==undefined)m.items=arr(m.items).filter(y=>typeof y==="string");if(m.time!==undefined)m.time=str(m.time,20);if(m.name!==undefined)m.name=str(m.name,200);return m}
   // a meal of a plan: the food page needs all of these, and one without them would stop the app at every start
   function planMeals(l,ids=new Set()){return arr(l).filter(isObj).map((x,i)=>{const m=meal(x);let id=typeof m.id==="string"&&PROG.test(m.id)&&!BAD.test(m.id)?m.id:"b"+i;while(ids.has(id))id+="_";ids.add(id);return{...m,id,name:m.name??"",time:m.time??"",items:m.items||[],k:m.k||0,p:m.p||0}})}
-  function planParts(o){o.meals=planMeals(o.meals);["run","bad"].forEach(k=>{if(k in o){if(isObj(o[k]))o[k]={...planMeals([o[k]])[0],id:k};else delete o[k]}});return o}
+  function planParts(o){o.meals=planMeals(o.meals);["run","bad"].forEach(k=>{if(k in o){if(isObj(o[k])){const m=planMeals([o[k]])[0];o[k]={...m,id:m.id.startsWith("x")?m.id:"x-"+k}}else delete o[k]}});return o}
   function cardio(v){return isObj(v)?nums(v,["km","sec","at"]):!!v}
   function foodDay(v){const o=deep(obj(v));delete o._s;const map=(k,f)=>{if(!(k in o))return;const r={};Object.entries(obj(o[k])).forEach(([q,y])=>{const z=f(y);if(z!==undefined)r[q]=z});o[k]=r};
     map("done",y=>!!y);map("tgDone",num);map("items",y=>arr(y).map(num).filter(n=>n!==undefined));map("swap",y=>typeof y==="string"?y:isObj(y)?meal(y):undefined);
@@ -41,10 +41,10 @@ const BK=(()=>{
   const byId=(l,f)=>{const seen=new Set();return arr(l).map(f).filter(x=>x&&!seen.has(x.id)&&seen.add(x.id))};
   function place(l){if(!isObj(l)||typeof l.id!=="string"||!PROG.test(l.id)||BAD.test(l.id))return;const o=nums(deep(l),["dbMax"]);o.name=str(o.name??o.id,120);if("icon" in o)o.icon=str(o.icon,12);["eq","act","types"].forEach(k=>{if(k in o)o[k]=arr(o[k]).filter(y=>typeof y==="string"&&PROG.test(y))});if(!o.eq)o.eq=["body"];if(o.dbMax==null)delete o.dbMax;return o}
   function bodyRow(r){if(!isObj(r)||!day(r.d))return;const o=mapNum(r);delete o.d;return Object.keys(o).length?{d:r.d,...o}:undefined}
-  function mealPlan(m){if(!isObj(m)||!arr(m.meals).some(isObj))return null;const o=planParts(nums(deep(m),["k","p"]));["name","cur"].forEach(k=>{if(k in o)o[k]=str(o[k]??"",120)});
-    if("saved" in o)o.saved=byId(o.saved,s=>{if(!isObj(s)||s.id==null)return;const q=nums(s,["k","p"]);planParts(q);if(!q.meals.length)return;q.id=str(q.id,60);q.name=str(q.name??"",120);return q});return o}
+  function mealPlan(m){if(!isObj(m)||!Array.isArray(m.meals)&&!isObj(m.run)&&!arr(m.saved).length)return null;const o=planParts(nums(deep(m),["k","p"]));["name","cur"].forEach(k=>{if(k in o)o[k]=str(o[k]??"",120)});
+    if("saved" in o)o.saved=byId(o.saved,s=>{if(!isObj(s)||s.id==null)return;const q=nums(s,["k","p"]);planParts(q);q.id=str(q.id,60);q.name=str(q.name??"",120);return q});return o}
   function profile(p){if(!isObj(p)||num(p.w)===undefined&&num(p.h)===undefined)return null;const o=nums(deep(p),["age","h","w","at"]);["sex","goal","act"].forEach(k=>only(o,k,PROG));return o}
-  function schedule(s){if(!isObj(s))return null;const plans=byId(s.plans,q=>{if(!isObj(q)||q.id==null)return;const o=nums(deep(q),["n"]);o.id=str(o.id,60);o.name=str(o.name??"",120);if("slots" in o)o.slots=arr(o.slots).filter(y=>y===null||typeof y==="string");return o});return plans.length?{...deep(s),plans}:null}
+  function schedule(s){if(!isObj(s))return null;const plans=byId(s.plans,q=>{if(!isObj(q)||q.id==null)return;const o=nums(deep(q),["n"]);o.id=str(o.id,60);o.name=str(o.name??"",120);if("slots" in o)o.slots=arr(o.slots).filter(y=>y===null||typeof y==="string");return o});return plans.length?{...deep(s),active:str(s.active??"",60),plans}:null}
   // the text of a file → what it holds, cleaned; a part the file does not have is null. null = not a backup of this app
   function read(text){let d;if(typeof text!=="string"||text.length>4e7)return null;try{d=JSON.parse(text)}catch(e){return null}
     if(!isObj(d)||!(d.app==="weightgram"||typeof d.exportedAt==="string"&&(isObj(d.food)||Array.isArray(d.gymLogs)||isObj(d.programs))))return null;
@@ -82,14 +82,15 @@ const BK=(()=>{
     ["profile","mealplan","sched"].forEach(k=>{if(f[k]&&!now[k]){out[k]=f[k];n.other++}});if(f.rech&&!Object.keys(obj(now.rech)).length&&Object.keys(f.rech).length)out.rech=f.rech;
     return{out,n,any:Object.keys(out).length>0}}
   // this phone becomes as in the file; a part the file does not have stays. lose = what is here and not in the file; changed = in both, but not the same
-  function same(now,f){const inF=new Set(f.logs.map(lk)),gone=arr(now.logs).filter(l=>!inF.has(lk(l))),days=Object.keys(obj(now.food)).filter(d=>eaten(now.food[d])&&!eaten(f.food[d])),out={logs:f.logs,food:{...f.food}};
+  function same(now,f){const N=read(make(now)),inF=new Set(f.logs.map(lk)),gone=arr(now.logs).filter(l=>!inF.has(lk(l))),days=Object.keys(obj(now.food)).filter(d=>eaten(now.food[d])&&!eaten(f.food[d])),out={logs:f.logs,food:{...f.food}};
     Object.keys(obj(now.food)).forEach(d=>{if(!(d in out.food))out.food[d]={done:{},tags:{}}});   // an emptied day reaches the other phones, a missing one does not
     ["body","progs","lib","locs","restCfg","profile","mealplan","sched","rech"].forEach(k=>{if(f[k])out[k]=f[k]});if(f.unit)out.unit=f.unit;
     if(out.progs)out.progs=Object.fromEntries(Object.entries(out.progs).map(([k,p])=>[k,placed(p,out.locs||now.locs)]));
+    // N = what is here, read back like a file: only what differs for the person counts, not how it was written down
     const by=(l,k)=>Object.fromEntries(arr(l).map(x=>[k(x),x])),live=P=>Object.fromEntries(Object.entries(obj(P)).filter(([k,p])=>p&&!p.gone&&k!=="free")),lost=(a,b)=>Object.keys(a).filter(k=>!(k in b)).length,diff=(a,b,eq=SM.same)=>Object.keys(a).filter(k=>k in b&&!eq(a[k],b[k])).length;
-    const id=x=>x.id,P=live(now.progs),part=(k,key)=>f[k]?[by(now[k],key),by(out[k],key)]:[{},{}],B=part("body",r=>r.d),X=part("locs",id),E=part("lib",id),pl=f.sched?[by(obj(now.sched).plans,id),by(f.sched.plans,id)]:[{},{}],O=f.progs?live(out.progs):P;
-    const fed=Object.fromEntries(Object.entries(obj(now.food)).filter(([d,v])=>eaten(v)&&eaten(f.food[d]))),one=k=>f[k]&&now[k]&&!SM.same(now[k],out[k])?1:0,sameDay=(a,b)=>SM.canon({...a,date:0},true)===SM.canon({...b,date:0},true);
-    const changed=diff(by(now.logs,lk),by(f.logs,lk),(a,b)=>SM.key("g-",a)===SM.key("g-",b))+diff(fed,f.food,sameDay)+diff(...B)+diff(P,O)+diff(...X)+diff(...pl)+one("profile")+one("mealplan");
+    const id=x=>x.id,P=live(N.progs),part=(k,key)=>f[k]?[by(N[k],key),by(out[k],key)]:[{},{}],B=part("body",r=>r.d),X=part("locs",id),E=part("lib",id),pl=f.sched?[by(obj(N.sched).plans,id),by(f.sched.plans,id)]:[{},{}],O=f.progs?live(out.progs):P;
+    const fed=Object.fromEntries(Object.entries(N.food).filter(([d,v])=>eaten(v)&&eaten(f.food[d]))),one=k=>f[k]&&N[k]&&!SM.same(N[k],out[k])?1:0,sameDay=(a,b)=>SM.canon({...a,date:0},true)===SM.canon({...b,date:0},true);
+    const changed=diff(by(N.logs,lk),by(f.logs,lk),(a,b)=>SM.key("g-",a)===SM.key("g-",b))+diff(fed,f.food,sameDay)+diff(...B)+diff(P,O)+diff(...X)+diff(...E)+diff(...pl)+["profile","mealplan","restCfg","rech"].reduce((a,k)=>a+one(k),0)+(f.unit&&f.unit!==N.unit?1:0)+(f.sched&&N.sched&&f.sched.active!==N.sched.active?1:0);
     return{out,gone,changed,lose:{logs:gone.length,food:days.length,body:lost(...B),progs:lost(P,O),locs:lost(...X),plans:lost(...pl),lib:lost(...E)},kept:["body","profile","mealplan","locs","sched"].filter(k=>!f[k])}}
   return{make,read,count,fill,same,eaten}})();
 if(typeof module!=="undefined"&&module.exports)module.exports=BK;

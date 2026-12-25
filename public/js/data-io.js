@@ -40,7 +40,7 @@ function bkPick(F,fresh){const add=BK.fill(bkNow(),F,bkDefaults()),same=BK.same(
     g.querySelectorAll("[data-v]").forEach(b=>b.addEventListener("click",()=>{v=b.dataset.v;g.querySelectorAll("[data-v]").forEach(y=>y.setAttribute("aria-checked",String(y===b)))}));
     g.querySelector("[data-bk-go]").addEventListener("click",async()=>{
       if(v==="fill"){const r=BK.fill(bkNow(),F,bkDefaults());if(!r.any){closeGen();toast(t("มีครบแล้ว"));return}if(bkPut(r.out,[]))bkSay(plus.length?`${t("เพิ่มแล้ว")} ${bkAnd(plus)} ✓`:t("เพิ่มแล้ว")+" ✓");return}
-      if((lost.length||same.changed)&&!await askDrop(t("แทนที่ด้วยไฟล์นี้?"),`${lost.length?bkAnd(lost):`${t("ที่แก้หลังบันทึกไฟล์")} ${bkN(same.changed,"รายการ")}`} ${t("จะหาย เอากลับไม่ได้ บันทึกไฟล์ของตอนนี้ไว้ก่อนจะปลอดภัยกว่า")}`,t("ยังไม่แทนที่"),t("แทนที่")))return;
+      if((lost.length||same.changed)&&!await askDrop(t("แทนที่ด้วยไฟล์นี้?"),`${bkAnd([...lost,...(same.changed?[`${t("ที่แก้หลังบันทึกไฟล์")} ${bkN(same.changed,"รายการ")}`]:[])])} ${t("จะหาย เอากลับไม่ได้ บันทึกไฟล์ของตอนนี้ไว้ก่อนจะปลอดภัยกว่า")}`,t("ยังไม่แทนที่"),t("แทนที่")))return;
       const w=bkBlock(fresh);if(w){toast(w,4000);return}const r=BK.same(bkNow(),F);if(bkPut(r.out,r.gone))bkSay(t("เหมือนในไฟล์แล้ว")+" ✓")})})}
 /* ---------- into the app ---------- */
 // is there room for it, and for the copy sync.js keeps of each? Tried before anything changes: half an import is worse than none

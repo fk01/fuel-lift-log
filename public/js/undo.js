@@ -31,7 +31,7 @@ function undoOnly(k,was,afterRaw){let aft=null;try{aft=JSON.parse(afterRaw)}catc
   new Set([...Object.keys(W),...Object.keys(A)]).forEach(id=>{if(SM.same(W[id],A[id]))return;if(W[id])out[id]=W[id];else{delete out[id];logGone(id)}});
   return Object.values(out).sort((a,b)=>a.date.localeCompare(b.date))}
 function undoRun(){const g=undoLast;undoLast=null;document.getElementById("undo-bar").hidden=true;if(!g)return;undoBusy=true;
-  try{g.forEach((raw,k)=>{let v=null;try{v=JSON.parse(raw)}catch(e){}if(v==null)v=k==="gymlog"||k==="body"||k==="exlib"?[]:k==="mealplan"||k==="locs"||k==="sched"?null:k==="unit"?"kg":{};if(k==="gymdraft"&&(v.fromHist||v.day&&draft.day&&v.day!==draft.day))stashDraft();   // a workout of another day (or the one that came back after a history edit) is put aside, never written over; a second one of the same day is what Undo takes back
+  try{g.forEach((raw,k)=>{let v=null;try{v=JSON.parse(raw)}catch(e){}if(v==null)v=k==="gymlog"||k==="body"||k==="exlib"?[]:k==="mealplan"||k==="locs"||k==="sched"||k==="profile"?null:k==="unit"?"kg":{};if(k==="gymdraft"&&(v.fromHist||v.day&&draft.day&&v.day!==draft.day))stashDraft();   // a workout of another day (or the one that came back after a history edit) is put aside, never written over; a second one of the same day is what Undo takes back
     v=undoOnly(k,v,g.after&&g.after[k]);
     UNDO_SET[k](v);save(k,v)});
     if(g.has("mealcheck"))food[TODAY]=food[TODAY]||{done:{},tags:{}};
