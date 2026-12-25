@@ -131,8 +131,8 @@ function openProfile(){const pr={...(PROFILE||{sex:"m",age:30,h:170,w:70,goal:"k
       n.querySelector("[data-swapit]")?.addEventListener("click",()=>{const a=pr.age;pr.age=pr.h;pr.h=a;draw(b)})};
     const keep=()=>b.querySelectorAll("[data-p]").forEach(x=>{const f=x.dataset.p;if(f==="w"&&+x.value>0)delete pr.est;pr[f]=f==="name"||f==="bio"?x.value.trim():+x.value||pr[f]});
     b.querySelectorAll("[data-pf]").forEach(x=>x.addEventListener("click",()=>{keep();pr[x.dataset.pf]=x.dataset.v;draw(b)}));
-    // the old numbers go away while the new age is still being typed
-    b.querySelector('[data-p="age"]').addEventListener("input",e=>{b.querySelector("[data-pftg]").hidden=isTeen({...pr,age:+e.target.value||pr.age})});
+    // the advice follows while typing: old numbers go away at once, and nothing is left to move under the finger that taps Save
+    const least={age:10,h:100,w:20};b.querySelectorAll('[data-p="age"],[data-p="h"],[data-p="w"]').forEach(x=>x.addEventListener("input",()=>{const f=x.dataset.p;if(+x.value>=least[f]){pr[f]=+x.value;if(f==="w")delete pr.est;b.querySelector("[data-pfgoal]").textContent=goalTxt();notes()}}));
     // "change" fires while the next tap is still down: redrawing here would remove the button under the finger and lose that tap
     b.querySelectorAll("[data-p]").forEach(x=>x.addEventListener("change",()=>{keep();const f=x.dataset.p;x.value=f==="w"&&pr.est?"":pr[f]||"";b.querySelector("[data-pfgoal]").textContent=goalTxt();notes()}));
     notes();
