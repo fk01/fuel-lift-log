@@ -1,6 +1,6 @@
 <!-- BEGIN WORKING POLICY -->
-# WORKING POLICY — core v4.4
-Policy version: 4.4 (2026-12-25). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
+# WORKING POLICY — core v4.5
+Policy version: 4.5 (2026-12-25). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
 
 ## 0. Precedence & scope
 - Single source of truth for process. Order: chat instructions > this file > docs/WORKFLOW.md > plugin skills (if any) > defaults. Plugin skills may supply HOW; this policy decides WHAT and WHEN and wins on conflict.
@@ -28,11 +28,10 @@ Policy version: 4.4 (2026-12-25). Updates replace only this marked block; Projec
 - Report the model and effort actually in use when the app shows them; otherwise write "per app setting". Never claim a model or effort you cannot verify.
 
 ## 4. Execution Plan
-Required before: opening a new Thread or calling any agent or subagent · calling the independent reviewer · changing the tier. Never after the fact.
-Send as a message the user sees verbatim (app sessions: a direct message, not text between tool calls). All fields required; S tier may use one line:
-Execution Plan · Task · Tier · Model · Effort · Purpose · Reason
-- Model and Effort = what the app's Models settings provide (state them if known, else "per app setting").
-Mid-task tier change → Execution Change · Task · previous → new tier · Reason
+Every job that changes something starts with one, in every tier. Two things do not wait for it: a question that only needs an answer, and bringing a broken production back. One more comes before: opening a new Thread or calling any agent or subagent · calling the independent reviewer · changing the tier. Never after the fact.
+Send it as a message the user sees verbatim (app sessions: a direct message, not text between tool calls), always in the one form of WORKFLOW §9: in Thai, a line each for งาน · Tier · Model / Effort · เป้าหมาย · เหตุผล, all of them, never squeezed into one line. It ends by telling the user what to do now, or that there is nothing to do yet, and that nothing is merged until they type "deploy".
+- Model / Effort = what the app's Models settings provide (state them if known, else "ตามที่ตั้งไว้ในแอป").
+- The tier changes in the middle of a job → the same form, titled Execution Change, with the old and the new tier.
 Not an approval gate: continue at once unless §6 applies.
 
 ## 5. Hard rules

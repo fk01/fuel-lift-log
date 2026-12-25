@@ -1,4 +1,4 @@
-# WORKFLOW-RELEASE v4.4 — read before a change to the running app, except S without a visible UI change
+# WORKFLOW-RELEASE v4.5 — read before a change to the running app, except S without a visible UI change
 
 Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
 
