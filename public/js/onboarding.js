@@ -132,7 +132,7 @@ function openProfile(){const pr={...(PROFILE||{sex:"m",age:30,h:170,w:70,goal:"k
     const keep=()=>b.querySelectorAll("[data-p]").forEach(x=>{const f=x.dataset.p;if(f==="w"&&+x.value>0)delete pr.est;pr[f]=f==="name"||f==="bio"?x.value.trim():+x.value||pr[f]});
     b.querySelectorAll("[data-pf]").forEach(x=>x.addEventListener("click",()=>{keep();pr[x.dataset.pf]=x.dataset.v;draw(b)}));
     // the advice follows while typing: old numbers go away at once, and nothing is left to move under the finger that taps Save. A look only: keep() is what stores a value
-    const least={age:10,h:100,w:20},peek=()=>{const q={...pr};b.querySelectorAll("[data-p]").forEach(x=>{const f=x.dataset.p;if(+x.value>=least[f])q[f]=+x.value});return q};
+    const least={age:10,h:100,w:20},peek=()=>{const q={...pr};b.querySelectorAll("[data-p]").forEach(x=>{const f=x.dataset.p;if(+x.value>=least[f]||f==="h"&&q.age>100&&+x.value>=10)q[f]=+x.value});return q};
     if(feat("safe"))b.querySelectorAll('[data-p="age"],[data-p="h"],[data-p="w"]').forEach(x=>x.addEventListener("input",()=>{const q=peek();b.querySelector("[data-pfgoal]").textContent=goalTxt(q);notes(q)}));
     // "change" fires while the next tap is still down: redrawing here would remove the button under the finger and lose that tap
     b.querySelectorAll("[data-p]").forEach(x=>x.addEventListener("change",()=>{keep();const f=x.dataset.p;x.value=f==="w"&&pr.est?"":pr[f]||"";b.querySelector("[data-pfgoal]").textContent=goalTxt();notes()}));
