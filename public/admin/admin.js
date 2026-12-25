@@ -16,6 +16,7 @@ function h(tag, props, ...kids) {
   return e;
 }
 function icon(name) { const s = document.createElementNS("http://www.w3.org/2000/svg", "svg"), p = document.createElementNS(s.namespaceURI, "path"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); p.setAttribute("d", PATH[name]); s.append(p); return s; }
+const r2 = (v) => (typeof v === "number" ? Math.round(v * 100) / 100 : v);   // shown short (a weight typed in lb is 58.0598… kg); the stored value stays exact until it is changed
 const num = (n) => h("span", { cls: "num" }, (+n || 0).toLocaleString("en-US"));
 const day = (ms) => new Date(ms).toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit", timeZone: "Asia/Bangkok" });
 const dayOf = (s) => day(Date.parse(s + "T12:00:00+07:00"));
@@ -75,9 +76,9 @@ function people() {
 let fid = 0;
 const F = (label, at, val, o = {}) => ({ label, at, val, min: 0, max: 1000, ...o });
 function input(f, small) {
-  const id = "f" + (++fid), i = h("input", { id, type: "text", autocomplete: "off", inputmode: f.text ? null : "decimal", value: f.val == null ? "" : String(f.val), maxlength: f.text ? 60 : 7, "aria-label": small ? f.label : null });
+  const id = "f" + (++fid), shown = f.val == null ? "" : String(r2(f.val)), i = h("input", { id, type: "text", autocomplete: "off", inputmode: f.text ? null : "decimal", value: shown, maxlength: f.text ? 60 : 7, "aria-label": small ? f.label : null });
   if (f.text) i.removeAttribute("inputmode");
-  f.get = () => { const s = i.value.trim(), v = s.replace(",", "."); if (f.text) return s ? { v: s } : { bad: "ใส่ชื่อก่อน" }; if (!/^\d+(\.\d+)?$/.test(v) || +v < f.min || +v > f.max || (f.int && +v % 1)) return { bad: `${f.label} ใส่ตัวเลข ${f.min.toLocaleString("en-US")} ถึง ${f.max.toLocaleString("en-US")}${f.int ? " ไม่มีจุดทศนิยม" : ""}` }; return { v: +v }; };
+  f.get = () => { const s = i.value.trim(), v = s.replace(",", "."); if (f.text) return s ? { v: s } : { bad: "ใส่ชื่อก่อน" }; if (s && s === shown) return { v: f.val }; if (!/^\d+(\.\d+)?$/.test(v) || +v < f.min || +v > f.max || (f.int && +v % 1)) return { bad: `${f.label} ใส่ตัวเลข ${f.min.toLocaleString("en-US")} ถึง ${f.max.toLocaleString("en-US")}${f.int ? " ไม่มีจุดทศนิยม" : ""}` }; return { v: +v }; };
   f.el = i; return small ? i : h("div", null, h("label", { for: id }, f.label), i);
 }
 function editor(what, fields, body, note) {
@@ -102,17 +103,17 @@ const doc = (d, ...path) => ({ doc: d, path });
 function personView() {
   const p = P, info = D.people.find((x) => x.id === p.id) || p;
   const about = [fold("name", p.name || "ไม่มีชื่อ", "ชื่อที่แสดงในแอป", () => { const f = F("ชื่อ", doc("name", "name"), p.name, { text: 1 }); return editor("ชื่อ", [f], input(f)); })];
-  if (p.targets) about.push(fold("tg", `${(+p.targets.k || 0).toLocaleString("en-US")} kcal · โปรตีน ${p.targets.p} g`, "เป้าต่อวัน", () => { const a = F("พลังงาน kcal", doc("settings", "mealplan", "k"), p.targets.k, { min: p.targets.min || 0, max: 10000, int: 1 }), b = F("โปรตีน g", doc("settings", "mealplan", "p"), p.targets.p, { max: 1000, int: 1 }); return editor("เป้าต่อวัน", [a, b], h("div", { cls: "two" }, input(a), input(b)), "เปลี่ยนเฉพาะเป้ารวม ตัวเลขของแต่ละมื้อเท่าเดิม"); }));
+  if (p.targets) about.push(fold("tg", `${(+p.targets.k || 0).toLocaleString("en-US")} kcal · โปรตีน ${r2(p.targets.p)} g`, "เป้าต่อวัน", () => { const a = F("พลังงาน kcal", doc("settings", "mealplan", "k"), p.targets.k, { min: p.targets.min || 0, max: 10000, int: 1 }), b = F("โปรตีน g", doc("settings", "mealplan", "p"), p.targets.p, { max: 1000, int: 1 }); return editor("เป้าต่อวัน", [a, b], h("div", { cls: "two" }, input(a), input(b)), "เปลี่ยนเฉพาะเป้ารวม ตัวเลขของแต่ละมื้อเท่าเดิม"); }));
   const wo = p.workouts.map((w) => fold(w.id, dayOf(w.date), `${w.name} · ${w.ex.reduce((a, e) => a + e.sets.length, 0)} เซ็ต`, () => {
     const fs = [], body = w.ex.map((e) => h("div", { cls: "g8" }, h("h3", null, e.n), h("div", { cls: "sets" }, h("span", { cls: "n" }, "เซ็ต"), h("span", { cls: "lab" }, "kg"), h("span", { cls: "lab" }, "ครั้ง"),
       e.sets.map((s, i) => { const a = F(`${e.n} เซ็ต ${i + 1} kg`, doc(w.id, "ex", e.id, i, "kg"), s.kg, { max: 1000 }), b = F(`${e.n} เซ็ต ${i + 1} ครั้ง`, doc(w.id, "ex", e.id, i, "reps"), s.reps, { max: 999, int: 1 }); fs.push(a, b); return [h("span", { cls: "n num" }, String(i + 1)), input(a, 1), input(b, 1)]; }))));
     return editor(`Workout ${dayOf(w.date)}`, fs, body); }));
-  const body = p.body.map((b) => fold("b-" + b.d, `${b.kg} kg`, dayOf(b.d), () => { const f = F("น้ำหนักตัว kg", doc("body", "list", b.d, "kg"), b.kg, { min: 20, max: 400 }); return editor(`น้ำหนักตัว ${dayOf(b.d)}`, [f], input(f)); }));
+  const body = p.body.map((b) => fold("b-" + b.d, `${r2(b.kg)} kg`, dayOf(b.d), () => { const f = F("น้ำหนักตัว kg", doc("body", "list", b.d, "kg"), b.kg, { min: 20, max: 400 }); return editor(`น้ำหนักตัว ${dayOf(b.d)}`, [f], input(f)); }));
   const food = p.food.map((d) => fold(d.id, dayOf(d.date), `ติ๊กแล้ว ${d.meals.filter((m) => m.done).length} มื้อ · จดเพิ่ม ${d.log.length} รายการ`, () => {
     const fs = [], ticks = d.meals.map((m) => { const f = { label: m.name, at: doc(d.id, "done", m.id), val: m.done }; let v = m.done; const b = h("button", { type: "button", cls: "ck", role: "switch", "aria-checked": String(v), onclick: () => { v = !v; b.setAttribute("aria-checked", String(v)); b.dispatchEvent(new Event("input", { bubbles: true })); } }, `${m.name} กินแล้ว`, h("span", { cls: "sw" })); f.get = () => ({ v }); f.el = b; fs.push(f); return b; });
     const logs = d.log.map((x) => { const a = F("kcal", doc(d.id, "log", x.id, "k"), x.k, { max: 10000 }), b = F("โปรตีน g", doc(d.id, "log", x.id, "p"), x.p, { max: 1000 }); fs.push(a, b); return h("div", { cls: "g8" }, h("h3", null, x.n), h("div", { cls: "two" }, input(a), input(b))); });
     return editor(`อาหาร ${dayOf(d.date)}`, fs, [h("div", null, ticks), logs]); }));
-  const show = (v) => v === true ? "กินแล้ว" : v === false ? "ยังไม่กิน" : v == null || v === "" ? "ว่าง" : String(v);
+  const show = (v) => v === true ? "กินแล้ว" : v === false ? "ยังไม่กิน" : v == null || v === "" ? "ว่าง" : String(r2(v));
   const edits = p.edits.map((e) => h("div", { cls: "row" }, h("span", null, h("b", null, e.what), h("small", null, e.changes.map((c) => `${show(c.from)} เป็น ${show(c.to)}`).join(", ")), h("small", null, `${day(e.at)} · ${e.undone ? "ย้อนกลับแล้ว" : e.live ? "ยังใช้ค่านี้อยู่" : "เขาแก้เองหลังจากนั้น"}`)),
     e.live && !e.undone ? h("button", { type: "button", cls: "btn sm", "data-undo": e.id, onclick: async (ev) => { const b = ev.currentTarget; b.disabled = true; try { await api("undo", { id: e.id }); await person(p.id); toast("ย้อนกลับเป็นค่าเดิมแล้ว"); } catch (x) { if (x.code === 409) await person(p.id).catch(() => {}); else b.disabled = false; toast(x.message); } } }, "ย้อนกลับ") : null));
   return h("section", { cls: "stack" }, h("div", null, h("a", { cls: "back", href: "#people" }, (() => { const s = icon("next"); s.style.transform = "scaleX(-1)"; return s; })(), "คน"), h("h2", null, p.name || p.email || "ไม่มีชื่อ"), h("p", { cls: "mut" }, p.email), h("p", { cls: "mut sm" }, `สมัคร ${day(info.created)} · เห็นล่าสุด ${day(info.seen)}`), h("p", { cls: "sm" }, where(info))),

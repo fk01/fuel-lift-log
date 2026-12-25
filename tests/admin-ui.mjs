@@ -67,6 +67,9 @@ await tc("saved, or refused, after somebody else was opened: still said, and the
   for (const refused of [false, true]) { seed(); await open(boss, "/admin#p-" + min.id); await page.getByRole("button", { name: "85.5 kg" }).click(); await page.getByLabel("น้ำหนักตัว kg").fill("58.5"); if (refused) put(min.id, "body", { list: [{ d: D(2), kg: 70 }] });
     await page.route("**/api/admin/edit", async (r) => { await new Promise((d) => setTimeout(d, 900)); await r.continue(); }); await page.getByRole("button", { name: "บันทึก" }).click(); await page.evaluate((id) => { location.hash = "p-" + id; }, nok.id); await sees("nok@ex.com"); await sees(refused ? "เพิ่งเปลี่ยน" : "บันทึกแล้ว"); assert.match(await text(), /nok@ex.com/); }
 });
+await tc("a long decimal (a weight typed in lb) is shown short, and stays exact until it is changed", async () => {
+  seed(); put(min.id, "body", { list: [{ d: D(2), kg: 58.05982373 }] }); await open(boss, "/admin#p-" + min.id); await page.getByRole("button", { name: "58.06 kg" }).click(); const i = page.getByLabel("น้ำหนักตัว kg"), save = page.getByRole("button", { name: "บันทึก" }); assert.equal(await i.inputValue(), "58.06"); await i.fill("59"); await i.fill("58.06"); assert.ok(await save.isDisabled()); await i.fill("59"); await save.click(); await sees("58.06 เป็น 59"); await T("[data-undo]").click(); await sees("ย้อนกลับแล้ว"); assert.equal(val("body", (d) => d.list[0].kg), 58.05982373);
+});
 await tc("changed on the phone while the page was open: told, the new value is shown, nothing overwritten", async () => {
   seed(); await open(boss, "/admin#p-" + min.id); await page.getByRole("button", { name: "85.5 kg" }).click(); put(min.id, "body", { list: [{ d: D(2), kg: 57 }] }); await page.getByLabel("น้ำหนักตัว kg").fill("58.5"); await page.getByRole("button", { name: "บันทึก" }).click(); await sees("ข้อมูลนี้เพิ่งเปลี่ยนไป"); await sees("57 kg"); assert.equal(val("body", (d) => d.list[0].kg), 57);
 });
