@@ -160,6 +160,7 @@ await test("switches: every one has its words, and a broken row counts as the de
 await test("community is gone, its old rows are still there", async () => {
   sql("INSERT INTO plans (id, uid, kind, title, data, created, updated) VALUES ('s12345', ?, 'meal', 'T', '{}', 1, 1)", min.id); sql("INSERT INTO comments (id, pid, uid, body, created) VALUES ('c12345', 's12345', ?, 'hi', 1)", min.id); sql("INSERT INTO follows VALUES (?, ?, 1)", boss.id, min.id);
   for (const [p, b, method] of [["/api/plans"], ["/api/plans/s12345"], ["/api/plans/s12345", undefined, "DELETE"], ["/api/plans/s12345/comments"], ["/api/comments/c12345", undefined, "DELETE"], ["/api/people"], ["/api/people/" + min.id], ["/api/feed"], ["/api/me/privacy", { acts: false }, "PUT"], ["/api/report", {}]]) assert.equal((await min(p, b, { method })).s, 404, p);
+  assert.deepEqual([(await boss("/api/admin/reports")).s, (await boss("/api/admin/hide", { kind: "plan", id: "s12345" })).s], [404, 404]);
   assert.deepEqual(["plans", "comments", "follows"].map((t) => get(`SELECT COUNT(*) n FROM ${t}`).n), [1, 1, 1]);
   assert.equal((await min("/api/me/profile", { name: "มิน", bio: "x" }, { method: "PUT" })).s, 200); assert.equal((await min("/api/auth/status")).j.me.name, "มิน");
 });
