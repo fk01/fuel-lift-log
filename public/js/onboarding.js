@@ -118,7 +118,7 @@ function finishOnboarding(pr,tg,o,go){PROFILE={...pr,at:Date.now()};save("profil
   if(go){const k=(()=>{try{return planList().find(q=>PROGS[q]&&!isCardio(PROGS[q]))}catch(e){return null}})();if(k)setTimeout(()=>{try{startPlanItem(k,true)}catch(e){console.error(e)}},120)}}
 // --- More › Profile ---
 function openProfile(){const pr={...(PROFILE||{sex:"m",age:30,h:170,w:70,goal:"keep",act:"mid",est:1})};try{const bw=BODY.filter(x=>x.kg>0).sort((a,b)=>a.d.localeCompare(b.d)).pop();if(bw){pr.w=bw.kg;delete pr.est}}catch(e){}const w0=pr.est?0:+pr.w;   // est: the weight is a guess, so the field stays empty until one is typed
-  pr.bio=pr.bio||(ME&&ME.bio)||"";const goalTxt=()=>{if(isTeen(pr))return "–";const tg=calcTargets(pr);return `${tg.k.toLocaleString()} kcal · ${t("โปรตีน")} ${tg.p} g`};
+  pr.bio=pr.bio||(ME&&ME.bio)||"";const goalTxt=(q=pr)=>{if(isTeen(q))return "–";const tg=calcTargets(q);return `${tg.k.toLocaleString()} kcal · ${t("โปรตีน")} ${tg.p} g`};
   const draw=b=>{const ch=(f,opts)=>`<div class="chips">${opts.map(([v,l])=>`<button class="chip${pr[f]===v?" on":""}" data-pf="${f}" data-v="${v}">${t(l)}</button>`).join("")}</div>`;
     b.querySelector(".pf").innerHTML=`<input class="le-in" data-p="name" placeholder="${t("ชื่อ")}" value="${esc(pr.name||"")}"><input class="le-in" data-p="bio" maxlength="160" placeholder="${t("แนะนำตัวสั้นๆ")}" value="${esc(pr.bio||"")}">${ch("sex",[["m","ชาย"],["f","หญิง"]])}
       <div class="onb-3"><label>${t("อายุ")}<input class="le-in" inputmode="numeric" data-p="age" value="${pr.age}"></label><label>${t("ส่วนสูง")} cm<input class="le-in" inputmode="numeric" data-p="h" value="${pr.h}"></label><label>${t("น้ำหนัก")} kg<input class="le-in" inputmode="decimal" data-p="w" value="${pr.est?"":pr.w}" placeholder="${t("ใส่ค่า")}"></label></div>
@@ -127,12 +127,13 @@ function openProfile(){const pr={...(PROFILE||{sex:"m",age:30,h:170,w:70,goal:"k
       <div class="card" data-pftg><small class="note">${t("เป้าที่แนะนำ")}: <b data-pfgoal>${goalTxt()}</b> ${isTeen(pr)?"":`(${t("ตอนนี้")} ${K_GOAL.toLocaleString()} · ${P_TARGET} g)`}</small><label class="mp-vit" style="display:flex;gap:8px;margin-top:8px"><input type="checkbox" id="pf-apply"> ${t("ใช้เป้านี้กับแผนกิน (ปรับสัดส่วนทุกมื้อ)")}</label></div>
       <div class="actions sheet-act"><button class="btn" data-gen-close>${t("ยกเลิก")}</button><button class="btn primary" data-pfs style="flex:1">✓ ${t("บันทึก")}</button></div>`;
     // what the app does not recommend for this person; the target card goes away under 18
-    const notes=()=>{const n=b.querySelector("[data-pfnote]"),sw=swappedBody(pr),h=sw?swapNote(pr):limitNote(pr);n.innerHTML=h;n.hidden=!h;b.querySelector("[data-pftg]").hidden=isTeen(pr);
-      n.querySelector("[data-swapit]")?.addEventListener("click",()=>{const a=pr.age;pr.age=pr.h;pr.h=a;draw(b)})};
+    let was="";const notes=(q=pr)=>{const n=b.querySelector("[data-pfnote]"),sw=swappedBody(q),h=sw?swapNote(q):limitNote(q);b.querySelector("[data-pftg]").hidden=isTeen(q);if(h===was)return;was=h;n.innerHTML=h;n.hidden=!h;   // same words = same button: a tap on it is not lost
+      n.querySelector("[data-swapit]")?.addEventListener("click",()=>{keep();const a=pr.age;pr.age=pr.h;pr.h=a;draw(b)})};
     const keep=()=>b.querySelectorAll("[data-p]").forEach(x=>{const f=x.dataset.p;if(f==="w"&&+x.value>0)delete pr.est;pr[f]=f==="name"||f==="bio"?x.value.trim():+x.value||pr[f]});
     b.querySelectorAll("[data-pf]").forEach(x=>x.addEventListener("click",()=>{keep();pr[x.dataset.pf]=x.dataset.v;draw(b)}));
-    // the advice follows while typing: old numbers go away at once, and nothing is left to move under the finger that taps Save
-    const least={age:10,h:100,w:20};b.querySelectorAll('[data-p="age"],[data-p="h"],[data-p="w"]').forEach(x=>x.addEventListener("input",()=>{const f=x.dataset.p;if(+x.value>=least[f]){pr[f]=+x.value;if(f==="w")delete pr.est;b.querySelector("[data-pfgoal]").textContent=goalTxt();notes()}}));
+    // the advice follows while typing: old numbers go away at once, and nothing is left to move under the finger that taps Save. A look only: keep() is what stores a value
+    const least={age:10,h:100,w:20},peek=()=>{const q={...pr};b.querySelectorAll("[data-p]").forEach(x=>{const f=x.dataset.p;if(+x.value>=least[f])q[f]=+x.value});return q};
+    if(feat("safe"))b.querySelectorAll('[data-p="age"],[data-p="h"],[data-p="w"]').forEach(x=>x.addEventListener("input",()=>{const q=peek();b.querySelector("[data-pfgoal]").textContent=goalTxt(q);notes(q)}));
     // "change" fires while the next tap is still down: redrawing here would remove the button under the finger and lose that tap
     b.querySelectorAll("[data-p]").forEach(x=>x.addEventListener("change",()=>{keep();const f=x.dataset.p;x.value=f==="w"&&pr.est?"":pr[f]||"";b.querySelector("[data-pfgoal]").textContent=goalTxt();notes()}));
     notes();
