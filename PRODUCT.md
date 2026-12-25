@@ -23,7 +23,7 @@ Success means a beginner opens the app, knows right away what today asks of them
 
 ## Positioning
 
-General lifting apps (Strong, Hevy) assume the user already knows what to do. Calorie counters (MyFitnessPal) cover food only. WeightGram is built for **people who don't know much yet**. It schedules the day for them and puts food, lifting, runs and badminton in one place. It also includes ready-made programs and an exercise library with demo GIFs, so a beginner can follow along instead of designing their own plan. The community shares workout and meal plans so people can copy what works.
+General lifting apps (Strong, Hevy) assume the user already knows what to do. Calorie counters (MyFitnessPal) cover food only. WeightGram is built for **people who don't know much yet**. It schedules the day for them and puts food, lifting, runs and badminton in one place. It also includes ready-made programs and an exercise library with demo GIFs, so a beginner can follow along instead of designing their own plan.
 
 ## Operating Context
 
