@@ -1,6 +1,6 @@
 <!-- BEGIN WORKING POLICY -->
-# WORKING POLICY — core v4.3
-Policy version: 4.3 (2026-12-25). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
+# WORKING POLICY — core v4.4
+Policy version: 4.4 (2026-12-25). Updates replace only this marked block; Project facts and Project notes below it are kept; old policy text is never kept and nothing is duplicated.
 
 ## 0. Precedence & scope
 - Single source of truth for process. Order: chat instructions > this file > docs/WORKFLOW.md > plugin skills (if any) > defaults. Plugin skills may supply HOW; this policy decides WHAT and WHEN and wins on conflict.
@@ -46,6 +46,7 @@ Not an approval gate: continue at once unless §6 applies.
 - Nothing goes live before the user's "deploy" (§6), and nothing merges while a §6 condition is open; after merge verify production (WORKFLOW §8) and, if production breaks, restore service first by the fastest safe way back (switch off → previous version → revert), then find the cause. Production fine → delete the merged branch, so its test address goes away too (WORKFLOW §8). "hold" from the user parks that PR until they say to go on. Never discard work without explicit approval. Silence ≠ approval for any gate.
 - Safe release (WORKFLOW-RELEASE): every app has two sites from its first version, whatever its size, no exception, each its own Worker: production and a lasting test site (own address, own database, made-up data). A change to the running app is tried on the test site first, never on production. Existing app without one → offered as a task of its own, like the admin page below. Every release has a known way back before merge. A new feature or a risky change that real users will meet uses both: a switch, and the old version kept ready. The user and their team try it on the test site before it opens; on production everyone sees the same version. No migration or data script on production without a restore point. A preview the user tries never writes to production data. Small changes need only the way back.
 - Admin page (WORKFLOW-RELEASE): every app has one, whatever its size, no exception; a project that wants none does not install this policy. There the user sees and corrects the data the app keeps and turns new features on and off without calling an agent; sign-in first, checked by the server. New app → part of its first version. Existing app without one → say so once and offer it as a task of its own; never build it unasked inside another task.
+- Platform limits (WORKFLOW-RELEASE): when a free quota runs low, the user is told before it is full, with the price of the paid plan, and the work goes on. A quota is never a reason to hold a job back, switch a site off or cut it down. Subscribing and paying are the user's own act.
 - Lessons: when the user corrects a mistake the agent made (wrong behaviour, convention or assumption), add one line to Project notes in the same PR as the fix (`- Lesson: <do / don't>`); a lesson that would apply to every repo ends with `(global?)` so the user can promote it into the next policy version. One line per lesson; no duplicates; never edit the policy block for a lesson. Project notes hold at most 20 lessons; past that, consolidate them in the same PR.
 
 ## 6. Approval gates and merge conditions
