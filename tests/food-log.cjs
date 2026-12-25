@@ -145,9 +145,15 @@ const YDAY = { done: { m2: true, m1: true }, tags: {}, swap: { m2: { name: "ผ�
   });
 
   tc("English: a dish with + in its own name, with an amount and beside another dish; odd names stay as typed", { lang: "en" }, async p => {
-    const r = await p.evaluate(() => ["ข้าวเหนียว + หมูปิ้ง 3 ไม้ ×2", "ไข่ดาว ×1½ + ข้าวเหนียว + หมูปิ้ง 3 ไม้", "ข้าวเหนียว + หมูปิ้ง 3 ไม้ ×½ + ไข่ดาว ×2", "a + b ×2", "", " + ", "x ×2 ×3", "a\nb"].map(foodName));
-    assert.deepEqual(r, ["Sticky rice + 3 grilled pork skewers ×2", "Fried egg ×1½ + Sticky rice + 3 grilled pork skewers", "Sticky rice + 3 grilled pork skewers ×½ + Fried egg ×2", "a + b ×2", "", " + ", "x ×2 ×3", "a\nb"]);
+    const r = await p.evaluate(() => ["ข้าวเหนียว + หมูปิ้ง 3 ไม้ ×2", "ไข่ดาว ×1½ + ข้าวเหนียว + หมูปิ้ง 3 ไม้", "ข้าวเหนียว + หมูปิ้ง 3 ไม้ ×½ + ไข่ดาว ×2", "a + b ×2", "", " + ", "x ×2 ×3", "a\nb", "constructor"].map(foodName));
+    assert.deepEqual(r, ["Sticky rice + 3 grilled pork skewers ×2", "Fried egg ×1½ + Sticky rice + 3 grilled pork skewers", "Sticky rice + 3 grilled pork skewers ×½ + Fried egg ×2", "a + b ×2", "", " + ", "x ×2 ×3", "a\nb", "constructor"]);
     const left = await p.evaluate(() => FOOD_LIST.flatMap(x => [x[0], x[0] + " ×2", x[0] + " + ไข่ดาว", "ไข่ดาว ×½ + " + x[0] + " ×3"]).filter(n => /[\u0E00-\u0E7F]/.test(foodName(n)))); assert.deepEqual(left, []);
+  });
+
+  tc("a food called like a JavaScript word is a name like any other", {}, async p => {
+    for (const n of ["constructor", "__proto__"]) { await p.click("#nourish [data-en-plan]"); await find(p, n); await p.click('#gen-body [data-size="350"]'); await p.click("#fp-save"); assert.ok((await p.innerText("#nourish .en-hero")).includes("เปลี่ยนแล้ว"));
+      await add(p); await find(p, n); await p.click('#gen-body [data-size="350"]'); await p.click("#fp-save"); await p.locator("#nourish .fp-d").last().click(); assert.equal(await p.inputValue("#fl-n"), n); await p.fill("#fl-k", "99"); await p.click("#fl-save"); }
+    assert.deepEqual((await today(p)).log.map(x => [x.n, x.k]), [["constructor", 99], ["__proto__", 99]]);
   });
 
   tc("the list itself: no name twice, numbers that make sense, same numbers as the example dishes", {}, async p => {
