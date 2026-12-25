@@ -19,7 +19,7 @@
   function doneCard(ls) {
     const sets = ls.flatMap(l => Object.values(l.ex || {}).flat()), vol = Math.round(sets.reduce((a, s) => a + setVol(s), 0)), min = Math.round(ls.reduce((a, l) => a + (+l.dur || 0), 0) / 60);
     const c = document.createElement("div"); c.className = "vk-sum";
-    c.innerHTML = `<p class="vk-sh"><span aria-hidden="true">✓</span> ${L("วันนี้เล่นแล้ว", "Done today")} · <b>${esc([...new Set(ls.map(l => l.pn || progName(l.prog)))].join(", "))}</b></p>
+    c.innerHTML = `<p class="vk-sh"><span aria-hidden="true">✓</span> ${L("วันนี้เล่นแล้ว", "Done today")} · <b>${esc([...new Set(ls.map(l => l.pn || logName(l)))].join(", "))}</b></p>
       <div class="vk-sn"><span><b>${sets.length}</b><small>${nU(sets.length, "เซ็ต").replace(/^\S+\s/, "")}</small></span>${vol ? `<span><b>${vol.toLocaleString()}</b><small>kg</small></span>` : ""}${min ? `<span><b>${min}</b><small>${t("นาที")}</small></span>` : ""}</div>
       <div class="vk-sa"><button type="button" data-sum="log">${L("ดูบันทึก", "View log")} ›</button><button type="button" data-sum="share">${L("แชร์", "Share")} ›</button></div>`;
     c.addEventListener("click", e => { const b = e.target.closest("[data-sum]"); if (!b) return; e.stopPropagation(); if (b.dataset.sum === "share") openShare(ls[ls.length - 1]); else location.hash = "stats"; });
@@ -72,7 +72,7 @@
     });
     apply();
     if (today.length) sec.prepend(doneCard(today));
-    if (wip) { const p = woProgress(); sec.insertAdjacentHTML("afterbegin", `<button type="button" class="vk-pl vk-res" data-resume><span aria-hidden="true">▶</span><b>${L("เล่นต่อ", "Resume")} ${esc(PROGS[wip].name)}</b><small>${p.done}/${nU(p.total, "เซ็ต")}</small></button>`); }   // on top: it is the one thing to do now
+    if (wip) { const p = woProgress(); sec.insertAdjacentHTML("afterbegin", `<button type="button" class="vk-pl vk-res" data-resume><span aria-hidden="true">▶</span><b>${L("เล่นต่อ", "Resume")} ${esc(runName())}</b><small>${p.done}/${nU(p.total, "เซ็ต")}</small></button>`); }   // on top: it is the one thing to do now
     const body = box.querySelector(".hq-body");
     if (body) body.before(sec); else (box.querySelector("#home-cal") || box.firstElementChild).after(sec);
     box.classList.add("hq-c");   // hide the old train / eat cards only once the hero is in (a throw above must never leave Today blank)

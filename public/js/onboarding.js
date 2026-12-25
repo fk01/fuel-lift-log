@@ -2,9 +2,15 @@
 // Also: More › Profile (edit + recalculate targets). Classic script: shares globals with the other files in /js.
 let PROFILE=load("profile",null);
 // --- targets: Mifflin-St Jeor × activity, ± goal; protein g/kg by goal ---
-function calcTargets(p){const w=+p.w||70,h=+p.h||170,a=+p.age||30,bmr=10*w+6.25*h-5*a+(p.sex==="f"?-161:5);
-  const tdee=bmr*({low:1.35,mid:1.55,high:1.75}[p.act]||1.55),k=Math.round(tdee*({cut:.85,bulk:1.1,keep:1}[p.goal]||1)/10)*10;
-  return{k,p:Math.round(w*({cut:2,bulk:1.8,keep:1.6}[p.goal]||1.6))}}
+// limits.js decides what is too low: no "lose fat" target for somebody who should not lose, never under the minimum
+function calcTargets(p){const w=+p.w||70,g=goalOf(p),k=Math.round(tdeeOf(p)*({cut:.85,bulk:1.1,keep:1}[g]||1)/10)*10;
+  return{k:clampKcal(k,p),p:Math.round(w*({cut:2,bulk:1.8,keep:1.6}[g]||1.6))}}
+Object.assign(EN,{"อายุยังไม่ถึง 18":"Under 18","แอปไม่ตั้งเป้าลดน้ำหนักหรือแคลอรี่ให้ อยากปรับน้ำหนัก คุยกับผู้ปกครองและหมอก่อน ระหว่างนี้ใช้ติ๊กมื้อที่กินได้":"The app doesn't set weight-loss or calorie targets for you. Want to change your weight? Talk to a parent and a doctor first. You can still tick the meals you eat.","ไม่ตั้งเป้าลดน้ำหนักให้":"No weight-loss target","น้ำหนักต่ำกว่าเกณฑ์อยู่แล้ว":"Your weight is already under the healthy range.","เป้าเลยเป็นรักษาหุ่น อยากลด คุยกับหมอก่อน":"So the goal is to maintain. Want to lose? Talk to a doctor first.","แก้ข้อมูลตัวเอง ›":"Edit my details ›","อายุกับส่วนสูงสลับช่องกันไหม":"Are age and height swapped?","สลับให้":"Swap them"});
+// what the app does not recommend for this person, and why: "" = nothing to say
+function limitNote(p){if(isTeen(p))return`<b>${t("อายุยังไม่ถึง 18")}</b>${t("แอปไม่ตั้งเป้าลดน้ำหนักหรือแคลอรี่ให้ อยากปรับน้ำหนัก คุยกับผู้ปกครองและหมอก่อน ระหว่างนี้ใช้ติ๊กมื้อที่กินได้")}`;
+  const no=noCut(p);if(!no)return"";const n=v=>v.toLocaleString(),use=n(to10(tdeeOf(p))),min=n(kcalMin(p));
+  return`<b>${t("ไม่ตั้งเป้าลดน้ำหนักให้")}</b>${no==="bmi"?t("น้ำหนักต่ำกว่าเกณฑ์อยู่แล้ว"):lang==="th"?`ร่างกายใช้ราว ${use} kcal ต่อวัน กินน้อยกว่า ${min} เสี่ยงขาดสารอาหาร`:`Your body uses about ${use} kcal a day. Under ${min} you risk missing nutrients.`} ${t("เป้าเลยเป็นรักษาหุ่น อยากลด คุยกับหมอก่อน")}`}
+const swapNote=p=>`<b>${t("อายุกับส่วนสูงสลับช่องกันไหม")}</b>${lang==="th"?`ตอนนี้คืออายุ ${+p.age} ปี สูง ${+p.h} cm`:`Right now: age ${+p.age}, height ${+p.h} cm`}<br><button type="button" class="go" data-swapit>${t("สลับให้")}</button>`;
 const MEAL_SETS={3:[["08:00","เช้า",.3],["12:30","กลางวัน",.4],["19:00","เย็น",.3]],4:[["08:00","เช้า",.25],["12:30","กลางวัน",.3],["16:00","ว่างบ่าย",.15],["19:30","เย็น",.3]],
   5:[["08:00","เช้า",.22],["10:30","ว่างเช้า",.1],["12:30","กลางวัน",.28],["16:00","ว่างบ่าย",.12],["19:30","เย็น",.28]],6:[["08:00","เช้า",.2],["10:30","ว่างเช้า",.1],["12:30","กลางวัน",.25],["16:00","ว่างบ่าย",.12],["19:30","เย็น",.23],["21:30","ก่อนนอน",.1]]};
 function buildMeals(n,k,p){const ms=(MEAL_SETS[n]||MEAL_SETS[4]).map(([time,name,r],i)=>({id:"m"+(i+1),time,name,k:Math.round(k*r/10)*10,p:Math.round(p*r),items:[]}));
@@ -52,19 +58,22 @@ function openOnboarding(){const pr=PROFILE||{name:(ME&&ME.name)||"",sex:"m",age:
   const rot=()=>o.plan==="blank"||!TEMPLATES[o.days]?[]:TEMPLATES[o.days].days.map(d=>d[1]);
   // minutes from the plan itself (same estimate as Today), not a fixed number: "~45–50"
   const mins=()=>{const m=Object.values(buildPlan(o).progs).filter(p=>(p.ex||[]).length).map(p=>estMin(p)),a=Math.min(...m),b=Math.max(...m);return m.length?a===b?`~${a}`:`~${a}–${b}`:""};
+  const mealRows=()=>buildMeals(o.meals,tg.k,tg.p).map(x=>`<div><span>${x.time}</span><b>${t(x.name)}</b>${isTeen(pr)?"":`<small>${x.k} kcal · P${x.p}</small>`}</div>`).join("");
   const draw=()=>{const s=o.step;let body="";
     if(s<3){const bar=[0,1,2,3].map(i=>`<i class="${i<=s?"on":""}"></i>`).join("");body=`<div class="onb-bar">${bar}</div><small class="onb-n">${s+1} / 4</small>`}
     if(s===0)body+=`<h1>${L("เกี่ยวกับคุณ","About you")}</h1>${why(L("ใช้คำนวณ kcal และโปรตีนต่อวันให้ — แก้ทีหลังได้ใน More › Profile","We use this to work out your daily kcal and protein — change it later in More › Profile"))}
       <input class="le-in" data-p="name" placeholder="${t("ชื่อ")}" value="${esc(pr.name||"")}">
       ${opts("sex",[["m","ชาย"],["f","หญิง"]],pr.sex)}
       <div class="onb-3"><label>${t("อายุ")}<input class="le-in" inputmode="numeric" data-p="age" value="${esc(String(pr.age||""))}" placeholder="${L("เช่น 30","e.g. 30")}"></label><label>${t("ส่วนสูง")} cm<input class="le-in" inputmode="numeric" data-p="h" value="${esc(String(pr.h||""))}" placeholder="${L("เช่น 165","e.g. 165")}"></label><label>${t("น้ำหนัก")} kg<input class="le-in" inputmode="decimal" data-p="w" value="${esc(String(pr.w||""))}" placeholder="${L("เช่น 60","e.g. 60")}"></label></div>
+      <div class="ez-warn" id="onb-swap" role="alert" hidden></div>
       <p class="onb-need" id="onb-need"${bodyOk()?" hidden":""}>${L("ใส่อายุ ส่วนสูง น้ำหนัก เพื่อให้ kcal ถูกกับตัวคุณ","Fill in age, height and weight so the kcal fit you")}</p>
       <div class="onb-lab">${t("เป้าหมาย")}</div>${opts("goal",[["cut","ลดไขมัน"],["bulk","เพิ่มกล้าม"],["keep","รักษาหุ่น"]],pr.goal)}
       <div class="onb-lab">${t("กิจกรรมต่อวัน")}</div>${opts("act",[["low","นั่งทำงาน"],["mid","ปานกลาง"],["high","ออกหนัก"]],pr.act)}`;
-    if(s===1){const ms=buildMeals(o.meals,tg.k,tg.p);body+=`<h1>${L("การกิน","Food")}</h1>${why(L("แอปจะบอกทุกวันว่ามื้อต่อไปคืออะไร คุณแค่ติ๊กตอนกินแล้ว","Every day the app shows your next meal — you just tick it when you've eaten"))}
-      <div class="onb-3" style="grid-template-columns:1fr 1fr"><label>kcal / ${t("วัน")}<input class="le-in" inputmode="numeric" data-t="k" value="${tg.k}"></label><label>${t("โปรตีน")} g<input class="le-in" inputmode="numeric" data-t="p" value="${tg.p}"></label></div>
+    if(s===1){const nt=limitNote(pr);body+=`<h1>${L("การกิน","Food")}</h1>${why(L("แอปจะบอกทุกวันว่ามื้อต่อไปคืออะไร คุณแค่ติ๊กตอนกินแล้ว","Every day the app shows your next meal — you just tick it when you've eaten"))}
+      ${nt?`<div class="ez-warn">${nt}<br><button type="button" class="lk" data-fixme>${t("แก้ข้อมูลตัวเอง ›")}</button></div>`:""}
+      ${isTeen(pr)?"":`<div class="onb-3" style="grid-template-columns:1fr 1fr"><label>kcal / ${t("วัน")}<input class="le-in" inputmode="numeric" data-t="k" value="${tg.k}"></label><label>${t("โปรตีน")} g<input class="le-in" inputmode="numeric" data-t="p" value="${tg.p}"></label></div>${feat("safe")?`<p class="ez-min" id="onb-min">${kMinTxt(0,pr)}</p>`:""}`}
       <div class="onb-lab">${t("กินกี่มื้อ")}</div>${opts("meals",[[3,"3"],[4,"4"],[5,"5"],[6,"6"]],o.meals)}
-      <div class="onb-list">${ms.map(x=>`<div><span>${x.time}</span><b>${t(x.name)}</b><small>${x.k} kcal · P${x.p}</small></div>`).join("")}</div>`}
+      <div class="onb-list">${mealRows()}</div>`}
     if(s===2){const r=rot();body+=`<h1>${L("เล่นยังไง","How do you train?")}</h1>${why(L("เราจัดคิวโปรแกรมให้ — เล่นตามลำดับ หยุดไปก็ต่อจากเดิม เปลี่ยนได้ตลอด","We build your rotation from this — you train it in order, a break never makes you repeat one, change it anytime"))}
       <div class="onb-lab">${L("ที่ไหน (เลือกได้หลายที่)","Where (pick any)")}</div>${opts("places",Object.entries(ONB_PLACES).map(([k,P])=>[k,P.name]),o.places,true)}
       <div class="onb-lab">${L("กี่วันต่อสัปดาห์","Days per week")}</div>${opts("days",[[3,"3"],[4,"4"],[6,"6"]],o.days)}
@@ -74,24 +83,30 @@ function openOnboarding(){const pr=PROFILE||{name:(ME&&ME.name)||"",sex:"m",age:
     if(s===3){const r=rot();body=`<div class="onb-ready"><small class="onb-n">4 / 4</small><small class="onb-ch">CHAPTER 1</small><h1>${L("แผนของคุณ<br>พร้อมแล้ว","YOUR PLAN<br>IS READY")}</h1>
       ${r.length?`<div class="onb-lab">${L("เล่น","Train")} · ${o.days} ${L("วัน/สัปดาห์","days / week")}</div><div class="onb-q">${r.map((n,i)=>`<span class="${i===0?"nx":""}"><b>${esc(n)}</b><small>${i===0?L("แรก","first"):i===1?L("ถัดไป","next"):"&nbsp;"}</small></span>`).join("")}</div>`:""}
       <div class="onb-lab">${L("กิน","Eat")} · ${L("ทุกวัน","every day")}</div>
-      <div class="onb-nums"><span><b>${tg.k.toLocaleString()}</b><small>kcal</small></span><span><b>${tg.p} g</b><small>${t("โปรตีน")}</small></span><span><b>${o.meals}</b><small>${L("มื้อ","meals")}</small></span></div>
+      <div class="onb-nums">${isTeen(pr)?"":`<span><b>${tg.k.toLocaleString()}</b><small>kcal</small></span><span><b>${tg.p} g</b><small>${t("โปรตีน")}</small></span>`}<span><b>${o.meals}</b><small>${L("มื้อ","meals")}</small></span></div>
       ${why(L("เล่น → จบเซ็ตแล้วแตะเลขเซ็ต · กิน → ติ๊กทีละมื้อ แค่นั้นพอ","Train → tap the set number when a set is done · Eat → tick each meal. That's all you need to do."))}</div>`}
     const nav=s<3?`<div class="onb-nav2"><button type="button" class="onb-back" data-onb="${s?"back":"skip"}">${t(s?"‹ ย้อน":"ข้าม")}</button><button type="button" class="onb-next" data-onb="next">${t("ถัดไป ›")}</button></div>`
       :`<div class="onb-nav3">${rot().length?`<button type="button" class="onb-next" data-onb="go">▶ ${L("เริ่ม workout แรก","Start my first workout")}</button>`:""}<button type="button" class="onb-back" data-onb="look">${L("ดูรอบ ๆ ก่อน","Look around first")} ›</button></div>`;
     m.querySelector(".onb-in").innerHTML=body+nav;m.querySelector(".onb-in").classList.toggle("onb-cover",s===3);
     const keepInputs=()=>{m.querySelectorAll("[data-p]").forEach(x=>{const f=x.dataset.p;pr[f]=f==="name"?x.value.trim():+x.value>0?+x.value:""});m.querySelectorAll("[data-t]").forEach(x=>{tg[x.dataset.t]=+x.value||tg[x.dataset.t]})};
-    m.querySelectorAll("[data-f]").forEach(x=>x.addEventListener("click",()=>{keepInputs();const f=x.dataset.f,v=x.dataset.v;
+    // a kcal goal typed under the minimum goes up to it when the box is left (never while typing), said in the line below
+    const floorK=()=>{const x=m.querySelector('[data-t="k"]');if(!x)return;const v=clampKcal(tg.k,pr);if(v===tg.k)return;tg.k=v;x.value=v;const n=m.querySelector("#onb-min");if(n)n.innerHTML=kMinTxt(1,pr)};
+    const listNow=()=>{const l=m.querySelector(".onb-list");if(l&&s===1)l.innerHTML=mealRows()};
+    m.querySelectorAll("[data-f]").forEach(x=>x.addEventListener("click",()=>{keepInputs();floorK();const f=x.dataset.f,v=x.dataset.v;
       if(f==="places")o.places=o.places.includes(v)?o.places.filter(q=>q!==v):[...o.places,v];else if(f in pr)pr[f]=v;else o[f]=+v;if(s===0)tg=calcTargets(pr);draw()}));
     m.querySelector("[data-plan]")?.addEventListener("click",e=>{o.plan=e.currentTarget.dataset.plan;draw()});
-    const nx=m.querySelector('[data-onb="next"]'),gate=()=>{if(s!==0||!nx)return;const ok=bodyOk();nx.disabled=!ok;nx.setAttribute("aria-disabled",String(!ok));const n=m.querySelector("#onb-need");if(n)n.hidden=ok};
-    nx?.addEventListener("click",()=>{keepInputs();if(s===0){if(!bodyOk()){gate();return}delete pr.est;tg=calcTargets(pr)}o.step++;draw();m.scrollTop=0});
-    m.querySelector('[data-onb="back"]')?.addEventListener("click",()=>{keepInputs();o.step--;if(o.step===0&&pr.est){guess.forEach(f=>{pr[f]=""});delete pr.est}draw()});   // the skipped numbers were guesses: empty again, not shown as typed
-    m.querySelector('[data-onb="skip"]')?.addEventListener("click",()=>{keepInputs();if(!bodyOk()){guess=["age","h","w"].filter(f=>!pr[f]);pr.age=pr.age||30;pr.h=pr.h||170;pr.w=pr.w||70;pr.est=1}tg=calcTargets(pr);o.step++;draw()});   // skipped: typical values, marked as an estimate (More › Profile fixes it)
+    const nx=m.querySelector('[data-onb="next"]'),gate=()=>{if(s!==0||!nx)return;const sw=swappedBody(pr),ok=bodyOk()&&!sw,box=m.querySelector("#onb-swap");
+      if(box){const tx=sw?swapNote(pr):"";if(box.dataset.k!==(sw?`${pr.age}/${pr.h}`:"")){box.dataset.k=sw?`${pr.age}/${pr.h}`:"";box.innerHTML=tx;box.hidden=!sw;box.querySelector("[data-swapit]")?.addEventListener("click",()=>{const a=pr.age;pr.age=pr.h;pr.h=a;tg=calcTargets(pr);draw()})}}
+      nx.disabled=!ok;nx.setAttribute("aria-disabled",String(!ok));const n=m.querySelector("#onb-need");if(n)n.hidden=bodyOk()};
+    nx?.addEventListener("click",()=>{keepInputs();floorK();if(s===0){if(!bodyOk()||swappedBody(pr)){gate();return}delete pr.est;tg=calcTargets(pr)}o.step++;draw();m.scrollTop=0});
+    const back=()=>{keepInputs();o.step--;if(o.step===0&&pr.est){guess.forEach(f=>{pr[f]=""});delete pr.est}draw()};m.querySelector('[data-onb="back"]')?.addEventListener("click",back);m.querySelector("[data-fixme]")?.addEventListener("click",back);   // the skipped numbers were guesses: empty again, not shown as typed
+    m.querySelector('[data-onb="skip"]')?.addEventListener("click",()=>{keepInputs();if(swappedBody(pr)){pr.age="";pr.h=""}if(!bodyOk()){guess=["age","h","w"].filter(f=>!pr[f]);pr.age=pr.age||30;pr.h=pr.h||170;pr.w=pr.w||70;pr.est=1}tg=calcTargets(pr);o.step++;draw()});   // skipped: typical values, marked as an estimate (More › Profile fixes it)
     m.querySelector('[data-onb="go"]')?.addEventListener("click",()=>finishOnboarding(pr,tg,o,true));
     m.querySelector('[data-onb="look"]')?.addEventListener("click",()=>finishOnboarding(pr,tg,o,false));
-    m.querySelectorAll("input").forEach(x=>{x.addEventListener("change",()=>{keepInputs();if(s===0)tg=calcTargets(pr)});x.addEventListener("input",()=>{keepInputs();gate()})});gate()};
+    m.querySelectorAll("input").forEach(x=>{x.addEventListener("change",()=>{keepInputs();if(s===0)tg=calcTargets(pr);if(x.dataset.t){floorK();listNow()}});x.addEventListener("input",()=>{keepInputs();gate()})});gate()};
   draw()}
 function finishOnboarding(pr,tg,o,go){PROFILE={...pr,at:Date.now()};save("profile",PROFILE);
+  tg={...tg,k:clampKcal(tg.k,pr)};
   MP={meals:buildMeals(o.meals,tg.k,tg.p),run:EXTRAS_DEF.run,bad:EXTRAS_DEF.bad,k:tg.k,p:tg.p};mpApply();save("mealplan",MP);
   if(signupKg()&&!BODY.some(x=>x.kg>0))setBodyKg(signupKg());   // the weight typed here is the first weigh-in
   const b=buildPlan(o);LOCS=b.locs;saveLocs();PROGS=b.progs;b.lib.forEach(x=>{if(!EXLIB.some(q=>q.id===x.id))EXLIB.push(x)});save("exlib",EXLIB);saveProgs();
@@ -99,23 +114,32 @@ function finishOnboarding(pr,tg,o,go){PROFILE={...pr,at:Date.now()};save("profil
   // the day plan was worked out before these programs existed: start it over so today gets the first one in line
   try{dayPlan={date:TODAY,add:[],del:[]};save("dayplan",dayPlan);if(typeof applyRotation==="function")applyRotation()}catch(e){}
   location.hash=go?"gym":"home";renderAll();try{renderHome()}catch(e){}setTimeout(()=>{undoLast=null;const u=document.getElementById("undo-bar");if(u)u.hidden=true},50);
+  if(go&&easyPlan()){easyStart();return}   // somebody who never lifted starts with the easy one (easy-start.js)
   if(go){const k=(()=>{try{return planList().find(q=>PROGS[q]&&!isCardio(PROGS[q]))}catch(e){return null}})();if(k)setTimeout(()=>{try{startPlanItem(k,true)}catch(e){console.error(e)}},120)}}
 // --- More › Profile ---
 function openProfile(){const pr={...(PROFILE||{sex:"m",age:30,h:170,w:70,goal:"keep",act:"mid",est:1})};try{const bw=BODY.filter(x=>x.kg>0).sort((a,b)=>a.d.localeCompare(b.d)).pop();if(bw){pr.w=bw.kg;delete pr.est}}catch(e){}const w0=pr.est?0:+pr.w;   // est: the weight is a guess, so the field stays empty until one is typed
-  pr.bio=pr.bio||(ME&&ME.bio)||"";const goalTxt=()=>{const tg=calcTargets(pr);return `${tg.k.toLocaleString()} kcal · ${t("โปรตีน")} ${tg.p} g`};
+  pr.bio=pr.bio||(ME&&ME.bio)||"";const goalTxt=(q=pr)=>{if(isTeen(q))return "–";const tg=calcTargets(q);return `${tg.k.toLocaleString()} kcal · ${t("โปรตีน")} ${tg.p} g`};
   const draw=b=>{const ch=(f,opts)=>`<div class="chips">${opts.map(([v,l])=>`<button class="chip${pr[f]===v?" on":""}" data-pf="${f}" data-v="${v}">${t(l)}</button>`).join("")}</div>`;
     b.querySelector(".pf").innerHTML=`<input class="le-in" data-p="name" placeholder="${t("ชื่อ")}" value="${esc(pr.name||"")}"><input class="le-in" data-p="bio" maxlength="160" placeholder="${t("แนะนำตัวสั้นๆ")}" value="${esc(pr.bio||"")}">${ch("sex",[["m","ชาย"],["f","หญิง"]])}
       <div class="onb-3"><label>${t("อายุ")}<input class="le-in" inputmode="numeric" data-p="age" value="${pr.age}"></label><label>${t("ส่วนสูง")} cm<input class="le-in" inputmode="numeric" data-p="h" value="${pr.h}"></label><label>${t("น้ำหนัก")} kg<input class="le-in" inputmode="decimal" data-p="w" value="${pr.est?"":pr.w}" placeholder="${t("ใส่ค่า")}"></label></div>
       <div class="pa-step">${t("เป้าหมาย")}</div>${ch("goal",[["cut","ลดไขมัน"],["bulk","เพิ่มกล้าม"],["keep","รักษาหุ่น"]])}<div class="pa-step">${t("กิจกรรมต่อวัน")}</div>${ch("act",[["low","นั่งทำงาน"],["mid","ปานกลาง"],["high","ออกหนัก"]])}
-      <div class="card"><small class="note">${t("เป้าที่แนะนำ")}: <b data-pfgoal>${goalTxt()}</b> (${t("ตอนนี้")} ${K_GOAL.toLocaleString()} · ${P_TARGET} g)</small><label class="mp-vit" style="display:flex;gap:8px;margin-top:8px"><input type="checkbox" id="pf-apply"> ${t("ใช้เป้านี้กับแผนกิน (ปรับสัดส่วนทุกมื้อ)")}</label></div>
+      <div class="ez-warn" data-pfnote role="status" hidden></div>
+      <div class="card" data-pftg><small class="note">${t("เป้าที่แนะนำ")}: <b data-pfgoal>${goalTxt()}</b> ${isTeen(pr)?"":`(${t("ตอนนี้")} ${K_GOAL.toLocaleString()} · ${P_TARGET} g)`}</small><label class="mp-vit" style="display:flex;gap:8px;margin-top:8px"><input type="checkbox" id="pf-apply"> ${t("ใช้เป้านี้กับแผนกิน (ปรับสัดส่วนทุกมื้อ)")}</label></div>
       <div class="actions sheet-act"><button class="btn" data-gen-close>${t("ยกเลิก")}</button><button class="btn primary" data-pfs style="flex:1">✓ ${t("บันทึก")}</button></div>`;
+    // what the app does not recommend for this person; the target card goes away under 18
+    let was="";const notes=(q=pr)=>{const n=b.querySelector("[data-pfnote]"),sw=swappedBody(q),h=sw?swapNote(q):limitNote(q);b.querySelector("[data-pftg]").hidden=isTeen(q);if(h===was)return;was=h;n.innerHTML=h;n.hidden=!h;   // same words = same button: a tap on it is not lost
+      n.querySelector("[data-swapit]")?.addEventListener("click",()=>{keep();const a=pr.age;pr.age=pr.h;pr.h=a;draw(b)})};
     const keep=()=>b.querySelectorAll("[data-p]").forEach(x=>{const f=x.dataset.p;if(f==="w"&&+x.value>0)delete pr.est;pr[f]=f==="name"||f==="bio"?x.value.trim():+x.value||pr[f]});
     b.querySelectorAll("[data-pf]").forEach(x=>x.addEventListener("click",()=>{keep();pr[x.dataset.pf]=x.dataset.v;draw(b)}));
+    // the advice follows while typing: old numbers go away at once, and nothing is left to move under the finger that taps Save. A look only: keep() is what stores a value
+    const least={age:10,h:100,w:20},peek=()=>{const q={...pr};b.querySelectorAll("[data-p]").forEach(x=>{const f=x.dataset.p;if(+x.value>=least[f]||f==="h"&&q.age>100&&+x.value>=10)q[f]=+x.value});return q};
+    if(feat("safe"))b.querySelectorAll('[data-p="age"],[data-p="h"],[data-p="w"]').forEach(x=>x.addEventListener("input",()=>{const q=peek();b.querySelector("[data-pfgoal]").textContent=goalTxt(q);notes(q)}));
     // "change" fires while the next tap is still down: redrawing here would remove the button under the finger and lose that tap
-    b.querySelectorAll("[data-p]").forEach(x=>x.addEventListener("change",()=>{keep();const f=x.dataset.p;x.value=f==="w"&&pr.est?"":pr[f]||"";b.querySelector("[data-pfgoal]").textContent=goalTxt()}));
-    b.querySelector("[data-pfs]").addEventListener("click",()=>{keep();PROFILE={...pr,at:Date.now()};save("profile",PROFILE);if(!pr.est&&+pr.w!==w0)setBodyKg(pr.w);   // a new weight here is a weigh-in too, else the older one comes back
+    b.querySelectorAll("[data-p]").forEach(x=>x.addEventListener("change",()=>{keep();const f=x.dataset.p;x.value=f==="w"&&pr.est?"":pr[f]||"";b.querySelector("[data-pfgoal]").textContent=goalTxt();notes()}));
+    notes();
+    b.querySelector("[data-pfs]").addEventListener("click",()=>{keep();if(swappedBody(pr)){notes();b.querySelector("[data-pfnote]").scrollIntoView({block:"center"});return}PROFILE={...pr,at:Date.now()};save("profile",PROFILE);if(!pr.est&&+pr.w!==w0)setBodyKg(pr.w);   // a new weight here is a weigh-in too, else the older one comes back
       if(pr.name)fetch("/api/me/profile",{method:"PUT",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({name:pr.name,bio:pr.bio||""})}).then(r=>{if(r.ok&&ME){ME.name=pr.name;ME.bio=pr.bio;renderAcct()}}).catch(()=>{});
-      if(b.querySelector("#pf-apply").checked){const tg2=calcTargets(pr),sk=K_GOAL||1,sp=P_TARGET||1;MP=MP||{meals:MEALS.map(x=>({...x})),run:EXTRAS.run,bad:EXTRAS.bad};
+      if(b.querySelector("#pf-apply").checked&&!isTeen(pr)){const tg2=calcTargets(pr),sk=K_GOAL||1,sp=P_TARGET||1;MP=MP||{meals:MEALS.map(x=>({...x})),run:EXTRAS.run,bad:EXTRAS.bad};
         MP.meals=(MP.meals||MEALS).map(x=>({...x,k:Math.round((+x.k||0)*tg2.k/sk),p:Math.round((+x.p||0)*tg2.p/sp)}));MP.k=tg2.k;MP.p=tg2.p;mpApply();save("mealplan",MP)}
       closeGen();renderAll();toast("✓ "+t("บันทึกแล้ว"))})};
   openGen(t("โปรไฟล์"),`<div class="pf stack" style="gap:10px"></div>`,draw)}

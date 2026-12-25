@@ -3,6 +3,7 @@
 // Returns a Response when the route matches, otherwise null.
 
 import { deleteState, isGone } from "../account.js";
+import { features } from "../features.js";
 import { authed, endSession, hashPw, legacyPinOk, newSession, sessionCookie, verifyGoogle } from "../auth.js";
 import { conf } from "../db.js";
 import { limited } from "../ratelimit.js";
@@ -27,7 +28,7 @@ export async function sessionRoutes(req, env, url) {
     if (uid) { const u = await env.DB.prepare("SELECT id, email, name, gsub, pw, bio, priv FROM users WHERE id = ?1").bind(uid).first(); if (u) me = { id: u.id, email: u.email, name: u.name, google: !!u.gsub, password: !!u.pw, bio: u.bio || "", privacy: JSON.parse(u.priv || "{}"), owner: c.LEGACY_OWNER === u.id, admin: c.LEGACY_OWNER === u.id, del: await deleteState(env, u.id) }; }
     // a phone that still holds the data of a deleted account asks with its id (src/account.js)
     const was = url.searchParams.get("was"), gone = !!was && was !== uid && (await isGone(env, was.slice(0, 60)));
-    return json({ me, googleClientId: c.GOOGLE_CLIENT_ID || "", ...(test ? { testSite: true } : {}), ...(gone ? { gone: true } : {}), ...lg });
+    return json({ me, googleClientId: c.GOOGLE_CLIENT_ID || "", ...(test ? { testSite: true } : {}), features: features(env), ...(gone ? { gone: true } : {}), ...lg });
   }
   if (test && p === "/api/auth/signup" && m === "POST") {
     if (limited(req, "login", "LOGIN")) return json({ error: "too many attempts" }, 429);
