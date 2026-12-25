@@ -1,7 +1,7 @@
 // account.js — sign in (Google, email + password, Face ID), first-run claim of the old single-user data, account menu, sign out.
 // Classic script: shares globals with the other files in /js (load order is set in index.html; must load before app.js).
 // Local data belongs to one account: localStorage "uid" remembers whose it is; another account on this device starts clean.
-const ACCT_KEEP=["lang","recpal","libView","sttab","hasPasskey","testSite"];
+const ACCT_KEEP=["lang","recpal","libView","sttab","hasPasskey","testSite","feats"];
 let ME=null,acctMode="login";
 async function acctStatus(){const r=await API.call("/api/auth/status");if(r.status!==200||!r.j)throw new Error(r.status);return r.j}
 function wipeLocal(uid){leaving=true;const keep={};ACCT_KEEP.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)keep[k]=v}catch(e){}});
@@ -13,7 +13,7 @@ function testStrip(on){try{if(on===undefined)on=localStorage.getItem("testSite")
   if(on&&!stripOn){stripOn=true;const s=document.createElement("script");s.src="/js/test-strip.js?v=1";document.head.appendChild(s)}}
 // startup gate: nothing is synced until we know who is signed in and the local data is theirs
 async function acctBoot(){let st;try{st=await acctStatus()}catch(e){testStrip();return cloudLoad()}   // offline → keep working locally; sync.js asks again later
-  testStrip(!!st.testSite);
+  testStrip(!!st.testSite);featSet(st.features);   // which new features are open (limits.js)
   ME=st.me;window.GOOGLE_CLIENT_ID=st.googleClientId;
   if(!ME){showLogin();return}
   const lu=localUid();

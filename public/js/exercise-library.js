@@ -30,7 +30,7 @@ function loadCat(){if(CAT||catLoading)return;catLoading=true;
 let CAT_BYN=null;const catByName=n=>{if(!CAT)return null;if(!CAT_BYN||CAT_BYN.src!==CAT){CAT_BYN=new Map();CAT_BYN.src=CAT;CAT.forEach(c=>{if(c.gif&&!CAT_BYN.has(lc(c.n)))CAT_BYN.set(lc(c.n),c)})}return CAT_BYN.get(lc(n))||null};
 const gifOf=x=>x.gif||(x.nogif?"":((catOf(x)||{}).gif)||((catByName(x.n)||{}).gif))||"";   // own exercise named like a catalog one borrows its demo
 // demos: lazy GIF thumbnails in the library gallery only; everywhere else a ▶ How-to button opens them in a sheet
-const hasHow=x=>!!(gifOf(x)||safeUrl(x.link));
+const hasHow=x=>!!(gifOf(x)||safeUrl(x.link)||draft.easy&&howSteps(x,catOf(x)));   // easy first workouts: steps alone are enough
 function howBtn(x,label){return hasHow(x)?`<span class="how-btn${label?" lbl":""}" role="button" tabindex="0" data-how="${esc(x.id)}" data-hown="${esc(x.n||"")}" aria-label="${t("วิธีเล่น")} ${esc(x.n||"")}"><svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M7 4l13 8-13 8z"/></svg>${label?` ${t("วิธีเล่น")}`:""}</span>`:""}
 Object.assign(EN,{"ยังไม่มีวิธีเล่นของท่านี้":"No steps for this exercise yet"});
 function howTo(x){return howBtn(x,true)}

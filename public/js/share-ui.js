@@ -92,7 +92,7 @@
     const dash = y => { x.fillStyle = DIM; x.font = `400 28px ${rm}`; x.textAlign = "left"; x.fillText("- ".repeat(Math.floor((TW + x.measureText(" ").width) / x.measureText("- ").width)).trimEnd(), PX + IN, y); };
     const date = new Date(l.date + "T12:00:00").toLocaleDateString(LOC(), { day: "numeric", month: "short", year: "numeric" });
     let y = PY + 90; x.textAlign = "center"; x.fillStyle = INK; x.font = `700 italic 52px ${sans}`; x.fillText("WEIGHTGRAM", W / 2, y);
-    y += 56; x.font = `500 28px ${rm}`; x.fillStyle = DIM; x.fillText(String(progName(l.prog) || l.prog || "").toUpperCase(), W / 2, y, TW);
+    y += 56; x.font = `500 28px ${rm}`; x.fillStyle = DIM; x.fillText(String(logName(l) || l.prog || "").toUpperCase(), W / 2, y, TW);
     y += 42; x.fillText(date.toUpperCase() + (dur ? "  ·  " + dur : ""), W / 2, y, TW);
     y += 48; dash(y); y += 10;
     for (const it of list.slice(0, n)) {

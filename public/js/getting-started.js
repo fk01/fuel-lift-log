@@ -31,7 +31,7 @@
         go: () => { const l = logs[logs.length - 1]; if (l) { try { openShare(l); } catch (e) {} } else toast(L("เล่น workout แรกก่อน แล้วแชร์ได้เลย", "Finish a workout first, then share it")); } },
     ];
   };
-  const showList = () => ls.get("gs-hide") !== "1" && logs.length < 3;
+  const showList = () => ls.get("gs-hide") !== "1" && logs.length < 3 && !(typeof easyPlan === "function" && (easyPlan() || draft.easy));   // the easy first workout has the one card there is, also while it runs (easy-start.js)
   function checklist() {
     const box = document.getElementById("v-home"); if (!box) return;
     box.querySelector(".gs-card")?.remove();
@@ -82,6 +82,7 @@
     step();
     document.body.appendChild(ov);
   }
+  window.gsTips = tips;
   if (typeof startPlanItem === "function") {
     const o = startPlanItem; window.startPlanItem = function () { const r = o.apply(this, arguments); setTimeout(() => { try { tips(); } catch (e) { console.error(e); } }, 700); return r; };
   }

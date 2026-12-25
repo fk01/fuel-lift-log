@@ -1,0 +1,31 @@
+/* easy-start.css — mock tab 96: the easy first workouts, rest advice, limits on kcal (js: easy-start.js, limits.js, onboarding.js, food.js). Spacing 4/8/16/24. */
+.ez{margin:0;padding:var(--sp-16);border-radius:8px;background:rgb(24 26 29 / .92);box-shadow:0 8px 24px rgb(var(--c-black-rgb) / .5);color:var(--c-fg);font:400 14px/20px var(--f-body);text-align:left}
+.ez small{display:block;font-size:14px;line-height:20px;color:var(--c-muted)}
+.ez h2{margin:0 0 4px;font:700 28px/36px var(--f-body);letter-spacing:0;color:var(--c-white)}
+.ez.ez-over{margin:0 0 8px}.ez.ez-over h2{font-size:21px;line-height:28px}
+.ez ul{list-style:none;margin:var(--sp-16) 0;padding:0}
+.ez li{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;border-top:1px solid rgb(255 255 255 / .1);font-size:17px;line-height:24px;color:var(--c-white)}
+.ez li span{color:var(--c-muted);font-size:14px;line-height:20px;text-align:right}.ez li span b{color:var(--c-white)}
+.ez-act{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.ez .go,.ez-warn .go{min-height:44px;padding:8px 24px;border:0;border-radius:500px;background:var(--c-accent);color:var(--c-black);font:700 17px/24px var(--f-body);white-space:nowrap;cursor:pointer}
+.ez .lk,.ez-warn .lk{min-height:44px;padding:0;border:0;background:none;color:var(--c-fg);font:400 14px/20px var(--f-body);text-align:left;cursor:pointer}
+/* a limit, said before the numbers it changes */
+.ez-warn{margin:0 0 var(--sp-24);padding:var(--sp-16);border-radius:8px;background:#181a1d;color:var(--c-fg);font:400 14px/20px var(--f-body);text-align:left}
+.ez-warn b{display:block;margin:0 0 4px;color:var(--c-white);font-size:17px;line-height:24px;font-weight:700}
+.ez-warn .go{margin-top:12px}
+#onb-swap.ez-warn,.pf .ez-warn{margin:0}#onb-swap.ez-warn{margin-top:var(--sp-16)}
+.ez-min{margin:8px 0 0!important;font:400 14px/20px var(--f-body);color:var(--c-muted)}.ez-min b{color:var(--c-orange);font-weight:700}
+/* the set sheet of an easy workout */
+.ez-why{margin:var(--sp-16) 0 0;font:400 14px/20px var(--f-body);color:var(--c-muted);text-align:left}.ez-why b{color:var(--c-white);font-weight:700}
+.ez-feel{margin:var(--sp-16) 0 0}.ez-feel p{margin:0 0 8px;font:400 14px/20px var(--f-body);color:var(--c-muted);text-align:left}
+.ez-feel>div{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ez-feel button{min-height:48px;padding:8px 4px;border:0;border-radius:8px;background:var(--c-card);color:var(--c-fg);font:700 17px/24px var(--f-body);cursor:pointer}
+.ez-feel button[aria-pressed=true]{background:var(--c-accent);color:var(--c-black)}
+.ez button:focus-visible,.ez-warn button:focus-visible,.ez-feel button:focus-visible{outline:2px solid var(--c-white);outline-offset:2px}
+/* the card says when more weight is due */
+html body #exs .mk-t .r5-wait{display:inline-flex;align-items:center;min-height:32px;margin-right:8px;font-size:14px;line-height:20px;color:var(--c-fg)}
+/* over the day's range */
+.fh-tg i.over{background:var(--c-orange)!important}
+.hp-r.over{--hp:var(--c-orange)!important}.hp-r.over b{color:var(--c-orange)}
+/* under 18: boxes that hold only kcal or protein numbers */
+body.no-kcal :is(#v-food .totals,#food-ring,#macro-bars,.ec-goal,.mp-goal,.mp-copy){display:none!important}
