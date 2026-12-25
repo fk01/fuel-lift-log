@@ -48,10 +48,14 @@ const isOurs=(id,n,v)=>!!n&&!!sent[id]&&sent[id].includes(n+":"+mark(SM.key(id,v
 function clearSent(id){if(sent[id]){delete sent[id];keepSent()}}
 function dropBase(id){delete base[id];lsDel("sb:"+id)}
 const keepGone=()=>lsPut("sbdel",JSON.stringify(gone));
+// workouts still open on this phone, with sets, that would be saved as `id`
+const openOf=id=>[draft,...Object.values(dayStash).map(s=>s&&s.draft)].filter(d=>d&&!d.fromHist&&SM.work(d)&&logId({date:d.day,prog:d.prog})===id);
 // the person deleted this workout. Only this makes a delete: a workout that is merely missing here is never read as one
 function logGone(l){const id=typeof l==="string"?l:logId(l);gone[id]=1;keepGone();
   // the other phone may still show it as running: noted as thrown away, like a cancelled one
-  if(l.t0&&l.date>=dkey(new Date(Date.now()-864e5*2))){const d=openDraft();Object.assign(d,offOf(d,{off:[SM.offKey({prog:l.prog,day:l.date,t0:l.t0})]}));if(d===draft)save("gymdraft",draft);else{stashKeep();markDirty("gymdraft")}}
+  // (never while that same workout is open on this phone too: only its saved copy was deleted)
+  const k=l.t0&&SM.offKey({prog:l.prog,day:l.date,t0:l.t0});
+  if(k&&l.date>=dkey(new Date(Date.now()-864e5*2))&&!openOf(id).some(d=>SM.offKey(d)===k)){const d=openDraft();Object.assign(d,offOf(d,{off:[k]}));if(d===draft)save("gymdraft",draft);else{stashKeep();markDirty("gymdraft")}}
   const a=asks.get(id);if(a&&!a.stash){asks.delete(id);setBase(id,a.u,a.v)}}   // an open question about it is answered by this
 function recheck(kinds){if(!syncReady)return;(kinds||["food","log","body","settings"]).forEach(k=>{
     [...waiting].forEach(id=>{if(SM.kind(id)===k)waiting.delete(id)});
@@ -128,19 +132,26 @@ function syncRender(all){try{if(all||draftNew||!PROGS[cur])cur=draft.prog&&stash
 
 // d = the running workout that was just saved as rec because its day is over. Until the server was asked, it may have ended on the other phone long ago
 let needLoad=false;
-function autoNote(d,rec){if(!d.t0)return;const a=load("autolog",{})||{},id=logId(rec);a[id]={k:SM.offKey(d),key:SM.key(id,JSON.parse(JSON.stringify(rec))),ticks:SM.canon(SM.ticks(d))};lsPut("autolog",JSON.stringify(a));needLoad=true}
+// done = what was recorded in it, taken before saving: that ticks a Myo-Reps set left half way
+function autoNote(d,rec,done){if(!d.t0)return;const a=load("autolog",{})||{},id=logId(rec);a[id]={k:SM.offKey(d),key:SM.key(id,JSON.parse(JSON.stringify(rec))),done,...(d.keep?{keep:1}:{})};lsPut("autolog",JSON.stringify(a));needLoad=true}
+// was it thrown away, or finished and deleted, on the other phone meanwhile? Then it goes when nothing was recorded here since the server last had it.
+// Before anything comes in: the same program done again there has the same id, and must not be mixed with this one
+function autoGone(list,into){into.auto=[];into.kept=false;const val=id=>(list.find(d=>d.id===id)||{}).value||{},D=val("settings").draft||{},off=Array.isArray(D.off)?D.off:[],bs=base.settings,B=(baseVal("settings")||{}).draft;
+  Object.entries(load("autolog",{})||{}).forEach(([id,a])=>{const l=localVal(id),i=a.k.lastIndexOf("|")+1;
+    if(!l||base[id]||sent[id]||SM.work(D)&&SM.offKey(D)===a.k||val(id).t0===+a.k.slice(i))return;   // still running there, or saved there
+    // its mark (logGone), or only a trace: left after this phone last heard of it as running, and not by another workout of that day (which has a mark of its own, or was deleted while this one was open: keep)
+    if(!off.includes(a.k)&&(a.keep||!bs||bs.u===null||!(traces[id]>bs.u)||off.some(k=>String(k).startsWith(a.k.slice(0,i)))))return;
+    if(a.key===SM.key(id,l)&&B&&SM.offKey(B)===a.k&&a.done===SM.canon(SM.done(B))){logs=logs.filter(x=>x!==l);into.kinds.add("log");into.auto.push(l)}else into.kept=true});
+  lsDel("autolog");needLoad=false}
 // workouts deleted on another phone (docs.js keeps a trace of each): taken away here too, but only a copy that is exactly what the server last had.
 // Changed here since, being edited, or not known what the server had → kept, and sent again
-function goneThere(list,seen,into){const out=into.out=[];let kept=false;
+function goneThere(list,seen,into){const out=into.out=[];let kept=into.kept;
   Object.keys(traces).forEach(id=>{const b=base[id],l=localVal(id);if(seen.has(id)||gone[id]||l===undefined||!b||b.u===null||traces[id]<=b.u)return;
     if(b.k===SM.key(id,l)&&!sent[id]&&!asks.has(id)&&!(draft.fromHist&&draft.day===l.date&&draft.prog===l.prog))out.push(id);
     else{kept=true;dropBase(id);clearSent(id)}});
-  // saved here by itself because its day was over, before asking the server (autoNote): it was thrown away, or finished and deleted, on the other phone, and nothing was added here since
-  const S=list.find(d=>d.id==="settings"),off=S&&S.value&&S.value.draft&&S.value.draft.off,B=(baseVal("settings")||{}).draft;
-  Object.entries(load("autolog",{})||{}).forEach(([id,a])=>{const l=localVal(id);if(l&&!seen.has(id)&&!base[id]&&!sent[id]&&Array.isArray(off)&&off.includes(a.k)&&a.key===SM.key(id,l)&&B&&SM.offKey(B)===a.k&&a.ticks===SM.canon(SM.ticks(B)))out.push(id)});lsDel("autolog");needLoad=false;
   const L=logs.filter(l=>out.includes(logId(l)));if(out.length){logs=logs.filter(l=>!L.includes(l));into.kinds.add("log")}
   const bare=({_s,date,...r})=>SM.canon(r);   // moved to another day: not something to tell
-  const told=L.filter(l=>!list.some(d=>d.id.startsWith("g-")&&d.value&&!base[d.id]&&bare(d.value)===bare(l)));
+  const told=[...into.auto.filter(l=>!seen.has(logId(l))),...L].filter(l=>!list.some(d=>d.id.startsWith("g-")&&d.value&&!base[d.id]&&bare(d.value)===bare(l)));
   if(kept)say(t("อีกเครื่องลบ workout นี้ แต่เครื่องนี้แก้ไว้ เลยเก็บไว้"));
   else if(told.length){const l=told[0],nm=l.pn||progName(l.prog);say(lang==="th"?`ลบ ${told.length>1?`workout ${told.length} ครั้ง`:`${nm} ${sameDay(l.date)}`}แล้ว ตามอีกเครื่อง`:`Deleted${told.length>1?` ${told.length} workouts`:`: ${nm}, ${sameDay(l.date)}`}, as on your other phone`)}}
 
@@ -157,6 +168,7 @@ async function loadOnce(){let list;if(leaving)return false;if(ME&&ME.id!==pageUi
   recheckNow();const firstLoad=!loaded,into={kinds:new Set(),bases:[]},seen=new Set(),rank={log:0,food:1,body:2,settings:3};
   list.sort((a,b)=>rank[SM.kind(a.id)]-rank[SM.kind(b.id)]);   // workouts before settings: they tell whether the running workout was finished elsewhere
   traces=Object.fromEntries(list.filter(d=>/^x-g-/.test(d.id)).map(d=>[d.id.slice(2),+d.updated||0]));
+  autoGone(list,into);
   list.forEach(d=>{if(!/^(f-|g-|body$|settings$)/.test(d.id)||!d.value||typeof d.value!=="object")return;seen.add(d.id);try{comeIn(d.id,d.value,d.updated,into)}catch(e){console.error(e)}});
   goneThere(list,seen,into);
   // not on the server and not deleted on another phone: never deletes anything here. Sent (again), as the app always did when it opens
@@ -183,6 +195,7 @@ async function sendAll(fresh){recheckNow();if(needLogin){netUI();return false}  
       const del=gone[id]&&!waiting.has(id),b=base[id];if(del&&!b&&!sent[id]){delete gone[id];keepGone();continue}
       const v=del?null:localVal(id);if(!del&&v===undefined){waiting.delete(id);continue}
       const j=del?"":JSON.stringify(v);if(refused.get(id)===j)continue;
+      if(del){const o=openOf(id).filter(d=>!d.keep);if(o.length){o.forEach(d=>d.keep=1);keepKinds(["settings"]);stashKeep();markDirty("gymdraft")}}   // the trace this delete leaves is not about a workout that is still open here (autoGone)
       if(del&&gone[id]!==2){gone[id]=2;keepGone()}   // asked for: from now on it may be gone there, whatever answer arrives. Brought back here (undo) → sent as new
       let r;try{const _s=del?"":noteSent(id,SM.key(id,JSON.parse(j)));r=await API.put(id,del?null:JSON.stringify({...v,_s}),b&&b.u!=null?b.u:0,pageUid)}catch(e){failed=true;break}
       if(!mayRun())return false;

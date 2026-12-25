@@ -349,8 +349,8 @@ function autoCommitOld(){
     }
     return false;
   }
-  const was=draft,rec=draft.day&&draft.day<TODAY&&commitDraft(draft.day,draft.prog||cur);
-  if(rec){autoNote(was,rec);cur=nextProg();toast(t("บันทึกเวทเมื่อวานให้แล้ว"));return true}return false}
+  const was=draft,did=SM.canon(SM.done(was)),rec=draft.day&&draft.day<TODAY&&commitDraft(draft.day,draft.prog||cur);
+  if(rec){autoNote(was,rec,did);cur=nextProg();toast(t("บันทึกเวทเมื่อวานให้แล้ว"));return true}return false}
 setInterval(()=>{const nd=dkey(new Date());if(nd===TODAY)return;
   const prev=TODAY;TODAY=nd;autoCommitOld();if(DAY===prev&&!draft.fromHist){DAY=nd;draft.ex=draft.ex||{}}renderAll()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&dkey(new Date())!==TODAY){const prev=TODAY;TODAY=dkey(new Date());autoCommitOld();if(DAY===prev&&!draft.fromHist)DAY=TODAY;renderAll()}});

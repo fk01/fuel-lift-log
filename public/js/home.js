@@ -165,7 +165,7 @@ function openAside(){const d=draft.day||TODAY;if(picked||draft.fromHist||!draftW
 // call after the user changed DAY
 function dayDraft(){if(picked&&!draft.fromHist&&(draft.day||TODAY)===DAY)return;if(!stashDraft()&&!openAside()){draft=draft.fromHist?{prog:cur,...offOf(draft)}:{...draft,ex:{}};picked=false}restoreDraft()}
 // a day that is over: what was ticked is saved, like the open draft (autoCommitOld)
-function commitStash(){let n=0;Object.keys(dayStash).filter(d=>d<TODAY).forEach(d=>{const s=dayStash[d],own=!draft.fromHist&&draft.day===d&&draft.prog===s.draft.prog?{prog:cur,...offOf(draft)}:draft;if(!stashProg(s.draft.prog))return;draft=s.draft;const ok=commitDraft(d,draft.prog);if(ok){n++;autoNote(s.draft,ok)}
+function commitStash(){let n=0;Object.keys(dayStash).filter(d=>d<TODAY).forEach(d=>{const s=dayStash[d],own=!draft.fromHist&&draft.day===d&&draft.prog===s.draft.prog?{prog:cur,...offOf(draft)}:draft;if(!stashProg(s.draft.prog))return;draft=s.draft;const did=SM.canon(SM.done(draft)),ok=commitDraft(d,draft.prog);if(ok){n++;autoNote(s.draft,ok,did)}
     const twice=!ok&&logs.some(l=>l.date===d&&l.prog===s.draft.prog);if(twice)toast(lang==="th"?"โปรแกรมนี้บันทึกของวันนั้นไว้แล้ว":"This program is already saved for that day");
     if(ok||twice&&stashSafe(d)||!draftWork(s.draft))delete dayStash[d];draft=own;save("gymdraft",draft)});stashKeep();return n}
 // "Back to today" lives in the calendar header, drawn after the cards — delegate
