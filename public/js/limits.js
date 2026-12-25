@@ -2,7 +2,7 @@
 // Classic script: shares globals with the other files in /js (load order is set in index.html; loads right after core.js).
 
 /* ---------- switches: the server says which new features are open (Worker variable FEATURES, src/features.js) ---------- */
-// "step" = more weight by each move's own rep range · "safe" = kcal limits, under 18, rest day advice · "easy" = the first three workouts · "offline" = the app opens without a connection (offline.js).
+// "step" = more weight by each move's own rep range · "safe" = kcal limits, under 18, rest day advice · "easy" = the first three workouts · "food" = log food without typing kcal (food-log.js) · "offline" = the app opens without a connection (offline.js).
 // The last answer is kept on this phone, so the app looks the same without a connection. Never answered = all off = the app as it was.
 let FEATS=(()=>{try{return new Set((localStorage.getItem("feats")||"").split(",").filter(Boolean))}catch(e){return new Set()}})();
 const feat=k=>FEATS.has(k);

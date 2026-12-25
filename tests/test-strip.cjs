@@ -58,7 +58,7 @@ const H = 24;   // strip height without a notch
   });
   await tc("config: only the test site carries TEST_SITE", async () => {
     const real = cfg("wrangler.jsonc"), t = cfg("wrangler.test.jsonc");
-    for (const x of [t, t.previews]) assert.deepEqual(x.vars, { GOOGLE_CLIENT_ID: "", TEST_SITE: "1", FEATURES: "step,safe,easy,offline" });   // every new feature is open on the test site
+    for (const x of [t, t.previews]) assert.deepEqual(x.vars, { GOOGLE_CLIENT_ID: "", TEST_SITE: "1", FEATURES: "step,safe,easy,food,offline" });   // every new feature is open on the test site
     assert.deepEqual(Object.keys(real.vars), ["GOOGLE_CLIENT_ID"], "a new one: decide what the test site gets, and say it here");   // no FEATURES: new features start closed on the real site
     assert.equal(real.keep_vars, true, "a switch set on the platform survives the next deploy");
   });

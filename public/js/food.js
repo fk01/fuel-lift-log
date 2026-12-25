@@ -12,13 +12,25 @@ function mpApply(){const m=MP||{};MEALS=Array.isArray(m.meals)&&m.meals.length?m
 mpApply();
 // custom food entries per day: food[ds].log=[{id,n,k,p,slot,q}] (k / p per serving, q servings)
 const logOf=ds=>((food[ds]||{}).log)||[];
+const logKcal=xs=>xs.reduce((a,x)=>a+Math.round((+x.k||0)*(+x.q||1)),0);
 const logSum=ds=>logOf(ds).reduce((a,x)=>({k:a.k+Math.round((+x.k||0)*(+x.q||1)),p:a.p+Math.round((+x.p||0)*(+x.q||1))}),{k:0,p:0});
 let food=load("mealcheck",{}); food[TODAY]=food[TODAY]||{done:{},tags:{}};
 let DAY=TODAY;
 const fs=()=>(food[DAY]=food[DAY]||{done:{},tags:{}});
+// swap[id].logged = the meal eaten is the food logged at that slot (food-log.js): the entries carry the kcal, the meal itself counts 0
 // "Change" on a meal swaps it for TODAY only (review round 3, U5, user choice): food[ds].swap[id] = another plan meal's id, or {name,k,p,c,f,items}; the plan itself never changes
-function swapMeal(d,m){const s=d&&d.swap&&d.swap[m.id];if(!s||m.vit)return m;const src=typeof s==="string"?MEALS.find(x=>x.id===s&&!x.vit):s;
-  return src?{...m,items:(src.items||[]).slice(),k:+src.k||0,p:+src.p||0,c:+src.c||0,f:+src.f||0,swapped:1}:m}
+// a food as the app stores it, in the language shown: "ผัดไทยกุ้งสด + ไข่ดาว ×2" → each dish translated, the amounts kept.
+// A dish can have " + " in its own name ("ข้าวเหนียว + หมูปิ้ง 3 ไม้"): the longest run of pieces that is a known dish goes first
+const foodName=s=>{const word=x=>{const v=t(x);return typeof v==="string"?v:x};   // a food called "constructor" is still a name
+  s=String(s==null?"":s);if(lang==="th")return word(s);const ps=s.split(" + "),out=[];
+  for(let i=0;i<ps.length;){let n=ps.length-i,m;for(;;n--){m=ps.slice(i,i+n).join(" + ").match(/^(.+?)( ×[\d½.]+)?$/s)||["","",""];if(n===1||typeof EN[m[1]]==="string")break}
+    out.push((m[1]?word(m[1]):"")+(m[2]||""));i+=n}
+  return out.join(" + ")};
+function swapMeal(d,m){const s=d&&d.swap&&d.swap[m.id];if(!s||m.vit)return m;const own=typeof s!=="string",src=own?s:MEALS.find(x=>x.id===s&&!x.vit);
+  return src?{...m,items:(src.items||[]).map(i=>own?foodName(i):i),k:+src.k||0,p:+src.p||0,c:+src.c||0,f:+src.f||0,swapped:1,...(own&&src.logged?{logged:src.logged}:{})}:m}
+// the logged food a slot's plan meal stands for. A snack can be any time of day, so it only goes with the plan's late meal when it was logged in the evening (an entry's id starts with the moment it was logged)
+const slotLogs=(ds,slot)=>logOf(ds).filter(x=>x.slot===slot&&(slot!=="snack"||new Date(parseInt(String(x.id).slice(1,9),36)).getHours()>=20));
+const loggedTxt=(m,ds)=>`${lang==="th"?"นับจากที่จดไว้":"Counted from your log"} · ${logKcal(slotLogs(ds,m.logged)).toLocaleString()} kcal`;
 const dayMeals=ds=>{const d=food[ds];return MEALS.map(m=>swapMeal(d,m))};
 function mealList(plan){const t=fs().tags;const l=MEALS.map(m=>plan?{...m}:swapMeal(fs(),{...m}));/* plan=true: the plan as written (targets); default: today with swaps */if(t.late){const a=l.find(x=>x.id==="m4"),b=l.find(x=>x.id==="v2");if(a)a.time="18:00";if(b)b.time="18:15"}if(t.run)l.push(EXTRAS.run);if(t.bad)l.push(EXTRAS.bad);return l}
 function dayP(day){const d=food[day];if(!d)return null;let p=logSum(day).p;[...dayMeals(day),EXTRAS.run,EXTRAS.bad].forEach(m=>{if((d.done||{})[m.id])p+=m.p});return p}
@@ -47,7 +59,7 @@ function renderFoodHist(){
     const planned=MEALS.length+(tg.run?1:0)+(tg.bad?1:0);
     const el=document.createElement("details");el.className="ex log";
     el.innerHTML=`<summary><b>${thDate(ds,{weekday:"short",day:"numeric",month:"short"})}</b> · ${teen()?"":`${k} kcal · <span style="color:${p>=P_TARGET?"var(--up)":"inherit"}">P${p}</span> · `}${eaten.length}/${planned}${tg.run?" 🏃":""}${tg.bad?" 🏸":""}${tg.late?" 🏋️":""}</summary>
-      <table>${all.filter(m=>m.id[0]!=="x"||(m.id==="x-run"&&tg.run)||(m.id==="x-bad"&&tg.bad)).map(m=>`<tr><td>${(d.done||{})[m.id]?"✓":"·"}</td><td>${esc(t(m.time))}</td><td>${esc(t(m.name))}</td><td>${m.vit?"💊":teen()?"":m.k+" kcal"}</td></tr>`).join("")}${logOf(ds).map(x=>`<tr><td>✎</td><td></td><td>${esc(x.n)}${x.q!=1?" ×"+x.q:""}</td><td>${teen()?"":Math.round(x.k*x.q)+" kcal"}</td></tr>`).join("")}</table>
+      <table>${all.filter(m=>m.id[0]!=="x"||(m.id==="x-run"&&tg.run)||(m.id==="x-bad"&&tg.bad)).map(m=>`<tr><td>${(d.done||{})[m.id]?"✓":"·"}</td><td>${esc(t(m.time))}</td><td>${esc(t(m.name))}</td><td>${m.vit?"💊":teen()?"":m.logged?loggedTxt(m,ds):m.k+" kcal"}</td></tr>`).join("")}${logOf(ds).map(x=>`<tr><td>✎</td><td></td><td>${esc(foodName(x.n))}${x.q!=1?" ×"+esc(x.q):""}</td><td>${teen()?"":Math.round(x.k*x.q)+" kcal"}</td></tr>`).join("")}</table>
       <div class="actions" style="margin-top:8px"><button class="btn sm" data-open>✎ ${t("แก้ไข")}</button></div>`;
     el.querySelector("[data-open]").addEventListener("click",()=>{DAY=ds;dayDraft();renderAll();scrollAppTop(true)});
     box.appendChild(el)});
@@ -100,23 +112,25 @@ document.getElementById("reset").addEventListener("click",()=>{fs().done={};save
 
 /* ---------- log your own food ---------- */
 Object.assign(EN,{"บันทึกอาหาร":"Log food","ที่เคยกิน":"Recent","จำนวน":"Servings","ของว่าง":"Snack","ชื่ออาหาร":"Food name","โปรตีน (g)":"Protein (g)","มื้อ":"Meal",
-  "ใส่ชื่ออาหาร":"Enter a name","ใส่ kcal หรือโปรตีน":"Enter kcal or protein","แก้รายการ":"Edit entry"});
+  "ใส่ชื่ออาหาร":"Enter a name","ใส่ kcal หรือโปรตีน":"Enter kcal or protein","แก้รายการ":"Edit entry","บันทึกพร้อมที่เลือกไว้":"Saved together with"});
 const SLOTS=[["m1","เช้า"],["m2","กลางวัน"],["m3","บ่าย"],["m4","เย็น"],["snack","ของว่าง"]];
 function slotNow(){const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h<10.5?"m1":h<14?"m2":h<17?"m3":h<21?"m4":"snack"}
 function logRows(xs){const w=document.createElement("div");w.className="flog";
   xs.forEach(x=>{const b=document.createElement("button");b.className="flog-row";const q=+x.q||1;
-    b.innerHTML=`<span>✎ ${esc(x.n)}${q!==1?` ×${q}`:""}</span>${teen()?"":`<span class="macro">${Math.round(x.k*q)} kcal · P${Math.round(x.p*q)}</span>`}`;
+    b.innerHTML=`<span>✎ ${esc(foodName(x.n))}${q!==1?` ×${q}`:""}</span>${teen()?"":`<span class="macro">${Math.round(x.k*q)} kcal · P${Math.round(x.p*q)}</span>`}`;
     b.addEventListener("click",()=>openFoodLog(x.id));w.appendChild(b)});return w}
 // recent foods across all days: newest first, one per name
-function recentFoods(){const seen=new Set(),out=[];Object.keys(food).sort().reverse().forEach(ds=>logOf(ds).slice().reverse().forEach(x=>{const k=(x.n||"").trim().toLowerCase();if(k&&!seen.has(k)){seen.add(k);out.push(x)}}));return out.slice(0,8)}
-function openFoodLog(id){const L=(fs().log=fs().log||[]),cur0=id?L.find(x=>x.id===id):null,x=cur0?{...cur0}:{n:"",k:"",p:"",q:1,slot:slotNow()};
-  const rec=id?[]:recentFoods();
+function recentFoods(max){const seen=new Set(),out=[];Object.keys(food).sort().reverse().forEach(ds=>logOf(ds).slice().reverse().forEach(x=>{const k=(x.n||"").trim().toLowerCase();if(k&&!seen.has(k)){seen.add(k);out.push(x)}}));return out.slice(0,max||8)}
+// pre = opened from the picker (food-log.js): the name typed there, its meal, and what was already picked (more), saved together with this one
+function openFoodLog(id,pre){const L=(fs().log=fs().log||[]),cur0=id?L.find(x=>x.id===id):null,x=cur0?{...cur0}:{n:"",k:"",p:"",q:1,slot:slotNow(),...(pre&&{n:pre.n,slot:pre.slot})},n0=foodName(x.n),more=(pre&&pre.more)||[];
+  const rec=id||pre?[]:recentFoods();
   openGen(t(id?"แก้รายการ":"บันทึกอาหาร"),`<div class="le fl-form">
     ${rec.length?`<div class="label" style="margin:0">${t("ที่เคยกิน")}</div><div class="chips flog-rec">${rec.map((r,i)=>`<button class="chip" data-r="${i}">${esc(r.n)}${teen()?"":` · ${Math.round(r.k)}`}</button>`).join("")}</div>`:""}
-    <div class="fl-f"><label class="fl-lb" for="fl-n">${t("ชื่ออาหาร")}</label><input class="le-in" id="fl-n" placeholder="${t("ชื่ออาหาร")}" aria-describedby="fl-ne" value="${esc(x.n)}"><p class="field-err" id="fl-ne" role="alert" hidden></p></div>
+    <div class="fl-f"><label class="fl-lb" for="fl-n">${t("ชื่ออาหาร")}</label><input class="le-in" id="fl-n" placeholder="${t("ชื่ออาหาร")}" aria-describedby="fl-ne" value="${esc(n0)}"><p class="field-err" id="fl-ne" role="alert" hidden></p></div>
     <div class="fl-kp"${teen()?" hidden":""}><div class="le-row"><label class="fl-num"><span>kcal</span><input class="le-in" id="fl-k" type="number" inputmode="decimal" min="0" value="${x.k}" aria-describedby="fl-kh fl-ke"></label><label class="fl-num"><span>${t("โปรตีน (g)")}</span><input class="le-in" id="fl-p" type="number" inputmode="decimal" min="0" value="${x.p}" aria-describedby="fl-kh fl-ke"></label></div><p class="field-err" id="fl-ke" role="alert" hidden></p><small class="note" id="fl-kh">${t("ใส่ kcal หรือโปรตีนอย่างน้อยหนึ่งอย่าง")}</small></div>
     <div class="label" style="margin:0">${t("จำนวน")}</div><div class="segc">${[0.5,1,1.5,2].map(q=>`<button class="chip" data-q="${q}">×${q}</button>`).join("")}</div><small class="note" id="fl-sum"></small>
     <div class="label" style="margin:0">${lang==="th"?"มื้อ":"Meal"}</div><div class="chips">${SLOTS.map(([k,n])=>`<button class="chip" data-s="${k}">${t(n)}</button>`).join("")}</div>
+    ${more.length?`<small class="note" id="fl-more">${t("บันทึกพร้อมที่เลือกไว้")}: ${more.map(m=>esc(foodName(m.n))+(m.q!==1?" ×"+m.q:"")).join(", ")}</small>`:""}
     <button class="btn primary sticky-b" id="fl-save">${t("บันทึก")}</button>${id?`<button class="btn ghost warn" id="fl-del">${t("ลบ")}</button>`:""}</div>`,b=>{
     const $=s=>b.querySelector(s);
     const draw=()=>{b.querySelectorAll("[data-q]").forEach(c=>c.setAttribute("aria-pressed",+c.dataset.q===+x.q));b.querySelectorAll("[data-s]").forEach(c=>c.setAttribute("aria-pressed",c.dataset.s===x.slot));
@@ -125,12 +139,12 @@ function openFoodLog(id){const L=(fs().log=fs().log||[]),cur0=id?L.find(x=>x.id=
     b.querySelectorAll("[data-s]").forEach(c=>c.addEventListener("click",()=>{x.slot=c.dataset.s;draw()}));
     b.querySelectorAll("[data-r]").forEach(c=>c.addEventListener("click",()=>{const r=rec[+c.dataset.r];$("#fl-n").value=r.n;$("#fl-k").value=r.k;$("#fl-p").value=r.p;draw()}));
     ["#fl-k","#fl-p"].forEach(s=>$(s).addEventListener("input",()=>{draw();["#fl-k","#fl-p"].forEach(q=>$(q).removeAttribute("aria-invalid"));$("#fl-ke").hidden=true}));$("#fl-n").addEventListener("input",()=>{$("#fl-n").removeAttribute("aria-invalid");$("#fl-ne").hidden=true});draw();if(!id)setTimeout(()=>$("#fl-n").focus(),50);
-    $("#fl-save").addEventListener("click",()=>{const n=$("#fl-n").value.trim(),k=Math.max(0,+$("#fl-k").value||0),p=Math.max(0,+$("#fl-p").value||0);
+    $("#fl-save").addEventListener("click",()=>{const n1=$("#fl-n").value.trim(),n=n1===n0.trim()?String(x.n).trim():n1,k=Math.max(0,+$("#fl-k").value||0),p=Math.max(0,+$("#fl-p").value||0);
       const bad=(inp,eid,msg)=>{const e=$(eid);e.textContent=msg;e.hidden=false;inp.setAttribute("aria-invalid","true");inp.focus()};
       ["#fl-n","#fl-k","#fl-p"].forEach(q=>$(q).removeAttribute("aria-invalid"));$("#fl-ne").hidden=$("#fl-ke").hidden=true;
       if(!n){bad($("#fl-n"),"#fl-ne",t("ใส่ชื่ออาหาร"));return}if(!teen()&&!(k>0||p>0)){$("#fl-p").setAttribute("aria-invalid","true");bad($("#fl-k"),"#fl-ke",t("ใส่ kcal หรือโปรตีน"));return}
-      const rec2={id:cur0?cur0.id:"l"+Date.now().toString(36),n,k,p,q:x.q,slot:x.slot};const i=L.findIndex(q=>q.id===rec2.id);if(i>=0)L[i]=rec2;else L.push(rec2);
-      save("mealcheck",food);closeGen();renderFood();toast(`${n} ✓`)});
+      const rec2={id:cur0?cur0.id:"l"+Date.now().toString(36),n,k,p,q:x.q,slot:x.slot};const i=L.findIndex(q=>q.id===rec2.id);if(i>=0)L[i]=rec2;else{more.forEach((m,j)=>L.push({id:rec2.id+j,n:m.n,k:m.k,p:m.p,q:m.q,slot:x.slot}));L.push(rec2)}
+      save("mealcheck",food);closeGen();renderFood();toast(`${foodName(n)} ✓`)});
     const d=$("#fl-del");if(d)d.addEventListener("click",()=>{if(!d.dataset.sure){d.dataset.sure=1;d.textContent=t("ลบ")+"?";return}fs().log=L.filter(q=>q.id!==id);save("mealcheck",food);closeGen();renderFood()})})}
 document.getElementById("food-add")?.addEventListener("click",()=>openFoodLog(null));
 
