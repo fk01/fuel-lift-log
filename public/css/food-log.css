@@ -34,3 +34,9 @@ html:root body #gen-sheet .fp-sz button[aria-pressed=true]{background:var(--c-ac
 html:root body #gen-sheet#gen-sheet .fp .sheet-act.sheet-act{position:static!important;bottom:auto!important;padding:8px 0 max(16px,env(safe-area-inset-bottom))!important;margin:0;border-top:0!important}
 #nourish .fp-day{display:contents}html:root body #v-food#v-food .fp-dh{letter-spacing:0;text-transform:none}
 html:root body #v-food#v-food .fp-d{width:100%;min-height:64px;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;text-align:left;font:inherit;color:var(--c-fg);border:0}
+/* one meal, counted once: "only what I logged" or "both" */
+.fp-ask{display:grid;gap:16px}
+.fp-ask.in{padding:16px;margin:0 0 8px;border-radius:8px;background:#181818}.fp-ask.in>b{font:700 17px/24px var(--f-body);color:var(--c-accent)}.fp-ask.in>small{margin-top:-12px;font:400 14px/20px var(--f-body);color:var(--c-muted)}
+.fp-two{display:grid;gap:8px}
+html:root body .fp-two button{display:grid;gap:4px;width:100%;min-height:72px;align-content:center;padding:12px 16px;border:0;border-radius:8px;background:#2a2a2a;text-align:left;color:var(--c-white)}
+.fp-two b{font:700 17px/24px var(--f-body)}.fp-two small{font:400 14px/20px var(--f-body);color:var(--c-muted);overflow-wrap:anywhere}

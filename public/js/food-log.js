@@ -16,6 +16,30 @@
     const sw = dayMeals(ds).filter(m => m.swapped && (d.done || {})[m.id] && slotAt(m.time) === slot).map(m => ({ n: (d.swap[m.id] || {}).name || dishName(m), k: +m.k || 0, p: +m.p || 0, q: 1 }));
     const by = new Map(); [...sw, ...logOf(ds).filter(x => x.slot === slot)].forEach(x => { const key = keyOf(x), o = by.get(key); if (o) o.q = Math.min(10, o.q + (+x.q || 1)); else by.set(key, { n: x.n, k: +x.k || 0, p: +x.p || 0, q: +x.q || 1 }); });
     return [...by.values()]; }
+  const label = x => x.n + (+x.q !== 1 ? " ×" + qt(+x.q || 1) : ""), sum = (xs, f) => xs.reduce((a, x) => a + (+x[f] || 0) * (+x.q || 1), 0);
+  const asMeal = xs => ({ name: xs.map(label).join(" + "), k: Math.round(sum(xs, "k")), p: Math.round(sum(xs, "p")), items: xs.map(label) });
+
+  /* One meal eaten is counted once. Food logged for lunch and the plan's lunch ticked as well would both count, so the app asks which it was:
+     only what was logged (it takes the plan meal's place that day, stored like "Change") or both. The answer holds for that meal that day (tags "both-<slot>"). */
+  const inSlot = slot => logOf(DAY).filter(x => x.slot === slot);
+  const clash = (id, ticked) => { if (!feat("food") || teen()) return null; const m = mealList().find(x => x.id === id && !x.vit && +x.k > 0); if (!m || !MEALS.some(x => x.id === id) || !!(fs().done || {})[id] !== ticked) return null;
+    const slot = slotAt(m.time), xs = inSlot(slot); return !(fs().tags || {})["both-" + slot] && sum(xs, "k") > 0 ? { m, slot, xs } : null; };
+  const clashes = () => mealList().map(m => clash(m.id, true)).filter(Boolean);
+  function settle(c, both) { const d = fs(), xs = inSlot(c.slot); d.tags = d.tags || {}; d.done = d.done || {}; d.tags["both-" + c.slot] = true; d.done[c.m.id] = true;
+    if (!both && xs.length) { d.swap = { ...(d.swap || {}), [c.m.id]: asMeal(xs) }; d.log = d.log.filter(x => !xs.includes(x)); }
+    save("mealcheck", food); renderFood(); toast("✓ " + (both ? L("นับทั้งสองอย่าง", "Both counted") : L("นับเฉพาะที่จดไว้", "Only what you logged is counted"))); }
+  const choices = c => { const k = Math.round(sum(c.xs, "k"));
+    return `<div class="fp-two"><button type="button" data-two="log"><b>${L("กินที่จดไว้อย่างเดียว", "Only what I logged")}</b><small>${c.xs.map(x => esc(foodName(label(x)))).join(", ")} · ${num(k)} kcal</small></button><button type="button" data-two="both"><b>${L("กินทั้งสองอย่าง", "I ate both")}</b><small>${L("รวมมื้อในแผน", "With the plan's meal")} ${num(c.m.k)} · ${L("เป็น", "total")} ${num(k + +c.m.k)} kcal</small></button></div>`; };
+  const wire = (el, c, after) => el.querySelectorAll("[data-two]").forEach(b => b.addEventListener("click", () => { after && after(); settle(c, b.dataset.two === "both"); }));
+  let waiting = null;   // vitamins ticked with the meal wait for the same answer
+  function ask(c) { waiting = []; const vits = waiting;
+    openGen(`${esc(t(c.m.name))} · ${L("นับแบบไหน", "what counts?")}`, `<div class="fp-ask"><p class="fp-note">${L("มื้อนี้จดอาหารไว้แล้ว เลือกแบบที่กินจริง จะได้ไม่นับซ้ำ", "You already logged food for this meal. Pick what you ate, so nothing counts twice")}</p>${choices(c)}<div class="actions sheet-act"><button type="button" class="btn" data-gen-close>${L("ยกเลิก", "Cancel")}</button></div></div>`,
+      b => wire(b, c, () => { closeGen(); vits.forEach(id => { if (!mealDone(id)) tick(id); }); })); }
+  const tick = mealTick;
+  mealTick = function (id) { const m = MEALS.find(x => x.id === id), open = document.querySelector("#gen-body .fp-ask");
+    if (waiting && open && document.getElementById("gen-sheet")?.hidden === false && m && m.vit) { waiting.push(id); return; }
+    const c = clash(id, false); if (c) ask(c); else tick(id); };
+
   const PORTION = new Map(FOOD_LIST.map(x => [x[0], x[4]]));
 
   // sw = the planned meal being changed for today; without it the sheet logs food
@@ -62,12 +86,12 @@
       inp.addEventListener("input", () => { q = inp.value; draw(); });
       b.querySelectorAll("[data-s]").forEach(c => c.addEventListener("click", () => { slot = c.dataset.s; draw(); }));
       save1.addEventListener("click", () => { const xs = [...got.values()]; if (!xs.length || save1.disabled) return; save1.disabled = true; const d = fs();
-        if (sw) { const nm = xs.map(x => x.n + (x.q !== 1 ? " ×" + qt(x.q) : "")), sum = f => Math.round(xs.reduce((a, x) => a + x[f] * x.q, 0)), asPlan = teen() && xs.some(x => x.own);   // under 18 a typed name stands for the whole meal: the plan's numbers, once
+        if (sw) { const meal = asMeal(xs), asPlan = teen() && xs.some(x => x.own);   // under 18 a typed name stands for the whole meal: the plan's numbers, once
           d.swap = d.swap || {};
-          d.swap[sw.id] = xs.length === 1 && xs[0].q === 1 && xs[0].pid ? xs[0].pid : { name: nm.join(" + "), k: asPlan ? +sw.k || 0 : sum("k"), p: asPlan ? +sw.p || 0 : sum("p"), items: nm }; done("✓ " + L("เปลี่ยนเมนูวันนี้แล้ว", "Swapped for today")); return; }
+          d.swap[sw.id] = xs.length === 1 && xs[0].q === 1 && xs[0].pid ? xs[0].pid : asPlan ? { ...meal, k: +sw.k || 0, p: +sw.p || 0 } : meal; done("✓ " + L("เปลี่ยนเมนูวันนี้แล้ว", "Swapped for today")); return; }
         d.log = d.log || [];
         xs.forEach((x, i) => d.log.push({ id: "l" + Date.now().toString(36) + i, n: x.n, k: x.k, p: x.p, q: x.q, slot }));
-        done("✓ " + L("จดแล้ว", "Logged") + " " + (xs.length > 1 ? `${xs.length} ${L("อย่าง", "items")}` : foodName(xs[0].n))); });
+        done("✓ " + L("จดแล้ว", "Logged") + " " + (xs.length > 1 ? `${xs.length} ${L("อย่าง", "items")}` : foodName(xs[0].n))); const c = clashes().find(x => x.slot === slot); if (c) ask(c); });
       draw();
     });
   }
@@ -77,6 +101,7 @@
   const rn = window.renderNourish;
   window.renderNourish = function () { foodWords(); rn.apply(this, arguments); const v = document.getElementById("nourish"), h = v && v.querySelector(".en-h"), xs = feat("food") ? logOf(DAY) : []; if (!h || !xs.length) return;
     const s = document.createElement("div"); s.className = "fp-day"; s.innerHTML = `<div class="en-h fp-dh"><span>${L("จดเพิ่ม", "Also logged")}${teen() ? "" : ` · ${num(logSum(DAY).k)} kcal`}</span></div>` + xs.map(x => { const q = +x.q || 1; return `<button type="button" class="en-row fp-d" data-log="${esc(x.id || "")}"><span class="en-t"><b>${esc(foodName(x.n))}${q !== 1 ? " ×" + qt(q) : ""}</b><small>${[esc(slotName(x.slot)), mac(x.k * q, x.p * q)].filter(Boolean).join(" · ")}</small></span><span class="en-chev" aria-hidden="true">›</span></button>`; }).join("");
+    clashes().forEach(c => { const a = document.createElement("div"); a.className = "fp-ask in"; a.innerHTML = `<b>${esc(t(c.m.name))} · ${L("ตอนนี้นับซ้ำอยู่", "counted twice now")}</b><small>${L("ติ๊กมื้อในแผนแล้ว และจดอาหารไว้ด้วย กินจริงแบบไหน", "The plan meal is ticked and food is logged too. What did you eat?")}</small>${choices(c)}`; wire(a, c); s.prepend(a); });
     h.before(s); s.querySelectorAll("[data-log]").forEach(b => b.addEventListener("click", () => form(b.dataset.log))); };
 
   // "Change" on a planned meal: the same sheet, so no kcal to type there either

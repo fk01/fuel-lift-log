@@ -90,7 +90,7 @@ bkRow();
     ["/css/net-line.css?v=1", "data-net-line"],
     ["/css/backup.css?v=1", "data-backup"],
     ["/css/account.css?v=1", "data-account"],
-    ["/css/food-log.css?v=1", "data-food-log"]
+    ["/css/food-log.css?v=2", "data-food-log"]
   ];
   files.forEach(([href, attr]) => {
     if (document.querySelector(`link[${attr}]`)) return;
