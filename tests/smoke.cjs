@@ -5,7 +5,7 @@ const { execFileSync } = require("node:child_process");
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
 (async () => {
 if (process.argv.length === 2) {
-  for (const suite of ["easy-start.cjs", "limits.cjs", "food-log.cjs", "workout-blank-kg.cjs", "workout-weight-controls.cjs", "workout-replace.cjs", "ux-round3.cjs", "ux-round4.cjs", "ux-round5.cjs", "ux-round6.cjs", "ux-round7.cjs", "ux-round8.cjs", "ux-round9.cjs", "rest-pause.cjs", "review5.cjs", "review6.cjs", "pm-reorder.cjs", "pm-sheet.cjs", "number-keys.cjs", "home-quest.cjs", "home-figure.cjs", "workout-up.cjs", "eat-next.cjs", "bg-picker.cjs", "train-week.cjs", "telegram.cjs", "tg-unit.mjs", "meal-plan.mjs", "flow-fixes.cjs", "new-user.cjs", "ai-json.cjs", "meal-plan-safe.cjs", "program-safe.cjs", "a11y-zoom-focus.cjs", "a11y-colors.cjs", "a11y-labels.cjs", "myo.cjs", "test-strip.cjs", "sync-merge.cjs", "backup.cjs", "account.mjs", "account-ui.mjs", "offline.mjs", "sync.mjs"]) {
+  for (const suite of ["easy-start.cjs", "limits.cjs", "food-log.cjs", "workout-blank-kg.cjs", "workout-weight-controls.cjs", "workout-replace.cjs", "ux-round3.cjs", "ux-round4.cjs", "ux-round5.cjs", "ux-round6.cjs", "ux-round7.cjs", "ux-round8.cjs", "ux-round9.cjs", "rest-pause.cjs", "review5.cjs", "review6.cjs", "pm-reorder.cjs", "pm-sheet.cjs", "number-keys.cjs", "home-quest.cjs", "home-figure.cjs", "workout-up.cjs", "eat-next.cjs", "bg-picker.cjs", "train-week.cjs", "telegram.cjs", "tg-unit.mjs", "meal-plan.mjs", "flow-fixes.cjs", "new-user.cjs", "ai-json.cjs", "meal-plan-safe.cjs", "program-safe.cjs", "a11y-zoom-focus.cjs", "a11y-colors.cjs", "a11y-labels.cjs", "myo.cjs", "test-strip.cjs", "sync-merge.cjs", "backup.cjs", "admin.mjs", "admin-ui.mjs", "account.mjs", "account-ui.mjs", "offline.mjs", "sync.mjs"]) {
     execFileSync(process.execPath, [path.join(__dirname, suite)], { stdio: "inherit" });
   }
 }
@@ -233,8 +233,8 @@ const steps = [
     if (MP.saved.map(x => x.name).join() !== "Bulk,Cut" || new Set(MP.saved.map(x => x.id)).size !== 2) throw new Error("duplicate is its own plan: " + MP.saved.map(x => x.name));
     document.querySelector("#gen-body [data-mpuse]").click(); if (MP.name !== "Bulk") throw new Error("switch");
     txCancel(); closeGen(); }],
-  ["share-meals-sheet", () => { if (document.getElementById("v-explore") || document.getElementById("tab-explore")) throw new Error("explore screen removed");
-    publishMeals(); if (!document.querySelector("#gen-body #pub-t") || document.querySelectorAll("#gen-body [data-tag]").length < 10) throw new Error("share sheet"); closeGen(); location.hash = "gym"; }],
+  ["community-gone", () => { if (document.getElementById("v-explore") || document.getElementById("tab-explore")) throw new Error("explore screen removed");
+    for (const f of ["renderExplore", "openPlanView", "publishMeals", "publishWorkout", "openPerson", "openModeration", "openPrivacy", "postActivity"]) if (typeof window[f] !== "undefined") throw new Error("community code is back: " + f); location.hash = "gym"; }],
   ["cardio-close-stays", () => { location.hash = "gym"; setDayMode(null); renderGym(); const k = Object.keys(PROGS).find(q => PROGS[q].track === "dist");
     startPlanItem(k, true); if (document.getElementById("run-modal").hidden) throw new Error("cardio start should open the log");
     document.getElementById("run-close").click(); if (document.getElementById("locpick").hidden) throw new Error("closing the cardio log must leave the plan screen up"); }],

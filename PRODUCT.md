@@ -23,7 +23,7 @@ Success means a beginner opens the app, knows right away what today asks of them
 
 ## Positioning
 
-General lifting apps (Strong, Hevy) assume the user already knows what to do. Calorie counters (MyFitnessPal) cover food only. WeightGram is built for **people who don't know much yet**. It schedules the day for them and puts food, lifting, runs and badminton in one place. It also includes ready-made programs and an exercise library with demo GIFs, so a beginner can follow along instead of designing their own plan. The community shares workout and meal plans so people can copy what works.
+General lifting apps (Strong, Hevy) assume the user already knows what to do. Calorie counters (MyFitnessPal) cover food only. WeightGram is built for **people who don't know much yet**. It schedules the day for them and puts food, lifting, runs and badminton in one place. It also includes ready-made programs and an exercise library with demo GIFs, so a beginner can follow along instead of designing their own plan.
 
 ## Operating Context
 
@@ -31,7 +31,7 @@ General lifting apps (Strong, Hevy) assume the user already knows what to do. Ca
 - Meal checklist with calorie/protein targets. A Cloudflare cron sends Web Push reminders (Thai time) only for meals not yet ticked.
 - In-gym logging: set entry via a custom number pad (no keyboard), rest timer, workout clock, volume, share cards.
 - Stats: volume, recovery, sets per muscle (muscle map), 1RM, per-exercise progression, body weight/fat, nutrition history.
-- Community: share/use/like/save/comment on workout and meal plans, follow people, activity feed (opt-in), privacy, report/block, admin hide.
+- Admin page (/admin, the owner only): where new people stop, correct a person's data with a log and undo, feature switches.
 - Gamification: pixel hero character, XP, levels, badges.
 - Login: Google only (the test site: email + password). A person can delete their own account. Data sync to the Worker, plus JSON import/export.
 - Development follows docs/PROCESS.md (intent → spec + mockup → plan → test → PR).

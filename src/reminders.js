@@ -3,6 +3,7 @@
 import { TZ_HOURS } from "./config.js";
 import { conf } from "./db.js";
 import { dayReminders } from "./meal-plan.js";
+import { allSwitches } from "./switches.js";
 import { sendPush } from "./webpush.js";
 import { HOOK_V, appButton, appOrigin, dueTraining, eatButton, ensureWebhook, escHtml, mealCard, tgSend, tgToken, trainingFor } from "./telegram.js";
 
@@ -14,25 +15,26 @@ export async function remind(env, nowMs = Date.now()) {
 
   // each user with a push subscription or a linked Telegram gets reminders for the meals they haven't ticked yet;
   // a linked Telegram replaces web push for that account (never both)
-  const tgOn = !!(await tgToken(env)), origin = tgOn ? await appOrigin(env) : "";
+  const sw = await allSwitches(env), push = sw.push.on;   // the owner's switches (admin page), read once per run
+  const bot = !!(await tgToken(env)), tgOn = bot && sw.telegram.on, origin = bot ? await appOrigin(env) : "";
   const tgRows = new Map();
   if (tgOn) { const { results } = await env.DB.prepare("SELECT * FROM tg").all(); for (const r of results) tgRows.set(r.uid, r); }
   const { results: users } = await env.DB.prepare("SELECT DISTINCT uid FROM subs WHERE uid IS NOT NULL").all();
-  const uids = new Set([...users.map((u) => u.uid), ...tgRows.keys()]);
+  const uids = new Set([...(push ? users.map((u) => u.uid) : []), ...tgRows.keys()]);
   // claim a reminder before sending it, atomically (overlapping cron runs never send twice)
   const once = async (key) => { const r = await env.DB.prepare("INSERT OR IGNORE INTO sent (key, ts) VALUES (?1, ?2)").bind(key, Date.now()).run(); return !!(r.meta && r.meta.changes); };
   // one account's bad data or failed call never stops the others
   for (const uid of uids) {
-    try { await remindUser(env, uid, { tg: tgRows.get(uid), nowMs, date, hhmm, origin, once }); }
+    try { await remindUser(env, uid, { tg: tgRows.get(uid), nowMs, date, hhmm, origin, once, push }); }
     catch (e) { console.log("reminders failed for one account", e && e.message); }
   }
   // keep the bot's webhook pointed at the app (self-heals if it was moved): once an hour, and right after a deploy that changed it
-  if (tgOn && origin && (hhmm.endsWith(":00") || (await conf(env)).TG_HOOK_V !== HOOK_V)) { try { await ensureWebhook(env); } catch (e) {} }
+  if (bot && origin && (hhmm.endsWith(":00") || (await conf(env)).TG_HOOK_V !== HOOK_V)) { try { await ensureWebhook(env); } catch (e) {} }
   // ล้างประวัติการส่งที่เก่ากว่า 7 วัน
   await env.DB.prepare("DELETE FROM sent WHERE ts < ?1").bind(Date.now() - 7 * 864e5).run();
 }
 
-async function remindUser(env, uid, { tg, nowMs, date, hhmm, origin, once }) {
+async function remindUser(env, uid, { tg, nowMs, date, hhmm, origin, once, push }) {
   // the meals of this account's own plan at this time (default menu when it has none)
   const { meals, done } = await dayReminders(env, uid, date, tg ? tg.lang : "");
   for (const r of meals) {
@@ -41,7 +43,7 @@ async function remindUser(env, uid, { tg, nowMs, date, hhmm, origin, once }) {
     if (!(await once(`${uid}-${date}-${r.id}${r.sig ? "-" + r.sig : ""}`))) continue;
     // Telegram blocked just now → this reminder still goes out by web push; other send errors are not retried (same as web push)
     const via = tg ? await tgMeal(env, tg, date, r, origin) : "";
-    if (!tg || via === "gone") await broadcast(env, uid, { title: r.title, body: r.body, url: "/#food", tag: r.id });
+    if (push && (!tg || via === "gone")) await broadcast(env, uid, { title: r.title, body: r.body, url: "/#food", tag: r.id });
   }
   // training reminder (Telegram only): picked weekday + time, next program in the queue, not if already trained today
   if (tg && dueTraining(nowMs, tg)) {

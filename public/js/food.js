@@ -111,7 +111,7 @@ document.querySelectorAll(".chip[data-k]").forEach(c=>c.addEventListener("click"
 document.getElementById("reset").addEventListener("click",()=>{fs().done={};save("mealcheck",food);renderFood()});
 
 /* ---------- log your own food ---------- */
-Object.assign(EN,{"บันทึกอาหาร":"Log food","ที่เคยกิน":"Recent","จำนวน":"Servings","ของว่าง":"Snack","ชื่ออาหาร":"Food name","โปรตีน (g)":"Protein (g)","มื้อ":"Meal",
+Object.assign(EN,{"บันทึกอาหาร":"Log food","ที่เคยกิน":"Recent","จำนวน":"Servings","ของว่าง":"Snack","ชื่ออาหาร":"Food name","โปรตีน (g)":"Protein (g)","มื้อ":"meals",
   "ใส่ชื่ออาหาร":"Enter a name","ใส่ kcal หรือโปรตีน":"Enter kcal or protein","แก้รายการ":"Edit entry","บันทึกพร้อมที่เลือกไว้":"Saved together with"});
 const SLOTS=[["m1","เช้า"],["m2","กลางวัน"],["m3","บ่าย"],["m4","เย็น"],["snack","ของว่าง"]];
 function slotNow(){const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h<10.5?"m1":h<14?"m2":h<17?"m3":h<21?"m4":"snack"}

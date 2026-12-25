@@ -1020,21 +1020,7 @@ input,select,textarea{border-width:1.5px}
 .onb-bar{display:grid;grid-template-columns:repeat(4,1fr);gap:var(--sp-8);margin-top:var(--sp-8)}.onb-bar i{height:4px;border-radius:var(--r-xs);background:var(--line)}.onb-bar i.on{background:var(--cyan,var(--cyan))}
 .onb-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.onb-3 label{display:grid;gap:4px;font-size:var(--t-label);color:var(--muted)}.onb-3 input{width:100%;min-width:0;box-sizing:border-box}
 .onb-nav{max-width:none;margin-top:var(--sp-8)}
-/* explore */
-.ex-head{display:grid;gap:8px}.ex-tabs{flex-wrap:wrap;gap:8px}.ex-tabs .chip{white-space:nowrap}.ex-lab{font-size:14px;color:var(--fg);margin-top:4px}.ex-q{min-height:48px}
-.ex-card{display:grid;gap:var(--sp-8);text-align:left;width:100%;font:inherit;color:var(--fg);cursor:pointer;padding:var(--sp-16)}
-.ex-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}.ex-top small{color:var(--muted);white-space:nowrap}
-.ex-by{color:var(--muted);display:flex;gap:var(--sp-8);align-items:center}.ex-tags{gap:4px}.ex-tags .chip{padding:var(--sp-4) 9px;font-size:var(--t-label)}
-.ex-person{grid-template-columns:auto 1fr auto;align-items:center}.ex-pt{display:grid;min-width:0}.ex-pt small{color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.ex-av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--grad);color:var(--on-accent);font-weight:700}.ex-av.big{width:56px;height:56px;font-size:var(--t-xl)}
-.ex-fol{font-size:var(--t-label)}.ex-fol.on{background:transparent;color:var(--cyan,var(--cyan));border:1.5px solid var(--edge)}
-.ex-prof{display:flex;gap:12px;align-items:center}.ex-author{justify-self:start}.ex-empty{text-align:center;padding:24px}
-.xi{vertical-align:-2px}.ex-top small .xi{color:var(--red)}.chip.on .xi{color:var(--red)}
-/* comments, feed, switches */
-.cm{padding:var(--sp-12) 0;border-top:1px solid var(--line)}.cm.rep{margin-left:18px;border-top:0;padding-top:4px}
-.cm-h{display:flex;gap:8px;align-items:center}.cm-h small{color:var(--muted);margin-left:auto}.cm p{margin:4px 0;white-space:pre-wrap;word-break:break-word}
-.cm-a{display:flex;gap:var(--sp-16);font-size:var(--t-meta)}.cm-a .linkb{color:var(--muted)}.cm-row{display:grid;grid-template-columns:1fr auto;gap:8px}
-.ex-feed .ex-line{display:flex;gap:var(--sp-8);align-items:center;flex-wrap:wrap}.ex-mod{text-align:center;font-size:var(--t-meta);color:var(--muted)}.ex-mod .linkb{color:var(--muted)}
+/* switches */
 .sw{width:42px;height:24px;border-radius:var(--r-md);background:var(--line);position:relative;flex:none}.sw i{position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:var(--white);transition:left .15s}
 .sw.on{background:var(--green,var(--green))}.sw.on i{left:21px}.menu-row[disabled]{opacity:.45}
 .rest-card{display:grid;gap:var(--sp-8);justify-items:start}.rest-card b{display:flex;gap:var(--sp-8);align-items:center}
@@ -1047,20 +1033,17 @@ input,select,textarea{border-width:1.5px}
 /* iOS zooms the page when a focused field is under 16px */
 input:not([type=checkbox]):not([type=radio]),select,textarea{font-size:max(16px,1em)}
 .sets input,.bstep input{font-size:max(16px,1em)}
-/* long user-generated text (plan titles, names, bios, comments) never pushes the layout */
-.ex-top b,.ex-pt b,.ex-by,.ex-card .note,.pl-row .row-tx b,.hq-a,.cm p,.pi-ex span,.tm-tx b,.sheet-h b{overflow-wrap:anywhere;min-width:0}
-.ex-top{min-width:0}.ex-top b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+/* long user-generated text (plan titles, names, bios) never pushes the layout */
+.pl-row .row-tx b,.hq-a,.pi-ex span,.tm-tx b,.sheet-h b{overflow-wrap:anywhere;min-width:0}
 .sheet-h b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .mp-vit input{width:22px;height:22px;accent-color:var(--green,var(--green))}
-.ex-by{display:flex!important;gap:var(--sp-8);align-items:center;min-width:0}.ex-by>span:last-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
-.ex-empty{display:grid;gap:var(--sp-8);justify-items:center}
 /* ---- adapt: one-handed at the gym — targets ≥44px, nothing wider than the screen ---- */
 .sh-x{margin:-8px 0 0 0}
 #gen-body .sheet-h{padding-right:0}
 .linkb{display:inline-flex;align-items:center;min-height:44px;padding:0 var(--sp-8)}
-.acct-sw .linkb,.cm-a .linkb,.ex-mod .linkb{min-height:44px}
+.acct-sw .linkb{min-height:44px}
 .pa-new{min-height:44px;padding:0 4px}
-.ex-tabs .chip,#st-tabs .chip,.chips.seg .chip,.pa-tabs .chip,.ex-head .chip{min-height:44px}
+#st-tabs .chip,.chips.seg .chip,.pa-tabs .chip{min-height:44px}
 .chips .chip{min-height:40px}
 .rc-chip{min-height:36px}.rc-map{min-height:44px}
 .loc-chip{min-height:36px;padding:var(--sp-8) var(--sp-12)}
@@ -1112,9 +1095,6 @@ input:not([type=checkbox]):not([type=radio]),select{min-height:44px}
 .sets input[type=checkbox]{width:28px;height:28px}
 .btn.sm{min-width:44px}
 @keyframes ptrpulse{50%{opacity:.35}}
-/* explore: feed cards are <div>s (content-box) — keep them inside the column; plan tags are labels, not tap targets */
-.ex-card{box-sizing:border-box}
-.ex-tags .chip{min-height:0;padding:3px var(--sp-12);line-height:1.4}
 /* rest day: the rest card is the whole plan — hide the plan list, add button and place crumb under it */
 #locpick .rest-card~*,#v-gym.resting #lochead{display:none}
 /* "Saved" confirmation only — no Undo button (user request) */
@@ -1446,7 +1426,6 @@ html{-webkit-text-size-adjust:100%;touch-action:manipulation}
 /* in-progress row: Resume + Discard all */
 .pl-ipa{display:grid;gap:var(--sp-8);justify-items:center}
 .pl-disc{background:none;border:0;color:var(--muted);font:500 var(--t-label,12px)/1.2 var(--f-body);text-decoration:underline;padding:4px;cursor:pointer}
-#tab-explore[hidden]{display:none!important}
 .tabbar{grid-template-columns:repeat(5,1fr)!important}
 /* BMI block under recovery */
 .hq-bmi{display:grid;gap:8px;margin-top:var(--sp-16);padding-top:var(--sp-16);border-top:1px solid var(--line)}

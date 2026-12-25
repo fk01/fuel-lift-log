@@ -21,9 +21,10 @@ const times = (l) => l.map((r) => `${r.id} ${r.time}`);
   ok("own plan: its times, names and numbers; English for an English bot"); }
 
 { // under 18 with the switch on: the reminder names the food, never kcal or protein (dayReminders reads the age from the settings)
-  const doc = (age) => ({ prepare: () => ({ bind: () => ({ all: async () => ({ results: [{ id: "settings", v: JSON.stringify([M("m1", "08:00", "เช้า", { k: 580, p: 30, items: ["ข้าวต้ม"] })]), lang: "th", age }] }) }) }) });
-  const body = async (age, FEATURES) => (await dayReminders({ DB: doc(age), FEATURES }, "u", "2026-12-25")).meals[0].body;
+  const doc = (age, sw) => ({ prepare: () => ({ bind: () => ({ first: async () => (sw === undefined ? null : { v: JSON.stringify({ on: sw }) }), all: async () => ({ results: [{ id: "settings", v: JSON.stringify([M("m1", "08:00", "เช้า", { k: 580, p: 30, items: ["ข้าวต้ม"] })]), lang: "th", age }] }) }) }) });
+  const body = async (age, FEATURES, sw) => (await dayReminders({ DB: doc(age, sw), FEATURES }, "u", "2026-12-25")).meals[0].body;
   assert.equal(await body(16, "safe"), "ข้าวต้ม"); for (const [a, f] of [[16, "step,easy"], [16, undefined], [18, "safe"], [null, "safe"], [0, "safe"]]) assert.equal(await body(a, f), "ข้าวต้ม\n580 kcal · โปรตีน 30 g", `${a} ${f}`);
+  assert.equal(await body(16, "", true), "ข้าวต้ม", "the owner's switch wins"); assert.equal(await body(16, "safe", false), "ข้าวต้ม\n580 kcal · โปรตีน 30 g");
   ok("under 18: no numbers in the reminder, only with the switch on"); }
 
 { const own = DEF.map((m) => ({ ...m, k: m.k + 5 }));   // targets rescaled in Profile: still the same food

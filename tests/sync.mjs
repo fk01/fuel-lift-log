@@ -4,6 +4,8 @@
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
 import { startServer } from "./sync-server.mjs";
+import { edit, undo } from "../src/admin-data.js";
+import { init } from "../src/db.js";
 const { chromium } = createRequire(import.meta.url)("playwright");
 
 import { spawn } from "node:child_process";
@@ -638,6 +640,35 @@ await tc("99 an easy workout finished and deleted on one phone goes away on the 
   const a = await phone(), z = await phone(), msg = await said(z); await a.start(); const t0 = Date.now() - 6e4; await a.ev(() => { PROGS.free = { name: "ออกแบบอิสระ", sub: "", ex: [] }; }); await begin(a, { ...work(2), prog: "free", extra: [{ id: "chest-press", n: "Chest Press", z: "x", s: 2, r: "10-12" }], t0, easy: 1, pn: "แบบง่าย ครั้งที่ 1" }); await until(() => sentSets() === 2, "sent"); await z.start(); assert.equal(await ticked(z), 2); await z.net(false);
   const id = await a.ev(() => logId(commitDraft(TODAY, "free", true))); await until(() => S.doc("u1", id), "finished"); assert.equal(S.doc("u1", id).easy, 1); assert.equal(S.doc("u1", id).t0, t0); await del(a, id); await until(() => !S.doc("u1", id), "deleted"); await until(() => sentSets() === 0, "no running workout");
   await z.net(true); await z.ev(() => syncBack(true)); await until(async () => (await ticked(z)) === 0, "gone on the other"); await settle(z); assert.match(await msg(), /ลบ แบบง่าย ครั้งที่ 1 วันนี้แล้ว ตามอีกเครื่อง/);
+});
+
+/* ---- the owner corrects something on the admin page (src/admin-data.js) while a phone has its own copy ---- */
+const owner = async (doc, ...ch) => { await init(S.env); return edit(S.env, "u1", { what: "t", doc, changes: ch.map(([path, from, to]) => ({ path, from, to })) }); };
+const KG = (d) => ["list", d, "kg"], B = [{ d: "2026-12-01", kg: 60 }, { d: "2026-12-10", kg: 85.5 }];
+await tc("71 a corrected weight reaches an open phone, stays after its next save, and so does undoing it", async () => {
+  S.seed("u1", "body", { list: B }); const a = await phone(); await a.start(); const kg = () => a.ev(() => BODY.find((x) => x.d === "2026-12-10").kg); assert.equal(await kg(), 85.5);
+  assert.equal(await owner("body", [KG("2026-12-10"), 85.5, 58.5]), "ok"); await a.ev(() => syncBack(true)); await until(async () => (await kg()) === 58.5, "phone shows it");
+  await a.ev(() => { BODY.push({ d: "2026-12-12", kg: 58 }); save("body", BODY); }); await until(() => S.doc("u1", "body").list.length === 3, "saved"); assert.deepEqual(S.doc("u1", "body").list.map((x) => x.kg), [60, 58.5, 58]);
+  const id = S.env.DB.raw.prepare("SELECT id FROM admin_edits").get().id; assert.equal(await undo(S.env, id), "ok"); await a.ev(() => syncBack(true)); await until(async () => (await kg()) === 85.5, "back on the phone"); assert.equal(S.doc("u1", "body").list.length, 3);
+});
+await tc("72 corrected while the phone was offline with something of its own to send: both are kept", async () => {
+  S.seed("u1", "body", { list: B }); const a = await phone(); await a.start(); await a.net(false); await a.ev(() => { BODY.push({ d: "2026-12-12", kg: 58 }); save("body", BODY); }); await settle(a, 1200);
+  assert.equal(await owner("body", [KG("2026-12-10"), 85.5, 58.5]), "ok"); await a.net(true); await until(() => S.doc("u1", "body").list.length === 3, "sent"); await until(() => claimsSent(a), "all sent"); await a.start();
+  assert.deepEqual([S.doc("u1", "body").list.map((x) => x.kg), await a.ev(() => BODY.map((x) => x.kg))], [[60, 58.5, 58], [60, 58.5, 58]]);
+});
+await tc("73 targets corrected in the middle of a workout: no ticked set is lost, the new target arrives", async () => {
+  S.seed("u1", "settings", { ...S.doc("u1", "settings"), mealplan: { k: 1800, p: 90, cur: "mp1", saved: [{ id: "mp1", name: "A", k: 1800, p: 90 }], meals: [{ id: "m1", name: "A", time: "08:00", k: 500, p: 30, items: [] }] } });
+  const a = await phone(); await a.start(); await begin(a, { ...work(2), t0: 5 }); await until(() => sentSets() === 2, "sent"); await a.net(false); await a.ev((X) => { draft.ex[X].push({ kg: 50, reps: 5, ok: true }); save("gymdraft", draft); }, X); const n = await ticked(a);
+  assert.equal(await owner("settings", [["mealplan", "k"], 1800, 2000]), "ok"); await a.net(true); await until(() => sentSets() === n, "the set ticked offline"); await a.ev(() => syncBack(true));
+  await until(async () => (await a.ev(() => MP.k)) === 2000, "new target"); await a.ev(() => mpTouch()); await settle(a, 1200); const m = S.doc("u1", "settings").mealplan; assert.deepEqual([m.k, m.saved[0].k, await ticked(a), n], [2000, 2000, 3, 3]);
+});
+// the message is there but "ส่งครบแล้ว" takes its place at once (known since PR 513, not part of this)
+await tc("74 a workout deleted offline and corrected meanwhile comes back whole, and the phone says so", async () => {
+  const a = await phone(); await a.start(); const d = await today(a), id = `g-${d}-push`; await addLog(a, "push", { bench: sets(400, 10, 10) }); await until(() => S.doc("u1", id), "sent"); await a.net(false);
+  await a.ev(() => { logs = logs.filter((l) => { const it = l.prog === "push"; if (it) logGone(l); return !it; }); save("gymlog", logs); }); await settle(a, 800); assert.equal(await owner(id, [["ex", "bench", 0, "kg"], 400, 40]), "ok");
+  await a.ev(() => { window.said = []; const f = toast; toast = (m, ...r) => { said.push([Math.round(performance.now()), m]); return f(m, ...r); }; });
+  await a.net(true); await until(() => a.ev(() => said.some(([, m]) => m.includes("เลยยังไม่ลบ"))), "the phone says so"); await until(() => claimsSent(a), "settled"); await settle(a, 800);
+  const want = [{ kg: 40, reps: 10 }, { kg: 400, reps: 10 }]; assert.deepEqual([S.doc("u1", id).ex.bench, await a.ev(() => logs.find((l) => l.prog === "push")?.ex.bench)], [want, want]);
 });
 
 await b.close();

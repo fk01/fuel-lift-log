@@ -63,12 +63,12 @@ const tgEsc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt
 async function tgRefresh(){try{const r=await fetch("/api/tg?lang="+(typeof lang!=="undefined"&&lang==="en"?"en":"th"),{credentials:"same-origin"});if(r.ok)TG=await r.json()}catch(e){}tgRow();return TG}
 function tgRow(){const r=document.querySelector('#v-more [data-act="tg"]');if(!r)return;r.style.display=TG.ready?"":"none";
   const st=document.getElementById("tg-state"),mc=document.getElementById("tg-mc");
-  if(st)st.textContent=TG.linked?t("เชื่อมแล้ว")+" · @"+TG.username:t("ยังไม่เชื่อม");
-  if(mc)mc.innerHTML=TG.linked?"›":`<span class="mc-btn">${t("เชื่อม")}</span>`;
+  if(st)st.textContent=TG.off?t(PAUSED):TG.linked?t("เชื่อมแล้ว")+" · @"+TG.username:t("ยังไม่เชื่อม");
+  if(mc)mc.innerHTML=TG.linked?"›":TG.off?"":`<span class="mc-btn">${t("เชื่อม")}</span>`;
   tgPushVia();try{gsRemind()}catch(e){}}
 // a linked Telegram replaces web push for this account
 function tgPushVia(){const row=document.querySelector('#v-more [data-act="push"]'),st=document.getElementById("push-state");if(!row)return;
-  const via=!!(TG.ready&&TG.linked),was=row.classList.contains("tg-via");row.classList.toggle("tg-via",via);if(via&&st)st.textContent=t("ส่งทาง Telegram แทน");else if(was&&!via)try{pushState()}catch(e){}}
+  const via=!!(TG.ready&&TG.linked&&!TG.off),was=row.classList.contains("tg-via");row.classList.toggle("tg-via",via);if(via&&st)st.textContent=t("ส่งทาง Telegram แทน");else if(was&&!via)try{pushState()}catch(e){}}
 if(typeof pushState==="function"){const ps0=pushState;pushState=async function(){const r=await ps0.apply(this,arguments);try{tgPushVia()}catch(e){}return r}}
 const tgDaysLine=()=>{const d=TG.days.slice().sort((a,b)=>((a+6)%7)-((b+6)%7));if(!d.length)return t("ยังไม่เลือกวัน = ไม่เตือนเทรน");
   return `${t("ทุก")} ${d.map(x=>lang==="th"?WD[x]:WD_EN[x]).join(" ")} ${t("เวลา_a")} ${TG.time} · ${t("ส่งโปรแกรมถัดไปในคิว · วันที่เทรนแล้วไม่ส่ง")}`};
@@ -78,6 +78,7 @@ async function tgVis(){if(document.visibilityState==="visible")await tgCheckLink
 async function tgCheckLinked(){const sh=document.getElementById("gen-sheet");if(sh.hidden||!sh.querySelector(".tg-sh")){tgStopPoll();return}
   await tgRefresh();if(TG.linked){tgStopPoll();openTg();toast(t("เชื่อม Telegram แล้ว"))}}
 async function openTg(){tgStopPoll();
+  if(TG.off&&!TG.linked){toast(t(PAUSED));return}   // linked: the sheet still opens, to unlink
   if(!TG.linked){
     openGen("Telegram",`<div class="tg-sh"><p class="tg-lead">${t("รับแจ้งเตือนมื้อ วิตามิน และวันเทรนในแชท Telegram และเปิด WeightGram จากในแชทได้")}</p>
       <ol class="tg-steps"><li>${t("กด เชื่อม Telegram")}</li><li>${t("Telegram เปิด bot ของ WeightGram → กด Start")}</li><li>${t("เสร็จ · กลับมาตั้งวันเตือนเทรนที่นี่")}</li></ol>
@@ -96,12 +97,12 @@ async function openTg(){tgStopPoll();
         if(!tgPoll){tgPoll=setInterval(tgCheckLinked,3000);addEventListener("visibilitychange",tgVis)}});
       prep()});
     return}
-  openGen("Telegram",`<div class="tg-sh"><div class="tg-st"><span class="tg-ok" aria-hidden="true">${PLANE}</span><span><b>${t("เชื่อมแล้ว")} · @${tgEsc(TG.username)}</b><small>${t("แจ้งเตือนมื้อและวิตามินส่งทาง Telegram")}</small></span></div>
+  openGen("Telegram",`<div class="tg-sh"><div class="tg-st"><span class="tg-ok" aria-hidden="true">${PLANE}</span><span><b>${t("เชื่อมแล้ว")} · @${tgEsc(TG.username)}</b><small>${t(TG.off?PAUSED:"แจ้งเตือนมื้อและวิตามินส่งทาง Telegram")}</small></span></div>
     <div class="pa-step" id="tg-days-h">${t("เตือนเทรน")}</div>
     ${dayChips(TG.days)}
     <label class="tg-time"><span>${t("เวลา")}</span><input type="time" id="tg-time" step="900" value="${tgEsc(TG.time)}"></label>
     <p class="tg-note" id="tg-line" aria-live="polite">${tgDaysLine()}</p>
-    <div class="tg-act"><button type="button" class="btn tg-test" id="tg-test">${t("ส่งทดสอบ")}</button><button type="button" class="linkb tg-off" id="tg-off">${t("เลิกเชื่อม")}</button></div></div>`,b=>{
+    <div class="tg-act"><button type="button" class="btn tg-test" id="tg-test"${TG.off?" disabled":""}>${t("ส่งทดสอบ")}</button><button type="button" class="linkb tg-off" id="tg-off">${t("เลิกเชื่อม")}</button></div></div>`,b=>{
     const days=b.querySelector("[data-days]");if(days){days.setAttribute("role","group");days.setAttribute("aria-labelledby","tg-days-h")}
     let svT=null;const save=()=>{clearTimeout(svT);svT=setTimeout(async()=>{try{const r=await fetch("/api/tg/prefs",{method:"PUT",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify({days:TG.days,time:TG.time,lang})});toast(t(r.ok?"บันทึกแล้ว":"บันทึกไม่สำเร็จ"))}catch(e){toast(t("บันทึกไม่สำเร็จ"))}},500)};
     b.querySelectorAll("[data-days] .chip").forEach(c=>c.addEventListener("click",()=>{const d=+c.dataset.d,i=TG.days.indexOf(d);if(i>=0)TG.days.splice(i,1);else TG.days.push(d);

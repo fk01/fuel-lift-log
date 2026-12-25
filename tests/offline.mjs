@@ -98,7 +98,7 @@ await tc("11 no room on the phone: the app goes on as before", async () => {
 });
 await tc("12 every file the pages ask for is on the list", async () => {
   deploy(); const l = JSON.parse(fs.readFileSync(path.join(root, "set.json"), "utf8")).files, src = ["index.html", ...fs.readdirSync(path.join(pub, "js")).map((f) => "js/" + f), ...fs.readdirSync(path.join(pub, "css")).map((f) => "css/" + f)].map((f) => fs.readFileSync(path.join(pub, f), "utf8")).join("\n");
-  const asked = new Set([...src.matchAll(/["'(`](\/(?:js|css|img|fonts|hero|data)\/[\w\-./]+\.\w+)/g)].map((m) => m[1])); assert.ok(asked.size > 100, String(asked.size)); assert.deepEqual([...asked].filter((f) => !l[f]), []); assert.ok(l["/"] && !l["/index.html"] && !l["/sw.js"] && !l["/_headers"] && !Object.keys(l).some((f) => f.startsWith("/ex/")));
+  const asked = new Set([...src.matchAll(/["'(`](\/(?:js|css|img|fonts|hero|data)\/[\w\-./]+\.\w+)/g)].map((m) => m[1])); assert.ok(asked.size > 100, String(asked.size)); assert.deepEqual([...asked].filter((f) => !l[f]), []); assert.ok(fs.existsSync(path.join(root, "admin/admin.js")) && !Object.keys(l).some((f) => f.startsWith("/admin")), "the admin page is for the owner only: a file nobody else can fetch would stop the whole set"); assert.ok(l["/"] && !l["/index.html"] && !l["/sw.js"] && !l["/_headers"] && !Object.keys(l).some((f) => f.startsWith("/ex/")));
 });
 await tc("13 two tabs: each keeps to where it came from, without a connection and with a release in between", async () => {
   const mark = (v) => () => edit("js/core.js", (s) => s.replace(/^window\.V_JS=.*\n/, "").replace(/^/, `window.V_JS=${v};\n`)), late = (pg) => pg.evaluate(async () => { const x = await (await fetch("/js/core.js")).text(); return +/V_JS=(\d)/.exec(x)[1]; });

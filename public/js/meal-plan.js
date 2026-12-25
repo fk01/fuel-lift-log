@@ -55,7 +55,7 @@ function foodHomeBack(){const fv=document.getElementById("v-food");if(fv&&fv.par
 document.getElementById("day-type")?.appendChild(document.getElementById("reset"));
 function todayMeals(box){return;if(!box||box.querySelector(".eat-h"))return;const h=document.createElement("h2");h.className="dp-sub eat-h";h.textContent=t("วันนี้กินอะไร?");
   const slot=document.createElement("div");slot.className="eat-slot";const fv=document.getElementById("v-food");fv.hidden=curView!=="gym";slot.appendChild(fv);box.append(h,slot);try{renderFood()}catch(e){}}
-Object.assign(EN,{"วันนี้กินอะไร?":"What to eat?","สำรอง / นำเข้า":"Backup / import","มื้อ เวลา เป้า kcal และโปรตีน":"Meals, times, kcal & protein targets","ท่า เซ็ต วันในตาราง":"Exercises, sets, schedule","โปรแกรม":"Programs","การกิน":"Eating","ตั้งค่า":"Settings","เปิด":"Turn on"});
+Object.assign(EN,{"วันนี้กินอะไร?":"What to eat?","สำรอง / นำเข้า":"Backup / import","มื้อ เวลา เป้า kcal และโปรตีน":"Meals, times, kcal & protein targets","ท่า เซ็ต วันในตาราง":"Exercises, sets, schedule","โปรแกรม":"Programs","การกิน":"Meals","ตั้งค่า":"Settings","เปิด":"Turn on"});
 // Eat calendar: one week, each day = kcal eaten and whether it reached the kcal goal; tap a day to view it
 let eatWk=0;
 function dayKcal(ds){const d=food[ds];if(!d)return 0;const tg=d.tags||{},x=logSum(ds);return x.k+[...dayMeals(ds),EXTRAS.run,EXTRAS.bad].filter(m=>(d.done||{})[m.id]).reduce((a,m)=>a+m.k,0)}
@@ -71,6 +71,6 @@ Object.assign(EN,{"ถึงเป้า":"Hit goal","ต่อวัน":"per d
 Object.assign(EN,{"คาร์บ":"Carbs","ไขมัน":"Fat","แคลอรี่":"Calories"});
 Object.assign(EN,{"ให้ AI จัด":"Ask AI"});
 Object.assign(EN,{"ให้ AI จัดตารางอาหาร":"Ask AI for a meal plan","ตามเป้า kcal · P · C · F ของคุณ":"Built around your kcal · P · C · F targets","ให้ AI จัดโปรแกรมท่า":"Ask AI for workout programs","ตามเป้าหมาย การฟื้นตัว และอุปกรณ์ที่มี":"Built around your goal, recovery and equipment"});
-Object.assign(EN,{"แผนกินของฉัน":"My meal plans","แผนหลัก":"Main plan","ลบแผน":"Delete plan","ชื่อแผน":"Plan name","ทำสำเนา":"Duplicate","แผนใหม่":"New plan"});
+Object.assign(EN,{"แผนกินของฉัน":"My meal plan","แผนหลัก":"Main plan","ลบแผน":"Delete plan","ชื่อแผน":"Plan name","ทำสำเนา":"Duplicate","แผนใหม่":"New plan"});
 Object.assign(EN,{"แตะ ใช้แผนนี้ เพื่อสลับ":"Tap Use to switch plans","ใช้อยู่":"In use","ใช้แผนนี้":"Use","ลบ_mp":"Delete","ชื่อแผนที่ใช้อยู่":"Name of the plan in use","ทำสำเนาแผนนี้":"Duplicate this plan","มื้อ_n":"meals"});
 Object.assign(EN,{"คัดลอกแผนส่งเพื่อน":"Copy plan to share","JSON วางในช่อง Ask AI ได้":"JSON — paste into Ask AI to import","คัดลอกแผนแล้ว — ส่งให้เพื่อนวางในช่อง Ask AI":"Plan copied — a friend can paste it into Ask AI"});

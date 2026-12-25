@@ -3,7 +3,7 @@
 
 import "../public/js/meals-def.js";   // sets globalThis.MEALS_DEF (the default menu, same file as the app)
 import { REMINDERS } from "./config.js";
-import { features } from "./features.js";
+import { isOn } from "./switches.js";
 
 const DEF = globalThis.MEALS_DEF;
 const LATE = { m4: "18:00", v2: "18:15" };   // a "late" day moves these two (mealList in public/js/food.js)
@@ -70,6 +70,6 @@ export async function dayReminders(env, uid, date, lang) {
     FROM udocs WHERE uid = ?1 AND id IN ('settings', ?2)`).bind(uid, "f-" + date).all();
   const get = (id) => { const r = results.find((x) => x.id === id); return r && typeof r.v === "string" ? parse(r.v) : null; };
   const day = obj(get("f-" + date)), age = +results.reduce((a, x) => x.age || a, 0);
-  const noNums = age > 0 && age < 18 && features(env).includes("safe");   // the app shows no numbers to somebody under 18 either (public/js/limits.js)
+  const noNums = age > 0 && age < 18 && (await isOn(env, "safe"));   // the app shows no numbers to somebody under 18 either (public/js/limits.js)
   return { day, done: obj(day.done), meals: mealReminders(get("settings"), day, lang || (results.some((x) => x.lang === "en") ? "en" : "th"), noNums) };
 }

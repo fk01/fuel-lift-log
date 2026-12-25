@@ -8,9 +8,9 @@
   const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
 
   /* ---------- meal reminders: on = this account gets them on some device or in Telegram (GET /api/tg) ---------- */
-  const remOn = () => !!(TG.linked || TG.push), remCan = () => remOn() || TG.ready || pushCan();
+  const remOn = () => !!(TG.linked || TG.push), remCan = () => remOn() || (TG.ready && !TG.off) || (pushCan() && !svcOff("push"));
   // this phone when it can, else (or when refused) Telegram
-  const remGo = async () => { if (pushCan() && !document.documentElement.classList.contains("tg")) { try { if (await pushEnable()) return; } catch (e) { toast(t("เปิดแจ้งเตือนไม่สำเร็จ")); } } if (TG.ready) openTg(); };
+  const remGo = async () => { if (pushCan() && !svcOff("push") && !document.documentElement.classList.contains("tg")) { try { if (await pushEnable()) return; } catch (e) { toast(t("เปิดแจ้งเตือนไม่สำเร็จ")); } } if (TG.ready && !TG.off) openTg(); };
   let remWas = "";
   window.gsRemind = () => { const s = `${remCan()}${remOn()}`; if (s !== remWas) { remWas = s; checklist(); } };   // the answer comes after Today is drawn
   Object.assign(EN, { "เปิดแจ้งเตือนไม่สำเร็จ": "Couldn't turn reminders on" });

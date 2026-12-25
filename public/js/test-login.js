@@ -25,5 +25,5 @@ $a("login-form").addEventListener("submit",async ev=>{ev.preventDefault();const 
   go.disabled=true;go.classList.add("busy");const why=await acctPost("/api/auth/"+acctMode,{email,password,name:$a("acct-name").value.trim()});if(why===true)return;
   go.disabled=false;go.classList.remove("busy");$a("g-wrap").classList.add("wait");
   if(why==="email taken")acctErr("email","อีเมลนี้มีบัญชีแล้ว — กด เข้าสู่ระบบ แทน");else if(why==="wrong email or password")acctErr("pw","อีเมลหรือรหัสผ่านไม่ถูก — ลองพิมพ์ใหม่ หรือกดรูปตาเพื่อดูรหัส");else if(why==="bad email")acctErr("email","รูปแบบอีเมลไม่ถูก เช่น name@gmail.com");
-  else acctFail(why==="network"?"ต่อเน็ตไม่ได้ เช็กเน็ตแล้วลองใหม่":why==="too many attempts"?"ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่":"เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง")});
+  else acctFail(why==="network"?"ต่อเน็ตไม่ได้ เช็กเน็ตแล้วลองใหม่":why==="too many attempts"?"ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่":why==="signups closed"?NOSIGNUP:"เข้าสู่ระบบไม่สำเร็จ ลองใหม่อีกครั้ง")});
 acctHint("เว็บทดสอบเข้าด้วย Google ไม่ได้ ใช้อีเมลทดสอบด้านล่าง");acctSetMode("login");

@@ -27,6 +27,8 @@ export async function init(env) {
     // per-user documents; the old single-user table "docs" stays untouched until its owner claims it (it is copied, not moved)
     env.DB.prepare("CREATE TABLE IF NOT EXISTS udocs (uid TEXT NOT NULL, id TEXT NOT NULL, value TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (uid, id))"),
   ]);
+  // Community was removed (2026-12): nothing reads or writes these eight tables any more. They stay, with their rows, on purpose;
+  // the names are kept here so that deleting an account can clear its rows on any database, old or new.
   await env.DB.batch([
     env.DB.prepare("CREATE TABLE IF NOT EXISTS plans (id TEXT PRIMARY KEY, uid TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, descr TEXT, tags TEXT, summary TEXT, data TEXT NOT NULL, likes INTEGER NOT NULL DEFAULT 0, uses INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, updated INTEGER NOT NULL)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS likes (uid TEXT NOT NULL, pid TEXT NOT NULL, PRIMARY KEY (uid, pid))"),
@@ -43,6 +45,11 @@ export async function init(env) {
   await env.DB.batch([
     env.DB.prepare("CREATE TABLE IF NOT EXISTS tg (uid TEXT PRIMARY KEY, tid TEXT NOT NULL UNIQUE, chat TEXT NOT NULL, uname TEXT, lang TEXT, days TEXT NOT NULL DEFAULT '[]', time TEXT NOT NULL DEFAULT '18:00', created INTEGER NOT NULL)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS tgcodes (code TEXT PRIMARY KEY, uid TEXT NOT NULL, ts INTEGER NOT NULL)"),
+  ]);
+  // what the owner changed on the admin page: which field, the value before and after, so that it can be undone (src/admin-data.js)
+  await env.DB.batch([
+    env.DB.prepare("CREATE TABLE IF NOT EXISTS admin_edits (id TEXT PRIMARY KEY, uid TEXT NOT NULL, what TEXT NOT NULL, doc TEXT NOT NULL, changes TEXT NOT NULL, at INTEGER NOT NULL, undone INTEGER)"),
+    env.DB.prepare("CREATE INDEX IF NOT EXISTS admin_edits_uid ON admin_edits (uid, at)"),
   ]);
   for (const c of ["bio TEXT", "priv TEXT"]) { try { await env.DB.prepare(`ALTER TABLE users ADD COLUMN ${c}`).run(); } catch (e) {} }
   for (const t of ["creds", "subs"]) { try { await env.DB.prepare(`ALTER TABLE ${t} ADD COLUMN uid TEXT`).run(); } catch (e) {} }

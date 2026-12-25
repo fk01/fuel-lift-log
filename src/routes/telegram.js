@@ -7,6 +7,7 @@ import { limited } from "../ratelimit.js";
 import { TZ_HOURS } from "../config.js";
 import { dayReminders, mealOfButton } from "../meal-plan.js";
 import { appButton, appOrigin, bkk, botName, escHtml, ensureWebhook, hookSecret, linkTg, markEaten, mealCard, rememberOrigin, tgCall, tgRow, tgSend, tgToken, trainingFor, unlinkTg, verifyInitData } from "../telegram.js";
+import { isOn } from "../switches.js";
 import { b64u, json } from "../utils.js";
 
 const CODE_MS = 10 * 60e3;
@@ -96,11 +97,13 @@ export async function tgRoutes(req, env, url, uid) {
     // the bot speaks the app's language (the app sends it here), not the Telegram app's
     if (r && (ql === "th" || ql === "en") && r.lang !== ql) await env.DB.prepare("UPDATE tg SET lang = ?2 WHERE uid = ?1").bind(uid, ql).run();
     const push = await env.DB.prepare("SELECT 1 AS x FROM subs WHERE uid = ?1 LIMIT 1").bind(uid).first();   // web push on for this account, on any device
-    return json({ ready: !!token, push: !!push, linked: !!r, username: r ? r.uname : "", days: r ? JSON.parse(r.days || "[]") : [], time: r ? r.time : "18:00" });
+    const on = await isOn(env, "telegram");   // switched off by the owner: nothing is sent; the link, the "eaten" buttons and opening the app from the chat stay
+    return json({ ready: !!token, ...(on ? {} : { off: true }), push: !!push, linked: !!r, username: r ? r.uname : "", days: r ? JSON.parse(r.days || "[]") : [], time: r ? r.time : "18:00" });
   }
   if (p === "/api/tg" && m === "DELETE") { await unlinkTg(env, uid); return json({ ok: true }); }
   if (!token) return json({ error: "telegram not set up" }, 503);
 
+  if ((p === "/api/tg/code" || p === "/api/tg/test") && m === "POST" && !(await isOn(env, "telegram"))) return json({ error: "off" }, 503);
   if (p === "/api/tg/code" && m === "POST") {
     await rememberOrigin(env, url.origin);
     const bot = await botName(env);
