@@ -1,4 +1,4 @@
-# WORKFLOW-RELEASE v4.5 — read before a change to the running app, except S without a visible UI change
+# WORKFLOW-RELEASE v4.6 — read before a change to the running app, except S without a visible UI change
 
 Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
 
@@ -51,8 +51,8 @@ Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
     2) Automatic check on the test site (§6), switch on and off.
     3) The user and their team try it once on the test site with the switch on, on a real phone when a screen changed. This is gate 2; there is no separate approval for the preview.
     4) The user says "deploy" → the agent merges with the switch off, verifies production, then turns it on for everyone and checks the main flow. One word covers merge and opening. Stop and report if any step fails.
-    "approve" instead of "deploy" → nothing goes live yet. "deploy" with "not open yet" → merge with the switch off and leave it off until the user says to open it.
-    A change without a switch → everyone gets it the moment it goes live: say so in the message that asks for "deploy".
+    "approve" instead of "deploy" → nothing goes live yet. "deploy แต่ปิดไว้", or "deploy" with "not open yet" → merge with the switch off and leave it off until the user says to open it; asked by the agent, that is a `deploy` button too (WORKFLOW §9).
+    A change without a switch → everyone gets it the moment it goes live: say so where "deploy" is asked for.
   - Data: going back restores code, never data. Migrations only add while the previous version may still return; removing or renaming what it uses is a later, separate release. Both versions must run on the same data.
   - Restore point — before a migration or any script that changes or deletes data on production: confirm that the database can be put back to the moment before, and write how in the `Release:` line. D1: Time Travel is always on (7 days on the free plan, 30 on paid); note the time or bookmark just before. Any other database: a fresh backup or export that is known to have finished. No restore point → do not run it; say so. Restoring also removes everything written since, so it needs the user's yes, unlike switching off or going back to old code.
   - After each release that changes the running app, check the main user flow on the real site, without creating real orders, payments or messages.
