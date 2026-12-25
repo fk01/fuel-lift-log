@@ -123,5 +123,19 @@ await tc("16 back to the release before: the app follows, and only one is left",
   const A = deploy(); await open(); await kept(A); const B = deploy(() => edit("js/undo.js", (s) => s + "\n//b")); await open(); await kept(B); assert.equal(deploy(() => edit("js/undo.js", (s) => s.replace("\n//b", ""))), A); await open(); await kept(A); S.files.length = 0; await open(); assert.equal(S.files.includes("/js/core.js"), false);
 });
 
+await tc("17 many files fail one after the other, opened from a reminder: opened again once, at the same place", async () => {
+  const A = deploy(); await open(); await kept(A); deploy(() => edit("js/undo.js", (s) => s + "\n//b")); let i = 0, pagesAsked = 0;
+  S.file = async (q, u) => { if (u.pathname === "/") pagesAsked++; if (u.pathname === "/set.json") return { status: 503 }; if (!/\.(js|css)$/.test(u.pathname) || ++i < 3) return null; await new Promise((r) => setTimeout(r, i * 40)); return "drop"; };
+  await p.close(); p = await ctx.newPage(); let navs = 0; p.on("framenavigated", () => navs++); await p.goto(S.url + "/#food", { waitUntil: "commit" }).catch(() => 0);
+  await until(() => ev(() => document.readyState === "complete" && typeof renderHome === "function" && typeof gsRefresh === "function" && !!document.querySelector(".tabbar")), "open"); await p.waitForTimeout(4000);
+  assert.deepEqual(await ev(() => [location.pathname + location.search + location.hash, typeof renderHome]), ["/#food", "function"]); assert.equal(pagesAsked, 1); assert.ok(navs <= 4, "openings " + navs); errs = [];
+});
+await tc("18 asked twice who is signed in: the app is kept once, and then it is quiet", async () => {
+  const A = deploy(); await open(); await ev(() => { acctBoot(); setTimeout(acctBoot, 1200); setTimeout(offlineKeep, 2500); }); await kept(A); await p.waitForTimeout(3000); S.files.length = 0; await p.waitForTimeout(4000); assert.deepEqual(S.files.filter((f) => f === "/set.json"), []);
+});
+await tc("19 the phone cannot read what it kept: the app opens from the network", async () => {
+  const A = deploy(); await open(); await kept(A); await inWorker(() => { Cache.prototype.match = () => Promise.reject(new Error("broken")); CacheStorage.prototype.match = Cache.prototype.match; }); await open(); assert.equal(await ev(() => !!document.querySelector(".tabbar")), true);
+});
+
 await b.close(); fs.rmSync(top, { recursive: true, force: true });
 console.log(fails.length ? `${fails.length} FAILED: ${fails.join(" · ")}` : "offline: all passed"); process.exit(fails.length ? 1 : 0);
