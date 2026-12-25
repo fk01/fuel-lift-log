@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="/css/tokens.css?v=1">
 <link rel="stylesheet" href="/css/fonts.css?v=2">
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}*{-webkit-tap-highlight-color:transparent}body{margin:0;font-size:var(--t-sm);font-family:system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}</style>
-<link rel="stylesheet" href="/css/app.css?v=2827">
+<link rel="stylesheet" href="/css/app.css?v=2828">
 <link rel="stylesheet" href="/css/easy-start.css?v=1">
 </head><body>
 
@@ -147,15 +147,13 @@
     <div class="grp-h" data-i="ข้อมูล">ข้อมูล</div>
     <section class="menu">
       <button class="menu-row" data-act="refresh"><span class="mi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></span><span class="mt"><b data-i="ซิงก์ข้อมูล">ซิงก์ข้อมูล</b><small id="sync">&nbsp;</small></span><span class="mc"></span></button>
-      <button class="menu-row" data-act="io"><span class="mi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg></span><span class="mt"><b data-i="สำรอง / นำเข้า">สำรอง / นำเข้า</b><small>JSON</small></span><span class="mc">›</span></button>
-      <div class="menu-blk" id="io-blk" hidden><div class="actions"><button class="btn sm" id="export">Export JSON</button><button class="btn sm" id="import" data-i="นำเข้า JSON">นำเข้า JSON</button><input type="file" id="import-file" accept="application/json,.json" hidden></div>
-      <textarea id="export-box" hidden readonly rows="6" style="width:100%;box-sizing:border-box;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-xs);font-family:var(--f-num);font-size:var(--t-label)"></textarea></div>
+      <button class="menu-row" data-act="io"><span class="mi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg></span><span class="mt"><b data-i="สำรอง / นำเข้า">สำรอง / นำเข้า</b><small id="bk-at"></small></span><span class="mc">›</span></button>
+      <input type="file" id="import-file" accept="application/json,.json" hidden>
     </section>
     <div class="grp-h" data-i="ตั้งค่า">ตั้งค่า</div>
     <section class="menu">
       <button class="menu-row" data-act="lang"><span class="mi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span><span class="mt"><b data-i="ภาษา">ภาษา</b><small id="more-lang"></small></span><span class="mc">›</span></button>
       <button class="menu-row" id="pal-open"><span class="mi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><circle cx="8.5" cy="10" r="1.3"/><circle cx="12" cy="7.5" r="1.3"/><circle cx="15.5" cy="10" r="1.3"/></svg></span><span class="mt"><b data-i="สีการฟื้นตัว">สีการฟื้นตัว</b><small id="pal-sum"></small></span><span class="mc">›</span></button>
-      <button class="menu-row" data-act="pk"><span class="mi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M9 10v1M15 10v1M12 10v3h-1M9 16a4 4 0 0 0 6 0"/></svg></span><span class="mt"><b data-i="Face ID">Face ID</b><small id="pk-state"></small></span><span class="mc"><span class="mc-btn" id="pk-add" data-i="ตั้งค่า">ตั้งค่า</span></span></button>
       <button class="menu-row" data-act="tg" style="display:none"><span class="mi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 4 3 11l6 2.5M21 4l-4 16-8-6.5M21 4 9 13.5V19l3-3"/></svg></span><span class="mt"><b>Telegram</b><small id="tg-state"></small></span><span class="mc" id="tg-mc"></span></button>
       <button class="menu-row" data-act="push"><span class="mi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0"/></svg></span><span class="mt"><b data-i="แจ้งเตือน">แจ้งเตือน</b><small id="push-state"></small></span><span class="mc"><span class="mc-btn" id="push-on" data-i="เปิด">เปิด</span><span id="push-test" hidden></span></span></button>
     </section>
@@ -174,22 +172,10 @@
     <div class="acct-cover"><p class="acct-sub">VOL. 01 · WEIGHTGRAMMING</p><h1 class="acct-logo" aria-label="WeightGram">WEIGHT<br>GRAM</h1>
     <p class="note acct-tag" data-i="ร่างกาย · กิน · ออกกำลัง — วันนี้">ร่างกาย · กิน · ออกกำลัง — วันนี้</p></div>
     <div class="acct-sheet">
+    <div id="acct-top" role="status" hidden></div>
     <div class="g-wrap" id="g-wrap" hidden><span class="g-face" aria-hidden="true"><svg viewBox="0 0 48 48" width="20" height="20"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg><span data-i="ดำเนินการต่อด้วย Google">ดำเนินการต่อด้วย Google</span></span><div id="g-btn" class="g-btn"></div></div>
-    <button class="btn acct-fid" type="button" id="passkey-login" hidden><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M9 9v1M15 9v1M12 9v4h-1M9 16c1.7 1.2 4.3 1.2 6 0"/></svg><span>Face ID</span></button>
-    <div class="acct-or"><span data-i="หรือ">หรือ</span></div>
-    <form id="login-form" novalidate class="stack" style="gap:8px">
-      <label class="le-lb" id="lb-name" for="acct-name" hidden>ชื่อ</label>
-      <input class="le-in" id="acct-name" name="name" placeholder="ชื่อ" autocomplete="name" hidden>
-      <label class="le-lb" id="lb-email" for="acct-email">อีเมล</label>
-      <input class="le-in" id="acct-email" name="email" type="email" inputmode="email" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="อีเมล" autocomplete="username email" required>
-      <p class="field-err" id="err-email" hidden></p>
-      <label class="le-lb" id="lb-pw" for="acct-pw">รหัสผ่าน</label>
-      <div class="pw-wrap"><input class="le-in" id="acct-pw" name="password" type="password" placeholder="รหัสผ่าน" autocomplete="current-password" required minlength="8"><button type="button" class="pw-eye" id="pw-eye" aria-label="แสดงรหัสผ่าน" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/><path class="eye-off" d="M4 4l16 16"/></svg></button></div>
-      <p class="field-err" id="err-pw" hidden></p>
-      <p class="note" id="login-err" hidden style="color:var(--warn)"></p>
-      <button class="btn primary" type="submit" id="acct-go">เข้าสู่ระบบ</button>
-    </form>
-    <p class="note acct-sw"><span id="acct-sw-t">ยังไม่มีบัญชี?</span> <button class="linkb" type="button" id="acct-sw">สมัคร</button></p>
+    <p class="acct-note" id="acct-hint" role="status" hidden></p>
+    <div class="note" id="login-err" role="alert" hidden></div>
     </div>
   </div>
 </div>
@@ -292,7 +278,7 @@
   </div>
 </div>
 
-<script src="/js/core.js?v=2815"></script>
+<script src="/js/core.js?v=2816"></script>
 <script src="/js/limits.js?v=2"></script>
 <script src="/js/meals-def.js?v=1"></script>
 <script src="/js/food.js?v=138781"></script>
@@ -302,23 +288,24 @@
 <script src="/js/programs.js?v=138728"></script>
 <script src="/js/run.js?v=138722"></script>
 <script src="/js/easy-start.js?v=1"></script>
-<script src="/js/workout.js?v=138760"></script>
+<script src="/js/workout.js?v=138761"></script>
 <script src="/js/workout-pager-fix.js?v=2833"></script>
 <script src="/js/workout-list.js?v=15"></script>
 <script src="/js/exercise-edit.js?v=138717"></script>
 <script src="/js/edit-tx.js?v=138715"></script>
 <script src="/js/exercise-library.js?v=138716"></script>
 <script src="/js/how-to-th.js?v=2"></script>
-<script src="/js/program-manager.js?v=138735"></script>
+<script src="/js/program-manager.js?v=138736"></script>
 <script src="/js/pm-drag.js?v=1"></script>
 <script src="/js/hero.js?v=138711"></script>
 <script src="/js/rest-timer.js?v=138716"></script>
 <script src="/js/rest-ui.js?v=3"></script>
-<script src="/js/auth.js?v=138712"></script>
+<script src="/js/auth.js?v=138713"></script>
 <script src="/js/push.js?v=138712"></script>
-<script src="/js/data-io.js?v=138820"></script>
-<script src="/js/sync-merge.js?v=1"></script>
-<script src="/js/sync.js?v=138715"></script>
+<script src="/js/backup.js?v=1"></script>
+<script src="/js/data-io.js?v=138822"></script>
+<script src="/js/sync-merge.js?v=2"></script>
+<script src="/js/sync.js?v=138718"></script>
 <script src="/js/muscle-map.js?v=138712"></script>
 <script src="/js/progress.js?v=138715"></script>
 <script src="/js/history-chart.js?v=138714"></script>
@@ -328,20 +315,21 @@
 <script src="/js/eat-next.js?v=7"></script>
 <script src="/js/food-list.js?v=1"></script>
 <script src="/js/food-log.js?v=1"></script>
-<script src="/js/undo.js?v=138715"></script>
-<script src="/js/home.js?v=138753"></script>
+<script src="/js/undo.js?v=138716"></script>
+<script src="/js/home.js?v=138754"></script>
 <script src="/js/home-quest.js?v=6"></script>
 <script src="/js/home-figure.js?v=4"></script>
 <script src="/js/share.js?v=138712"></script>
 <script src="/js/explore.js?v=138714"></script>
 <script src="/js/onboarding.js?v=138823"></script>
-<script src="/js/account.js?v=138717"></script>
+<script src="/js/account.js?v=138718"></script>
+<script src="/js/account-delete.js?v=1"></script>
 <script src="/js/share-card.js?v=138715"></script>
 <script src="/js/share-ui.js?v=14"></script>
 <script src="/js/number-pad.js?v=138723"></script>
 <script src="/js/refresh.js?v=138712"></script>
 <script src="/js/telegram.js?v=4"></script>
-<script src="/js/app.js?v=138729"></script>
+<script src="/js/app.js?v=138731"></script>
 <script src="/js/stats-calm.js?v=138719"></script>
 <script src="/js/ai-coach.js?v=138714"></script>
 <script src="/js/bg-picker.js?v=4"></script>

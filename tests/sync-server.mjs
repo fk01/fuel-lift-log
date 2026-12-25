@@ -34,7 +34,7 @@ export async function startServer() {
       const body = Buffer.concat(chunks);
       st.log.push(`${q.method} ${url.pathname}`);
       if (st.hook) { const h = await st.hook(q, url, body); if (h === "drop") return q.socket.destroy(); if (h) return send(h.status, h.body || {}); }
-      if (url.pathname === "/api/auth/status") return send(200, { me: who ? { id: who, name: who, email: who + "@ex.com", password: true } : null, legacy: false, docs: 0 });
+      if (url.pathname === "/api/auth/status") return send(200, { me: who ? { id: who, name: who, email: who + "@ex.com", password: true } : null, legacy: false, docs: 0, ...(st.extra || {}) });
       if (url.pathname === "/api/logout") return send(200, { ok: true }, { "set-cookie": "who=; Max-Age=0; Path=/" });
       if (!who) return send(401, { error: "unauthorized" });
       const req = new Request("http://x" + q.url, { method: q.method, headers: q.headers, ...(body.length ? { body } : {}) });

@@ -1,0 +1,28 @@
+/* account.js + account-delete.js: sign-in with Google only, and the "delete my account" sheet (mock tab 95) */
+#acct-top { display: grid; gap: 12px; }
+#acct-top[hidden], #login .acct-note[hidden] { display: none; }
+#login .acct-note { margin: 0; font-size: 14px; line-height: 20px; color: var(--muted); text-align: center; text-wrap: balance; overflow-wrap: anywhere; }
+#login .acct-note b { display: block; margin: 0 0 8px; font-size: 17px; line-height: 24px; color: var(--fg); }
+html body #login .acct-out { display: flex; align-items: center; justify-content: center; width: 100%; min-height: 52px; padding: 0 16px; border: 0; border-radius: 999px; background: #ffc93c; color: #000; font: 700 17px/24px var(--f-body); }
+/* Google's own button is not there yet, or an answer is on its way */
+#login .g-wrap.wait { pointer-events: none; }
+#login .g-wrap.wait .g-face { opacity: .55; }
+/* inside Telegram the browser comes first, Google second */
+html body #login .g-wrap.alt .g-face { background: #2b2d31 !important; color: #fff !important; }
+html body #login #login-err { font-size: 17px; line-height: 24px; text-align: center; }
+#login #login-err .acct-out { margin-top: 12px; }
+
+.da { display: grid; gap: 16px; padding: 0 0 8px; }
+.da p { margin: 0; font-size: 17px; line-height: 24px; color: var(--fg); }
+.da ul { margin: 0; padding: 0; list-style: none; border-radius: 8px; background: #2b2d31; }
+.da li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 16px; font-size: 17px; line-height: 24px; }
+.da li + li { border-top: 1px solid rgb(255 255 255 / .08); }
+.da li b { font-weight: 700; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.da label { margin: 0 0 -8px; font-size: 17px; line-height: 24px; color: var(--fg); }
+html body .da #da-in { box-sizing: border-box; width: 100%; min-height: 48px; padding: 0 16px; border: 1px solid #7a7d82; border-radius: 8px; background: transparent; color: var(--fg); font: 400 17px/24px var(--f-body) !important; }
+html body .da .da-err { color: #f87171; }
+.da .da-err[hidden] { display: none; }
+.da-bt { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+html body .da-bt button { min-height: 48px; padding: 0 16px; border: 0; border-radius: 999px; background: #2b2d31; color: #fff; font: 700 17px/24px var(--f-body); }
+html body .da-bt [data-go] { background: #f87171; color: #000; }
+html body .da-bt button:disabled { background: #232427; color: #a3a6ad; }
