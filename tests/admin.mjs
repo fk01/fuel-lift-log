@@ -101,8 +101,20 @@ await test("several fields at once, both kg and reps of one set: saved together,
 await test("name: the account and the profile, and back", async () => {
   seed(); assert.equal((await edit(min, "name", [["name"], "min", "  มิน "])).s, 200); assert.equal(get("SELECT name FROM users WHERE id=?", min.id).name, "มิน"); assert.equal(doc(min, "settings").profile.name, "มิน"); assert.equal(doc(min, "settings").progsRev, 4);
   const e = (await person(min)).edits[0]; assert.equal(e.live, true); assert.equal((await boss("/api/admin/undo", { id: e.id })).s, 200); assert.equal(get("SELECT name FROM users WHERE id=?", min.id).name, "min"); assert.equal(doc(min, "settings").profile.name, "min");
-  for (const v of ["", "  ", "x".repeat(41), 5, null]) assert.equal((await edit(min, "name", [["name"], "min", v])).s, 400); assert.equal((await edit(min, "name", [["name"], "old", "new"])).s, 409);
+  for (const v of ["", "  ", "x".repeat(61), 5, null]) assert.equal((await edit(min, "name", [["name"], "min", v])).s, 400); assert.equal((await edit(min, "name", [["name"], "old", "new"])).s, 409);
   sql("UPDATE users SET name=NULL WHERE id=?", min.id); sql("DELETE FROM udocs WHERE uid=? AND id='settings'", min.id); assert.equal((await edit(min, "name", [["name"], "", "มิน"])).s, 200, "an account with no name and no settings"); assert.equal(get("SELECT name FROM users WHERE id=?", min.id).name, "มิน");
+});
+await test("name changed on the phone while offline (it stands in two places): seen, never overwritten, put back exactly", async () => {
+  const names = () => [get("SELECT name FROM users WHERE id=?", min.id).name, doc(min, "settings").profile.name], phone = (n) => put(min, "settings", { ...doc(min, "settings"), profile: { ...doc(min, "settings").profile, name: n } });
+  seed(); phone("นก"); assert.equal((await person(min)).name, "นก", "the phone's name is the newer one"); assert.equal((await boss("/api/admin/overview")).j.people.find((p) => p.id === min.id).name, "นก"); assert.equal((await edit(min, "name", [["name"], "min", "Min"])).s, 409); assert.deepEqual(names(), ["min", "นก"]);
+  assert.equal((await edit(min, "name", [["name"], "นก", "นกน้อย"])).s, 200); assert.deepEqual(names(), ["นกน้อย", "นกน้อย"]); let e = (await person(min)).edits[0]; assert.deepEqual([e.live, e.changes[0]], [true, { from: "นก", to: "นกน้อย" }]); assert.equal((await boss("/api/admin/undo", { id: e.id })).s, 200); assert.deepEqual(names(), ["min", "นก"]);
+  seed(); await edit(min, "name", [["name"], "min", "Min"]); phone("เอง"); e = (await person(min)).edits[0]; assert.equal(e.live, false); assert.equal((await boss("/api/admin/undo", { id: e.id })).s, 409); assert.deepEqual(names(), ["Min", "เอง"]);
+  seed(); const st = doc(min, "settings"); delete st.profile.name; put(min, "settings", st); await edit(min, "name", [["name"], "min", "Min"]); await boss("/api/admin/undo", { id: (await person(min)).edits[0].id }); assert.equal("name" in doc(min, "settings").profile, false);
+  // the person saves the very same name a moment before: nothing is written down as the owner's
+  seed(); const real = db.batch; let n = 0; db.batch = async (l) => { if (n++ === 0) sql("UPDATE users SET name='Min' WHERE id=?", min.id); return real(l); }; try { assert.equal((await edit(min, "name", [["name"], "min", "Min"])).s, 200); } finally { db.batch = real; } assert.deepEqual(names(), ["Min", "Min"]); assert.equal(get("SELECT COUNT(*) n FROM admin_edits").n, 1);
+});
+await test("many corrections of one person: the page still opens with a handful of reads", async () => {
+  seed(); for (let i = 0; i < 32; i++) await edit(min, "body", [["list", "2026-12-17", "kg"], i ? 50 + (i - 1) / 10 : 85.5, 50 + i / 10]); const real = db.prepare; let n = 0; db.prepare = (q) => { n++; return real(q); }; try { const p = await person(min); assert.equal(p.edits.length, 30); assert.deepEqual(p.edits.map((e) => e.live).slice(0, 2), [true, false]); } finally { db.prepare = real; } assert.ok(n < 20, n + " reads"); seed();
 });
 await test("values that cannot be true are refused, also when typed into the request itself", async () => {
   seed(); const before = JSON.stringify([doc(min, g), doc(min, "body"), doc(min, f), doc(min, "settings")]);
@@ -115,7 +127,7 @@ await test("values that cannot be true are refused, also when typed into the req
 await test("nothing else can be reached: running workout, programs, dates, ids, other documents", async () => {
   seed(); const all = () => JSON.stringify(db.raw.prepare("SELECT * FROM udocs ORDER BY uid, id").all()), before = all();
   for (const [d, p] of [["settings", ["draft", "ex"]], ["settings", ["progsRev"]], ["settings", ["mealplan", "meals"]], ["settings", ["mealplan", "__proto__"]], ["settings", ["profile", "name"]], [g, ["date"]], [g, ["prog"]], [g, ["ex", "bp", 9, "kg"]], [g, ["ex", "bp", 0, "rir"]], [g, ["ex", "__proto__", 0, "kg"]], [g, ["ex", "constructor", 0, "kg"]], [g, ["ex", "bp", "length", "kg"]],
-    ["body", ["list", "2026-12-17", "d"]], ["body", ["list", "2020-01-01", "kg"]], [f, ["tgDone", "m1"]], [f, ["log", "x1", "id"]], [f, ["log", "nope", "k"]], [f, ["done", "a b"]], ["f-2020-01-01", ["done", "m1"]], ["users", ["pw"]], ["config", ["v"]], [g, null], [g, "ex"]]) assert.equal((await edit(min, d, [p, null, 5])).s, 404, d + JSON.stringify(p));
+    ["body", ["list", "2026-12-17", "d"]], ["body", ["list", "2020-01-01", "kg"]], [f, ["tgDone", "m1"]], [f, ["log", "x1", "id"]], [f, ["log", "nope", "k"]], [f, ["done", "a b"]], [f, ["done", "__proto__"]], [f, ["done", "constructor"]], ["f-2020-01-01", ["done", "m1"]], ["users", ["pw"]], ["config", ["v"]], [g, null], [g, "ex"]]) assert.equal((await edit(min, d, [p, null, 5])).s, 404, d + JSON.stringify(p));
   for (const b of [{}, { uid: min.id }, { uid: min.id, doc: g }, { uid: min.id, doc: g, changes: [] }, { uid: min.id, doc: g, changes: [null] }, { uid: min.id, doc: 5, changes: [1] }, { uid: "nobody", doc: "name", changes: [{ path: ["name"], from: "a", to: "b" }] }]) assert.ok([400, 404].includes((await boss("/api/admin/edit", b)).s), JSON.stringify(b));
   assert.equal(all(), before); assert.equal({}.polluted, undefined);
 });
