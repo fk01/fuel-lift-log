@@ -19,6 +19,7 @@ ok((await a("/api/auth/claim", { pin: "1234" })).s === 200, "A claims old data w
 ok((await a("/api/docs")).j.some((d) => d.id === "settings"), "old data now in A");
 ok((await b("/api/docs")).j.length === 0, "B still empty");
 ok((await b("/api/auth/claim", { pin: "1234" })).s === 409, "second claim refused");
+{ const was = JSON.stringify((await a("/api/docs")).j), r = await a("/api/import", { programs: { push: { name: "x" } }, food: { "2026-01-01": { done: {} } } }); ok(r.s === 410 && r.j.error && JSON.stringify((await a("/api/docs")).j) === was, "import by the server is over (it reset the programs): refused, nothing written"); }
 ok((await a("/api/logout", {})).s === 200 && (await a("/api/docs")).s === 401, "sign out ends session");
 ok((await a("/api/auth/login", { email: ea, password: "wrong-pass" })).s === 401, "wrong password");
 ok((await a("/api/auth/login", { email: ea.toUpperCase(), password: "password-a" })).s === 200 && (await a("/api/docs")).j.length >= 2, "sign in again (email case-insensitive)");

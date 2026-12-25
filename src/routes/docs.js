@@ -1,4 +1,4 @@
-// Document store and JSON import (requires login)
+// Document store (requires login)
 // Every stored document has a version: `updated`, which only ever goes up. A page that sends the version its change was made
 // from (header x-base; 0 = "there is no such document yet") is refused with 409 and the current copy when somebody else saved
 // in between, so nothing is overwritten unseen. A page that sends no version (open since before this existed) saves as it always did.
@@ -79,16 +79,8 @@ export async function docsRoutes(req, env, url, uid) {
       return json({ ok: true });
     }
   }
-  if (p === "/api/import" && m === "POST") {
-    const data = await req.json();
-    const stmts = [];
-    const put = (id, v) => stmts.push(env.DB.prepare("INSERT INTO udocs (uid, id, value, updated) VALUES (?4, ?1, ?2, ?3) ON CONFLICT(uid, id) DO UPDATE SET value = ?2, updated = MAX(?3, udocs.updated + 1)").bind(id, JSON.stringify(v), Date.now(), uid));
-    for (const [date, v] of Object.entries(data.food || {})) if (/^\d{4}-\d\d-\d\d$/.test(date)) put("f-" + date, { date, ...v });
-    for (const l of data.gymLogs || []) put(`g-${l.date}-${l.prog}`, l);
-    if (data.programs || data.restSettings) put("settings", { restCfg: data.restSettings || {}, draft: {}, progs: data.programs, lib: data.exerciseLibrary, unit: data.displayUnit || "kg", scheme: 3 });
-    if (stmts.length) await env.DB.batch(stmts);
-    return json({ ok: true, imported: stmts.length });
-  }
+  // The app reads backup files itself since 2026-12 (public/js/backup.js). A page opened before that would reset the programs here
+  if (p === "/api/import" && m === "POST") return json({ error: "ปิดแอปแล้วเปิดใหม่ก่อนนำเข้า · close the app and open it again first" }, 410);
 
   return null;
 }

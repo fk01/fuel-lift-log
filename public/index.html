@@ -146,9 +146,8 @@
     <div class="grp-h" data-i="ข้อมูล">ข้อมูล</div>
     <section class="menu">
       <button class="menu-row" data-act="refresh"><span class="mi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5"/></svg></span><span class="mt"><b data-i="ซิงก์ข้อมูล">ซิงก์ข้อมูล</b><small id="sync">&nbsp;</small></span><span class="mc"></span></button>
-      <button class="menu-row" data-act="io"><span class="mi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg></span><span class="mt"><b data-i="สำรอง / นำเข้า">สำรอง / นำเข้า</b><small>JSON</small></span><span class="mc">›</span></button>
-      <div class="menu-blk" id="io-blk" hidden><div class="actions"><button class="btn sm" id="export">Export JSON</button><button class="btn sm" id="import" data-i="นำเข้า JSON">นำเข้า JSON</button><input type="file" id="import-file" accept="application/json,.json" hidden></div>
-      <textarea id="export-box" hidden readonly rows="6" style="width:100%;box-sizing:border-box;background:var(--bg);color:var(--fg);border:1px solid var(--line);border-radius:var(--r-xs);font-family:var(--f-num);font-size:var(--t-label)"></textarea></div>
+      <button class="menu-row" data-act="io"><span class="mi"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg></span><span class="mt"><b data-i="สำรอง / นำเข้า">สำรอง / นำเข้า</b><small id="bk-at"></small></span><span class="mc">›</span></button>
+      <input type="file" id="import-file" accept="application/json,.json" hidden>
     </section>
     <div class="grp-h" data-i="ตั้งค่า">ตั้งค่า</div>
     <section class="menu">
@@ -313,9 +312,10 @@
 <script src="/js/rest-ui.js?v=2"></script>
 <script src="/js/auth.js?v=138712"></script>
 <script src="/js/push.js?v=138712"></script>
-<script src="/js/data-io.js?v=138819"></script>
+<script src="/js/backup.js?v=1"></script>
+<script src="/js/data-io.js?v=138820"></script>
 <script src="/js/sync-merge.js?v=2"></script>
-<script src="/js/sync.js?v=138716"></script>
+<script src="/js/sync.js?v=138717"></script>
 <script src="/js/muscle-map.js?v=138712"></script>
 <script src="/js/progress.js?v=138714"></script>
 <script src="/js/history-chart.js?v=138714"></script>
@@ -336,7 +336,7 @@
 <script src="/js/number-pad.js?v=138723"></script>
 <script src="/js/refresh.js?v=138712"></script>
 <script src="/js/telegram.js?v=4"></script>
-<script src="/js/app.js?v=138728"></script>
+<script src="/js/app.js?v=138729"></script>
 <script src="/js/stats-calm.js?v=138718"></script>
 <script src="/js/ai-coach.js?v=138713"></script>
 <script src="/js/bg-picker.js?v=4"></script>

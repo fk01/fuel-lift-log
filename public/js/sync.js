@@ -159,6 +159,9 @@ function goneThere(list,seen,into){const out=into.out=[];let kept=into.kept;
   if(kept)say(t("อีกเครื่องลบ workout นี้ แต่เครื่องนี้แก้ไว้ เลยเก็บไว้"));
   else if(told.length>1)say(lang==="th"?`ลบ workout ${told.length} ครั้งแล้ว ตามอีกเครื่อง`:`Deleted ${told.length} workouts, as on your other phone`);else if(told.length)sayGone(told[0].pn||progName(told[0].prog),told[0].date)}
 
+// data from elsewhere (the server, a backup file) may be older than this app's own rules
+function tidyIn(){if(ensureLocs()){addSubsToLib(Object.values(PROGS).flatMap(p=>p.ex));save("exlib",EXLIB);saveProgs()}if(ensureV3())saveProgs();if(ensureV4())saveProgs();if(!locById(curLoc))curLoc=LOCS[0].id;
+  if(ensureLib())save("exlib",EXLIB);}
 /* ---------- load ---------- */
 // → true (loaded), false (could not), "busy" (a sheet was opened meanwhile: nothing touched)
 async function loadOnce(){let list;if(leaving)return false;if(ME&&ME.id!==pageUid){netDown();return false}
@@ -179,8 +182,7 @@ async function loadOnce(){let list;if(leaving)return false;if(ME&&ME.id!==pageUi
   Object.keys(base).forEach(id=>{if(!seen.has(id)&&!into.out.includes(id)&&(firstLoad||base[id].u===null||gone[id])){dropBase(id);clearSent(id);if(gone[id]){delete gone[id];keepGone()}}});
   Object.keys(gone).forEach(id=>{if(!seen.has(id)&&!base[id]){delete gone[id];clearSent(id);keepGone()}});
   settle(into);food[TODAY]=food[TODAY]||{done:{},tags:{}};loaded=true;needLogin=false;lastLoad=Date.now();netUp();
-  if(ensureLocs()){addSubsToLib(Object.values(PROGS).flatMap(p=>p.ex));save("exlib",EXLIB);saveProgs()}if(ensureV3())saveProgs();if(ensureV4())saveProgs();if(!locById(curLoc))curLoc=LOCS[0].id;
-  if(ensureLib())save("exlib",EXLIB);
+  tidyIn();
   {const sb=baseVal("settings");if(sb&&sb.lang===lang)lsPut("sblang",lang)}
   recheck();checkKinds.clear();
   if(firstLoad){autoCommitOld();recheckNow()}
@@ -210,6 +212,7 @@ async function sendAll(fresh){recheckNow();if(needLogin){netUI();return false}  
         if(r.j.gone){dropBase(id);if(SM.kind(id)==="log")say(t("อีกเครื่องลบ workout นี้ แต่เครื่องนี้แก้ไว้ เลยเก็บไว้"))}else comeIn(id,r.j.value,r.j.updated,into);   // deleted there, changed here: kept, sent as new
         settle(into);if(into.kinds.size)syncRender();recheck([SM.kind(id)]);again=true}
       else if(r.status===401){needLogin=true;netUI();return false}
+      else if(r.status===429){clearTimeout(retryT);retryT=setTimeout(syncAgain,16000);netUI();return false}   // many at once (an import): the server takes 120 a minute, the rest wait their turn
       else if(r.status===403&&r.j.error==="other account"){otherAccount();return false}
       else if(r.status===400||r.status===413)refused.set(id,j);   // this one cannot be stored; the others still go
       else failed=true}

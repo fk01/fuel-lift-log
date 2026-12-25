@@ -47,12 +47,12 @@ document.querySelectorAll(".modal").forEach(m=>mo.observe(m,{attributes:true,att
     clearTimeout(tm);tm=setTimeout(()=>r.classList.remove("bar-hide"),350)},{passive:true})})();
 /* ---------- More tab is the one menu: tools, language, sync ---------- */
 ["v-more","v-stats"].forEach(v=>document.getElementById(v).addEventListener("click",ev=>{const r=ev.target.closest("button[data-act]");if(!r)return;const x=r.dataset.act;
-  if(x==="meal")openMealPlan();else if(x==="io"){const b=document.getElementById("io-blk");b.hidden=!b.hidden}else if(x==="pk"){if(ev.target.id!=="pk-add")document.getElementById("pk-add").click()}else if(x==="push"){if(ev.target.id!=="push-on")document.getElementById("push-on").click()}else if(x==="rm")open1RM();else if(x==="badges")openBadges();
+  if(x==="meal")openMealPlan();else if(x==="io")openBackup();else if(x==="pk"){if(ev.target.id!=="pk-add")document.getElementById("pk-add").click()}else if(x==="push"){if(ev.target.id!=="push-on")document.getElementById("push-on").click()}else if(x==="rm")open1RM();else if(x==="badges")openBadges();
   else if(x==="lang"){lang=lang==="th"?"en":"th";try{localStorage.setItem("lang",lang)}catch(e){}markDirty("profile");renderAll();langRest()}
   else if(x==="refresh")doRefresh()}));
 // rows whose text is written once by their own script, not by applyStatic(): redo them so the whole page switches at once
 function langRest(){[renderAcct,pkState,pushState,updPalSum,()=>window.bgSum&&bgSum(),()=>window.gsRefresh&&gsRefresh(),netUI].forEach(f=>{try{const r=f();if(r&&r.catch)r.catch(()=>{})}catch(e){}})}
-function updMoreLang(){const e=document.getElementById("more-lang");if(e)e.textContent=lang==="th"?"ไทย":"English"}
+function updMoreLang(){bkRow();const e=document.getElementById("more-lang");if(e)e.textContent=lang==="th"?"ไทย":"English"}
 /* ---------- Stats sub-tabs: Training | Body ---------- */
 let stTab="train";
 // Stats is one scroll: training then body, no tabs. "body" (e.g. from the Today card) just scrolls to the body part.
