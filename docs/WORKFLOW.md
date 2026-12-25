@@ -1,4 +1,4 @@
-# WORKFLOW v4.3 — read before any task that changes code, UI, config or docs, and again after the chat was compacted
+# WORKFLOW v4.4 — read before any task that changes code, UI, config or docs, and again after the chat was compacted
 
 Read more only when it applies: docs/WORKFLOW-UI.md (visible UI change, or a guide to make) · docs/WORKFLOW-RELEASE.md (change to the running app, §8).
 
@@ -92,7 +92,7 @@ As M, plus:
     - High: money · customers' data · access rights · LINE, mail or other messages to real people · database structure · anything that cannot be undone.
   - Going live by itself is off from the start. Only the user turns it on, by naming the level; the agent never does, and records it in Project facts with the date. Low can be opened; middle only for jobs with a switch; high never, nor a job the user has to look at or try. Such a job goes live alone, never with others that wait, after the automatic check passed on main plus this job only, and is reported at once. One of them breaks production → off again for every level until the user turns it back on.
 - No preview possible → say so and why; §1 fallback. Never report a merge or a deployment as done without checking it.
-- Read docs/WORKFLOW-RELEASE.md before a change to the running app: the two sites, admin page, safe release (switch, way back), restore point for data. S without a visible UI change → skip it; the way back is a plain revert.
+- Read docs/WORKFLOW-RELEASE.md before a change to the running app: the two sites, platform limits, admin page, safe release (switch, way back), restore point for data. S without a visible UI change → skip it; the way back is a plain revert.
 - Preview for the user = own data. Before the user is asked to try a preview, check which database, storage and accounts it uses. It reaches production → do not ask them to try anything that saves; use the test site, or offer to set one up (WORKFLOW-RELEASE). A change with nothing to save (copy, colour, spacing) may be looked at there; say "look only".
 - Clean up after merge — every tier, policy updates included. Once production is verified, delete the task's own remote branch (`git push origin --delete <branch>`, or the PR's "Delete branch"); GitHub may have done it already. The code is in main and going back uses the merge commit, so nothing is lost. The platform then removes that branch's test address by itself; free plans hold about 100 per app and a full list blocks new ones.
   - Only a branch whose PR is merged and that this task made. Never main, a branch with commits that are not in main, one with an open PR, or another thread's branch. A PR closed without merging → keep its branch and ask.
