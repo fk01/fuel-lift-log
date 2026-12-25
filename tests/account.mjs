@@ -94,7 +94,10 @@ await tc("delete: every trace goes, in every table; the other person keeps every
   fill(a.id, b.id, "A"); cross(a.id, b.id, "A", "B"); cross(b.id, a.id, "B", "A"); run("INSERT INTO follows VALUES (?,?,1)", b.id, a.id); run("INSERT INTO blocks VALUES (?,?)", b.id, a.id); run("INSERT INTO reports VALUES ('ru', ?, 'user', ?, '', 0, 1)", b.id, a.id); run("UPDATE plans SET likes = 2 WHERE id = 'planB'");
   // the seeding covers all tables that can hold a person's data, so a table added later has to be added here and in src/account.js
   const none = ["docs", "config", "challenges"]; assert.deepEqual(tables().filter((t) => !none.includes(t) && !traces(a.id).includes(t)), []);
+  // what others answered to A on B's plan, and a report about it, are not A's
+  const T = Date.now(); for (const [id, u] of [["ansB", b.id], ["ansC", "carl"]]) run("INSERT INTO comments VALUES (?,'planB',?,'on-A','y',0,?)", id, u, T); run("INSERT INTO reports VALUES ('repC', 'carl', 'comment', 'ansC', '', 0, 1)");
   const r = await del(a); assert.equal(r.s, 200); assert.match(r.cookie, /=$/);
+  assert.deepEqual(sql("SELECT id, parent, body FROM comments WHERE id LIKE 'ans%' ORDER BY id"), [{ id: "ansB", parent: null, body: "y" }, { id: "ansC", parent: null, body: "y" }]); assert.equal(sql("SELECT * FROM reports WHERE id = 'repC'").length, 1); run("DELETE FROM comments WHERE id LIKE 'ans%'"); run("DELETE FROM reports WHERE id = 'repC'");
   assert.deepEqual(traces(a.id), []); assert.deepEqual(sql("SELECT uid FROM gone").map((x) => x.uid), [a.id]);
   for (const x of ["planA", "ownA", "g-del", "del@ex.com"]) assert.deepEqual(traces(x), [], x);
   assert.equal(dump(b.id), before);

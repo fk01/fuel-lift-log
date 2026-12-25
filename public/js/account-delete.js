@@ -20,14 +20,16 @@ function openDelAcct(){const word=lang==="th"?"ลบบัญชี":"DELETE",w
     go.addEventListener("click",async()=>{if(busy)return;busy=true;ready();keep.disabled=i.disabled=true;go.setAttribute("aria-busy","true");err.hidden=true;
       const r=await deleteAcct();if(r==="gone")return;
       busy=false;keep.disabled=i.disabled=false;go.removeAttribute("aria-busy");ready();
-      err.textContent=t(r==="refused"?"ตอนนี้ลบบัญชีไม่ได้ ติดต่อผู้ดูแลแอป":"ยังลบไม่ได้ เช็กเน็ตแล้วลองใหม่");err.hidden=false})})}
-// → "gone" (the page starts over), "refused", "failed". In the sync lane: no save is on its way while the account goes
+      if(r==="signin"){closeGen();needLogin=true;showLogin();return}
+      const m=t(r==="refused"?"ตอนนี้ลบบัญชีไม่ได้ ติดต่อผู้ดูแลแอป":r==="often"?"ลองบ่อยเกินไป รอสักครู่แล้วลองใหม่":"ยังลบไม่ได้ เช็กเน็ตแล้วลองใหม่");
+      err.textContent=m;err.hidden=false;if(!err.getClientRects().length)toast(m)})})}   // the sheet was closed meanwhile
+// → "gone" (the page starts over), "refused", "often", "signin" (signed out elsewhere, the account is still there), "failed". In the sync lane: no save is on its way while the account goes
 const deleteAcct=()=>inLane(async()=>{const uid=ME&&ME.id;let r;
   try{r=await API.call("/api/me/delete",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({uid})})}catch(e){r={status:0}}
   if(r.status===200){await acctGone();return"gone"}
   if(await acctLost())return"gone";   // it did happen, only the answer got lost
   if(r.status===403&&r.j&&r.j.error==="other account"){leaving=true;location.reload();return"gone"}   // another tab signed in as somebody else
-  return r.status===403?"refused":"failed"});
+  return{401:"signin",403:"refused",429:"often"}[r.status]||"failed"});
 /* ---- this phone's copy of a deleted account ---- */
 // ask the server whether the account this phone holds was deleted (here or on another phone). Only a clear yes removes anything
 async function acctLost(){if(leaving||!localUid())return false;let st;try{st=await acctStatus()}catch(e){return false}

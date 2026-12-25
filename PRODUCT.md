@@ -33,7 +33,7 @@ General lifting apps (Strong, Hevy) assume the user already knows what to do. Ca
 - Stats: volume, recovery, sets per muscle (muscle map), 1RM, per-exercise progression, body weight/fat, nutrition history.
 - Community: share/use/like/save/comment on workout and meal plans, follow people, activity feed (opt-in), privacy, report/block, admin hide.
 - Gamification: pixel hero character, XP, levels, badges.
-- Login: PIN and passkey/Face ID. Data sync to the Worker, plus JSON import/export.
+- Login: Google only (the test site: email + password). A person can delete their own account. Data sync to the Worker, plus JSON import/export.
 - Development follows docs/PROCESS.md (intent → spec + mockup → plan → test → PR).
 
 ## Capabilities and Constraints
@@ -42,7 +42,7 @@ General lifting apps (Strong, Hevy) assume the user already knows what to do. Ca
 - Bump the `?v=` asset query in `public/index.html` on every UI change, because iOS caches aggressively.
 - Live programs are stored in D1 (`settings` doc). `programs.js` holds only the defaults.
 - Bilingual Thai/English UI with a language toggle. Exercise names are always in English.
-- Undecided: when and how the app opens to the public (sign-up model beyond PIN/passkey, moderation scale).
+- Undecided: when and how the app opens to the public (moderation scale).
 
 ## Brand Commitments
 

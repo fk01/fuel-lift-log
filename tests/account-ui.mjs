@@ -138,6 +138,11 @@ await tc("delete: done, but the answer got lost → treated as done", async () =
 await tc("delete: switched off while the sheet is open → says who to ask", async () => {
   const a = await phone({ sub: "shut" }); await signIn(a); await sheet(a); await a.p.fill("#da-in", "ลบบัญชี"); turn(false); await a.p.click(".da [data-go]"); await a.p.waitForSelector("#da-err:not([hidden])"); assert.match(await a.p.locator("#da-err").innerText(), /ติดต่อผู้ดูแลแอป/); assert.ok(uidOf("shut"));
 });
+await tc("delete: signed out elsewhere → the sign-in screen, nothing wiped; the sheet closed meanwhile → still told", async () => {
+  const a = await phone({ sub: "else" }); await signIn(a); await eat(a, "m1"); await until(() => a.ev(() => !syncPending().length), "sent"); await sheet(a); await a.p.fill("#da-in", "ลบบัญชี"); hook = (q, u) => (u.pathname === "/api/me/delete" ? 500 : null); await a.p.evaluate(() => { document.querySelector(".da [data-go]").click(); closeGen(); });
+  await until(async () => /ยังลบไม่ได้/.test(await a.p.locator("#toast").innerText()), "toast"); hook = null; await sheet(a); await a.p.fill("#da-in", "ลบบัญชี"); run("DELETE FROM sessions WHERE uid = ?", uidOf("else")); await a.p.click(".da [data-go]"); await signedOut(a);
+  assert.ok(uidOf("else")); assert.equal(await a.ev(() => !!food[TODAY].done.m1 && !!localUid()), true);
+});
 await tc("two phones: the other one, open or opened later, is cleaned and sends nothing back", async () => {
   const a = await phone({ sub: "two" }), c = await phone({ sub: "two" }), d = await phone({ sub: "two" }); await signIn(a); await signIn(c); await signIn(d); const uid = uidOf("two");
   await c.ctx.setOffline(true); await d.ctx.setOffline(true); await eat(c, "m1"); await eat(d, "m2"); await sheet(a); await a.p.fill("#da-in", "ลบบัญชี"); await a.p.click(".da [data-go]"); await signedOut(a);

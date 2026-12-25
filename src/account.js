@@ -8,11 +8,13 @@ const MINE_P = "(SELECT id FROM plans WHERE uid = ?1)", MINE_C = "(SELECT id FRO
 // A new table that holds a person's data must be added here (tests/account.mjs fails until it is).
 const PURGE = [
   ["reports", `DELETE FROM reports WHERE uid = ?1 OR (kind = 'user' AND target = ?1) OR (kind = 'plan' AND target IN ${MINE_P})
-    OR (kind = 'comment' AND target IN (SELECT id FROM comments WHERE uid = ?1 OR pid IN ${MINE_P} OR parent IN ${MINE_C}))`],
+    OR (kind = 'comment' AND target IN (SELECT id FROM comments WHERE uid = ?1 OR pid IN ${MINE_P}))`],
   ["plans", "UPDATE plans SET likes = (SELECT COUNT(*) FROM likes WHERE pid = plans.id AND uid <> ?1) WHERE id IN (SELECT pid FROM likes WHERE uid = ?1)"],
   ["likes", `DELETE FROM likes WHERE uid = ?1 OR pid IN ${MINE_P}`],
   ["saves", `DELETE FROM saves WHERE uid = ?1 OR pid IN ${MINE_P}`],
-  ["comments", `DELETE FROM comments WHERE uid = ?1 OR pid IN ${MINE_P} OR parent IN ${MINE_C}`],
+  // what others answered on somebody else's plan is theirs: it stays, no longer as an answer (one without its parent is not drawn)
+  ["comments", `UPDATE comments SET parent = NULL WHERE uid <> ?1 AND parent IN ${MINE_C} AND pid NOT IN ${MINE_P}`],
+  ["comments", `DELETE FROM comments WHERE uid = ?1 OR pid IN ${MINE_P}`],
   ["plans", "DELETE FROM plans WHERE uid = ?1"],
   ["follows", "DELETE FROM follows WHERE uid = ?1 OR fid = ?1"],
   ["blocks", "DELETE FROM blocks WHERE uid = ?1 OR bid = ?1"],

@@ -20,8 +20,7 @@ export default {
     return env.ASSETS.fetch(req);
   },
   async scheduled(event, env, ctx) {
-    const up = init(env);
-    ctx.waitUntil(up.then(() => remind(env, +event.scheduledTime || Date.now())));
-    ctx.waitUntil(up.then(() => sweepGone(env)));
+    // the sweep first, so nobody who just left gets one more message; its failure never stops the reminders
+    ctx.waitUntil(init(env).then(() => sweepGone(env).catch((e) => console.error(e))).then(() => remind(env, +event.scheduledTime || Date.now())));
   },
 };
