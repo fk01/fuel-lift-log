@@ -5,6 +5,7 @@ const http = require("node:http"), fs = require("node:fs"), path = require("node
 const root = path.resolve("public"), types = { js: "text/javascript", css: "text/css", png: "image/png", gif: "image/gif", json: "application/json" };
 (async () => {
   const srv = http.createServer((q, r) => {
+    if (q.url.startsWith("/api/auth/status")) { r.writeHead(200, { "content-type": "application/json" }); return r.end(JSON.stringify({ me: null, googleClientId: "", legacy: false, testSite: true })); }   // the form is on the test site only
     if (q.url.startsWith("/api")) { r.writeHead(401, { "content-type": "application/json" }); return r.end("{}"); }
     const f = path.join(root, q.url === "/" ? "index.html" : decodeURIComponent(q.url.split("?")[0]));
     fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": types[f.split(".").pop()] || "text/html" }); r.end(d); });
