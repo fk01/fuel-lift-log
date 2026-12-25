@@ -175,6 +175,7 @@ const YDAY = { done: { m2: true, m1: true }, tags: {}, swap: { m2: { name: "ผ�
     const k0 = await lunch(p); await p.click("#nourish .en-hero [data-en-tick]"); await p.click('#gen-body [data-two="log"]');
     for (const id of ["a", "b"]) { await p.click(`#nourish [data-log="${id}"]`); await p.click("#fl-del"); await p.click("#fl-del"); } let d = await today(p); assert.deepEqual([d.done.m2, d.swap, d.log.length], [undefined, {}, 1]); assert.equal(await p.evaluate(() => dayKcal(DAY)), k0 - 760);
     await p.evaluate(() => undoRun()); d = await today(p); assert.deepEqual([d.done.m2, d.swap.m2.logged, d.log.length], [true, "m2", 2]);
+    await p.click('#nourish [data-log="b"]'); await p.click("#fl-del"); await p.click("#fl-del"); await p.click("#nourish .en-hero [data-en-tick]"); d = await today(p); assert.deepEqual([d.done.m2, await p.evaluate(() => dayKcal(DAY))], [true, k0 - 760 + 600], "one tap on Ate it is enough, and it is the plan's meal again");
   });
   tc("food that changed while the question was open is asked about again, never counted unseen", { food: LUNCH }, async p => {
     await lunch(p); await p.click("#nourish .en-hero [data-en-tick]"); await p.evaluate(() => { food[DAY].log.push({ id: "z", n: "โจ๊ก", k: 300, p: 9, q: 1, slot: "m2" }); }); await p.click('#gen-body [data-two="log"]');
@@ -189,6 +190,16 @@ const YDAY = { done: { m2: true, m1: true }, tags: {}, swap: { m2: { name: "ผ�
     const at = h => p.evaluate(h => { MEALS = [...MEALS.filter(m => m.id !== "z9"), { id: "z9", time: "21:30", name: "ก่อนนอน", k: 140, p: 25, items: [] }].filter(m => m.id === "z9" || slotAt0(m.time)); function slotAt0(t) { return parseInt(t) < 21; }
       const d = new Date(DAY + "T00:00:00"); d.setHours(h); food[DAY].log = [{ id: "l" + d.getTime().toString(36) + "0", n: "ชาเย็น", k: 200, p: 2, q: 1, slot: "snack" }]; food[DAY].done = {}; renderFood(); mealTick("z9"); return mealDone("z9"); }, h);
     assert.equal(await at(15), true); assert.equal(await at(22), false); assert.equal(await p.locator("#gen-body .fp-ask").isVisible(), true);
+  });
+  tc("tea in the afternoon and yoghurt at night: the bedtime meal goes with the yoghurt alone", {}, async p => {
+    const id = h => p.evaluate(h => { const d = new Date(DAY + "T00:00:00"); d.setHours(h); return "l" + d.getTime().toString(36) + "0"; }, h), tea = await id(15), yog = await id(22);
+    await p.evaluate(([tea, yog]) => { MEALS = [{ id: "z9", time: "21:30", name: "ก่อนนอน", k: 140, p: 25, items: [] }]; food[DAY].log = [{ id: tea, n: "ชาเย็น", k: 200, p: 2, q: 1, slot: "snack" }, { id: yog, n: "โยเกิร์ต", k: 90, p: 5, q: 1, slot: "snack" }]; renderFood(); mealTick("z9"); }, [tea, yog]);
+    await p.click('#gen-body [data-two="log"]'); assert.match(await p.innerText("#nourish"), /นับจากที่จดไว้ · 90 kcal/); await p.evaluate(yog => { food[DAY].log = food[DAY].log.filter(x => x.id !== yog); renderFood(); }, yog); assert.deepEqual(await p.evaluate(() => [mealDone("z9"), dayKcal(DAY)]), [false, 200]);
+  });
+  tc("a late day, and a plan meal without kcal that was changed to a dish: asked as well", {}, async p => {
+    const open = () => p.locator("#gen-body .fp-ask").isVisible(), log = slot => p.evaluate(slot => { food[DAY].log = [{ id: "a", n: "A", k: 300, p: 1, q: 1, slot }]; renderFood(); }, slot);
+    await p.evaluate(() => { MEALS = buildMeals(5, 2000, 120); fs().tags = { late: true }; }); await log("m3"); await p.evaluate(() => mealTick("m4")); assert.equal(await open(), true); await p.evaluate(() => closeGen());
+    await p.evaluate(() => { MEALS = [{ id: "m1", time: "12:30", name: "มื้อ", k: 0, p: 0, items: [] }]; fs().tags = {}; fs().swap = { m1: { name: "B", k: 600, p: 20, items: ["B"] } }; }); await log("m2"); await p.evaluate(() => mealTick("m1")); assert.equal(await open(), true);
   });
   tc("a past day ticked on Home is asked about too, and Home shows the right total", { food: { "2026-11-25": LUNCH["2026-11-26"] } }, async p => {
     await p.evaluate(m => { MEALS = [...m, { id: "v2", time: "12:35", name: "วิตามิน", k: 0, p: 0, items: ["Zinc"], vit: 1 }]; DAY = "2026-11-25"; location.hash = "home"; renderAll(); }, PLAN.meals); await p.waitForTimeout(300); const k0 = await p.evaluate(() => dayKcal(DAY));

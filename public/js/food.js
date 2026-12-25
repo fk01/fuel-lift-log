@@ -28,7 +28,9 @@ const foodName=s=>{const word=x=>{const v=t(x);return typeof v==="string"?v:x}; 
   return out.join(" + ")};
 function swapMeal(d,m){const s=d&&d.swap&&d.swap[m.id];if(!s||m.vit)return m;const own=typeof s!=="string",src=own?s:MEALS.find(x=>x.id===s&&!x.vit);
   return src?{...m,items:(src.items||[]).map(i=>own?foodName(i):i),k:+src.k||0,p:+src.p||0,c:+src.c||0,f:+src.f||0,swapped:1,...(own&&src.logged?{logged:src.logged}:{})}:m}
-const loggedTxt=m=>`${lang==="th"?"นับจากที่จดไว้":"Counted from your log"} · ${logKcal(logOf(DAY).filter(x=>x.slot===m.logged)).toLocaleString()} kcal`;
+// the logged food a slot's plan meal stands for. A snack can be any time of day, so it only goes with the plan's late meal when it was logged in the evening (an entry's id starts with the moment it was logged)
+const slotLogs=(ds,slot)=>logOf(ds).filter(x=>x.slot===slot&&(slot!=="snack"||new Date(parseInt(String(x.id).slice(1,9),36)).getHours()>=20));
+const loggedTxt=(m,ds)=>`${lang==="th"?"นับจากที่จดไว้":"Counted from your log"} · ${logKcal(slotLogs(ds,m.logged)).toLocaleString()} kcal`;
 const dayMeals=ds=>{const d=food[ds];return MEALS.map(m=>swapMeal(d,m))};
 function mealList(plan){const t=fs().tags;const l=MEALS.map(m=>plan?{...m}:swapMeal(fs(),{...m}));/* plan=true: the plan as written (targets); default: today with swaps */if(t.late){const a=l.find(x=>x.id==="m4"),b=l.find(x=>x.id==="v2");if(a)a.time="18:00";if(b)b.time="18:15"}if(t.run)l.push(EXTRAS.run);if(t.bad)l.push(EXTRAS.bad);return l}
 function dayP(day){const d=food[day];if(!d)return null;let p=logSum(day).p;[...dayMeals(day),EXTRAS.run,EXTRAS.bad].forEach(m=>{if((d.done||{})[m.id])p+=m.p});return p}
@@ -57,7 +59,7 @@ function renderFoodHist(){
     const planned=MEALS.length+(tg.run?1:0)+(tg.bad?1:0);
     const el=document.createElement("details");el.className="ex log";
     el.innerHTML=`<summary><b>${thDate(ds,{weekday:"short",day:"numeric",month:"short"})}</b> · ${teen()?"":`${k} kcal · <span style="color:${p>=P_TARGET?"var(--up)":"inherit"}">P${p}</span> · `}${eaten.length}/${planned}${tg.run?" 🏃":""}${tg.bad?" 🏸":""}${tg.late?" 🏋️":""}</summary>
-      <table>${all.filter(m=>m.id[0]!=="x"||(m.id==="x-run"&&tg.run)||(m.id==="x-bad"&&tg.bad)).map(m=>`<tr><td>${(d.done||{})[m.id]?"✓":"·"}</td><td>${esc(t(m.time))}</td><td>${esc(t(m.name))}</td><td>${m.vit?"💊":teen()?"":m.k+" kcal"}</td></tr>`).join("")}${logOf(ds).map(x=>`<tr><td>✎</td><td></td><td>${esc(foodName(x.n))}${x.q!=1?" ×"+esc(x.q):""}</td><td>${teen()?"":Math.round(x.k*x.q)+" kcal"}</td></tr>`).join("")}</table>
+      <table>${all.filter(m=>m.id[0]!=="x"||(m.id==="x-run"&&tg.run)||(m.id==="x-bad"&&tg.bad)).map(m=>`<tr><td>${(d.done||{})[m.id]?"✓":"·"}</td><td>${esc(t(m.time))}</td><td>${esc(t(m.name))}</td><td>${m.vit?"💊":teen()?"":m.logged?loggedTxt(m,ds):m.k+" kcal"}</td></tr>`).join("")}${logOf(ds).map(x=>`<tr><td>✎</td><td></td><td>${esc(foodName(x.n))}${x.q!=1?" ×"+esc(x.q):""}</td><td>${teen()?"":Math.round(x.k*x.q)+" kcal"}</td></tr>`).join("")}</table>
       <div class="actions" style="margin-top:8px"><button class="btn sm" data-open>✎ ${t("แก้ไข")}</button></div>`;
     el.querySelector("[data-open]").addEventListener("click",()=>{DAY=ds;dayDraft();renderAll();scrollAppTop(true)});
     box.appendChild(el)});

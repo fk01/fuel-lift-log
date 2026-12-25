@@ -35,7 +35,7 @@ ${next.m.swapped ? `<span class="en-sw">${L("เปลี่ยนแล้ว �
     const rest = groups.filter(g => g !== next);
     const row = g => { const on = isDone(g), op = open.has(g.m.id);
       return `<div class="en-row${on ? " done" : ""}${op ? " open" : ""}"><button type="button" class="en-line" data-en-open="${esc(g.m.id)}" aria-expanded="${op}">
-        <span class="en-t"><b>${on ? "✓ " : ""}${esc(t(g.m.name))} · ${esc(g.m.time || "")}</b><small>${[teen() ? "" : g.m.logged ? loggedTxt(g.m) : +g.m.k > 0 ? `${g.m.k} kcal` : "", g.vit.length ? `+ ${L("วิตามิน", "vitamins")}` : ""].filter(Boolean).join(" · ")}</small></span><span class="en-chev">⌄</span></button>
+        <span class="en-t"><b>${on ? "✓ " : ""}${esc(t(g.m.name))} · ${esc(g.m.time || "")}</b><small>${[teen() ? "" : g.m.logged ? loggedTxt(g.m, DAY) : +g.m.k > 0 ? `${g.m.k} kcal` : "", g.vit.length ? `+ ${L("วิตามิน", "vitamins")}` : ""].filter(Boolean).join(" · ")}</small></span><span class="en-chev">⌄</span></button>
         ${op ? `<div class="en-more">${mac(g.m, true) ? `<small class="en-mac">${mac(g.m, true)}</small>` : ""}${list(g)}<button type="button" class="en-ok sm" data-en-tick="${esc(ids(g))}">${on ? L("ยังไม่ได้กิน", "Not eaten") : "✓ " + L("กินแล้ว", "Ate it")}</button></div>` : ""}</div>`; };
     const done = groups.filter(isDone).length;
     v.innerHTML = `${hero}<div class="en-h dm-h"><span>${L("มื้อที่เหลือวันนี้", "Rest of today")} · ${done}/${groups.length}</span><span class="dm-slot"></span></div>${rest.map(row).join("")}`;
