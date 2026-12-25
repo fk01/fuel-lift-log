@@ -6,3 +6,7 @@ node_modules
 # Playwright
 test-results/
 playwright-report/
+
+# made by scripts/offline-set.mjs before each deploy
+public/set.json
+public/set.txt

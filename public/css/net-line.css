@@ -13,3 +13,6 @@ html body .pick-sets button { display: flex; align-items: center; justify-conten
 /* the "will be lost" question on a wide screen: as wide as the other sheets, buttons under its words */
 @media (min-width: 600px) { html:root body #tx-ask .tx-ask-in { width: 100% !important; max-width: 560px !important; justify-self: center !important; } html:root body #tx-ask .tx-btns { width: 100% !important; max-width: none !important; margin-inline: 0 !important; } }
 html:root body #tx-ask .tx-btns .btn.btn { min-width: 44px !important; }
+/* offline.js: a clip that is not on this phone */
+.no-clip { display: grid; place-content: center; gap: 4px; min-height: 200px; padding: 16px; border-radius: 8px; background: #2b2d31; color: #d9dadc; text-align: center; font-size: 16px; line-height: 24px; }
+.no-clip small { font-size: 14px; line-height: 20px; color: #a3a6ad; }

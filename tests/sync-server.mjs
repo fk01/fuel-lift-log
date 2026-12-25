@@ -23,10 +23,11 @@ export function d1() {
   return { prepare: (sql) => stmt(sql), batch: async (l) => { const o = []; for (const s of l) o.push(await s.run()); return o; }, raw: db };
 }
 
-const root = path.resolve("public"), types = { js: "text/javascript", css: "text/css", png: "image/png", jpg: "image/jpeg", json: "application/json", woff2: "font/woff2" };
-export async function startServer() {
-  const env = { DB: d1() }, st = { log: [], hook: null, env };
+const types = { js: "text/javascript", css: "text/css", png: "image/png", jpg: "image/jpeg", json: "application/json", woff2: "font/woff2", gif: "image/gif", mp4: "video/mp4", txt: "text/plain" };
+export async function startServer(root = path.resolve("public")) {
+  const env = { DB: d1() }, st = { log: [], files: [], hook: null, env };
   const srv = http.createServer(async (q, r) => {
+    if (st.down) return q.socket.destroy();   // no connection
     const url = new URL(q.url, "http://x"), who = (/(?:^|; )who=(\w+)/.exec(q.headers.cookie || "") || [])[1] || null;
     const send = (s, b, h = {}) => { r.writeHead(s, { "content-type": "application/json", ...h }); r.end(typeof b === "string" ? b : JSON.stringify(b)); };
     if (url.pathname.startsWith("/api/")) {
@@ -34,7 +35,7 @@ export async function startServer() {
       const body = Buffer.concat(chunks);
       st.log.push(`${q.method} ${url.pathname}`);
       if (st.hook) { const h = await st.hook(q, url, body); if (h === "drop") return q.socket.destroy(); if (h) return send(h.status, h.body || {}); }
-      if (url.pathname === "/api/auth/status") return send(200, { me: who ? { id: who, name: who, email: who + "@ex.com", password: true } : null, legacy: false, docs: 0, ...(st.extra || {}) });
+      if (url.pathname === "/api/auth/status") return send(200, { me: who ? { id: who, name: who, email: who + "@ex.com", password: true } : null, legacy: false, docs: 0, features: st.features, ...(st.extra || {}) });
       if (url.pathname === "/api/logout") return send(200, { ok: true }, { "set-cookie": "who=; Max-Age=0; Path=/" });
       if (!who) return send(401, { error: "unauthorized" });
       const req = new Request("http://x" + q.url, { method: q.method, headers: q.headers, ...(body.length ? { body } : {}) });
@@ -44,9 +45,10 @@ export async function startServer() {
       if (st.after) { const h = await st.after(q, url); if (h === "drop") return q.socket.destroy(); if (h) return send(h.status, {}); }   // stored, but the answer does not arrive
       return send(res.status, text);
     }
+    st.files.push(url.pathname); if (st.file) { const h = await st.file(q, url); if (h === "drop") return q.socket.destroy(); if (h) { r.writeHead(h.status, h.headers || {}); return r.end(h.body || ""); } }
     if (st.page) await new Promise((d) => setTimeout(d, st.page));   // a slow page: what still runs in the old one?
     const f = path.join(root, url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname));
-    fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": types[f.split(".").pop()] || "text/html" }); r.end(d); });
+    fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": types[f.split(".").pop()] || "text/html", "cache-control": "no-cache" }); r.end(d); });
   });
   await new Promise((res) => srv.listen(0, "127.0.0.1", res));
   const doc = (uid, id) => { const r = env.DB.raw.prepare("SELECT value FROM udocs WHERE uid=? AND id=?").get(uid, id); return r ? JSON.parse(r.value) : null; };
