@@ -164,9 +164,41 @@ const YDAY = { done: { m2: true, m1: true }, tags: {}, swap: { m2: { name: "ผ�
     assert.match(await p.innerText("#gen-body"), /ข้าวมันไก่, ไข่ต้ม ×2 · 760 kcal[\s\S]*รวมมื้อในแผน 600 · เป็น 1,360/);
     await p.click("#gen-body [data-gen-close]"); d = await today(p); assert.deepEqual([d.done.m2, d.log.length], [undefined, 3], "Cancel changes nothing");
     await p.click("#nourish .en-hero [data-en-tick]"); await p.evaluate(() => { const b = document.querySelector('#gen-body [data-two="log"]'); b.click(); b.click(); }); d = await today(p);
-    assert.equal(await p.evaluate(() => dayKcal(DAY)), k0, "the total stays"); assert.deepEqual([d.done.m2, d.done.v2, d.log.map(x => x.id)], [true, true, ["c"]], "the vitamins of that meal go with it, other meals' food stays");
-    assert.deepEqual(d.swap.m2, { name: "ข้าวมันไก่ + ไข่ต้ม ×2", k: 760, p: 48, items: ["ข้าวมันไก่", "ไข่ต้ม ×2"] });
+    assert.equal(await p.evaluate(() => dayKcal(DAY)), k0, "the total stays"); assert.deepEqual([d.done.m2, d.done.v2, d.log.length], [true, true, 3], "the vitamins of that meal go with it, what was logged stays logged");
+    assert.deepEqual(d.swap.m2, { name: "ข้าวมันไก่ + ไข่ต้ม ×2", k: 0, p: 0, items: ["ข้าวมันไก่", "ไข่ต้ม ×2"], logged: "m2" }); assert.match(await p.innerText("#nourish"), /✓ กลางวัน · 12:30\s+นับจากที่จดไว้ · 760 kcal/);
     await add(p); await p.click('#gen-body [data-s="m2"]'); await find(p, "ข้าวมันไก่"); await p.click(row("ข้าวมันไก่") + " .fp-m"); await p.click("#fp-save"); assert.equal(await p.locator("#gen-body .fp-ask").isVisible(), false, "answered once for this meal today"); assert.equal(await p.evaluate(() => dayKcal(DAY)), k0 + 610);
+    // not eaten after all, eaten again, back to the plan's meal: what was logged is never lost, and the plan meal is asked about again
+    await p.evaluate(() => mealTick("m2")); assert.equal(await p.evaluate(() => dayKcal(DAY)), k0 + 610); await p.evaluate(() => mealTick("m2")); assert.equal(await p.evaluate(() => dayKcal(DAY)), k0 + 610); await p.evaluate(() => mealTick("m2"));
+    await p.click("#nourish [data-en-plan]"); await p.click("#gen-body [data-back]"); await p.click("#nourish .en-hero [data-en-tick]"); await p.waitForSelector("#gen-body .fp-ask"); assert.equal((await today(p)).log.length, 4);
+  });
+  tc("the logged food a meal stood for is deleted: the meal is not eaten any more, Undo brings both back", { food: LUNCH }, async p => {
+    const k0 = await lunch(p); await p.click("#nourish .en-hero [data-en-tick]"); await p.click('#gen-body [data-two="log"]');
+    for (const id of ["a", "b"]) { await p.click(`#nourish [data-log="${id}"]`); await p.click("#fl-del"); await p.click("#fl-del"); } let d = await today(p); assert.deepEqual([d.done.m2, d.swap, d.log.length], [undefined, {}, 1]); assert.equal(await p.evaluate(() => dayKcal(DAY)), k0 - 760);
+    await p.evaluate(() => undoRun()); d = await today(p); assert.deepEqual([d.done.m2, d.swap.m2.logged, d.log.length], [true, "m2", 2]);
+  });
+  tc("food that changed while the question was open is asked about again, never counted unseen", { food: LUNCH }, async p => {
+    await lunch(p); await p.click("#nourish .en-hero [data-en-tick]"); await p.evaluate(() => { food[DAY].log.push({ id: "z", n: "โจ๊ก", k: 300, p: 9, q: 1, slot: "m2" }); }); await p.click('#gen-body [data-two="log"]');
+    assert.match(await p.innerText("#gen-body .fp-ask"), /โจ๊ก · 1,060 kcal/); assert.equal((await today(p)).done.m2, undefined); await p.evaluate(() => { food[DAY].log = []; }); await p.click('#gen-body [data-two="log"]');
+    assert.equal(await p.locator("#gen-body .fp-ask").isVisible(), false); assert.equal(await p.evaluate(() => mealDone("m2")), false, "nothing logged any more: nothing is ticked with the plan's kcal");
+  });
+  tc("a plan of 5 and 6 meals: food logged for lunch is asked about at lunch, not at the 10:30 snack", { food: { "2026-11-26": { done: {}, tags: {}, log: LUNCH["2026-11-26"].log } } }, async p => {
+    for (const n of [5, 6]) { await p.evaluate(n => { MEALS = buildMeals(n, 2000, 120); food[DAY].done = {}; food[DAY].tags = {}; food[DAY].swap = {}; renderFood(); mealTick("m2"); }, n); assert.equal(await p.locator("#gen-body .fp-ask").isVisible(), false); assert.equal(await p.evaluate(() => mealDone("m2")), true);
+      const k = await p.evaluate(() => dayKcal(DAY)); await p.evaluate(() => mealTick("m3")); await p.click('#gen-body [data-two="log"]'); assert.deepEqual(await p.evaluate(() => [mealDone("m3"), dayKcal(DAY)]), [true, k]); }
+  });
+  tc("a snack in the afternoon is not the plan's bedtime meal, one logged at night is", {}, async p => {
+    const at = h => p.evaluate(h => { MEALS = [...MEALS.filter(m => m.id !== "z9"), { id: "z9", time: "21:30", name: "ก่อนนอน", k: 140, p: 25, items: [] }].filter(m => m.id === "z9" || slotAt0(m.time)); function slotAt0(t) { return parseInt(t) < 21; }
+      const d = new Date(DAY + "T00:00:00"); d.setHours(h); food[DAY].log = [{ id: "l" + d.getTime().toString(36) + "0", n: "ชาเย็น", k: 200, p: 2, q: 1, slot: "snack" }]; food[DAY].done = {}; renderFood(); mealTick("z9"); return mealDone("z9"); }, h);
+    assert.equal(await at(15), true); assert.equal(await at(22), false); assert.equal(await p.locator("#gen-body .fp-ask").isVisible(), true);
+  });
+  tc("a past day ticked on Home is asked about too, and Home shows the right total", { food: { "2026-11-25": LUNCH["2026-11-26"] } }, async p => {
+    await p.evaluate(m => { MEALS = [...m, { id: "v2", time: "12:35", name: "วิตามิน", k: 0, p: 0, items: ["Zinc"], vit: 1 }]; DAY = "2026-11-25"; location.hash = "home"; renderAll(); }, PLAN.meals); await p.waitForTimeout(300); const k0 = await p.evaluate(() => dayKcal(DAY));
+    await p.locator('#home button.hqq-ck[data-hqm="m2,v2"], button.hqq-ck[data-hqm="m2,v2"]').first().click(); assert.equal(await p.evaluate(() => mealDone("m2")), false); await p.click('#gen-body [data-two="log"]');
+    assert.deepEqual(await p.evaluate(() => [mealDone("m2"), mealDone("v2"), dayKcal(DAY), document.querySelector('button.hqq-ck[data-hqm="m2,v2"]').getAttribute("aria-pressed")]), [true, true, k0, "true"]); assert.match(await p.locator('.hqq-mid[data-hqm="m2,v2"]').innerText(), /นับจากที่จดไว้ · 760 kcal/);
+  });
+  tc("two phones: one answers, the other adds food without a connection; nothing is lost or counted twice", { food: LUNCH }, async p => {
+    const r = await p.evaluate(() => { const b = { date: DAY, done: {}, tags: {}, log: [{ id: "a", n: "A", k: 600, p: 0, q: 1, slot: "m2" }] }, sw = (n, x) => ({ ...b, done: { m2: true }, swap: { m2: { name: n, k: 0, p: 0, items: [], logged: "m2" } }, ...x });
+      const v = SM.doc("f-" + DAY, b, sw("A+B", { log: [{ ...b.log[0], q: 2 }, { id: "b", n: "B", k: 100, p: 0, q: 1, slot: "m2" }] }), sw("A")).v; food[DAY] = v; renderFood(); return [v.log.length, dayKcal(DAY), v.swap.m2.logged]; });
+    assert.deepEqual(r, [2, 1300, "m2"]);
   });
   tc("both: the plan meal is added, the logged foods stay, and it is not asked again", { food: LUNCH }, async p => {
     const k0 = await lunch(p); await p.click("#nourish .en-hero [data-en-tick]"); await p.click('#gen-body [data-two="both"]'); const d = await today(p); assert.equal(await p.evaluate(() => dayKcal(DAY)), k0 + 600); assert.deepEqual([d.log.length, d.swap], [3, undefined]);
@@ -177,7 +209,7 @@ const YDAY = { done: { m2: true, m1: true }, tags: {}, swap: { m2: { name: "ผ�
     await add(p); await p.click('#gen-body [data-s="m1"]'); await find(p, "โจ๊ก"); await p.locator("#gen-body .fp-r .fp-m").first().click(); await p.click("#fp-save"); await p.waitForSelector("#gen-body .fp-ask"); await p.click('#gen-body [data-two="both"]'); assert.equal((await today(p)).tags["both-m1"], true);
   });
   tc("no question where nothing counts twice: other meals, a meal without kcal, unticking, under 18, switch closed", { feats: "food,safe", food: LUNCH }, async p => {
-    await lunch(p); const asked = () => p.locator(".fp-ask").evaluateAll(xs => xs.filter(x => x.offsetParent).length); await p.evaluate(() => { mealTick("m4"); mealTick("m4"); mealTick("m1"); }); assert.equal(await asked(), 0);
+    await lunch(p); const asked = () => p.locator(".fp-ask").evaluateAll(xs => xs.filter(x => x.offsetParent).length); await p.evaluate(() => { mealTick("m4"); mealTick("m4"); mealTick("m1"); MEALS.push({ id: "z0", time: "12:30", name: "กาแฟดำ", k: 0, p: 0, items: [] }); renderFood(); mealTick("z0"); }); assert.equal(await asked(), 0);
     await p.evaluate(() => { PROFILE.age = 15; mealTick("m2"); }); assert.equal(await asked(), 0); assert.equal(await p.evaluate(() => mealDone("m2")), true);
     await p.evaluate(() => { PROFILE.age = 30; mealTick("m2"); featSet(["safe"]); mealTick("m2"); }); assert.equal(await asked(), 0); assert.equal(await p.evaluate(() => mealDone("m2")), true);
   });

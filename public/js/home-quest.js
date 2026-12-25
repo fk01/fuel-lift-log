@@ -68,7 +68,7 @@
       if (m.vit && g) g.vit.push(m.id); else groups.push({ m, vit: [] });
     });
     const items = groups.map(({ m, vit }) => ({ id: m.id, ids: [m.id, ...vit], h: hm(m.time), time: m.time, n: t(m.name),
-      sub: [+m.k && !teen() ? `${N(m.k)} kcal · ${+m.p || 0} g` : "", vit.length ? `+ ${L("วิตามิน", "vitamins")}` : ""].filter(Boolean).join(" · "), done: !!dn[m.id] }));
+      sub: [m.logged && !teen() ? loggedTxt(m) : +m.k && !teen() ? `${N(m.k)} kcal · ${+m.p || 0} g` : "", vit.length ? `+ ${L("วิตามิน", "vitamins")}` : ""].filter(Boolean).join(" · "), done: !!dn[m.id] }));
     const mDone = items.filter(i => i.done).length;
     let nowAt = today ? items.findIndex(i => i.h > nowH) : -1; if (today && nowAt < 0) nowAt = items.length;
     const nextAt = items.findIndex((i, j) => !i.done && (!today || j >= nowAt));
@@ -92,6 +92,7 @@
     sec.querySelectorAll("[data-hqm]").forEach(b => b.addEventListener("click", () => {
       if (!food[DAY]) food[DAY] = { done: {}, tags: {} };
       const d = food[DAY].done = food[DAY].done || {}, ids = b.dataset.hqm.split(","), on = !d[ids[0]];
+      if (on && window.mealAsk && window.mealAsk(ids)) return;   // food is logged for this meal too: asked first, saved there (food-log.js)
       ids.forEach(id => { if (on) d[id] = true; else delete d[id]; });
       save("mealcheck", food); renderHome();
     }));

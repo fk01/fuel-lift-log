@@ -12,10 +12,12 @@ function mpApply(){const m=MP||{};MEALS=Array.isArray(m.meals)&&m.meals.length?m
 mpApply();
 // custom food entries per day: food[ds].log=[{id,n,k,p,slot,q}] (k / p per serving, q servings)
 const logOf=ds=>((food[ds]||{}).log)||[];
+const logKcal=xs=>xs.reduce((a,x)=>a+Math.round((+x.k||0)*(+x.q||1)),0);
 const logSum=ds=>logOf(ds).reduce((a,x)=>({k:a.k+Math.round((+x.k||0)*(+x.q||1)),p:a.p+Math.round((+x.p||0)*(+x.q||1))}),{k:0,p:0});
 let food=load("mealcheck",{}); food[TODAY]=food[TODAY]||{done:{},tags:{}};
 let DAY=TODAY;
 const fs=()=>(food[DAY]=food[DAY]||{done:{},tags:{}});
+// swap[id].logged = the meal eaten is the food logged at that slot (food-log.js): the entries carry the kcal, the meal itself counts 0
 // "Change" on a meal swaps it for TODAY only (review round 3, U5, user choice): food[ds].swap[id] = another plan meal's id, or {name,k,p,c,f,items}; the plan itself never changes
 // a food as the app stores it, in the language shown: "ผัดไทยกุ้งสด + ไข่ดาว ×2" → each dish translated, the amounts kept.
 // A dish can have " + " in its own name ("ข้าวเหนียว + หมูปิ้ง 3 ไม้"): the longest run of pieces that is a known dish goes first
@@ -25,7 +27,8 @@ const foodName=s=>{const word=x=>{const v=t(x);return typeof v==="string"?v:x}; 
     out.push((m[1]?word(m[1]):"")+(m[2]||""));i+=n}
   return out.join(" + ")};
 function swapMeal(d,m){const s=d&&d.swap&&d.swap[m.id];if(!s||m.vit)return m;const own=typeof s!=="string",src=own?s:MEALS.find(x=>x.id===s&&!x.vit);
-  return src?{...m,items:(src.items||[]).map(i=>own?foodName(i):i),k:+src.k||0,p:+src.p||0,c:+src.c||0,f:+src.f||0,swapped:1}:m}
+  return src?{...m,items:(src.items||[]).map(i=>own?foodName(i):i),k:+src.k||0,p:+src.p||0,c:+src.c||0,f:+src.f||0,swapped:1,...(own&&src.logged?{logged:src.logged}:{})}:m}
+const loggedTxt=m=>`${lang==="th"?"นับจากที่จดไว้":"Counted from your log"} · ${logKcal(logOf(DAY).filter(x=>x.slot===m.logged)).toLocaleString()} kcal`;
 const dayMeals=ds=>{const d=food[ds];return MEALS.map(m=>swapMeal(d,m))};
 function mealList(plan){const t=fs().tags;const l=MEALS.map(m=>plan?{...m}:swapMeal(fs(),{...m}));/* plan=true: the plan as written (targets); default: today with swaps */if(t.late){const a=l.find(x=>x.id==="m4"),b=l.find(x=>x.id==="v2");if(a)a.time="18:00";if(b)b.time="18:15"}if(t.run)l.push(EXTRAS.run);if(t.bad)l.push(EXTRAS.bad);return l}
 function dayP(day){const d=food[day];if(!d)return null;let p=logSum(day).p;[...dayMeals(day),EXTRAS.run,EXTRAS.bad].forEach(m=>{if((d.done||{})[m.id])p+=m.p});return p}
