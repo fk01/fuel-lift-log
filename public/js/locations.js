@@ -330,7 +330,7 @@ function renderPlan(box){const ks=planList().slice();if(picked&&cur&&PROGS[cur]&
 // "where?" sheet for one row of today's plan. Weights (option A): each place has its own copy of a program,
 // so picking a place swaps today's row to that place's copy. Cardio: any cardio place, remembered as lastLoc.
 // a done row can always be reopened: edit (cardio) or remove what was saved
-function openSwitchAsk(k){const o=PROGS[cur].name,n=PROGS[k].name,s=woProgress();
+function openSwitchAsk(k){const o=runName(),n=PROGS[k].name,s=woProgress();
   openGen(`${esc(o)} ${t("ยังเล่นค้างอยู่")} (${s.done}/${s.total})`,`<small class="note">${t("จะทำยังไงกับ")} ${esc(o)} ${t("ก่อนเริ่ม")} ${esc(n)}?</small><div class="pm-menu">
     <button class="menu-row" data-sw="keep"><span class="mi">▶</span><span class="mt"><b>${t("เล่นต่อ")} ${esc(o)}</b><small>${t("ยังไม่เริ่ม")} ${esc(n)}</small></span></button>
     <button class="menu-row" data-sw="save"><span class="mi">✓</span><span class="mt"><b>${t("บันทึก")} ${esc(o)} ${t("แล้วเริ่ม")} ${esc(n)}</b><small>${t("เก็บเซ็ตที่ทำไว้")}</small></span></button>

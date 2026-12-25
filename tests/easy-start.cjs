@@ -68,6 +68,8 @@ const MAN = { sex: "m", age: 28, h: 172, w: 68, goal: "keep", act: "mid" };
     // closing the app in the middle keeps it running, under its name
     await p.reload(); await p.waitForFunction(() => typeof gsRefresh === "function"); await p.evaluate(() => { document.getElementById("login").hidden = true; location.hash = "home"; renderAll(); });
     assert.match(await p.evaluate(() => document.querySelector("[data-resume]").textContent), /แบบง่าย ครั้งที่ 1/); assert.equal((await home(p)).kind, undefined, "no second start while one runs");
+    assert.equal(await p.evaluate(() => { location.hash = "home"; renderAll(); return !!document.querySelector(".gs-card"); }), false, "no list that points at the full program meanwhile");
+    assert.match(await p.evaluate(() => { openSwitchAsk(planList()[0]); const x = document.querySelector("#gen-sheet").textContent; closeGen(); return x; }), /แบบง่าย ครั้งที่ 1 ยังเล่นค้างอยู่/, "starting the full program asks, by the right name");
     const l = await p.evaluate(() => { doSave(); return logs[logs.length - 1]; });
     assert.equal(l.pn, "แบบง่าย ครั้งที่ 1"); assert.equal(l.easy, 1); assert.equal(l.ex["leg-press"][1].feel, "hard"); assert.equal(l.ex["leg-press"][0].reps, 11);
     const after = await p.evaluate(() => [JSON.stringify(Object.keys(PROGS).filter(k => k !== "free").map(k => PROGS[k])), planList().filter(k => k !== "free").join()]); assert.deepEqual(after, before);
