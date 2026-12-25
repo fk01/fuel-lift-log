@@ -178,7 +178,7 @@ function aiSlot(view,html){const v=document.getElementById(view);if(!v)return;le
 // Eat uses the same round week strip as Today (same DAY link)
 renderEatCal=function(){const box=document.getElementById("eat-cal");if(!box)return;
   const a=new Date(DAY+"T12:00:00"),off=(a.getDay()+6)%7,full=[...Array(7)].map((_,i)=>{const d=new Date(a);d.setDate(a.getDate()-off+i);return dkey(d)});
-  const ms=mealList().filter(m=>m.k>0),pc=dayPct;
+  const ms=mealList().filter(realMeal),pc=dayPct;
   const ring=ds=>{if(dayHit(ds))return licon("checkc");if(ds<TODAY&&!dayAte(ds))return `<span class="hq-rest" aria-hidden="true"></span>`;
     return `${ds===TODAY?`<b class="hq-pc">${Math.round(pc(ds)*100)}</b>`:""}<svg viewBox="0 0 36 36" class="hq-arc"><circle cx="18" cy="18" r="15"/><circle cx="18" cy="18" r="15" class="on" style="stroke-dasharray:${Math.round(pc(ds)*94)} 94"/></svg>`};
   const st=ds=>ds>TODAY?"fut":dayHit(ds)?"ok":ds<TODAY&&!dayAte(ds)?"miss":!teen()&&kOver(dayKcal(ds),ds)?"now over":"now";

@@ -44,6 +44,8 @@ const mealsDone=ds=>{const ms=dayMeals(ds).filter(m=>!m.vit),d=(food[ds]||{}).do
 const dayAte=ds=>teen()?mealsDone(ds)[0]>0||logOf(ds).length>0:dayKcal(ds)>0;
 const dayHit=ds=>{if(!teen())return K_GOAL>0&&kHit(dayKcal(ds),ds);const[n,all]=mealsDone(ds);return n>0&&n===all};
 const dayPct=ds=>{if(!teen())return K_GOAL?Math.min(1,dayKcal(ds)/K_GOAL):0;const[n,all]=mealsDone(ds);return all?n/all:0};
+// what counts as a meal: one with kcal; under 18 no kcal is asked for, so everything that is not a vitamin
+const realMeal=m=>teen()?!m.vit:+m.k>0;
 // the page knows too: css/easy-start.css hides the boxes that hold nothing but kcal numbers
 const teenUi=()=>document.body.classList.toggle("no-kcal",teen());
 Object.assign(EN,{"อยู่ในช่วง":"In range","เกินช่วง":"Over","ติ๊กมื้อที่กินแล้ว ไม่นับแคลอรี่":"Tick the meals you've eaten, no calorie counting"});

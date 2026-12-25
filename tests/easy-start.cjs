@@ -63,6 +63,7 @@ const MAN = { sex: "m", age: 28, h: 172, w: 68, goal: "keep", act: "mid" };
     await p.click('[data-feel="easy"]'); await p.click(".rps-in:not(.rps-kgv) + .rps-pm"); assert.equal(await p.getAttribute('[data-feel="easy"]', "aria-pressed"), "true", "still chosen after the reps changed"); await p.click("#rps-save");
     assert.deepEqual(await p.evaluate(() => draft.ex["leg-press"].map(r => +r.kg)), [40, 45]);
     await set(p, "leg-press", 1, "hard"); await set(p, "chest-press", 0, "hard"); assert.deepEqual(await p.evaluate(() => draft.ex["chest-press"].map(r => +r.kg)), [15, 12.5]);
+    await p.evaluate(() => { stopRest(); openRestPause(document.querySelectorAll("#exs>.ex")[0], sessEx()[0], 1); document.getElementById("rps-clear").click(); }); assert.deepEqual(await p.evaluate(() => [draft.ex["leg-press"][1].ok, draft.ex["leg-press"][1].feel]), [false, undefined], "a cleared set forgets how it felt"); await set(p, "leg-press", 1, "hard");
     await set(p, "seated-cable-row", 0); assert.deepEqual(await p.evaluate(() => draft.ex["seated-cable-row"].map(r => +r.kg)), [15, 15], "nothing pressed: nothing moves");
     // closing the app in the middle keeps it running, under its name
     await p.reload(); await p.waitForFunction(() => typeof gsRefresh === "function"); await p.evaluate(() => { document.getElementById("login").hidden = true; location.hash = "home"; renderAll(); });
