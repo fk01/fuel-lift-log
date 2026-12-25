@@ -770,7 +770,6 @@ html body #v-more .menu-row .mt b { font-weight: 500 !important; font-size: 17px
 html body #v-more .menu-row .mt small { color: var(--muted) !important; }
 html body #v-more .menu-row .mc { color: var(--c-muted) !important; }
 html body #v-more .menu-row.warn .mt b { color: var(--muted) !important; }
-html body #v-more #io-blk .btn { background: none !important; border: 0 !important; color: var(--c-fg) !important; padding: var(--sp-8) 0 !important; margin-right: 16px; }
 
 /* 2 · Manage programs: bare rows grouped by place, "+ Add program" as a label */
 html body #pm-body .pick-h { font: 600 var(--t-label) var(--f-body) !important; letter-spacing: .1em; text-transform: uppercase; color: var(--c-muted) !important; margin-top: 8px; }

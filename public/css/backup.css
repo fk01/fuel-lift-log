@@ -1,0 +1,12 @@
+/* data-io.js: the backup sheet and the choice before an import (mock tab 94) */
+.bk-list { list-style: none; margin: 16px 0; padding: 0; }
+.bk-list li { display: flex; justify-content: space-between; gap: 16px; padding: 12px 0; font-size: 16px; line-height: 24px; color: #d9dadc; border-bottom: 1px solid rgba(217, 218, 220, .12); }
+.bk-list li:last-child { border-bottom: 0; }
+.bk-list b { flex: none; color: #fff; font-weight: 700; text-align: right; }
+.bk-act { display: grid; gap: 8px; margin-top: 16px; }
+html body .bk-act .btn { width: 100% !important; min-height: 48px !important; }
+.pick-sets.bk button small { margin-top: 4px; color: #d9dadc; }
+.pick-sets.bk button small.w { color: #ff8a3d; }
+html body .pick-sets.bk button:disabled { opacity: 1; color: #a3a6ad; }
+.pick-sets.bk button:disabled small { color: #a3a6ad; }
+.pick-sets.bk button:disabled::after { opacity: .4; }

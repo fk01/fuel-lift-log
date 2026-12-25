@@ -113,6 +113,9 @@ await test("name changed on the phone while offline (it stands in two places): s
   // the person saves the very same name a moment before: nothing is written down as the owner's
   seed(); const real = db.batch; let n = 0; db.batch = async (l) => { if (n++ === 0) sql("UPDATE users SET name='Min' WHERE id=?", min.id); return real(l); }; try { assert.equal((await edit(min, "name", [["name"], "min", "Min"])).s, 200); } finally { db.batch = real; } assert.deepEqual(names(), ["Min", "Min"]); assert.equal(get("SELECT COUNT(*) n FROM admin_edits").n, 1);
 });
+await test("a workout deleted on a phone leaves a trace (x-g-…): never listed, never reachable", async () => {
+  seed(); put(min, "x-g-2026-12-19-push", 1); const p = await person(min); assert.ok(p.workouts.every((w) => w.id.startsWith("g-"))); assert.equal((await edit(min, "x-g-2026-12-19-push", [["ex", "bp", 0, "kg"], 40, 41])).s, 404); assert.equal(get("SELECT value FROM udocs WHERE uid=? AND id='x-g-2026-12-19-push'", min.id).value, "1"); sql("DELETE FROM udocs WHERE id LIKE 'x-%'");
+});
 await test("many corrections of one person: the page still opens with a handful of reads", async () => {
   seed(); for (let i = 0; i < 32; i++) await edit(min, "body", [["list", "2026-12-17", "kg"], i ? 50 + (i - 1) / 10 : 85.5, 50 + i / 10]); const real = db.prepare; let n = 0; db.prepare = (q) => { n++; return real(q); }; try { const p = await person(min); assert.equal(p.edits.length, 30); assert.deepEqual(p.edits.map((e) => e.live).slice(0, 2), [true, false]); } finally { db.prepare = real; } assert.ok(n < 20, n + " reads"); seed();
 });

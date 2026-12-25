@@ -279,7 +279,7 @@ function newWorkoutRecord(day,prog){
   all.forEach(e=>{const s=(draft.ex[e.id]||[]).filter(r=>r.ok&&r.reps!=="").map(r=>({kg:+(r.kg??0),reps:+r.reps,...(Array.isArray(r.mini)&&r.mini.length>1&&r.mini.reduce((x,y)=>x+y,0)===+r.reps?{mini:r.mini.slice()}:{}),...(miniKgOk(r)?{miniKg:r.miniKg.slice()}:{}),...(r.myo?{myo:{...r.myo}}:{}),...(r.rir!=null&&r.rir!==""&&isFinite(+r.rir)?{rir:+r.rir}:{}),...(r.feel?{feel:r.feel}:{})}));if(s.length)ex[e.id]=s});   // rest-pause rounds (rest-pause.js) ride along only while they still add up to reps
   const names={};all.forEach(e=>{if(ex[e.id])names[e.id]=e.n});
   const memo={};Object.entries(draft.memo||{}).forEach(([k,v])=>{if(ex[k]&&v.trim())memo[k]=v.trim()});const note=(draft.note||"").trim();
-  const rec={date:day,prog,ex,names,loc:draft.loc||curLoc};if(PROGS[prog]&&PROGS[prog].name)rec.pn=PROGS[prog].name;if(draft.easy||draft.light){rec[draft.easy?"easy":"light"]=1;if(draft.pn)rec.pn=draft.pn}if(day===TODAY)rec.at=Date.now();
+  const rec={date:day,prog,ex,names,loc:draft.loc||curLoc};if(PROGS[prog]&&PROGS[prog].name)rec.pn=PROGS[prog].name;if(draft.easy||draft.light){rec[draft.easy?"easy":"light"]=1;if(draft.pn)rec.pn=draft.pn}if(day===TODAY)rec.at=Date.now();if(draft.t0)rec.t0=draft.t0;   // t0 says which running workout this was (logGone)
   {const s=day===TODAY&&draft.t0?Math.round((Date.now()-draft.t0)/1e3):0;if(s>=60&&s<=144e2)rec.dur=s}   // seconds on the workout clock (Today's summary shows it); a session left open for hours is not a duration
   if(Object.keys(memo).length)rec.memo=memo;if(note)rec.note=note;
   return rec;
@@ -349,7 +349,8 @@ function autoCommitOld(){
     }
     return false;
   }
-  if(draft.day&&draft.day<TODAY&&commitDraft(draft.day,draft.prog||cur)){cur=nextProg();toast(t("บันทึกเวทเมื่อวานให้แล้ว"));return true}return false}
+  const was=draft,did=SM.canon(SM.done(was)),rec=draft.day&&draft.day<TODAY&&commitDraft(draft.day,draft.prog||cur);
+  if(rec){autoNote(was,rec,did);cur=nextProg();toast(t("บันทึกเวทเมื่อวานให้แล้ว"));return true}return false}
 setInterval(()=>{const nd=dkey(new Date());if(nd===TODAY)return;
   const prev=TODAY;TODAY=nd;autoCommitOld();if(DAY===prev&&!draft.fromHist){DAY=nd;draft.ex=draft.ex||{}}renderAll()},60000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&dkey(new Date())!==TODAY){const prev=TODAY;TODAY=dkey(new Date());autoCommitOld();if(DAY===prev&&!draft.fromHist)DAY=TODAY;renderAll()}});
