@@ -3,24 +3,28 @@
 // Local data belongs to one account: localStorage "uid" remembers whose it is; another account on this device starts clean.
 const ACCT_KEEP=["lang","recpal","libView","sttab","hasPasskey","testSite"];
 let ME=null,acctMode="login";
-async function acctStatus(){const r=await fetch("/api/auth/status",{credentials:"same-origin"});if(!r.ok)throw new Error(r.status);return r.json()}
-function wipeLocal(uid){const keep={};ACCT_KEEP.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)keep[k]=v}catch(e){}});
+async function acctStatus(){const r=await API.call("/api/auth/status");if(r.status!==200||!r.j)throw new Error(r.status);return r.j}
+function wipeLocal(uid){leaving=true;const keep={};ACCT_KEEP.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)keep[k]=v}catch(e){}});
   try{localStorage.clear();Object.entries(keep).forEach(([k,v])=>localStorage.setItem(k,v));if(uid)localStorage.setItem("uid",uid)}catch(e){}}
 const localUid=()=>{try{return localStorage.getItem("uid")}catch(e){return null}};
 // "เว็บทดสอบ" strip: only when the server says this is the test site. Its last answer is remembered, so the strip also shows when the server cannot be reached
+let stripOn=false;
 function testStrip(on){try{if(on===undefined)on=localStorage.getItem("testSite")==="1";else if(on)localStorage.setItem("testSite","1");else localStorage.removeItem("testSite")}catch(e){}
-  if(on){const s=document.createElement("script");s.src="/js/test-strip.js?v=1";document.head.appendChild(s)}}
+  if(on&&!stripOn){stripOn=true;const s=document.createElement("script");s.src="/js/test-strip.js?v=1";document.head.appendChild(s)}}
 // startup gate: nothing is synced until we know who is signed in and the local data is theirs
-async function acctBoot(){let st;try{st=await acctStatus()}catch(e){testStrip();cloudLoad();return}   // offline → keep working locally
+async function acctBoot(){let st;try{st=await acctStatus()}catch(e){testStrip();return cloudLoad()}   // offline → keep working locally; sync.js asks again later
   testStrip(!!st.testSite);
   ME=st.me;window.GOOGLE_CLIENT_ID=st.googleClientId;
   if(!ME){showLogin();return}
   const lu=localUid();
   if(st.legacy&&!lu){showClaim(st);return}
-  if(lu!==ME.id){if(lu||!st.legacy){wipeLocal(ME.id);location.reload();return}}
-  renderAcct();await cloudLoad();
-  // a new person (not the owner who claimed the old data) builds their own plan once
-  if(!PROFILE&&!ME.owner)openOnboarding()}
+  if(lu!==ME.id){if(lu||!st.legacy){
+    if(lu&&pendCount(true).any&&!await askDrop(unsentTitle(),t("เป็นของบัญชีก่อนหน้าในเครื่องนี้ ใช้บัญชีใหม่ต่อแล้วจะหาย"),t("กลับไปบัญชีเดิม"),t("ใช้บัญชีใหม่"))){try{await post("/api/logout")}catch(e){}leaving=true;location.reload();return}
+    wipeLocal(ME.id);location.reload();return}}
+  renderAcct();
+  // a new person (not the owner who claimed the old data) builds their own plan once. Only when their data did load: no answer does not mean no plan
+  if(await cloudLoad()&&!PROFILE&&!ME.owner)openOnboarding()}
+const unsentTitle=()=>{const p=pendCount(true);if(p.maybe&&!p.n)return t("อาจมีรายการที่ยังไม่ได้ส่ง");return lang==="th"?`ยังไม่ได้ส่ง ${p.txt}`:`${p.txt} not sent yet`};
 /* ---- sign in ---- */
 function showLogin(){const m=document.getElementById("login");m.hidden=false;acctSetMode("login");
   
@@ -65,7 +69,14 @@ function renderAcct(){const box=document.getElementById("acct-menu");if(!box||!M
     <button class="menu-row warn" data-logout><span class="mi">↩</span><span class="mt"><b>${t("ออกจากระบบ")}</b><small>${t("ล้างข้อมูลในเครื่องนี้")}</small></span></button>`;
   box.querySelector("[data-profile]").addEventListener("click",openProfile);box.querySelector("[data-mod]")?.addEventListener("click",openModeration);
   box.querySelector("[data-logout]").addEventListener("click",async ev=>{const b=ev.currentTarget;if(!b.dataset.sure){b.dataset.sure=1;b.querySelector("b").textContent=t("แตะอีกครั้งเพื่อออก");return}
-    try{if(dirty&&dirty.size)await flush()}catch(e){}await post("/api/logout");wipeLocal(null);try{localStorage.removeItem("uid")}catch(e){}location.reload()})}
+    if(b.dataset.busy)return;b.dataset.busy=1;const back=()=>{delete b.dataset.busy;delete b.dataset.sure;b.querySelector("b").textContent=t("ออกจากระบบ")};
+    try{await Promise.race([flush(),new Promise(r=>setTimeout(r,6000))])}catch(e){}
+    if(pendCount(true).any&&!await askDrop(unsentTitle(),t("ออกตอนนี้ รายการที่ยังไม่ได้ส่งจะหาย ต่อเน็ตก่อนแล้วค่อยออก"),t("ยังไม่ออก"),t("ออกเลย"))){back();return}
+    const n=pendCount(true).n;let out=false;try{out=(await post("/api/logout")).ok}catch(e){}
+    if(!out){back();toast(t("ออกไม่ได้ตอนนี้ ต่อเน็ตแล้วลองใหม่"));return}   // still signed in: clearing the phone would lose things for nothing
+    if(pendCount(true).n>n){leaving=true;location.reload();return}   // something was ticked while signing out: it stays on the phone for this account and is sent at the next sign-in
+    wipeLocal(null);try{localStorage.removeItem("uid")}catch(e){}location.reload()})}
+Object.assign(EN,{"อาจมีรายการที่ยังไม่ได้ส่ง":"Some items may not be sent yet","เป็นของบัญชีก่อนหน้าในเครื่องนี้ ใช้บัญชีใหม่ต่อแล้วจะหาย":"They belong to the account used on this phone before. Going on with the new one loses them","กลับไปบัญชีเดิม":"Back to the old account","ใช้บัญชีใหม่":"Use the new account","ออกตอนนี้ รายการที่ยังไม่ได้ส่งจะหาย ต่อเน็ตก่อนแล้วค่อยออก":"Signing out now loses what was not sent. Go online first","ยังไม่ออก":"Stay","ออกเลย":"Sign out anyway","ออกไม่ได้ตอนนี้ ต่อเน็ตแล้วลองใหม่":"Can't sign out now. Go online and try again"});
 Object.assign(EN,{"คนที่ติดตามเห็นอะไรบ้าง":"What followers can see","รายงานที่รอตรวจ":"Reports to review","PIN เดิม":"Old PIN","บัญชี":"Account","หรือ":"or","สมัคร":"Sign up","เข้าสู่ระบบ":"Sign in","มีบัญชีแล้ว?":"Have an account?","ยังไม่มีบัญชี?":"No account yet?","อีเมลนี้มีบัญชีแล้ว — เข้าสู่ระบบแทน":"This email already has an account — sign in instead","อีเมลหรือรหัสผ่านไม่ถูกต้อง":"Wrong email or password","รหัสผ่านอย่างน้อย 8 ตัว":"Password needs at least 8 characters","อีเมลไม่ถูกต้อง":"Invalid email","ลองบ่อยเกินไป รอสักครู่":"Too many tries — wait a moment","เข้าสู่ระบบด้วย Google ไม่สำเร็จ":"Google sign-in failed","เข้าสู่ระบบไม่สำเร็จ":"Sign-in failed","ย้ายข้อมูลเดิมเข้าบัญชี":"Move your old data into this account","แอปนี้มีข้อมูลเดิม (ล็อกด้วย PIN) อยู่":"This app has older data (PIN-locked)","รายการ":"items","ใส่ PIN เดิมเพื่อย้ายทั้งหมดเข้าบัญชี":"enter the old PIN to move it all into","PIN ไม่ถูกต้อง":"Wrong PIN","ย้ายไม่สำเร็จ":"Couldn't move the data","ย้ายข้อมูลเข้าบัญชีนี้":"Move into this account","ไม่ใช่ข้อมูลของฉัน — ข้าม":"Not my data — skip","อีเมล + รหัสผ่าน":"email + password","ออกจากระบบ":"Sign out","ล้างข้อมูลในเครื่องนี้":"Clears data on this device","แตะอีกครั้งเพื่อออก":"Tap again to sign out","ร่างกาย · กิน · ออกกำลัง — วันนี้":"Body · Eat · Train — today","ชื่อ":"Name","อีเมล":"Email","รหัสผ่าน":"Password"});
 
 Object.assign(EN,{"ดำเนินการต่อด้วย Google":"Continue with Google"});

@@ -3,8 +3,11 @@
 /* ---------- import JSON ---------- */
 document.getElementById("import").addEventListener("click",()=>document.getElementById("import-file").click());
 document.getElementById("import-file").addEventListener("change",async ev=>{const f=ev.target.files[0];if(!f)return;
-  try{const data=JSON.parse(await f.text());const r=await fetch("/api/import",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify(data)});
-  const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);try{["mealcheck","gymlog","progs","exlib","gymdraft","draftstash","restcfg","scheme"].forEach(k=>localStorage.removeItem(k))}catch(e){}toast(`${t("นำเข้าแล้ว")} ${j.imported}`);setTimeout(()=>location.reload(),800)}catch(e){toast(t("นำเข้าไม่สำเร็จ")+": "+(e.message||e))}});
+  try{const data=JSON.parse(await f.text());recheckNow();if(syncPending().length&&!await flush()){toast(t("ยังมีรายการที่ยังไม่ได้ส่ง ส่งให้ครบก่อนแล้วค่อยนำเข้า"));return}
+  const r=await fetch("/api/import",{method:"POST",credentials:"same-origin",headers:{"content-type":"application/json"},body:JSON.stringify(data)});
+  const j=await r.json();if(!r.ok)throw new Error(j.error||r.status);try{["mealcheck","gymlog","progs","exlib","gymdraft","draftstash","restcfg","scheme","progsrev","sbv","sbdel","sbsent",...Object.keys(localStorage).filter(k=>k.startsWith("sb:"))].forEach(k=>localStorage.removeItem(k))}catch(e){}toast(`${t("นำเข้าแล้ว")} ${j.imported}`);setTimeout(()=>location.reload(),800)}catch(e){toast(t("นำเข้าไม่สำเร็จ")+": "+(e.message||e))}});
+
+Object.assign(EN,{"ยังมีรายการที่ยังไม่ได้ส่ง ส่งให้ครบก่อนแล้วค่อยนำเข้า":"Some items are not sent yet. Send them first, then import"});
 
 /* ---------- export ---------- */
 document.getElementById("export").addEventListener("click",async()=>{
@@ -44,7 +47,8 @@ document.getElementById("export").addEventListener("click",async()=>{
     ["/css/telegram.css?v=2", "data-telegram"],
     ["/css/review6.css?v=1", "data-review6"],
     ["/css/myo.css?v=1", "data-myo"],
-    ["/css/swap-ui.css?v=1", "data-swap-ui"]
+    ["/css/swap-ui.css?v=1", "data-swap-ui"],
+    ["/css/net-line.css?v=1", "data-net-line"]
   ];
   files.forEach(([href, attr]) => {
     if (document.querySelector(`link[${attr}]`)) return;

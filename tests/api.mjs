@@ -1,6 +1,6 @@
 // API test against a running `wrangler dev --local` (BASE, default http://localhost:8799) with ACCESS_PIN=1234 and legacy docs seeded.
 const BASE = process.env.BASE || "http://localhost:8799";
-const jar = () => { let c = ""; const ip = "10.0." + Math.floor(Math.random() * 250) + "." + Math.floor(Math.random() * 250); return async (path, body, method) => { const r = await fetch(BASE + path, { method: method || (body ? "POST" : "GET"), headers: { "content-type": "application/json", cookie: c, "CF-Connecting-IP": ip }, body: body ? JSON.stringify(body) : undefined });
+const jar = () => { let c = ""; const ip = "10.0." + Math.floor(Math.random() * 250) + "." + Math.floor(Math.random() * 250); return async (path, body, method, h) => { const r = await fetch(BASE + path, { method: method || (body ? "POST" : "GET"), headers: { ...h, "content-type": "application/json", cookie: c, "CF-Connecting-IP": ip }, body: body ? JSON.stringify(body) : undefined });
   const sc = r.headers.get("set-cookie"); if (sc) c = sc.split(";")[0]; let j = null; try { j = await r.json() } catch (e) {} return { s: r.status, j } } };
 const ok = (c, m) => { if (!c) { console.error("FAIL", m); process.exit(1) } console.log("ok", m) };
 const a = jar(), b = jar(), email = (n) => `t${n}${Date.now()}@ex.com`;
@@ -23,6 +23,19 @@ ok((await a("/api/logout", {})).s === 200 && (await a("/api/docs")).s === 401, "
 ok((await a("/api/auth/login", { email: ea, password: "wrong-pass" })).s === 401, "wrong password");
 ok((await a("/api/auth/login", { email: ea.toUpperCase(), password: "password-a" })).s === 200 && (await a("/api/docs")).j.length >= 2, "sign in again (email case-insensitive)");
 ok((await a("/api/auth/google", { credential: "x.y.z" })).s === 401, "bogus Google token refused");
+// ---- versions: a save made from an older copy is refused, nothing is overwritten unseen ----
+{ const v = jar(), id = "/api/docs/g-2026-02-01-push", at = (n) => ({ "x-base": String(n) }); await v("/api/auth/signup", { email: email("v"), password: "password-v", name: "V" });
+  const n = await v(id, { n: 1 }, "PUT", at(0)); ok(n.s === 200 && n.j.updated > 0, "new document: 200 + its version");
+  const dup = await v(id, { n: 2 }, "PUT", at(0)); ok(dup.s === 409 && dup.j.value.n === 1 && dup.j.updated === n.j.updated, "'new' again: 409 with the stored copy");
+  const up = await v(id, { n: 3 }, "PUT", at(n.j.updated)); ok(up.s === 200 && up.j.updated > n.j.updated, "from the current version: saved, version goes up");
+  const old = await v(id, { n: 4 }, "PUT", at(n.j.updated)); ok(old.s === 409 && old.j.value.n === 3, "from an older version: refused");
+  const race = await Promise.all([5, 6, 7, 8].map((k) => v(id, { n: k }, "PUT", at(up.j.updated)))); ok(race.filter((r) => r.s === 200).length === 1 && race.filter((r) => r.s === 409).length === 3, "four saves at once from one version: exactly one wins");
+  const cur = async () => (await v("/api/docs")).j.find((d) => d.id === "g-2026-02-01-push"), c1 = await cur(); ok(c1.updated === race.find((r) => r.s === 200).j.updated, "the list carries the version");
+  ok((await v(id, { n: 9 }, "PUT")).s === 200 && (await cur()).updated > c1.updated, "a page that sends no version saves as before, and the version still goes up");
+  ok((await v(id, null, "DELETE", at(c1.updated))).s === 409 && (await cur()).value.n === 9, "delete from an older version: refused");
+  ok((await v(id, null, "DELETE", at((await cur()).updated))).s === 200 && !(await cur()), "delete from the current version"); ok((await v(id, null, "DELETE", at(5))).s === 200, "already deleted: fine");
+  const g = await v(id, { n: 1 }, "PUT", at(5)); ok(g.s === 409 && g.j.gone, "changed here, deleted there: 409 says it is gone"); ok((await v(id, { n: 1 }, "PUT", at("x"))).s === 400, "junk version refused");
+  const me = (await v("/api/auth/status")).j.me.id; ok((await v(id, { n: 1 }, "PUT", { ...at(0), "x-uid": "someone-else" })).s === 403 && !(await cur()), "a page of another account cannot write here"); ok((await v("/api/docs", null, "GET", { "x-uid": "someone-else" })).s === 403 && (await v("/api/docs", null, "GET", { "x-uid": me })).s === 200, "nor read into its own copy"); }
 // ---- community ----
 const c = jar(); ok((await c("/api/auth/signup", { email: email("c"), password: "password-c", name: "Coach C" })).s === 200, "sign up C");
 const pub = await c("/api/plans", { kind: "workout", title: "Upper/Lower Gym", desc: "4 days", tags: ["build", "gym"], summary: "4 programs", data: { v: 1, progs: [] } });

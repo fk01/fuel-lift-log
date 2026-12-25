@@ -31,11 +31,16 @@ function readMyo(x){const txt=String((x&&x.reps)??"").trim(),pre=/^myo(?:[\s-]*r
 // a set row with something on it: ticked, or a Myo-Reps set left half way (`live`, myo.js)
 const hasWork=r=>!!r&&(!!r.ok||!!(r.live&&r.live.R&&r.live.R.length));
 const draftWork=d=>Object.values((d&&d.ex)||{}).flat().some(hasWork);
+// draft.off = the last workouts thrown away (SM.offKey), carried into every draft that takes the place of another: the other phone may still hold one of them and must not bring it back
+const offOf=(...ds)=>{const l=[...new Set(ds.flatMap(d=>d&&Array.isArray(d.off)?d.off:[]))].slice(-10);return l.length?{off:l}:{}};
 function load(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}}
 // progsRev: when programs / exercise library were last edited on this device; the server keeps whichever copy is newer
 let progsRev=(()=>{try{return +localStorage.getItem("progsrev")||0}catch(e){return 0}})();
-function setProgsRev(r){progsRev=r;try{localStorage.setItem("progsrev",String(r))}catch(e){}}
-function save(k,v){if(typeof txOn==="function"&&txOn(k)){txTouch(k);if(k==="gymdraft"){/* sets typed while an editor is open must survive refresh */try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(typeof markDirty==="function")markDirty(k)}return}if(typeof undoNote==="function"){let prev=null;try{prev=localStorage.getItem(k)}catch(e){}undoNote(k,prev)}if(k==="progs"||k==="exlib")setProgsRev(Date.now());if(k==="gymdraft"&&v&&v.ex&&Object.keys(v.ex).length&&typeof DAY!=="undefined"){if(!v.fromHist&&!v.day)v.day=DAY;v.prog=v.prog||cur}try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}if(typeof markDirty==="function")markDirty(k)}
+const storeFail=new Set();   // keys the phone had no room for: sync.js says so instead of "kept on this phone"
+let leaving=false;   // this page is about to be replaced (sign out, other account): nothing may be stored, loaded or sent any more
+function keepLocal(k,v){if(leaving)return;try{localStorage.setItem(k,JSON.stringify(v));storeFail.delete(k)}catch(e){storeFail.add(k)}}
+function setProgsRev(r){progsRev=r;if(!leaving)try{localStorage.setItem("progsrev",String(r))}catch(e){}}
+function save(k,v){if(typeof txOn==="function"&&txOn(k)){txTouch(k);if(k==="gymdraft"){/* sets typed while an editor is open must survive refresh */keepLocal(k,v);if(typeof markDirty==="function")markDirty(k)}return}if(typeof undoNote==="function"){let prev=null;try{prev=localStorage.getItem(k)}catch(e){}undoNote(k,prev)}if(k==="progs"||k==="exlib")setProgsRev(Math.max(Date.now(),progsRev+1));if(k==="gymdraft"&&v&&v.ex&&Object.keys(v.ex).length&&typeof DAY!=="undefined"){if(!v.fromHist&&!v.day)v.day=DAY;v.prog=v.prog||cur;noteDid(v)}keepLocal(k,v);if(typeof markDirty==="function")markDirty(k)}
 const now=new Date();
 const dkey=d=>{const t=new Date(d.getTime()-d.getTimezoneOffset()*60000);return t.toISOString().slice(0,10)};
 let TODAY=dkey(now);

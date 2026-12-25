@@ -109,13 +109,19 @@ export const eatButton = (lang, date, id, sig) => ({ text: lang === "en" ? "✅ 
 // this tick yet cannot drop it when it saves the day (see the f- merge in routes/docs.js)
 export async function markEaten(env, uid, date, id, nowMs = Date.now()) {
   const k = "f-" + date;
-  const cur = await env.DB.prepare("SELECT value FROM udocs WHERE uid = ?1 AND id = ?2").bind(uid, k).first();
-  let d = {}; try { d = cur ? JSON.parse(cur.value) : {}; } catch (e) {}
-  if (!d || typeof d !== "object" || Array.isArray(d)) d = {};
-  const already = !!(d.done && d.done[id]);
-  d = { ...d, date, done: { ...(d.done || {}), [id]: true }, tags: d.tags || {}, tgDone: { ...(d.tgDone || {}), [id]: nowMs } };
-  await env.DB.prepare("INSERT INTO udocs (uid, id, value, updated) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(uid, id) DO UPDATE SET value = ?3, updated = ?4").bind(uid, k, JSON.stringify(d), nowMs).run();
-  return already;
+  for (let i = 0; ; i++) {
+    const cur = await env.DB.prepare("SELECT value, updated FROM udocs WHERE uid = ?1 AND id = ?2").bind(uid, k).first();
+    let d = {}; try { d = cur ? JSON.parse(cur.value) : {}; } catch (e) {}
+    if (!d || typeof d !== "object" || Array.isArray(d)) d = {};
+    const already = !!(d.done && d.done[id]);
+    d = { ...d, date, done: { ...(d.done || {}), [id]: true }, tags: d.tags || {}, tgDone: { ...(d.tgDone || {}), [id]: nowMs } };
+    // the app may save the same day between the read and this write: only write over the copy that was read, else read again
+    const r = cur
+      ? await env.DB.prepare("UPDATE udocs SET value = ?3, updated = MAX(?4, updated + 1) WHERE uid = ?1 AND id = ?2 AND updated = ?5 RETURNING updated").bind(uid, k, JSON.stringify(d), nowMs, cur.updated).first()
+      : await env.DB.prepare("INSERT INTO udocs (uid, id, value, updated) VALUES (?1, ?2, ?3, ?4) ON CONFLICT(uid, id) DO NOTHING RETURNING updated").bind(uid, k, JSON.stringify(d), nowMs).first();
+    if (r) return already;
+    if (i >= 4) throw new Error("day kept changing");
+  }
 }
 export const appButton = (text, origin, go) => (origin ? { text, web_app: { url: origin + "/" + (go ? "?go=" + go : "") } } : null);
 

@@ -37,6 +37,8 @@ function jsonToProgs(txt){
   return{progs:merged,newLib}}
 function pmCommit(P,newLib){PROGS=P;if(newLib&&newLib.length){EXLIB.push(...newLib);save("exlib",EXLIB)}
   if(!PROGS[cur]){cur=nextProg();picked=false;editing=false;draft.ex={};save("gymdraft",draft)}saveProgs()}
+// an exercise changed or taken out here: its rows in the running workout go too, when that workout is on this program. Stored with the program (Save of the editor): rows still there count as sets to keep
+function pmDropRows(k,id){if(draft.fromHist||(draft.prog||cur)!==k||!draft.ex||!draft.ex[id])return;delete draft.ex[id];if(TXS.length)txTouch("gymdraft");else save("gymdraft",draft)}
 // inline exercise rows inside the program form: sets / reps (tap pad), reorder, swap from library, remove; locked main lifts can't be swapped or removed
 function pmExRows(box,k){const list=PROGS[k].ex;box.innerHTML="";
   list.forEach((e,i)=>{const lock=isLocked(k,e);const r=document.createElement("div");r.className="pm-row";
@@ -45,14 +47,14 @@ function pmExRows(box,k){const list=PROGS[k].ex;box.innerHTML="";
         <label class="pm-n"><input readonly inputmode="none" data-pad="rng" value="${esc(e.r)}" aria-label="${esc(e.n)} ${t("ช่วงครั้ง")}"><small>${t("ครั้ง_pm").replace(/_pm$/,"")}</small></label>
         <span class="pm-ic"><button class="ib" data-up ${i===0?"disabled":""} aria-label="${t("เลื่อนขึ้น")}">↑</button><button class="ib" data-down ${i===list.length-1?"disabled":""} aria-label="${t("เลื่อนลง")}">↓</button>${lock?"":`<button class="ib" data-swap aria-label="${t("เปลี่ยนท่า")}">⇄</button><button class="ib del" data-rm aria-label="${t("ลบท่า")}">🗑</button>`}</span></div>`;
     const q=s=>r.querySelector(s);
-    q('[data-pad="sets"]')?.addEventListener("change",ev=>{e.s=Math.max(1,Math.min(10,+ev.target.value||1));if(draft.ex)delete draft.ex[e.id];saveProgs();renderGym()});
+    q('[data-pad="sets"]')?.addEventListener("change",ev=>{e.s=Math.max(1,Math.min(10,+ev.target.value||1));pmDropRows(k,e.id);saveProgs();renderGym()});
     q('[data-pad="rng"]').addEventListener("change",ev=>{e.r=ev.target.value.trim()||e.r;saveProgs();renderGym()});
     q("[data-mus-ed]").addEventListener("click",()=>openMusPick(e.id,e.n,()=>pmExRows(box,k)));
     const mv=d=>{list.splice(i+d,0,list.splice(i,1)[0]);saveProgs();pmExRows(box,k);renderGym()};
     q("[data-up]").addEventListener("click",()=>mv(-1));q("[data-down]").addEventListener("click",()=>mv(1));
-    if(!lock){q("[data-swap]").addEventListener("click",()=>openLib({skip:new Set(list.map(x=>x.id)),like:e,onPick:x=>{const n={...libPick(x),...planOf(e)};if(e.main)n.main=1;list[i]=n;if(draft.ex)delete draft.ex[e.id];saveProgs();renderPM()}}));
+    if(!lock){q("[data-swap]").addEventListener("click",()=>openLib({skip:new Set(list.map(x=>x.id)),like:e,onPick:x=>{const n={...libPick(x),...planOf(e)};if(e.main)n.main=1;list[i]=n;pmDropRows(k,e.id);saveProgs();renderPM()}}));
       q("[data-rm]").addEventListener("click",async()=>{if(!await cfm(`${t("ลบท่า")}?<br>${esc(e.n)}`,"",t("ลบท่า"),1))return;
-        list.splice(i,1);if(draft.ex)delete draft.ex[e.id];saveProgs();pmExRows(box,k);renderGym()})}
+        list.splice(i,1);pmDropRows(k,e.id);saveProgs();pmExRows(box,k);renderGym()})}
     // iOS Safari ignores text-align in number inputs: size each box to its value and centre it with the label instead
     r.querySelectorAll(".pm-n input").forEach(inp=>{const fit=()=>{inp.style.setProperty("width",(Math.max(1,String(inp.value||"").length)*.66+.7).toFixed(2)+"em","important");inp.scrollLeft=0};fit();inp.addEventListener("input",fit);inp.addEventListener("change",fit)});
     // option A: one-line row — the ↑ ↓ ⇄ 🗑 buttons move into a ⋯ menu (they stay in the DOM, hidden, and the menu clicks them)

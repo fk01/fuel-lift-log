@@ -20,17 +20,17 @@ function txCancel(){const x=txTop();if(!x)return;PROGS=JSON.parse(x.snap[0]);EXL
 // ask before throwing away unsaved edits; then = what to do after the editor ends
 function txLeave(then){if(!TXS.length){if(then)then();return}
   if(!txDirty()){txCancel();if(then)then();return}
-  const d=document.getElementById("tx-ask");d.hidden=false;
-  d.querySelector("[data-keep]").onclick=()=>{d.hidden=true};
-  d.querySelector("[data-drop]").onclick=()=>{d.hidden=true;txCancel();if(then)then()}}
+  askDrop(t("ทิ้งการแก้ไข?"),t("สิ่งที่แก้ยังไม่ได้บันทึกจะหายไป"),t("แก้ต่อ"),t("ทิ้ง"),ok=>{if(ok){txCancel();if(then)then()}})}
+// one question before something is lost for good → true when the person chose to lose it
+function askDrop(title,sub,keep,drop,then){return new Promise(res=>{let d=document.getElementById("tx-ask");
+  if(!d){d=document.createElement("div");d.id="tx-ask";d.className="tx-ask";d.hidden=true;document.body.appendChild(d)}
+  d.innerHTML=`<div class="tx-ask-in" role="alertdialog" aria-modal="true" aria-label="${esc(title)}"><b>${esc(title)}</b><small>${esc(sub)}</small><div class="tx-btns"><button class="btn" data-keep>${esc(keep)}</button><button class="btn warn" data-drop>${esc(drop)}</button></div></div>`;
+  const end=v=>{d.hidden=true;if(then)then(v);res(v)};d.querySelector("[data-keep]").onclick=()=>end(false);d.querySelector("[data-drop]").onclick=()=>end(true);d.hidden=false;d.querySelector("[data-keep]").focus({preventScroll:true})})}
 function txBar(){let b=document.getElementById("tx-bar");
   if(!b){b=document.createElement("div");b.id="tx-bar";b.className="tx-bar";
     b.innerHTML=`<span class="tx-dot"></span><div class="tx-btns"><button class="btn" data-tx-cancel></button><button class="btn primary" data-tx-save></button></div>`;
     b.querySelector("[data-tx-cancel]").addEventListener("click",()=>txLeave());
-    b.querySelector("[data-tx-save]").addEventListener("click",()=>{const x=txTop();if(x&&x.save)x.save();else txSave()});document.body.appendChild(b);
-    const a=document.createElement("div");a.id="tx-ask";a.className="tx-ask";a.hidden=true;
-    a.innerHTML=`<div class="tx-ask-in"><b>${t("ทิ้งการแก้ไข?")}</b><small>${t("สิ่งที่แก้ยังไม่ได้บันทึกจะหายไป")}</small><div class="tx-btns"><button class="btn" data-keep>${t("แก้ต่อ")}</button><button class="btn warn" data-drop>${t("ทิ้ง")}</button></div></div>`;
-    document.body.appendChild(a)}
+    b.querySelector("[data-tx-save]").addEventListener("click",()=>{const x=txTop();if(x&&x.save)x.save();else txSave()});document.body.appendChild(b)}
   const on=TXS.length>0;b.hidden=!on;document.body.classList.toggle("tx-open",on);document.body.classList.toggle("tx-gen",on&&txTop().id==="gen");if(!on)return;
   b.querySelector("[data-tx-cancel]").textContent=t("ยกเลิก");
   const s=b.querySelector("[data-tx-save]");s.textContent="✓ "+t("บันทึก");s.disabled=!txDirty();

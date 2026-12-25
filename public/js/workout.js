@@ -4,7 +4,21 @@ const UP_REPS=8;   // reps every recorded set must reach before we suggest more 
 // History owns its exercise list. A new workout starts with the current program.
 // today-only replacements: draft.swap={prog, map:{originalId: exercise}} (the program itself is untouched)
 const swapMap=()=>draft.swap&&draft.swap.prog===cur&&!draft.fromHist?draft.swap.map||{}:{};
-const sessEx=()=>(draft.historyExercises||(PROGS[cur]?.ex||[]).map(e=>swapMap()[e.id]||e)).concat(draft.extra||[]);
+const sessEx=()=>draft.historyExercises?draft.historyExercises.concat(draft.extra||[]):woList(cur);
+// The exercises of the running workout: the program's (or today's replacement), then what was added; each once, also when the program got an added one since.
+// Sets never stand outside this list. The program can change under a running workout (edited or deleted on the other phone, an undo, a second Replace): an
+// exercise that has sets and is in no list becomes an added one (kept), so it is shown, saved and can be removed like any other. Taking an exercise out on
+// purpose deletes its rows (and stores that): nothing to keep then. A Myo-Reps set left half way joins at Finish, which ticks it first (myoSettle). rec = for the saved workout: a replaced exercise that has sets stands next to its replacement.
+function woList(prog,rec){const P=PROGS[prog]?.ex||[],sw=!draft.fromHist&&draft.swap&&draft.swap.prog===prog?draft.swap.map||{}:{},ex=draft.ex||{};
+  if(!draft.fromHist&&(draft.prog||cur)===prog){const all=[...P,...P.map(e=>sw[e.id]),...(draft.extra||[])],lost=Object.keys(ex).filter(id=>(ex[id]||[]).some(x=>x&&x.ok)&&!all.some(e=>e&&e.id===id));
+    if(lost.length)draft.extra=[...(draft.extra||[]),...lost.map(keptEx)]}
+  const seen=new Set();return P.flatMap(e=>{const r=sw[e.id];return!r?[e]:rec&&(ex[e.id]||[]).some(x=>x.ok)?[e,r]:[r]}).concat((draft.extra||[]).filter(e=>!e.kept||(ex[e.id]||[]).length)).filter(e=>!seen.has(e.id)&&seen.add(e.id))}
+// such an exercise as its list last had it; a draft from before noteDid: from wherever it is still known
+function keptEx(id){const e=(draft.did||{})[id]||Object.values(draft.swap&&draft.swap.map||{}).concat(Object.values(PROGS).flatMap(p=>p.ex||[]),EXLIB).find(q=>q&&q.id===id)||{};return{s:3,r:"8-12",...libPick(e),...(e.s?planOf(e):{}),id,n:e.n||exName(id),kept:1}}
+// called by save(): every exercise with sets is written into the draft with its name and plan (and the name of the program), because program and library can lose it on the other phone before Finish
+function noteDid(d){if(d!==draft||d.fromHist||!draftWork(d))return;const has=id=>(d.ex[id]||[]).some(hasWork);
+  d.did=Object.fromEntries(Object.entries(d.did||{}).filter(([id])=>has(id)).concat(woList(d.prog,1).filter(e=>has(e.id)).map(e=>[e.id,{...libPick(e),...planOf(e)}])));
+  if(d.prog!=="free"&&PROGS[d.prog])d.pn=PROGS[d.prog].name}
 const isBlankWorkoutWeight=kg=>kg==null||kg==="";
 const allowsBlankWorkoutWeight=e=>eqOf(e).every(eq=>eq==="body"||eq==="bench"||eq==="bar");
 const hasMissingWorkoutWeight=exercises=>exercises.some(e=>!allowsBlankWorkoutWeight(e)&&
@@ -126,7 +140,7 @@ function renderSessions(){
     });
     d.querySelector("[data-ed]")?.addEventListener("click",()=>openHistoryEdit(l));
     d.querySelector("[data-rm]").addEventListener("click",ev=>{const b=ev.target;
-      if(b.dataset.sure){detachHistoryDraft(l);logs.splice(idx,1);save("gymlog",logs);renderGym();toast(t("ลบแล้ว"))}else{b.dataset.sure=1;b.textContent=t("กดอีกครั้งเพื่อยืนยัน")}});
+      if(b.dataset.sure){detachHistoryDraft(l);const at=logs.findIndex(x=>x.date===l.date&&x.prog===l.prog);if(at>=0){logGone(l);logs.splice(at,1);save("gymlog",logs)}renderGym();toast(t("ลบแล้ว"))}else{b.dataset.sure=1;b.textContent=t("กดอีกครั้งเพื่อยืนยัน")}});
     box.appendChild(d);
   });
 }
@@ -145,6 +159,7 @@ function moveHistoryDate(log,date){
   const source=entries.find(entry=>entry.date===log.date&&entry.prog===log.prog&&historyVersion(entry)===version);
   if(!source||!logs.includes(log))return t("ยืนยันบันทึกเดิมไม่ได้");
   detachHistoryDraft(log);
+  logGone(log);   // the old day is a delete, the new day a new workout
   source.date=date;
   logs=entries.sort((a,b)=>a.date.localeCompare(b.date));
   save("gymlog",logs);
@@ -158,7 +173,7 @@ function openHistoryEdit(log){
   const source=historyVersion(log);
   const open=next=>{
     stashDraft();   // a workout that is running comes back when the edit ends
-    draft=next;draft.historyVersion=source;delete draft.historyDetached;
+    draft={...next,...offOf(draft,next)};draft.historyVersion=source;delete draft.historyDetached;
     DAY=log.date;cur=log.prog;editId=null;editing=false;picked=true;woIdx=draft.idx||0;
     save("gymdraft",draft);location.hash="gym";renderAll();scrollAppTop(true);toast(t("แก้แล้วกด Save"));
   };
@@ -259,10 +274,7 @@ function editedHistoryRecord(log,edit=draft){
   return rec;
 }
 function newWorkoutRecord(day,prog){
-  const P=PROGS[prog];
-  const sw=draft.swap&&draft.swap.prog===prog?draft.swap.map||{}:{};
-  // a replaced exercise keeps its already-ticked sets in the record next to the replacement
-  const all=P.ex.flatMap(e=>{const r=sw[e.id];if(!r)return [e];return (draft.ex[e.id]||[]).some(x=>x.ok)?[e,r]:[r]}).concat(draft.extra||[]),ex={};
+  const all=woList(prog,1),ex={};
   if(hasMissingWorkoutWeight(all))return null;
   all.forEach(e=>{const s=(draft.ex[e.id]||[]).filter(r=>r.ok&&r.reps!=="").map(r=>({kg:+(r.kg??0),reps:+r.reps,...(Array.isArray(r.mini)&&r.mini.length>1&&r.mini.reduce((x,y)=>x+y,0)===+r.reps?{mini:r.mini.slice()}:{}),...(miniKgOk(r)?{miniKg:r.miniKg.slice()}:{}),...(r.myo?{myo:{...r.myo}}:{}),...(r.rir!=null&&r.rir!==""&&isFinite(+r.rir)?{rir:+r.rir}:{})}));if(s.length)ex[e.id]=s});   // rest-pause rounds (rest-pause.js) ride along only while they still add up to reps
   const names={};all.forEach(e=>{if(ex[e.id])names[e.id]=e.n});
@@ -279,9 +291,9 @@ function historyTargetIndex(entries,day,prog){
 }
 function commitDraft(day,prog,notify=false){
   let half=null;const refuse=message=>{half?.undo();if(notify)toast(t(message));return false};
-  if(!draft.ex||(!draft.fromHist&&!PROGS[prog]))return refuse("ยังไม่ได้ติ๊กเซ็ตไหนเลย");
+  if(!draft.ex||(!draft.fromHist&&!stashProg(prog)))return refuse("ยังไม่ได้ติ๊กเซ็ตไหนเลย");
   // Another tab can save a workout while this draft is open.
-  const entries=load("gymlog",draft.fromHist?[]:logs);
+  const entries=storeFail.has("gymlog")?logs.slice():load("gymlog",draft.fromHist?[]:logs);   // no room on the phone: what is stored is older than what is here
   const i=draft.fromHist?historyTargetIndex(entries,day,prog):entries.findIndex(l=>l.date===day&&l.prog===prog);
   if(draft.fromHist&&(i<0||historyTargetIndex(logs,day,prog)<0))return false;
   if(!draft.fromHist&&i>=0)return refuse("มีบันทึกโปรแกรมนี้ในวันที่ฝึกแล้ว ฉบับร่างยังอยู่");
@@ -295,7 +307,7 @@ function commitDraft(day,prog,notify=false){
   logs=entries;
   if(i>=0)logs[i]=rec;else logs.push(rec);
   logs.sort((a,b)=>a.date.localeCompare(b.date));
-  save("gymlog",logs);draft={};save("gymdraft",draft);try{if(day===TODAY&&hasPlanToday())setDayMode(null)}catch(e){}return rec;
+  save("gymlog",logs);draft=offOf(draft);save("gymdraft",draft);try{if(day===TODAY&&hasPlanToday())setDayMode(null)}catch(e){}return rec;
 }
 function checkHistoryTarget(){
   if(!draft.fromHist||historyTargetIndex(logs,DAY,cur)>=0&&historyTargetIndex(load("gymlog",[]),DAY,cur)>=0)return true;
@@ -314,7 +326,7 @@ const draftHalf=()=>Object.values(draft.ex||{}).flat().some(r=>hasWork(r)&&!r.ok
 Object.assign(EN,{"Myo-Reps ที่ค้างจะบันทึกเท่าที่ทำ":"The unfinished Myo-Reps set is saved with the rounds done"});
 // finishing with exercises left untouched: confirm once, listing what will be skipped
 function finishWorkout(){if(!checkHistoryTarget())return;const left=sessEx().filter(e=>!((draft.ex||{})[e.id]||[]).some(hasWork));
-  if(!sessEx().some(e=>((draft.ex||{})[e.id]||[]).some(hasWork))){toast(t("ยังไม่ได้ติ๊กเซ็ตไหนเลย"));return}
+  if(!(draft.fromHist?sessEx().some(e=>((draft.ex||{})[e.id]||[]).some(hasWork)):draftWork(draft))){toast(t("ยังไม่ได้ติ๊กเซ็ตไหนเลย"));return}
   {const pg=woProgress();if(!left.length&&pg.done<pg.total){cfm(`${t("จบวันนี้เลยไหม?")}`,`${t("ทำไป")} ${pg.done}/${pg.total} ${t("เซ็ต")} · ${t("เซ็ตที่ยังไม่ติ๊กจะไม่ถูกบันทึก")}${draftHalf()?` · ${t("Myo-Reps ที่ค้างจะบันทึกเท่าที่ทำ")}`:""}`,"✓ "+t("บันทึกเท่าที่เล่น"),0,t("เล่นต่อ")).then(ok=>{if(ok)doSave()});return}}
   if(left.length){openGen(t("จบวันนี้เลยไหม?"),`<p class="note">${t("ท่าที่ยังไม่ได้เล่นจะไม่ถูกบันทึก")}${draftHalf()?` · ${t("Myo-Reps ที่ค้างจะบันทึกเท่าที่ทำ")}`:""}</p><ul class="prog-ex" style="margin:0">${left.map(e=>`<li><b class="no">–</b><em class="nm">${esc(e.z||"")} ${esc(e.n)}</em><span class="ss"></span></li>`).join("")}</ul>
     <div class="actions sheet-act"><button class="btn" data-gen-close>${t("เล่นต่อ")}</button><button class="btn primary" id="fin-ok" style="flex:1">✓ ${t("บันทึกเท่าที่เล่น")}</button></div>`,b=>b.querySelector("#fin-ok").addEventListener("click",()=>{document.getElementById("gen-sheet").hidden=true;doSave()}));return}
@@ -357,11 +369,11 @@ document.getElementById("wo-loc").addEventListener("click",()=>{const ls=LOCS.fi
   openGen(t("เล่นที่ไหน?"),`<div class="chips">${ls.map(l=>`<button class="chip${l.id===workoutLoc()?" on":""}" data-wl="${esc(l.id)}">${esc(l.icon||"📍")} ${esc(t(l.name))}</button>`).join("")}</div><button class="menu-row" data-wlman><span class="mi">⚙</span><span class="mt"><b>${t("จัดการสถานที่")}</b></span><span class="mc">›</span></button>`,
     b=>{b.querySelectorAll("[data-wl]").forEach(c=>c.addEventListener("click",()=>{draft.loc=c.dataset.wl;save("gymdraft",draft);if(!draft.fromHist){curLoc=draft.loc;locDay={date:TODAY,id:curLoc,prog:cur};save("locday",locDay)}closeGen();renderGym()}));
       b.querySelector("[data-wlman]").addEventListener("click",openPlaces)})});
-function cancelProg(){const back=draft.fromHist;if(picked&&!back&&DAY===TODAY)setDayMode(null);picked=false;chosen=false;editing=false;editId=null;draft={prog:cur};save("gymdraft",draft);stopRest&&stopRest();updUnitBtn();if(back){DAY=TODAY;renderAll()}else renderGym()}
+function cancelProg(){const back=draft.fromHist;if(picked&&!back&&DAY===TODAY)setDayMode(null);picked=false;chosen=false;editing=false;editId=null;draft={prog:cur,...offOf(draft,!back&&draftWork(draft)?{off:[SM.offKey(draft)]}:null)};save("gymdraft",draft);stopRest&&stopRest();updUnitBtn();if(back){DAY=TODAY;renderAll()}else renderGym()}
 // cancel: ask once (tap again within 3 s) when sets were already logged, so nothing is lost by accident
 // discard: immediate, with Undo (the bar brings the sets back)
 document.getElementById("cancel-w").addEventListener("click",async()=>{const any=woProgress().any;if(!await cfm(`${t("ยกเลิกทั้งหมด")}?`,any?t("เซ็ตที่ทำไว้จะหายทั้งหมด"):t("ยังไม่มีเซ็ตที่ติ๊ก"),t("ยกเลิกทั้งหมด"),1,t("เล่นต่อ")))return;cancelProg();if(any)undoLoud(t("ทิ้งแล้ว"));else toast(t("ยกเลิกการออกแล้ว"))});
-function renderGym(){setTimeout(()=>{try{renderToday()}catch(e){console.error(e)}},0);if(draft.prog==="free"&&!PROGS.free)PROGS.free={name:t("ออกแบบอิสระ"),sub:"",ex:[]};try{renderProgress()}catch(e){}try{renderStatsExtra()}catch(e){}try{renderHero()}catch(e){}
+function renderGym(){setTimeout(()=>{try{renderToday()}catch(e){console.error(e)}},0);dropGone();if(draft.prog)stashProg(draft.prog);try{renderProgress()}catch(e){}try{renderStatsExtra()}catch(e){}try{renderHero()}catch(e){}
   ["step3","step4"].forEach(id=>document.getElementById(id).hidden=!picked&&!editing);
   document.getElementById("step1").classList.toggle("compact",(picked||editing)&&!document.getElementById("v-gym").hidden);document.getElementById("step2").hidden=picked||editing;
   // resume a workout only if sets were actually logged (weights alone are pre-filled from last time)
@@ -393,7 +405,7 @@ document.getElementById("wo-add").addEventListener("click",()=>openLib({add:1,sk
   if(!await cfm(`${t("เพิ่มท่านี้?")} <br>${esc(x.n)}`,`3 ${t("เซ็ต")} × 8-12`,`+ ${t("เพิ่มท่า_cf").replace(/_cf$/,"")}`)){document.getElementById("wo-add").click();return}
   draft.extra=draft.extra||[];draft.extra.push({...libPick(x),s:3,r:"8-12"});save("gymdraft",draft);renderEx();updWoBar();
   setTimeout(()=>{const c=[...document.querySelectorAll("#exs .ex")].pop();if(c)c.scrollIntoView({behavior:smoothB(),block:"center"})},60)}}));
-function startEmpty(){PROGS.free={name:t("ออกแบบอิสระ"),sub:"",ex:[]};cur="free";draft={prog:"free",loc:curLoc,ex:{},extra:[],started:1,day:DAY,t0:Date.now()};picked=true;chosen=false;
+function startEmpty(){PROGS.free={name:t("ออกแบบอิสระ"),sub:"",ex:[]};cur="free";draft={prog:"free",loc:curLoc,ex:{},extra:[],started:1,day:DAY,t0:Date.now(),...offOf(draft)};picked=true;chosen=false;
   save("gymdraft",draft);renderGym();setTimeout(()=>document.getElementById("wo-add").click(),80)}
 document.getElementById("empty-w").addEventListener("click",startEmpty);
 
@@ -407,7 +419,7 @@ function applyPager(){const box=document.getElementById("exs");if(!box)return;co
   const nav=document.createElement("div");nav.className="wo-pager";
   nav.innerHTML=`<button class="btn sm" data-pg="-1" aria-label="prev">‹</button><span class="pg-mid"><small>${woIdx+1}/${cards.length}</small><span class="pg-dots">${ex.map((x,i)=>`<i class="${i===woIdx?"cur":done(x)?"ok":""}"></i>`).join("")}</span></span><button class="btn sm" data-pg="1" aria-label="next">›</button>`;
   cards[0].before(nav);nav.querySelectorAll("[data-pg]").forEach(b=>b.addEventListener("click",()=>goEx(woIdx+ +b.dataset.pg)))}
-function goEx(i){const nc=document.querySelectorAll("#exs>.ex").length||1;woIdx=((i%nc)+nc)%nc;try{draft.idx=woIdx;localStorage.setItem("gymdraft",JSON.stringify(draft))}catch(_){}applyPager();const n=document.querySelector("#exs .wo-pager");if(n&&n.getBoundingClientRect().top<0)n.scrollIntoView({block:"start",behavior:smoothB()})}   // only pull back if the pager scrolled out above
+function goEx(i){const nc=document.querySelectorAll("#exs>.ex").length||1;woIdx=((i%nc)+nc)%nc;try{draft.idx=woIdx;if(!leaving)localStorage.setItem("gymdraft",JSON.stringify(draft))}catch(_){}applyPager();const n=document.querySelector("#exs .wo-pager");if(n&&n.getBoundingClientRect().top<0)n.scrollIntoView({block:"start",behavior:smoothB()})}   // only pull back if the pager scrolled out above
 (()=>{const box=document.getElementById("exs");let x0=null,y0=0;box.addEventListener("touchstart",e=>{if(!box.classList.contains("paged")||e.target.closest("input,textarea"))return;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   box.addEventListener("touchend",e=>{if(x0===null)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>70&&Math.abs(dx)>Math.abs(dy)*1.5)goEx(woIdx+(dx<0?1:-1))},{passive:true})})();
 
