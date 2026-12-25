@@ -51,7 +51,7 @@ document.querySelectorAll(".modal").forEach(m=>mo.observe(m,{attributes:true,att
   else if(x==="lang"){lang=lang==="th"?"en":"th";try{localStorage.setItem("lang",lang)}catch(e){}markDirty("profile");renderAll();langRest()}
   else if(x==="refresh")doRefresh()}));
 // rows whose text is written once by their own script, not by applyStatic(): redo them so the whole page switches at once
-function langRest(){[renderAcct,pkState,pushState,updPalSum,()=>window.bgSum&&bgSum(),()=>window.gsRefresh&&gsRefresh(),()=>{const s=document.getElementById("sync");if(s&&s.dataset.k)s.textContent=t(s.dataset.k)}].forEach(f=>{try{const r=f();if(r&&r.catch)r.catch(()=>{})}catch(e){}})}
+function langRest(){[renderAcct,pkState,pushState,updPalSum,()=>window.bgSum&&bgSum(),()=>window.gsRefresh&&gsRefresh(),netUI].forEach(f=>{try{const r=f();if(r&&r.catch)r.catch(()=>{})}catch(e){}})}
 function updMoreLang(){const e=document.getElementById("more-lang");if(e)e.textContent=lang==="th"?"ไทย":"English"}
 /* ---------- Stats sub-tabs: Training | Body ---------- */
 let stTab="train";
@@ -67,5 +67,6 @@ acctBoot();
 autoCommitOld();
 document.querySelectorAll("#sessions").forEach(()=>{});
 document.getElementById("today-btn").addEventListener("click",()=>{DAY=TODAY;draft.ex={};renderAll()});
-if(ensureLocs()){addSubsToLib(Object.values(PROGS).flatMap(p=>p.ex));save("exlib",EXLIB);saveProgs()}if(ensureV3())saveProgs();if(ensureV4())saveProgs();if(!locById(curLoc))curLoc=LOCS[0].id;cur=draft.prog&&PROGS[draft.prog]?draft.prog:nextProg();
+if(ensureLocs()){addSubsToLib(Object.values(PROGS).flatMap(p=>p.ex));save("exlib",EXLIB);saveProgs()}if(ensureV3())saveProgs();if(ensureV4())saveProgs();if(!locById(curLoc))curLoc=LOCS[0].id;cur=draft.prog&&stashProg(draft.prog)?draft.prog:nextProg();
 renderAll();
+syncInit();

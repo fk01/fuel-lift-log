@@ -193,7 +193,7 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
       const sc = () => [document.querySelector("#gen-sheet .sheet-in"), document.getElementById("gen-body")].filter(Boolean);
       const redraw = () => { const el = sc(), y = el.map(x => x.scrollTop); saveProgs(); try { renderGym(); } catch (e) {} openSheet(k, "ex"); el.forEach((x, i) => { x.scrollTop = y[i]; }); };
       const mine = () => typeof draft !== "undefined" && draft && draft.ex && (draft.prog || (typeof cur !== "undefined" ? cur : "")) === k;   // only this program's workout in progress
-      const drop = id => { if (mine()) delete draft.ex[id]; };
+      const drop = id => { if (mine() && draft.ex[id]) { delete draft.ex[id]; save("gymdraft", draft); } };   // stored too: rows that are still there count as sets to keep
       const pick = (onPick, like) => openLib({ skip: new Set(list.map(x => x.id)), like, onPick: x => { onPick(x); redraw(); } });   // like: exercise being swapped → its muscle tab preselected
       const stepR = (r, d) => { const v = String(r || "").trim(), m = v.match(/^(\d+)\s*-\s*(\d+)$/);
         if (/^\d+$/.test(v)) return String(Math.max(1, Math.min(50, +v + d)));
@@ -256,8 +256,8 @@ const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
         if (doneTab === "ex") { bindEx(b); return; }
         b.querySelector("[data-twsh]").addEventListener("click", () => { closeGen(); try { openShare(lg); } catch (e) { console.error(e); } });
         b.querySelector("[data-twed]").addEventListener("click", () => { closeGen(); try { openHistoryEdit(lg); } catch (e) { console.error(e); } });
-        b.querySelector("[data-twu]").addEventListener("click", async () => { if (!await cfm(`${L("ยกเลิกที่บันทึก", "Undo this entry")}?<br>${esc(short(P.name))}`, L("กลับเป็นยังไม่ได้ทำ", "Back to not done"), L("ยกเลิก", "Undo"), 1)) return;
-          closeGen(); logs = logs.filter(l => !(l.date === DAY && l.prog === k)); save("gymlog", logs); renderAll(); });
+        b.querySelector("[data-twu]").addEventListener("click", async () => { const day = DAY; if (!await askDelDone(k, day, lg)) return;
+          closeGen(); logs = logs.filter(l => { const it = l.date === day && l.prog === k; if (it) logGone(l); return !it; }); save("gymlog", logs); renderAll(); });
       });
       return;
     }

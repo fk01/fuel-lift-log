@@ -1,0 +1,15 @@
+/* sync.js: the one line above every screen while something waits to be sent, and the "your two phones differ" sheet (mock tab 92) */
+.net-line { display: flex; justify-content: center; margin: 0; font: 400 14px/20px var(--f-body, "IBM Plex Sans Thai"), system-ui, sans-serif; color: #d9dadc; text-align: center; }
+.net-line[hidden] { display: none; }
+.net-line span, html body .net-line button { display: inline-flex; align-items: center; gap: 8px; min-height: 20px; }
+html body .net-line button { min-height: 44px; margin: -12px 0; padding: 0 8px; border: 0; background: none; color: inherit; font: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.net-line i { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #ff8a3d; }
+.pick-note { margin: 0; font-size: 14px; line-height: 20px; color: #a3a6ad; }
+.pick-sets { display: grid; gap: 8px; margin: 16px 0; }
+html body .pick-sets button { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; border: 0; border-radius: 8px; background: #2b2d31; color: #fff; text-align: left; font: 700 17px/24px var(--f-body, "IBM Plex Sans Thai"), system-ui, sans-serif; }
+.pick-sets button small { display: block; font-weight: 400; font-size: 14px; line-height: 20px; color: #a3a6ad; }
+.pick-sets button::after { content: ""; flex: none; width: 20px; height: 20px; border-radius: 50%; box-shadow: inset 0 0 0 2px #a3a6ad; }
+.pick-sets button[aria-checked="true"]::after { box-shadow: inset 0 0 0 6px #ffc93c; }
+/* the "will be lost" question on a wide screen: as wide as the other sheets, buttons under its words */
+@media (min-width: 600px) { html:root body #tx-ask .tx-ask-in { width: 100% !important; max-width: 560px !important; justify-self: center !important; } html:root body #tx-ask .tx-btns { width: 100% !important; max-width: none !important; margin-inline: 0 !important; } }
+html:root body #tx-ask .tx-btns .btn.btn { min-width: 44px !important; }

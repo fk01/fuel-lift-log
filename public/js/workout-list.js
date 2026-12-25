@@ -11,7 +11,7 @@
   const hist = () => !!(draft.fromHist && draft.historyExercises);
   const canReplace = () => !editing && (hist() || !draft.fromHist && PROGS[cur]);
   const origOf = e => { const m = swapMap(); return Object.keys(m).find(k => m[k] && m[k].id === e.id) || null; };
-  const wasName = e => hist() ? (draft.histSwap || {})[e.id] || null : (() => { const o = origOf(e); return o ? (PROGS[cur].ex.find(x => x.id === o) || {}).n || o : null; })();
+  const wasName = e => hist() ? (draft.histSwap || {})[e.id] || null : (() => { const o = origOf(e); return o ? (PROGS[cur].ex.find(x => x.id === o) || {}).n || exName(o) : null; })();
 
   function summary(e) {
     const r = ((draft.ex || {})[e.id] || []).filter(x => x.ok);

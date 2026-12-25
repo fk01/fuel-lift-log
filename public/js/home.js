@@ -142,23 +142,32 @@ document.getElementById("gen-sheet")?.addEventListener("click",e=>{if(e.target.i
 // A running workout belongs to its own day (draft.day). Leaving that day (another day, a history edit) puts it aside; coming
 // back to that day brings it back with its sets. Kept on this device too, in case the app is closed in between.
 let dayStash=(()=>{const s=load("draftstash",{});return s&&typeof s==="object"&&!Array.isArray(s)?s:{}})();
-const stashKeep=()=>{try{Object.keys(dayStash).length?localStorage.setItem("draftstash",JSON.stringify(dayStash)):localStorage.removeItem("draftstash")}catch(e){}};
-function stashDraft(){if(!picked||draft.fromHist||!draft.prog||!draft.ex)return false;dayStash[draft.day||TODAY]={draft,cur};stashKeep();draft={prog:cur};picked=false;save("gymdraft",draft);return true}   // one stored copy only: two would come back twice
-// the empty workout's program exists in memory only (see renderGym)
-const stashProg=k=>{if(k==="free"&&!PROGS.free)PROGS.free={name:t("ออกแบบอิสระ"),sub:"",ex:[]};return !!PROGS[k]};
+const stashKeep=()=>{if(Object.keys(dayStash).length)keepLocal("draftstash",dayStash);else{try{localStorage.removeItem("draftstash")}catch(e){}storeFail.delete("draftstash")}};
+function stashDraft(){if(!picked||draft.fromHist||!draft.prog||!draft.ex)return false;dayStash[draft.day||TODAY]={draft,cur};stashKeep();draft={prog:cur,...offOf(draft)};picked=false;save("gymdraft",draft);return true}   // one stored copy only: two would come back twice
+// the program a workout stands on is there as long as the workout runs: the empty workout's is made here, and one that was deleted meanwhile (on the other phone, or
+// here while the workout was put aside) stays on this phone, marked gone: never sent (localSettings), dropped when the workout is over (dropGone). The delete itself stands.
+const standsOn=k=>[draft,...Object.values(dayStash).map(s=>s&&s.draft)].find(d=>d&&d.prog===k&&(draftWork(d)||d===draft&&picked));
+const stashProg=k=>{if(k==="free"&&!PROGS.free)PROGS.free={name:t("ออกแบบอิสระ"),sub:"",ex:[]};
+  if(k&&!PROGS[k]){const d=standsOn(k);if(d)PROGS[k]={name:d.pn||progName(k),sub:"",ex:[],loc:d.loc||curLoc,gone:1}}return !!PROGS[k]};
+function dropGone(){Object.keys(PROGS).forEach(k=>{if(PROGS[k]&&PROGS[k].gone&&!standsOn(k))delete PROGS[k]});if(!PROGS[cur]&&!standsOn(cur)&&!TXS.length)cur=nextProg()}
 // bring back the workout of the day on screen, unless another one is open or that program is already saved for the day
 function restoreDraft(){const s=dayStash[DAY];if(!s||picked||draft.fromHist||!stashProg(s.cur))return;
   // right after opening the app the stored draft is not "picked" yet: it is still the open workout, never write over it
   if(draft.started&&(draft.day||DAY)===DAY)return;
-  if(logs.some(l=>l.date===DAY&&l.prog===s.draft.prog)){delete dayStash[DAY];stashKeep();toast(lang==="th"?"โปรแกรมนี้บันทึกของวันนั้นไว้แล้ว":"This program is already saved for that day");return}
+  if(logs.some(l=>l.date===DAY&&l.prog===s.draft.prog)){if(!stashSafe(DAY))return;delete dayStash[DAY];stashKeep();toast(lang==="th"?"โปรแกรมนี้บันทึกของวันนั้นไว้แล้ว":"This program is already saved for that day");return}
   if(draftWork(draft)){if(!draft.day||draft.day===DAY||dayStash[draft.day])return;dayStash[draft.day]={draft,cur:draft.prog}}
-  draft=s.draft;cur=s.cur;picked=true;woIdx=draft.idx||0;if(draft.loc&&locById(draft.loc))curLoc=draft.loc;save("gymdraft",draft);delete dayStash[DAY];stashKeep()}
+  draft={...s.draft,...offOf(draft,s.draft)};cur=s.cur;picked=true;woIdx=draft.idx||0;if(draft.loc&&locById(draft.loc))curLoc=draft.loc;save("gymdraft",draft);delete dayStash[DAY];stashKeep()}
+// the day already has this program saved (finished on another phone, say): the sets put aside here go into it before they are dropped. false = a question is open, keep them
+function stashSafe(d){const s=dayStash[d];if(!s||!draftWork(s.draft)||draftInLog({...s.draft,day:d}))return true;const mine=draft;let rec=null;draft=s.draft;try{rec=stashProg(s.draft.prog)?newWorkoutRecord(d,s.draft.prog):null}finally{draft=mine}
+  return !rec||!Object.keys(rec.ex).length?false:stashIntoLog(d,rec)}
+// the stored workout that is not open on screen yet (it just came in from the other phone, say) is put aside too, never emptied
+function openAside(){const d=draft.day||TODAY;if(picked||draft.fromHist||!draftWork(draft)||dayStash[d]||!stashProg(draft.prog))return false;dayStash[d]={draft,cur:draft.prog};stashKeep();draft={prog:cur,...offOf(draft)};save("gymdraft",draft);return true}
 // call after the user changed DAY
-function dayDraft(){if(picked&&!draft.fromHist&&(draft.day||TODAY)===DAY)return;if(!stashDraft()){draft=draft.fromHist?{prog:cur}:{...draft,ex:{}};picked=false}restoreDraft()}
+function dayDraft(){if(picked&&!draft.fromHist&&(draft.day||TODAY)===DAY)return;if(!stashDraft()&&!openAside()){draft=draft.fromHist?{prog:cur,...offOf(draft)}:{...draft,ex:{}};picked=false}restoreDraft()}
 // a day that is over: what was ticked is saved, like the open draft (autoCommitOld)
-function commitStash(){let n=0;Object.keys(dayStash).filter(d=>d<TODAY).forEach(d=>{const s=dayStash[d],own=!draft.fromHist&&draft.day===d&&draft.prog===s.draft.prog?{prog:cur}:draft;if(!stashProg(s.draft.prog))return;draft=s.draft;const ok=commitDraft(d,draft.prog);if(ok)n++;
+function commitStash(){let n=0;Object.keys(dayStash).filter(d=>d<TODAY).forEach(d=>{const s=dayStash[d],own=!draft.fromHist&&draft.day===d&&draft.prog===s.draft.prog?{prog:cur,...offOf(draft)}:draft;if(!stashProg(s.draft.prog))return;draft=s.draft;const ok=commitDraft(d,draft.prog);if(ok)n++;
     const twice=!ok&&logs.some(l=>l.date===d&&l.prog===s.draft.prog);if(twice)toast(lang==="th"?"โปรแกรมนี้บันทึกของวันนั้นไว้แล้ว":"This program is already saved for that day");
-    if(ok||twice||!draftWork(s.draft))delete dayStash[d];draft=own;save("gymdraft",draft)});stashKeep();return n}
+    if(ok||twice&&stashSafe(d)||!draftWork(s.draft))delete dayStash[d];draft=own;save("gymdraft",draft)});stashKeep();return n}
 // "Back to today" lives in the calendar header, drawn after the cards — delegate
 document.addEventListener("click",e=>{if(e.target.closest&&e.target.closest("[data-resume]")){e.stopPropagation();location.hash="gym";try{setDayMode("train")}catch(x){}renderGym();setTimeout(()=>document.getElementById("step3")?.scrollIntoView({block:"start"}),80);return}if(!(e.target.closest&&e.target.closest("[data-backtoday]")))return;DAY=TODAY;dayDraft();renderAll()});
 // app.js (loaded after this file) defines show(): wrap it once everything is loaded

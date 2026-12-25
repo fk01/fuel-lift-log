@@ -10,10 +10,10 @@ function safeUrl(u){if(!u)return "";try{const x=new URL(u.trim());return /^https
 // main lifts of Push/Pull programs are locked: they cannot be swapped, removed or un-marked (sets/reps can still change)
 const isLocked=()=>false;   /* main lifts no longer locked (user choice) — delete/swap always ask to confirm */
 function editCard(box,e,i){
-  const lock=isLocked(cur,e);gymTx();
+  const lock=isLocked(cur,e);if(e.kept&&draft.extra?.includes(e))delete e.kept;gymTx();   // edited: from now on an added exercise like any other
   const sessionList=!editing&&(draft.extra?.includes(e)?draft.extra:draft.historyExercises);
   const list=sessionList||PROGS[cur].ex;
-  if(sessionList)i=list.indexOf(e);
+  if(sessionList)i=list.indexOf(e);else if(!editing)i=list.findIndex(q=>q===e||swapMap()[q.id]===e);   // the place on screen is not always the place in the program
   const saveList=()=>sessionList?save("gymdraft",draft):saveProgs();
   const historyRows=draft.fromHist&&sessionList&&draft.ex?.[e.id];
   const setCount=historyRows&&!txTop().beforeSave?.has(e)?historyRows.length:e.s;
