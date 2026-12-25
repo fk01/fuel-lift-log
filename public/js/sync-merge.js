@@ -48,7 +48,7 @@ const SM=(()=>{
     if(Object.keys(names).length||l.names||s.names)o.names=names;if(Object.keys(memo).length)o.memo=memo;if(note)o.note=note;
     return{v:o,clash}}
 
-  /* the running workout. has(d) = the saved workouts already hold every set of d (it was finished on the other phone); has.gone(d) = it was finished there and deleted since */
+  /* the running workout. has(d) = the saved workouts already hold every set of d (it was finished on the other phone) */
   const okRows=r=>arr(r).filter(x=>x&&(x.ok||x.live&&x.live.R&&x.live.R.length));
   const work=d=>Object.values(obj(obj(d).ex)).some(r=>okRows(r).length>0);
   const which=d=>[d.prog,d.day,d.fromHist?1:0,d.historyVersion||""].join("|");
@@ -66,7 +66,7 @@ const SM=(()=>{
     if(still&&work(l)&&arr(s.off).includes(offKey(l)))return{v:s,clash:[]};   // thrown away there, whatever was started instead
     if(!work(s)){if(!work(l))return{v:same(l,b)||!l.prog?s:l,clash:[]};
       // sets here, none there. "None" also comes from a phone that only looked at another day, so work goes only when it is saved, was thrown away there (off), or its sets were unticked one by one
-      const undone=which(l)===which(s)&&Object.keys(obj(s.ex)).length>0;return{v:has(l)||still&&(undone||has.gone&&has.gone(l))?s:l,clash:[]}}
+      const undone=which(l)===which(s)&&Object.keys(obj(s.ex)).length>0;return{v:has(l)||still&&undone?s:l,clash:[]}}
     if(has(s)&&!same(l,b))return none;
     if(!work(l))return{v:has(s)?l:s,clash:[]};
     if(which(l)!==which(s))return{v:has(l)?s:l,clash:[]};   // two different workouts: this phone goes on with its own, the other phone has the other one
@@ -115,5 +115,5 @@ const SM=(()=>{
     const parts=["restCfg","progs","locs","lib","unit","lang","mealplan","rech","profile","sched"].filter(q=>L[q]!==undefined&&!same(B[q],L[q])||q==="progs"&&Object.keys(obj(B.progs)).join()!==Object.keys(obj(L.progs)).join());
     const items=(parts.some(q=>["progs","locs","lib"].includes(q))?1:0)+parts.filter(q=>!["progs","locs","lib"].includes(q)).length;
     return{sets,items}}   // 0 + 0 = only the open workout's typing changed: sent like the rest, nothing worth a number
-  return{canon,same,doc,first,key,count,kind,within,work,okRows,offKey}})();
+  return{canon,same,doc,first,key,count,kind,within,work,okRows,offKey,ticks}})();
 if(typeof module!=="undefined"&&module.exports)module.exports=SM;

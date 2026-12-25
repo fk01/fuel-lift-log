@@ -49,10 +49,13 @@ function clearSent(id){if(sent[id]){delete sent[id];keepSent()}}
 function dropBase(id){delete base[id];lsDel("sb:"+id)}
 const keepGone=()=>lsPut("sbdel",JSON.stringify(gone));
 // the person deleted this workout. Only this makes a delete: a workout that is merely missing here is never read as one
-function logGone(l){const id=typeof l==="string"?l:logId(l);gone[id]=1;keepGone();const a=asks.get(id);if(a&&!a.stash){asks.delete(id);setBase(id,a.u,a.v)}}   // an open question about it is answered by this
+function logGone(l){const id=typeof l==="string"?l:logId(l);gone[id]=1;keepGone();
+  // the other phone may still show it as running: noted as thrown away, like a cancelled one
+  if(l.t0&&l.date>=dkey(new Date(Date.now()-864e5*2))){const d=openDraft();Object.assign(d,offOf(d,{off:[SM.offKey({prog:l.prog,day:l.date,t0:l.t0})]}));if(d===draft)save("gymdraft",draft);else{stashKeep();markDirty("gymdraft")}}
+  const a=asks.get(id);if(a&&!a.stash){asks.delete(id);setBase(id,a.u,a.v)}}   // an open question about it is answered by this
 function recheck(kinds){if(!syncReady)return;(kinds||["food","log","body","settings"]).forEach(k=>{
     [...waiting].forEach(id=>{if(SM.kind(id)===k)waiting.delete(id)});
-    Object.entries(localDocs(k)).forEach(([id,v])=>{if(gone[id]){delete gone[id];keepGone()}if(!base[id]||sent[id]||base[id].k!==SM.key(id,v))waiting.add(id)})});
+    Object.entries(localDocs(k)).forEach(([id,v])=>{if(gone[id]){if(gone[id]===2)dropBase(id);delete gone[id];keepGone()}if(!base[id]||sent[id]||base[id].k!==SM.key(id,v))waiting.add(id)})});
   if(loaded)Object.keys(gone).forEach(id=>{if(!base[id]&&!sent[id]){delete gone[id];keepGone()}})}
 // called once, at the end of app.js: from here on every change counts
 function syncInit(){try{Object.keys(localStorage).filter(k=>k.startsWith("sb:")).forEach(k=>{try{const {u,j}=JSON.parse(localStorage.getItem(k));base[k.slice(3)]={u,j,k:SM.key(k.slice(3),JSON.parse(j))}}catch(e){}})}catch(e){}
@@ -88,8 +91,6 @@ const untilCalm=async()=>{while(!calm())await new Promise(r=>setTimeout(r,300))}
 // every set of a running workout is already in the saved one of that day
 function draftInLog(d){const l=d&&logs.find(x=>x.date===d.day&&x.prog===d.prog);if(!l)return false;const kr=a=>a.map(r=>({kg:+(r.kg??0)||0,reps:+r.reps||0}));
   return Object.entries(d.ex||{}).every(([id,r])=>SM.within(kr(SM.okRows(r)),kr((l.ex||{})[id]||[])))}
-// finished and deleted on the other phone since this one began: the trace of that delete is newer than the start
-draftInLog.gone=d=>!!d&&!!d.t0&&(traces["g-"+d.day+"-"+d.prog]||0)>d.t0;
 // programs from before scheme 4 are rebuilt from the defaults, as they always were
 function upScheme(v){if(!v||!v.progs||(v.scheme||1)>=SCHEME)return v;const keep=PROGS;PROGS=JSON.parse(JSON.stringify(v.progs));to5x5();const p=PROGS;PROGS=keep;return{...v,progs:p,scheme:SCHEME}}
 const LS_OF={food:()=>[["mealcheck",food]],log:()=>[["gymlog",logs]],body:()=>[["body",BODY]],
@@ -113,7 +114,7 @@ function take(id,v){const k=SM.kind(id),now=localVal(id);if(now!==undefined&&SM.
 function comeIn(id,raw,u,into){const b=base[id],{_s,...v}=raw;
   let l=localVal(id);if(b&&b.u===u&&u!=null&&(l!==undefined||gone[id]))return;   // nothing new there
   if(isOurs(id,_s,v)){into.bases.push([id,u,v]);asks.delete(id);return}   // our own save, its answer was lost on the way: what was done here since is a change to it
-  if(gone[id]&&l===undefined){delete gone[id];keepGone();toast(t("อีกเครื่องแก้ workout นี้ไว้ เลยยังไม่ลบ"))}   // deleted here, changed there: kept
+  if(gone[id]&&l===undefined){delete gone[id];keepGone();say(t("อีกเครื่องแก้ workout นี้ไว้ เลยยังไม่ลบ"))}   // deleted here, changed there: kept
   const put=x=>{if(take(id,x))into.kinds.add(SM.kind(id))},sv=id==="settings"?upScheme(v):v;
   if(l===undefined){put(sv);into.bases.push([id,u,v]);return}
   l=JSON.parse(JSON.stringify(l));
@@ -121,20 +122,27 @@ function comeIn(id,raw,u,into){const b=base[id],{_s,...v}=raw;
   put(m.v);
   if(m.clash.length)asks.set(id,{u,v:sv,ids:m.clash});else{asks.delete(id);into.bases.push([id,u,v])}}
 function settle(into){const ok=keepKinds(into.kinds);if(ok)(into.out||[]).forEach(id=>{dropBase(id);clearSent(id)});into.bases.forEach(([id,u,v])=>{setBase(id,u,v,ok);clearSent(id)})}
+let sayEnd=0;const say=m=>{toast(m,4000);sayEnd=nowMs()+4000};   // about the person's own data: "all sent" does not take its place
 let draftNew=false;   // the running workout itself was replaced
 function syncRender(all){try{if(all||draftNew||!PROGS[cur])cur=draft.prog&&stashProg(draft.prog)?draft.prog:nextProg();draftNew=false;updUnitBtn();renderFood();renderGym();const w=appScroll(),y=w.scrollTop;if(curView!=="gym"&&curView!=="food"){show(curView);w.scrollTop=y;scrollReset=false}}catch(e){console.error(e)}}
 
+// d = the running workout that was just saved as rec because its day is over. Until the server was asked, it may have ended on the other phone long ago
+let needLoad=false;
+function autoNote(d,rec){if(!d.t0)return;const a=load("autolog",{})||{},id=logId(rec);a[id]={k:SM.offKey(d),key:SM.key(id,JSON.parse(JSON.stringify(rec))),ticks:SM.canon(SM.ticks(d))};lsPut("autolog",JSON.stringify(a));needLoad=true}
 // workouts deleted on another phone (docs.js keeps a trace of each): taken away here too, but only a copy that is exactly what the server last had.
 // Changed here since, being edited, or not known what the server had → kept, and sent again
 function goneThere(list,seen,into){const out=into.out=[];let kept=false;
   Object.keys(traces).forEach(id=>{const b=base[id],l=localVal(id);if(seen.has(id)||gone[id]||l===undefined||!b||b.u===null||traces[id]<=b.u)return;
     if(b.k===SM.key(id,l)&&!sent[id]&&!asks.has(id)&&!(draft.fromHist&&draft.day===l.date&&draft.prog===l.prog))out.push(id);
     else{kept=true;dropBase(id);clearSent(id)}});
+  // saved here by itself because its day was over, before asking the server (autoNote): it was thrown away, or finished and deleted, on the other phone, and nothing was added here since
+  const S=list.find(d=>d.id==="settings"),off=S&&S.value&&S.value.draft&&S.value.draft.off,B=(baseVal("settings")||{}).draft;
+  Object.entries(load("autolog",{})||{}).forEach(([id,a])=>{const l=localVal(id);if(l&&!seen.has(id)&&!base[id]&&!sent[id]&&Array.isArray(off)&&off.includes(a.k)&&a.key===SM.key(id,l)&&B&&SM.offKey(B)===a.k&&a.ticks===SM.canon(SM.ticks(B)))out.push(id)});lsDel("autolog");needLoad=false;
   const L=logs.filter(l=>out.includes(logId(l)));if(out.length){logs=logs.filter(l=>!L.includes(l));into.kinds.add("log")}
-  // moved to another day: not something to tell
-  const told=L.filter(l=>!list.some(d=>d.id.startsWith("g-")&&d.value&&d.value.prog===l.prog&&SM.same(d.value.ex,l.ex)));
-  if(kept)toast(t("อีกเครื่องลบ workout นี้ แต่เครื่องนี้แก้ไว้ เลยเก็บไว้"),4000);
-  else if(told.length){const l=told[0],nm=l.pn||progName(l.prog);toast(lang==="th"?`ลบ ${told.length>1?`workout ${told.length} ครั้ง`:`${nm} ${sameDay(l.date)}`}แล้ว ตามอีกเครื่อง`:`Deleted${told.length>1?` ${told.length} workouts`:`: ${nm}, ${sameDay(l.date)}`}, as on your other phone`,4000)}}
+  const bare=({_s,date,...r})=>SM.canon(r);   // moved to another day: not something to tell
+  const told=L.filter(l=>!list.some(d=>d.id.startsWith("g-")&&d.value&&!base[d.id]&&bare(d.value)===bare(l)));
+  if(kept)say(t("อีกเครื่องลบ workout นี้ แต่เครื่องนี้แก้ไว้ เลยเก็บไว้"));
+  else if(told.length){const l=told[0],nm=l.pn||progName(l.prog);say(lang==="th"?`ลบ ${told.length>1?`workout ${told.length} ครั้ง`:`${nm} ${sameDay(l.date)}`}แล้ว ตามอีกเครื่อง`:`Deleted${told.length>1?` ${told.length} workouts`:`: ${nm}, ${sameDay(l.date)}`}, as on your other phone`)}}
 
 /* ---------- load ---------- */
 // → true (loaded), false (could not), "busy" (a sheet was opened meanwhile: nothing touched)
@@ -167,7 +175,7 @@ async function cloudLoad(){for(;;){await untilCalm();const r=await inLane(()=>lo
 /* ---------- send ---------- */
 // → true = everything is on the server
 async function sendAll(fresh){recheckNow();if(needLogin){netUI();return false}   // the sign-in screen is open; signing in reloads the page, what waits is still here
-  if(!loaded){const r=await loadOnce();if(r==="busy")tryAgain();return r===true&&!syncPending().length}
+  if(!loaded||needLoad&&!fresh){const r=await loadOnce();if(r==="busy")tryAgain();return r===true&&!syncPending().length}
   if(!mayRun()||localUid()!==pageUid){netUI();return false}   // another tab signed in as somebody else: that reloads this page
   let failed=false,busy=false;
   for(let round=0;round<4;round++){let again=false;
@@ -175,13 +183,14 @@ async function sendAll(fresh){recheckNow();if(needLogin){netUI();return false}  
       const del=gone[id]&&!waiting.has(id),b=base[id];if(del&&!b&&!sent[id]){delete gone[id];keepGone();continue}
       const v=del?null:localVal(id);if(!del&&v===undefined){waiting.delete(id);continue}
       const j=del?"":JSON.stringify(v);if(refused.get(id)===j)continue;
+      if(del&&gone[id]!==2){gone[id]=2;keepGone()}   // asked for: from now on it may be gone there, whatever answer arrives. Brought back here (undo) → sent as new
       let r;try{const _s=del?"":noteSent(id,SM.key(id,JSON.parse(j)));r=await API.put(id,del?null:JSON.stringify({...v,_s}),b&&b.u!=null?b.u:0,pageUid)}catch(e){failed=true;break}
       if(!mayRun())return false;
       if(r.status===200){refused.delete(id);clearSent(id);if(del){delete gone[id];keepGone();dropBase(id)}else{const lg=JSON.parse(j).lang;setBase(id,r.j.updated,JSON.parse(j),!storeFail.size);if(id==="settings"&&lg===lang)lsPut("sblang",lang);recheck([SM.kind(id)])}}
       else if(r.status===409){if(!calm()){busy=true;continue}
         if(id==="settings"&&!fresh&&draftWork(openDraft())){const q=await loadOnce();if(q==="busy")tryAgain();return q===true&&!syncPending().length}   // the running workout may have been finished there: that is told by the workouts, so fetch them too
         const into={kinds:new Set(),bases:[]};
-        if(r.j.gone){dropBase(id);if(SM.kind(id)==="log")toast(t("อีกเครื่องลบ workout นี้ แต่เครื่องนี้แก้ไว้ เลยเก็บไว้"),4000)}else comeIn(id,r.j.value,r.j.updated,into);   // deleted there, changed here: kept, sent as new
+        if(r.j.gone){dropBase(id);if(SM.kind(id)==="log")say(t("อีกเครื่องลบ workout นี้ แต่เครื่องนี้แก้ไว้ เลยเก็บไว้"))}else comeIn(id,r.j.value,r.j.updated,into);   // deleted there, changed here: kept, sent as new
         settle(into);if(into.kinds.size)syncRender();recheck([SM.kind(id)]);again=true}
       else if(r.status===401){needLogin=true;netUI();return false}
       else if(r.status===403&&r.j.error==="other account"){otherAccount();return false}
@@ -262,7 +271,7 @@ function netUI(){if(!syncReady)return;const p=pendCount(),off=netFail&&!navigato
   else if(netFail||held){const h=t(off?"ไม่มีเน็ต":"ส่งยังไม่ได้");m=p.n?`${h} · ${t("เก็บในเครื่องแล้ว รอส่ง")} ${p.txt}`:`${off?h:t("ต่อเซิร์ฟเวอร์ไม่ได้")} · ${t("ใช้ต่อได้")}`}
   if(p.any&&(netFail||held||asks.size))wasWaiting=true;
   if(row)row.textContent=p.any?`${t("รอส่ง")} ${p.txt}`:off?t("ไม่มีเน็ต"):!loaded?t(netFail?"ต่อเซิร์ฟเวอร์ไม่ได้":"กำลังซิงก์"):netFail?t("ต่อเซิร์ฟเวอร์ไม่ได้"):aside?`${t("ยังไม่ได้กดจบ")} ${nU(aside,"เซ็ต")}`:t("ส่งครบแล้ว");   // sets put aside for another day are on this phone only
-  if(wasWaiting&&!p.any&&loaded&&!netFail){wasWaiting=false;toast(t("ส่งครบแล้ว")+" ✓")}
+  if(wasWaiting&&!p.any&&loaded&&!netFail){wasWaiting=false;if(nowMs()>sayEnd)toast(t("ส่งครบแล้ว")+" ✓")}
   lineOn=!!m;drawLine(m,act)}
 // it sits in the page above every screen, so showing it moves what is below: never under a finger, and a scrolled page stays where it is
 let lineNext=null,lineT=null;

@@ -52,4 +52,4 @@ const both = (id, b, l, r, has) => { const x = SM.doc(id, b, l, r, has), y = SM.
 { const r = (...n) => n.map((reps) => ({ kg: 40, reps, ok: true })), D = (prog, t0, ex, o = {}) => ({ prog, day: "2026-01-01", t0, ex, ...o }), go = (b, l, x, has) => SM.doc("settings", { draft: b }, { draft: l }, { draft: x }, has).v.draft, w = D("push", 5, { a: r(1) }), k = SM.offKey(w), more = D("push", 5, { a: r(1, 2) }), n = D("pull", 9, { z: r(2) }, { off: [k] });
   eq(go(n, n, more).off ?? [], []); eq(go(w, n, more).off ?? [], []);   // went on there: no longer "thrown away"
   eq(go(w, n, w).off, [k]); eq(go(n, n, { prog: "legs", ex: {} }).off, [k]); eq(go(more, more, { ...n, off: [] }).ex.a.length, 2);   // not touched there since: still thrown away
-  const gone = Object.assign(() => false, { gone: (d) => d.prog === "push" }); eq(Object.keys(go(w, w, { prog: "pull", ex: {} }, gone).ex || {}), []); eq(go(w, more, { prog: "pull", ex: {} }, gone).ex.a.length, 2); ok("running workout: went on after it was thrown away there → kept; finished and deleted there → gone, unless it was changed here"); }
+  ok("running workout: went on after it was thrown away there → kept"); }
