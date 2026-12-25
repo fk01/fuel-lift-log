@@ -2,9 +2,9 @@
 // writes from one tap are grouped, and an "Undo" bar restores them all (memory + storage, then syncs).
 // Classic script: shares globals with the other files in /js (load order is set in index.html).
 const UNDO_SET={gymlog:v=>logs=v,mealcheck:v=>food=v,progs:v=>PROGS=v,locs:v=>LOCS=v,exlib:v=>EXLIB=v,body:v=>BODY=v,dayplan:v=>dayPlan=v,
-  daykind:v=>dayKind=v,locday:v=>locDay=v,daymode:v=>dayModeS=v,gymdraft:v=>draft=v,mealplan:v=>{MP=v;mpApply()},rech:v=>REC_USER=v||{},profile:v=>PROFILE=v,sched:v=>SCHED=v,restcfg:v=>restCfg=v};
+  daykind:v=>dayKind=v,locday:v=>locDay=v,daymode:v=>dayModeS=v,gymdraft:v=>draft=v,mealplan:v=>{MP=v;mpApply()},rech:v=>REC_USER=v||{},profile:v=>PROFILE=v,sched:v=>SCHED=v,restcfg:v=>restCfg=v,unit:v=>unit=v==="lb"?"lb":"kg"};
 // keys that alone are routine (ticking a set / a meal is undone by tapping again) — no Undo bar for them
-const UNDO_QUIET=new Set(["gymdraft","mealcheck","daymode","locday","daykind","restcfg"]);
+const UNDO_QUIET=new Set(["gymdraft","mealcheck","daymode","locday","daykind","restcfg","unit"]);
 const UNDO_VIEW=new Set(["daymode","locday","daykind"]);   // screen state, not data — never rolled back
 let undoGrp=null,undoLast=null,undoBusy=false,userAt=0,undoMsg="",undoMs=2500;   // undoMs: how long the next Undo bar stays
 // make the current tap's group show the Undo bar even if it only touched quiet keys (e.g. discarding a workout)
@@ -31,7 +31,7 @@ function undoOnly(k,was,afterRaw){let aft=null;try{aft=JSON.parse(afterRaw)}catc
   new Set([...Object.keys(W),...Object.keys(A)]).forEach(id=>{if(SM.same(W[id],A[id]))return;if(W[id])out[id]=W[id];else{delete out[id];logGone(id)}});
   return Object.values(out).sort((a,b)=>a.date.localeCompare(b.date))}
 function undoRun(){const g=undoLast;undoLast=null;document.getElementById("undo-bar").hidden=true;if(!g)return;undoBusy=true;
-  try{g.forEach((raw,k)=>{let v=null;try{v=JSON.parse(raw)}catch(e){}if(v==null)v=k==="gymlog"||k==="body"||k==="exlib"?[]:k==="mealplan"||k==="locs"||k==="sched"?null:{};if(k==="gymdraft"&&(v.fromHist||v.day&&draft.day&&v.day!==draft.day))stashDraft();   // a workout of another day (or the one that came back after a history edit) is put aside, never written over; a second one of the same day is what Undo takes back
+  try{g.forEach((raw,k)=>{let v=null;try{v=JSON.parse(raw)}catch(e){}if(v==null)v=k==="gymlog"||k==="body"||k==="exlib"?[]:k==="mealplan"||k==="locs"||k==="sched"?null:k==="unit"?"kg":{};if(k==="gymdraft"&&(v.fromHist||v.day&&draft.day&&v.day!==draft.day))stashDraft();   // a workout of another day (or the one that came back after a history edit) is put aside, never written over; a second one of the same day is what Undo takes back
     v=undoOnly(k,v,g.after&&g.after[k]);
     UNDO_SET[k](v);save(k,v)});
     if(g.has("mealcheck"))food[TODAY]=food[TODAY]||{done:{},tags:{}};
