@@ -123,8 +123,12 @@ function comeIn(id,raw,u,into){const b=base[id],{_s,...v}=raw;
   if(l===undefined){put(sv);into.bases.push([id,u,v]);return}
   l=JSON.parse(JSON.stringify(l));
   const m=b&&b.u===null?SM.first(id,baseVal(id),l,sv,draftInLog):SM.doc(id,baseVal(id),l,sv,draftInLog);
-  put(m.v);
+  put(m.v);if(id==="settings")toldDraft(l.draft,sv.draft,(baseVal(id)||{}).draft);
   if(m.clash.length)asks.set(id,{u,v:sv,ids:m.clash});else{asks.delete(id);into.bases.push([id,u,v])}}
+// the workout running here was thrown away, or finished and deleted, on the other phone: say it once, also when it stays because it was changed here
+function toldDraft(d,there,had){const k=SM.offKey(d||{}),off=x=>Array.isArray((x||{}).off)&&x.off.includes(k);if(!draftWork(d)||!off(there)||off(had))return;
+  if(draftWork(openDraft())&&SM.offKey(openDraft())===k)say(t("อีกเครื่องลบ workout นี้ แต่เครื่องนี้แก้ไว้ เลยเก็บไว้"));else sayGone(progName(d.prog),d.day||TODAY)}
+const sayGone=(nm,day)=>say(lang==="th"?`ลบ ${nm} ${sameDay(day)}แล้ว ตามอีกเครื่อง`:`Deleted: ${nm}, ${sameDay(day)}, as on your other phone`);
 function settle(into){const ok=keepKinds(into.kinds);if(ok)(into.out||[]).forEach(id=>{dropBase(id);clearSent(id)});into.bases.forEach(([id,u,v])=>{setBase(id,u,v,ok);clearSent(id)})}
 let sayEnd=0;const say=m=>{toast(m,4000);sayEnd=nowMs()+4000};   // about the person's own data: "all sent" does not take its place
 let draftNew=false;   // the running workout itself was replaced
@@ -153,7 +157,7 @@ function goneThere(list,seen,into){const out=into.out=[];let kept=into.kept;
   const bare=({_s,date,...r})=>SM.canon(r);   // moved to another day: not something to tell
   const told=[...into.auto.filter(l=>!seen.has(logId(l))),...L].filter(l=>!list.some(d=>d.id.startsWith("g-")&&d.value&&!base[d.id]&&bare(d.value)===bare(l)));
   if(kept)say(t("อีกเครื่องลบ workout นี้ แต่เครื่องนี้แก้ไว้ เลยเก็บไว้"));
-  else if(told.length){const l=told[0],nm=l.pn||progName(l.prog);say(lang==="th"?`ลบ ${told.length>1?`workout ${told.length} ครั้ง`:`${nm} ${sameDay(l.date)}`}แล้ว ตามอีกเครื่อง`:`Deleted${told.length>1?` ${told.length} workouts`:`: ${nm}, ${sameDay(l.date)}`}, as on your other phone`)}}
+  else if(told.length>1)say(lang==="th"?`ลบ workout ${told.length} ครั้งแล้ว ตามอีกเครื่อง`:`Deleted ${told.length} workouts, as on your other phone`);else if(told.length)sayGone(told[0].pn||progName(told[0].prog),told[0].date)}
 
 /* ---------- load ---------- */
 // → true (loaded), false (could not), "busy" (a sheet was opened meanwhile: nothing touched)

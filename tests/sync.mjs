@@ -493,9 +493,9 @@ await tc("61 a history edit open on the workout deleted there: the edit can be s
   await del(a, id); await until(() => !S.doc("u1", id), "deleted"); await z.ev(() => syncBack(true)); await settle(z); await z.ev(() => { draft.ex["chest-press"][0].reps = 12; save("gymdraft", draft); doSave(); }); await until(() => S.doc("u1", id)?.ex["chest-press"][0].reps === 12, "the edit is on the server"); assert.equal(await row1(z, id), true);
 });
 await tc("62 finished and deleted on one phone while the other still shows it running: it does not come back", async () => {
-  const a = await phone(), z = await phone(); await a.start(); const t0 = Date.now() - 6e4; await begin(a, { ...work(2), t0 }); await until(() => sentSets() === 2, "sent"); await z.start(); assert.equal(await ticked(z), 2); await z.net(false);
+  const a = await phone(), z = await phone(), msg = await said(z); await a.start(); const t0 = Date.now() - 6e4; await begin(a, { ...work(2), t0 }); await until(() => sentSets() === 2, "sent"); await z.start(); assert.equal(await ticked(z), 2); await z.net(false);
   const id = await a.ev(() => logId(commitDraft(TODAY, "push", true))); await until(() => S.doc("u1", id), "finished"); await del(a, id); await until(() => !S.doc("u1", id), "deleted"); await until(() => sentSets() === 0, "no running workout");
-  await z.net(true); await z.ev(() => syncBack(true)); await until(async () => (await ticked(z)) === 0, "gone on the other"); await settle(z); assert.equal(sentSets(), 0);
+  await z.net(true); await z.ev(() => syncBack(true)); await until(async () => (await ticked(z)) === 0, "gone on the other"); await settle(z); assert.equal(sentSets(), 0); assert.match(await msg(), /ลบ .+ วันนี้แล้ว ตามอีกเครื่อง/);
   // the same program started again after the delete is another workout
   await begin(z, { ...work(1), t0: Date.now() }); await until(() => sentSets() === 1, "started again"); await z.ev(() => syncBack(true)); await settle(z); assert.equal(await ticked(z), 1);
 });
@@ -562,10 +562,10 @@ await tc("86 the trace is of an earlier workout of that day: the later one, save
   await z.start(); await begin(z, W0()); await until(() => sentSets() === 2, "z's own one"); await shut(z); await begin(a, pull()); await a.net(true); await until(() => S.doc("u1", id) && server().draft.prog === "pull", "a sent"); await del(a, id); await until(() => !S.doc("u1", id), "deleted"); await until(() => claimsSent(a), "all sent");
   await nextDay(z); assert.equal(await row1(z, id), true); assert.equal(S.doc("u1", id)?.ex["chest-press"].length, 2);
 });
-for (const what of ["note", "memo"]) for (const then of ["same day", "next day"]) await tc(`87 only a ${what} was written here before it was thrown away there (${then}): kept, and said the next day`, async () => {
+for (const what of ["note", "memo"]) for (const then of ["same day", "next day"]) await tc(`87 only a ${what} was written here before it was thrown away there (${then}): kept, and said`, async () => {
   const a = await phone(), z = await phone(), msg = await said(z); await a.start(); await begin(a, W0()); await until(() => sentSets() === 2, "sent"); await z.start(); assert.equal(await ticked(z), 2); const id = `g-${await today(a)}-push`; await z.net(false);
   await z.ev((w) => { if (w === "note") draft.note = "shoulder"; else draft.memo = { "chest-press": "shoulder" }; save("gymdraft", draft); }, what); if (then === "next day") await shut(z); await a.ev(() => cancelProg()); await until(() => sentSets() === 0, "thrown away");
-  if (then === "same day") { await z.net(true); await z.ev(() => syncBack(true)); await settle(z); assert.equal(await ticked(z), 2); assert.equal(sentSets(), 2); assert.match(JSON.stringify(server().draft), /shoulder/); }
+  if (then === "same day") { await z.net(true); await z.ev(() => syncBack(true)); await settle(z); assert.equal(await ticked(z), 2); assert.equal(sentSets(), 2); assert.match(JSON.stringify(server().draft), /shoulder/); assert.equal((await msg()).split("เลยเก็บไว้").length, 2, "said once: " + await msg()); }
   else { await nextDay(z); assert.match(JSON.stringify(S.doc("u1", id)), /shoulder/); assert.equal(await row1(z, id), true); assert.match(await msg(), /เครื่องนี้แก้ไว้ เลยเก็บไว้/); }
 });
 await tc("88 a Myo-Reps set left half way, nothing changed here since: thrown away there, gone here too", async () => {
