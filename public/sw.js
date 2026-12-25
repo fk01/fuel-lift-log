@@ -73,7 +73,7 @@ async function file(e, path) {
   catch (x) {
     if (!(code && w === "net")) return part(req, had);
     // code of the set never goes into a page of a newer version. Still opening → open it again, all of it from the set
-    if (!rescue) {
+    if (!rescue && (opening.has(id) || opening.has("*"))) {
       rescue = Date.now(); opening.delete(id); opening.delete("*"); const c = await self.clients.get(id);
       if (c) { const u = new URL(c.url); u.searchParams.set("again", "1"); e.waitUntil(c.navigate(u.href).catch(() => {})); }   // another address, else one with a # only jumps inside the broken page (offline.js takes it off again)
     }
