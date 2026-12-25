@@ -88,7 +88,8 @@ bkRow();
     ["/css/myo.css?v=1", "data-myo"],
     ["/css/swap-ui.css?v=1", "data-swap-ui"],
     ["/css/net-line.css?v=1", "data-net-line"],
-    ["/css/backup.css?v=1", "data-backup"]
+    ["/css/backup.css?v=1", "data-backup"],
+    ["/css/account.css?v=1", "data-account"]
   ];
   files.forEach(([href, attr]) => {
     if (document.querySelector(`link[${attr}]`)) return;
