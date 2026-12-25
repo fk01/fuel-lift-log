@@ -124,7 +124,9 @@ const FOOD_LIST = [
 /* a dish that is not in the list: three plate sizes, close to the small, middle and big plates above */
 const FOOD_SIZE = { meal: [["จานเล็ก", "Small", 350, 15], ["จานปกติ", "Normal", 550, 22], ["จานใหญ่ หรือของทอด", "Big or fried", 750, 28]],
   snack: [["นิดหน่อย", "A little", 100, 2], ["ปกติ", "Normal", 200, 5], ["เยอะ หรือหวานมัน", "A lot or rich", 350, 7]] };
-if (typeof EN !== "undefined") FOOD_LIST.forEach(([a, b]) => { if (!EN[a]) EN[a] = b; });
+// the dish names join the dictionary only while the switch "food" is open; closed, nothing in the app changes
+function foodWords() { if (feat("food")) FOOD_LIST.forEach(([a, b]) => { if (!EN[a]) EN[a] = b; }); }
+foodWords();
 // spelling people really type: no tone marks, no silent letters, กระเพรา = กะเพรา
 const foodKey = s => String(s || "").toLowerCase().replace(/[ก-ฮ][ิุ]?์/g, "").replace(/[็-๎]/g, "").replace(/กระเพรา|กระเพา|กะเพา(?!ะ)/g, "กะเพรา").replace(/[\s+()]/g, "");
 // every word typed must be in the name; names that start with it come first
@@ -132,7 +134,7 @@ function findFood(q, mine) {
   const w = String(q || "").trim().split(/\s+/).map(foodKey).filter(Boolean); if (!w.length) return [];
   const hit = (n, more) => { const a = foodKey(n), b = a + "|" + more.split(" ").map(foodKey).join("|") + "|" + more.toLowerCase(); if (!w.every(x => b.includes(x))) return -1; const s = a.replace(/^ข้าว/, ""); return a.startsWith(w[0]) || s.startsWith(w[0]) ? 0 : a.includes(w[0]) ? 1 : 2; };
   const seen = new Set(), out = [];
-  (mine || []).forEach(x => { const s = hit(x.n, String(EN[x.n] || "")); if (s >= 0) { seen.add(foodKey(x.n)); out.push({ ...x, mine: 1, s: s - 1 }); } });
+  (mine || []).forEach(x => { const s = hit(x.n, String(EN[x.n] || "")); if (s >= 0) { seen.add(foodKey(x.n)); out.push({ n: x.n, k: x.k, p: x.p, s: s - 1 }); } });
   FOOD_LIST.forEach(([n, en, k, p, u, , more]) => { if (seen.has(foodKey(n))) return; const s = hit(n, en + " " + more); if (s >= 0) out.push({ n, k, p, u, s }); });
   return out.sort((a, b) => a.s - b.s);
 }

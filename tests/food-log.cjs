@@ -111,6 +111,39 @@ const YDAY = { done: { m2: true, m1: true }, tags: {}, swap: { m2: { name: "ผ�
     await add(p); await p.click("#gen-body [data-all]"); assert.doesNotMatch(await p.innerText("#gen-sheet"), TH); assert.ok((await find(p, "boiled egg")).includes("ไข่ต้ม")); await p.click(row("ไข่ต้ม") + " .fp-m"); await p.click("#fp-save"); assert.doesNotMatch(await p.innerText("#nourish .fp-day"), TH);
   });
 
+  // two plan meals with one display name, and one that is called like a dish in the list
+  const PLAN = { k: 2000, p: 100, run: null, meals: [{ id: "m1", time: "08:00", name: "เช้า", k: 400, p: 20, c: 0, f: 0, items: ["โอ๊ต"] }, { id: "m2", time: "12:30", name: "กลางวัน", k: 600, p: 45, c: 0, f: 0, items: ["ข้าวกล้อง 200 g", "อกไก่ 150 g"] }, { id: "m4", time: "19:00", name: "เย็น", k: 380, p: 30, c: 0, f: 0, items: ["ข้าวกล้อง 100 g", "อกไก่ 100 g"] }, { id: "m5", time: "21:00", name: "ดึก", k: 700, p: 36, c: 0, f: 0, items: ["ข้าวมันไก่"] }] };
+  tc("Change: the row that was tapped is the one saved, also when names are the same", { at: "2026-11-26T07:00:00" }, async p => {
+    await p.evaluate(m => { MEALS = m; renderFood(); }, PLAN.meals); const sw = async () => (await today(p)).swap.m1, open = () => p.click("#nourish [data-en-plan]");
+    await open(); assert.equal(await p.locator('#gen-body .fp-r[data-key="p:m2"] .fp-m b').innerText(), await p.locator('#gen-body .fp-r[data-key="p:m4"] .fp-m b').innerText(), "same name on both rows");
+    await p.click('#gen-body .fp-r[data-key="p:m4"] .fp-m'); assert.equal(await p.locator("#gen-body .fp-r.on").count(), 1); assert.match(await p.innerText("#gen-body .fp-sum"), /~380 kcal/); await p.click("#fp-save"); assert.equal(await sw(), "m4");
+    await open(); await find(p, "ข้าวมันไก่"); await p.click(row("ข้าวมันไก่") + " .fp-m"); await p.click("#fp-save"); assert.deepEqual(await sw(), { name: "ข้าวมันไก่", k: 610, p: 36, items: ["ข้าวมันไก่"] }, "the dish from the list, not the plan meal with its name");
+    await open(); await p.evaluate(() => { fs().swap = undefined; }); await p.click("#gen-body [data-back]"); assert.equal(await p.locator("#gen-body .fp").isVisible(), false);
+  });
+
+  const many = Object.fromEntries([...Array(12)].map((_, i) => ["2026-11-" + (10 + i), { done: {}, tags: {}, log: [{ id: "r" + i, n: "อาหาร" + i, k: 100 + i, p: 1, q: 3, slot: "m2" }] }]));
+  tc("one name with two sizes stays two; old foods are found, one serving at a time; never over 10", { food: { ...many, "2026-11-25": { done: {}, tags: {}, log: [{ id: "a", n: "แกงบ้านยาย", k: 350, p: 15, q: 1, slot: "m2" }, { id: "b", n: "แกงบ้านยาย", k: 750, p: 28, q: 1, slot: "m2" }, { id: "c", n: "ไข่ต้ม", k: 75, p: 6, q: 6, slot: "m2" }, { id: "d", n: "ไข่ต้ม", k: 75, p: 6, q: 6, slot: "m2" }] } } }, async p => {
+    await add(p); await p.locator(row("แกงบ้านยาย") + " .fp-m").first().click(); await p.locator(row("แกงบ้านยาย") + " [data-more]").first().click(); await p.click("#gen-body [data-y]");
+    assert.match(await p.innerText("#gen-body .fp-sum"), /~2,025 kcal/, "350 ×1½ stays as set, 750, eggs ×10"); await find(p, "อาหาร0"); await p.click(row("อาหาร0") + " .fp-m"); assert.equal(await p.innerText(row("อาหาร0") + " .fp-q b"), "1"); await p.click("#fp-save");
+    assert.deepEqual((await today(p)).log.map(x => [x.k, x.q]), [[350, 1.5], [750, 1], [75, 10], [100, 1]]);
+  });
+
+  tc("I know the kcal: what was already picked is saved with it", {}, async p => {
+    await add(p); await find(p, "ข้าวมันไก่"); await p.click(row("ข้าวมันไก่") + " .fp-m"); await find(p, "zzz"); await p.click('#gen-body [data-s="m4"]'); await p.click("#gen-body [data-own]"); assert.match(await p.innerText("#fl-more"), /ข้าวมันไก่/); await p.fill("#fl-k", "200"); await p.click("#fl-save");
+    const log = (await today(p)).log; assert.deepEqual(log.map(x => [x.n, x.k, x.slot]), [["ข้าวมันไก่", 610, "m4"], ["zzz", 200, "m4"]]); assert.notEqual(log[0].id, log[1].id);
+  });
+
+  tc("under 18: two typed names in Change are still one meal", { feats: "food,safe", age: 15 }, async p => {
+    const m = await p.evaluate(() => { const id = document.querySelector("#nourish .en-hero [data-en-tick]").dataset.enTick.split(",")[0], m = MEALS.find(x => x.id === id); return { id, k: m.k, p: m.p }; });
+    await p.click("#nourish [data-en-plan]"); for (const n of ["aaaa", "bbbb"]) { await find(p, n); await p.click("#gen-body [data-size]"); } await p.click("#fp-save"); const s = (await today(p)).swap[m.id]; assert.deepEqual([s.name, s.k, s.p], ["aaaa + bbbb", m.k, m.p]);
+  });
+
+  tc("English after Change with an amount, the next day, the history and the edit form", { lang: "en", food: { "2026-11-25": { done: { m2: true }, tags: {}, swap: { m2: { name: "ผัดไทยกุ้งสด + ไข่ดาว ×2", k: 760, p: 32, items: ["ผัดไทยกุ้งสด", "ไข่ดาว ×2"] } }, log: [{ id: "a", n: "ไข่ต้ม", k: 75, p: 6, q: 1, slot: "m2" }] }, "2026-11-26": { done: {}, tags: {}, log: [{ id: "b", n: "ไข่ต้ม", k: 75, p: 6, q: 1, slot: "m2" }] } } }, async p => {
+    await p.click("#nourish [data-en-plan]"); await find(p, "fried egg"); await p.click(row("ไข่ดาว") + " .fp-m"); await p.click(row("ไข่ดาว") + " [data-more]"); await p.click(row("ไข่ดาว") + " [data-more]"); await p.click("#fp-save"); await p.waitForTimeout(100);
+    assert.match(await p.innerText("#nourish .en-hero"), /×2/); assert.doesNotMatch(await p.innerText("#nourish .en-hero"), TH); await add(p); await p.click("#gen-body [data-y]"); assert.doesNotMatch(await p.innerText("#gen-body"), TH); await p.evaluate(() => closeGen());
+    assert.doesNotMatch(await p.evaluate(() => document.querySelector("#food-hist").textContent), TH); await p.click("#nourish .fp-d"); assert.doesNotMatch(await p.inputValue("#fl-n"), TH); await p.fill("#fl-k", "80"); await p.click("#fl-save"); assert.deepEqual((await today(p)).log.map(x => [x.n, x.k]), [["ไข่ต้ม", 80]], "the stored name is kept");
+  });
+
   tc("the list itself: no name twice, numbers that make sense, same numbers as the example dishes", {}, async p => {
     const r = await p.evaluate(() => ({ n: FOOD_LIST.length, uniq: new Set(FOOD_LIST.map(x => foodKey(x[0]))).size, bad: FOOD_LIST.filter(x => !(x[2] > 0 && x[2] <= 1200 && x[3] >= 0 && x[3] * 4 <= x[2] * 1.1 && x[1] && x[4])).map(x => x[0]),
       lost: FOOD_LIST.filter(x => !findFood(x[0]).some(y => y.n === x[0]) || !findFood(x[1]).some(y => y.n === x[0])).map(x => x[0]), diff: Object.values(MEAL_IDEAS).flat().filter(a => { const f = FOOD_LIST.find(x => x[0] === a[0]); return f && (f[2] !== a[2] || f[3] !== a[3]); }).map(a => a[0]) }));
