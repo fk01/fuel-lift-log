@@ -1,4 +1,4 @@
-# WORKFLOW-UI v4.5 — read for every visible UI change, before the mockup, and before making a guide
+# WORKFLOW-UI v4.6 — read for every visible UI change, before the mockup, and before making a guide
 
 Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
 
@@ -23,7 +23,7 @@ Part of docs/WORKFLOW.md; "§" numbers point there, "core §" to CLAUDE.md.
   - What is new carries the number of its step on the screen to press too, so nobody has to scroll and search.
   - The guide and the numbers belong to the mockup: they are never implemented, and do not count as a difference when the tab is compared with the real screen.
   - A small change with a single press, or with nothing to press → one picture with the same marks.
-  - The message that sends the tab says how many screens there are and which ones are new (§9, mockup form).
+  - The message that sends the tab says what is new and how many screens there are to follow (§9, mockup form).
   - Preview mode → nothing on the page, because it is the real app; the guide stands where the one for a change to try stands (below).
 - Preview mode (user says "preview" for the task, the change needs real data, real JS or real performance to judge, or the session has no artifact tool): skip the artifact tab; implement on the task branch, deploy the branch preview, and gate 1 = the user's approval of that preview on a real device. Nothing merges before that approval; rejected → revise on the branch or close it without merging. Gate 2 is then the same preview after review fixes.
 - Tabs are numbered in order and appended at the end; a new tab carries a "ใหม่" badge until approved; the tab name says what it shows or changes (e.g. `9 ลงชื่อ v2 · จำนวนรับ/สำรอง`).
@@ -41,7 +41,7 @@ Every guide is told in pictures, screen by screen, never in words alone: the one
   - On it, a red frame around the one thing to press, and from that frame a red line with an arrow to the next picture. The line runs over no other button and no words: something stands beside the frame → it leaves under it. A crowded screen → everything but the thing to press is faded.
   - What is new, or must be seen → that step is green and says it: "ของใหม่: …", "ต้องเห็น …". Nothing to press there → "ดูอย่างเดียว".
   - Another person, page or device → a band across with its name, and a button that opens it: "ไปที่หน้าครัว".
-  - The first line says how to follow it and how long it is: "กดตรงกรอบแดง แล้วตามเส้นไปจอถัดไป มี 6 จอ". The last box says "จบแล้ว" and what to answer: the word to type, or the number of the screen that was different.
+  - The first line says how to follow it and how long it is: "กดตรงกรอบแดง แล้วตามเส้นไปจอถัดไป มี 6 จอ". The last box says "จบแล้ว" and what to do then: go back to the chat and answer there (`approve` or `deploy`), or say the number of the screen that was different.
   - Phone: pictures under each other. Computer: in rows, and the line goes on to the next row. Every step is seen without opening anything.
 - How to make it:
   1) One guide shows one thing from start to end. It starts at the screen nearest to the change; opening the app and signing in are in it only when they changed.
