@@ -129,7 +129,7 @@ const YDAY = { done: { m2: true, m1: true }, tags: {}, swap: { m2: { name: "ผ�
   });
 
   tc("I know the kcal: what was already picked is saved with it", {}, async p => {
-    await add(p); await find(p, "ข้าวมันไก่"); await p.click(row("ข้าวมันไก่") + " .fp-m"); await find(p, "zzz"); await p.click('#gen-body [data-s="m4"]'); await p.click("#gen-body [data-own]"); assert.match(await p.innerText("#fl-more"), /ข้าวมันไก่/); await p.fill("#fl-k", "200"); await p.click("#fl-save");
+    await add(p); await find(p, "ข้าวมันไก่"); await p.click(row("ข้าวมันไก่") + " .fp-m"); await find(p, "zzz"); await p.click('#gen-body [data-s="m4"]'); await p.click("#gen-body [data-own]"); assert.match(await p.innerText("#fl-more"), /ข้าวมันไก่/); await p.waitForFunction(() => document.activeElement.id === "fl-k"); await p.fill("#fl-k", "200"); await p.click("#fl-save");
     const log = (await today(p)).log; assert.deepEqual(log.map(x => [x.n, x.k, x.slot]), [["ข้าวมันไก่", 610, "m4"], ["zzz", 200, "m4"]]); assert.notEqual(log[0].id, log[1].id);
   });
 
