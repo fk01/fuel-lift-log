@@ -89,8 +89,8 @@ function editor(what, fields, body, note) {
     if (bad) { err.textContent = bad.r.bad; err.hidden = false; bad.f.el.setAttribute("aria-invalid", "true"); bad.f.el.focus(); return; }
     go.disabled = true; go.textContent = "กำลังบันทึก"; const id = P.id;   // somebody else may be on screen by the time the answer comes
     const again = async () => { if (at() === "p-" + id) { open = null; await person(id); } };
-    try { await api("edit", { uid: P.id, what, doc: fields[0].at.doc, changes: D2.map(({ f, r }) => ({ path: f.at.path, from: f.val ?? null, to: r.v })) }); await again(); toast("บันทึกแล้ว เครื่องของเขาจะได้ค่าใหม่ตอนเปิดแอปครั้งหน้า"); }
-    catch (x) { if (x.code === 409) { await again().catch(() => {}); toast(x.message); return; } err.textContent = x.message; err.hidden = false; go.disabled = false; go.textContent = "บันทึก"; }
+    try { await api("edit", { uid: P.id, what, doc: fields[0].at.doc, changes: D2.map(({ f, r }) => ({ path: f.at.path, from: f.val ?? null, to: r.v })) }); await again().catch((x) => fail(x, reload)); toast("บันทึกแล้ว เครื่องของเขาจะได้ค่าใหม่ตอนเปิดแอปครั้งหน้า"); }
+    catch (x) { if (x.code === 409) { await again().catch(() => {}); toast(x.message); return; } if (!form.isConnected) { toast(`ยังไม่ได้บันทึก: ${x.message}`); return; } err.textContent = x.message; err.hidden = false; go.disabled = false; go.textContent = "บันทึก"; }
   } }, body, note ? h("p", { cls: "mut sm" }, note) : null, err, h("div", { cls: "act" }, go));
   return form;
 }
@@ -151,6 +151,7 @@ async function go(first) {
     if (v.startsWith("p-")) { P = null; open = null; draw(); await person(v.slice(2)); return; }
     draw(); } catch (e) { if (at() === v || (!location.hash && v === "overview")) fail(e, () => go()); }
 }
+function reload() { go(); }
 addEventListener("hashchange", () => { if (at() === "overview") stopAt = null; go(); });
 // the tab "คน" always means everybody; the list of one step is reached from the overview
 document.querySelector('.tabs a[href="#people"]').addEventListener("click", () => { stopAt = null; if (at() === "people") draw(); });
