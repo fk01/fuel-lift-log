@@ -41,11 +41,19 @@ src/
   webpush.js            Web Push (VAPID + aes128gcm)
   ratelimit.js, utils.js, config.js (ค่าคงที่ + ตาราง REMINDERS)
 scripts/gen-vapid.mjs   สร้างคีย์ VAPID
-wrangler.jsonc          ค่าตั้ง Worker
+wrangler.jsonc          ค่าตั้ง Worker ของเว็บจริง
+wrangler.test.jsonc     ค่าตั้ง Worker ของเว็บทดสอบ
 ```
 
 ไฟล์ใน `public/js` เป็นสคริปต์ธรรมดา (ไม่ใช่ ES module) ใช้ตัวแปรร่วมกัน ลำดับการโหลดกำหนดใน `index.html`
 ส่วน `src/` เป็น ES module ที่ wrangler รวมไฟล์ให้ตอน deploy ไม่ต้องมีขั้นตอน build เพิ่ม
+
+## เว็บทดสอบ
+
+มีเว็บ 2 ตัวจากโค้ดเดียวกัน เว็บจริง (`wrangler.jsonc`) ขึ้นจาก `main` เท่านั้น เว็บทดสอบ (`wrangler.test.jsonc`) อยู่ที่ https://fuel-lift-log-test.auttachaiwong.workers.dev เสมอและตรงกับ `main` ส่วน branch อื่นได้ลิงก์ของตัวเองใต้เว็บทดสอบ ดูลิงก์ได้ใน check "Workers Builds: fuel-lift-log-test" ของ PR
+
+- ลิงก์ทดสอบทุกอันใช้ฐานข้อมูล D1 `fuel-lift-log-preview` ร่วมกัน แยกจากของจริง ข้อมูลในนั้นเป็นของสมมติ และเปิดได้เฉพาะคนที่ Cloudflare Access อนุญาต
+- คำสั่งใน Workers Builds ของ `fuel-lift-log-test` คือ `npx wrangler deploy --config wrangler.test.jsonc` สำหรับ `main` และ `npx wrangler preview --config wrangler.test.jsonc` สำหรับ branch อื่น ห้ามใช้คำสั่งเริ่มต้น เพราะถ้าไม่มี `--config` เว็บทดสอบจะได้ค่าตั้งและฐานข้อมูลของเว็บจริง
 
 ## ติดตั้งครั้งแรก
 

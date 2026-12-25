@@ -48,8 +48,8 @@ export async function rememberOrigin(env, origin) {
   if (env.__conf) env.__conf.APP_ORIGIN = origin;
 }
 // point the bot's webhook and its chat menu button (opens the app as a Mini App) at this app, each checked against Telegram's
-// actual setting (called when someone starts linking and hourly from the cron). Production and preview share the bot: a link
-// started on a preview moves both there until production's next hourly check.
+// actual setting (called when someone starts linking and hourly from the cron). The test site has no bot token, and must
+// never get the real one: a link started there would move both to it until production's next hourly check.
 // bump when the webhook / menu settings change: the next cron run (≤ 5 min after deploy) applies them instead of waiting for the hour
 export const HOOK_V = "2";
 export async function ensureWebhook(env) {
