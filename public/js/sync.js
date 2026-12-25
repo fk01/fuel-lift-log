@@ -127,7 +127,7 @@ function comeIn(id,raw,u,into){const b=base[id],{_s,...v}=raw;
   if(m.clash.length)asks.set(id,{u,v:sv,ids:m.clash});else{asks.delete(id);into.bases.push([id,u,v])}}
 // the workout running here was thrown away, or finished and deleted, on the other phone: say it once, also when it stays because it was changed here
 function toldDraft(d,there,had){const k=SM.offKey(d||{}),off=x=>Array.isArray((x||{}).off)&&x.off.includes(k);if(!draftWork(d)||!off(there)||off(had))return;
-  if(draftWork(openDraft())&&SM.offKey(openDraft())===k)say(t("อีกเครื่องลบ workout นี้ แต่เครื่องนี้แก้ไว้ เลยเก็บไว้"));else sayGone(progName(d.prog),d.day||TODAY)}
+  if(draftWork(openDraft())&&SM.offKey(openDraft())===k)say(t("อีกเครื่องลบ workout นี้ แต่เครื่องนี้แก้ไว้ เลยเก็บไว้"));else sayGone(logName(d),d.day||TODAY)}
 const sayGone=(nm,day)=>say(lang==="th"?`ลบ ${nm} ${sameDay(day)}แล้ว ตามอีกเครื่อง`:`Deleted: ${nm}, ${sameDay(day)}, as on your other phone`);
 function settle(into){const ok=keepKinds(into.kinds);if(ok)(into.out||[]).forEach(id=>{dropBase(id);clearSent(id)});into.bases.forEach(([id,u,v])=>{setBase(id,u,v,ok);clearSent(id)})}
 let sayEnd=0;const say=m=>{toast(m,4000);sayEnd=nowMs()+4000};   // about the person's own data: "all sent" does not take its place
@@ -157,7 +157,7 @@ function goneThere(list,seen,into){const out=into.out=[];let kept=into.kept;
   const bare=({_s,date,...r})=>SM.canon(r);   // moved to another day: not something to tell
   const told=[...into.auto.filter(l=>!seen.has(logId(l))),...L].filter(l=>!list.some(d=>d.id.startsWith("g-")&&d.value&&!base[d.id]&&bare(d.value)===bare(l)));
   if(kept)say(t("อีกเครื่องลบ workout นี้ แต่เครื่องนี้แก้ไว้ เลยเก็บไว้"));
-  else if(told.length>1)say(lang==="th"?`ลบ workout ${told.length} ครั้งแล้ว ตามอีกเครื่อง`:`Deleted ${told.length} workouts, as on your other phone`);else if(told.length)sayGone(told[0].pn||progName(told[0].prog),told[0].date)}
+  else if(told.length>1)say(lang==="th"?`ลบ workout ${told.length} ครั้งแล้ว ตามอีกเครื่อง`:`Deleted ${told.length} workouts, as on your other phone`);else if(told.length)sayGone(logName(told[0]),told[0].date)}
 
 // data from elsewhere (the server, a backup file) may be older than this app's own rules
 function tidyIn(){if(ensureLocs()){addSubsToLib(Object.values(PROGS).flatMap(p=>p.ex));save("exlib",EXLIB);saveProgs()}if(ensureV3())saveProgs();if(ensureV4())saveProgs();if(!locById(curLoc))curLoc=LOCS[0].id;

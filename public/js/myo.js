@@ -8,7 +8,7 @@ const box=document.getElementById("exs");if(!box)return;
 const L=(th,en)=>typeof lang!=="undefined"&&lang==="th"?th:en;
 const sum=a=>a.reduce((x,y)=>x+y,0),clampN=v=>Math.max(0,Math.min(99,Math.floor(+v||0)));
 const range=r=>{const m=String(r||"").match(/\d+/g)||[9,12];return{lo:+m[0],hi:+(m[1]||m[0])}};
-const isDb=e=>{try{return eqOf(e).includes("db")||/dumbbell/i.test(e.n||"")}catch(_){return false}};
+const isDb=isDbEx;   // limits.js
 const stepKg=(e,u)=>u==="lb"?(isDb(e)?2.5:5):isDb(e)?1:2.5;   // smallest usual jump: dumbbells 1 kg, machines and cables 2.5 kg
 let S=null,iv=0;   // S = {sid,e,i,u,c,lo,hi,kg,ask,R:[first set, mini…],ph,end,tot,stop,why}; sid marks the row this sheet started, so a cancelled workout never gets an old set written into it
 

@@ -633,6 +633,11 @@ await tc("96 a tampered file cannot run anything", async () => {
   await bkOpenFile(a, JSON.stringify(f)); await bkGo(a, "same"); await settle(a, 1500); if (await a.p.isVisible("#tx-ask [data-drop]")) await a.p.click("#tx-ask [data-drop]"); await settle(a, 1000);
   for (const v of ["home", "gym", "food", "stats", "more"]) { await a.ev((v) => { try { show(v); } catch (e) {} }, v); await settle(a, 300); } await a.ev(() => openSheet("push")); await settle(a, 300); await a.start(); await settle(a, 500); assert.equal(await a.ev(() => window.HACKED), undefined); assert.equal(await a.ev(() => document.querySelectorAll('img[src="x"]').length), 0);
 });
+await tc("99 an easy workout finished and deleted on one phone goes away on the other under its own name", async () => {
+  const a = await phone(), z = await phone(), msg = await said(z); await a.start(); const t0 = Date.now() - 6e4; await begin(a, { ...work(2), t0, easy: 1, pn: "แบบง่าย ครั้งที่ 1" }); await until(() => sentSets() === 2, "sent"); await z.start(); assert.equal(await ticked(z), 2); await z.net(false);
+  const id = await a.ev(() => logId(commitDraft(TODAY, "push", true))); await until(() => S.doc("u1", id), "finished"); assert.equal(S.doc("u1", id).easy, 1); assert.equal(S.doc("u1", id).t0, t0); await del(a, id); await until(() => !S.doc("u1", id), "deleted"); await until(() => sentSets() === 0, "no running workout");
+  await z.net(true); await z.ev(() => syncBack(true)); await until(async () => (await ticked(z)) === 0, "gone on the other"); await settle(z); assert.match(await msg(), /ลบ แบบง่าย ครั้งที่ 1 วันนี้แล้ว ตามอีกเครื่อง/);
+});
 
 await b.close();
 console.log(fails.length ? `${fails.length} FAILED: ${fails.join(" · ")}` : "sync: all passed"); process.exit(fails.length ? 1 : 0);
