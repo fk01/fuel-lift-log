@@ -862,9 +862,7 @@ html body #gen-body .pf #pf-apply::after { content: ""; position: absolute; left
 html body #gen-body .pf #pf-apply:checked { background: var(--c-accent); }
 html body #gen-body .pf #pf-apply:checked::after { left: 19px; background: var(--c-card); }
 
-/* 7 · Privacy and 8 · Recovery colours: covered by the bare .pm-menu rules above; switch on = white track */
-html body .pv .sw.on { background: var(--c-accent) !important; }
-html body .pv .sw.on i { background: var(--c-card) !important; }
+/* 8 · Recovery colours: covered by the bare .pm-menu rules above */
 /* specificity fixes: beat modal-theme's `.sheet-in input:not()…` and comic-page-bg's `#v-more #acct-menu` */
 html body .sheet-in .mp-body input:not([type="checkbox"]):not([type="radio"]):not([type="file"]) {
   background: none !important; border: 0 !important; border-bottom: 1px solid rgb(var(--c-fg-rgb) / 0.22) !important; border-radius: 0 !important; box-shadow: none !important; padding: var(--sp-8) 0 !important;

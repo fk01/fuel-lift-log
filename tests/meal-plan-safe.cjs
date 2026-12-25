@@ -1,5 +1,5 @@
 // A meal plan written by someone else is text, never code: markup in a meal's name, time or foods must not reach the page as HTML.
-// Ways in: pasted JSON (Ask AI), "Use this" on a community plan, and a bad plan that was saved before the fix.
+// Ways in: pasted JSON (Ask AI), and a bad plan that was saved before the fix.
 // Run: node tests/meal-plan-safe.cjs
 const { chromium } = require("playwright");
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
@@ -7,11 +7,8 @@ const assert = require("node:assert/strict");
 const root = path.resolve("public"), types = { js: "text/javascript", css: "text/css", png: "image/png", jpg: "image/jpeg", json: "application/json" };
 const X = '<img src=x onerror=__x=1>', Q = '"><img src=x onerror=__x=1>';   // 25 / 27 characters: both fit the 40-character name
 const MEALS = [{ time: X, name: X, k: 500, p: 40, c: 50, f: 10, items: [X, Q] }, { time: "12:30", name: Q, k: 600, p: 45, c: 60, f: 12, items: [Q] }, { time: "19:00", name: "Rice & egg < 500", k: 400, p: 30, c: 40, f: 8, items: ["Egg 2"] }];
-const PLAN = { id: "p1", kind: "meal", title: X, desc: X, tags: [X], summary: X, likes: 0, uses: 0, author: { id: "u1", name: X }, data: { k: 2000, p: 150, meals: MEALS } };
 const srv = http.createServer((q, r) => {
-  const j = (o, c = 200) => { r.writeHead(c, { "content-type": "application/json" }); r.end(JSON.stringify(o)); };
-  if (/^\/api\/plans\/p1\/comments/.test(q.url)) return j([]);
-  if (/^\/api\/plans\/p1(\/use)?$/.test(q.url)) return j(PLAN);
+  const j = (o, c) => { r.writeHead(c, { "content-type": "application/json" }); r.end(JSON.stringify(o)); };
   if (q.url.startsWith("/api")) return j({}, 401);
   const f = path.join(root, q.url === "/" ? "index.html" : decodeURIComponent(q.url.split("?")[0]));
   fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": types[f.split(".").pop()] || "text/html" }); r.end(d); });
@@ -27,7 +24,7 @@ const srv = http.createServer((q, r) => {
       if (errs.length) throw new Error("page errors: " + errs.join(" | ")); console.log("ok", name);
     } catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n").slice(0, 6).join(" ")); } finally { await ctx.close(); }
   };
-  const open = async p => { await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => typeof openAICoach === "function" && typeof renderNourish === "function" && typeof openPlanView === "function", null, { timeout: 15000 }); await p.evaluate(() => { document.getElementById("login").hidden = true; }); };
+  const open = async p => { await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => typeof openAICoach === "function" && typeof renderNourish === "function", null, { timeout: 15000 }); await p.evaluate(() => { document.getElementById("login").hidden = true; }); };
   // no element came out of the plan's text, and none of it ran
   const clean = async (p, where) => { await p.waitForTimeout(60);
     const r = await p.evaluate(() => ({ ran: window.__x === 1, els: [...document.querySelectorAll('img[src="x"],[onerror*="__x"]')].map(e => (e.closest("[id]") || document.body).id) }));
@@ -54,11 +51,6 @@ const srv = http.createServer((q, r) => {
     await p.click("#gen-body [data-ajok]"); await clean(p, "just imported");
     assert.equal(await p.evaluate(() => MEALS.some(m => m.name.startsWith("<img"))), true, "the name is kept as typed");
     await walk(p, "pasted"); await open(p); await clean(p, "after a reload");
-  });
-  await tc("community plan: 'Use this' keeps markup in name and time as text", { lang: "th" }, async p => {
-    await p.evaluate(() => openPlanView("p1")); await p.waitForSelector("#gen-body [data-pa='use']"); await clean(p, "plan sheet");
-    await p.click("#gen-body [data-pa='use']"); await clean(p, "just applied"); assert.equal(await p.evaluate(() => MEALS.length), 3);
-    await walk(p, "community");
   });
   await tc("a bad plan saved earlier is harmless too, ids and amounts included", { lang: "th", mealplan: { k: 2000, p: 150, meals: MEALS.map((m, i) => ({ ...m, id: i ? "m" + (i + 1) : 'm1"><img src=x onerror=__x=1>', ...(i === 1 ? { k: X, p: X, c: X, f: X } : i === 2 ? { k: "400" } : {}) })) } }, async p => {
     await clean(p, "start"); assert.deepEqual(await p.evaluate(() => MEALS.map(m => [m.k, m.p, m.c, m.f])), [[500, 40, 50, 10], [0, 0, 0, 0], [400, 30, 40, 8]]); await walk(p, "saved");

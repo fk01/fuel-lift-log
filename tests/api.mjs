@@ -36,37 +36,13 @@ ok((await a("/api/auth/google", { credential: "x.y.z" })).s === 401, "bogus Goog
   ok((await v(id, null, "DELETE", at((await cur()).updated))).s === 200 && !(await cur()), "delete from the current version"); ok((await v(id, null, "DELETE", at(5))).s === 200, "already deleted: fine");
   const g = await v(id, { n: 1 }, "PUT", at(5)); ok(g.s === 409 && g.j.gone, "changed here, deleted there: 409 says it is gone"); ok((await v(id, { n: 1 }, "PUT", at("x"))).s === 400, "junk version refused");
   const me = (await v("/api/auth/status")).j.me.id; ok((await v(id, { n: 1 }, "PUT", { ...at(0), "x-uid": "someone-else" })).s === 403 && !(await cur()), "a page of another account cannot write here"); ok((await v("/api/docs", null, "GET", { "x-uid": "someone-else" })).s === 403 && (await v("/api/docs", null, "GET", { "x-uid": me })).s === 200, "nor read into its own copy"); }
-// ---- community ----
+// ---- community is gone: every old address answers 404, also for the owner; name and bio are still saved ----
 const c = jar(); ok((await c("/api/auth/signup", { email: email("c"), password: "password-c", name: "Coach C" })).s === 200, "sign up C");
-const pub = await c("/api/plans", { kind: "workout", title: "Upper/Lower Gym", desc: "4 days", tags: ["build", "gym"], summary: "4 programs", data: { v: 1, progs: [] } });
-ok(pub.s === 200 && pub.j.id, "C shares a plan"); const pid = pub.j.id;
-ok((await b("/api/plans?kind=workout")).j.some((x) => x.id === pid && x.author.name === "Coach C"), "B sees it in Explore");
-ok((await b("/api/plans?q=upper")).j.some((x) => x.id === pid), "search by title");
-ok((await b(`/api/plans/${pid}/like`, {})).j.on === true && (await b(`/api/plans/${pid}`)).j.likes === 1, "B likes");
-ok((await b(`/api/plans/${pid}/save`, {})).j.on === true && (await b("/api/plans?saved=1")).j.length === 1, "B saves");
-ok((await b(`/api/plans/${pid}/use`, {})).s === 200 && (await b(`/api/plans/${pid}`)).j.uses === 1, "B uses (count)");
-ok((await b(`/api/plans/${pid}`, { title: "hack" }, "PUT")).s === 403, "B can't edit C's plan");
-const cid = (await b("/api/people?q=coach")).j[0]; ok(cid && cid.name === "Coach C" && cid.plans === 1, "search people by name");
-ok((await b(`/api/people/${cid.id}/follow`, {})).j.on === true && (await b("/api/plans?following=1")).j.length === 1, "B follows C → plans from people I follow");
-ok((await c(`/api/people/${cid.id}`)).j.followers === 1, "C has 1 follower");
-ok((await c("/api/me/profile", { name: "Coach C2", bio: "PT" }, "PUT")).s === 200 && (await b(`/api/people/${cid.id}`)).j.name === "Coach C2", "profile name updates");
-// comments, feed, privacy, block, report, admin
-ok((await b(`/api/plans/${pid}/comments`, { body: "ใช้ดัมเบลแทนได้ไหม" })).s === 200, "B comments");
-const cms = (await c(`/api/plans/${pid}/comments`)).j; ok(cms.length === 1 && cms[0].canDelete, "plan owner sees + can delete comments");
-ok((await c(`/api/plans/${pid}/comments`, { body: "ได้ครับ", parent: cms[0].id })).s === 200 && (await b(`/api/plans/${pid}/comments`)).j.some((x) => x.parent === cms[0].id && x.byOwner), "owner replies");
-ok((await b(`/api/plans/${pid}/comments`, { body: "again" })).s === 429, "comment rate limit");
-ok((await b("/api/feed")).j.some((x) => x.kind === "share" && x.author.name === "Coach C2"), "feed shows a shared plan from someone I follow");
-ok((await c("/api/activity", { kind: "workout", data: { prog: "Upper A", sets: 20, mins: 50, vol: 9000 } })).j.logged === false, "workout not shared while privacy is off");
-ok((await c("/api/me/privacy", { acts: true, kg: false, eat: true }, "PUT")).s === 200, "C turns on activity sharing");
-ok((await c("/api/activity", { kind: "workout", data: { prog: "Upper A", sets: 20, mins: 50, vol: 9000 } })).j.logged === true, "workout shared");
-const fw = (await b("/api/feed")).j.find((x) => x.kind === "workout"); ok(fw && fw.data.sets === 20 && fw.data.vol === undefined, "B sees the workout without kg (kg off)");
-ok((await c("/api/me/privacy", { acts: false, eat: false }, "PUT")).s === 200 && !(await b("/api/feed")).j.some((x) => x.kind === "workout"), "turning off removes workout activity");
-ok((await b("/api/report", { kind: "plan", id: pid, reason: "spam" })).s === 200, "B reports the plan");
-ok((await b("/api/admin/reports")).s === 403, "non-admin can't read reports");
-ok((await a("/api/admin/reports")).j.some((r) => r.target === pid), "owner (admin) sees the report");
-ok((await c(`/api/people/${(await b("/api/auth/status")).j.me.id}/block`, {})).j.on === true, "C blocks B");
-ok((await b(`/api/plans/${pid}/comments`, { body: "hi again" })).s === 403 || (await b("/api/plans")).j.every((x) => x.id !== pid), "blocked: B can't comment / doesn't see C");
-ok((await c(`/api/plans/${pid}`, null, "DELETE")).s === 200 && (await b("/api/plans")).j.every((x) => x.id !== pid), "C removes the plan");
+ok((await c("/api/me/profile", { name: "Coach C2", bio: "PT" }, "PUT")).s === 200, "profile: name and bio saved"); ok((await c("/api/me/profile", { name: " " }, "PUT")).s === 400, "profile: an empty name is refused");
+{ const me = (await c("/api/auth/status")).j.me; ok(me.name === "Coach C2" && me.bio === "PT", "profile: read back"); }
+for (const [path, body, method] of [["/api/plans"], ["/api/plans", { kind: "meal", title: "x", data: {} }], ["/api/plans/s12345"], ["/api/plans/s12345/like", {}], ["/api/plans/s12345/comments"], ["/api/plans/s12345/comments", { body: "x" }], ["/api/comments/c12345", null, "DELETE"],
+  ["/api/people"], ["/api/people/u12345"], ["/api/people/u12345/follow", {}], ["/api/people/u12345/block", {}], ["/api/feed"], ["/api/activity", { kind: "workout", data: {} }], ["/api/me/privacy", { acts: true }, "PUT"], ["/api/report", { kind: "user", id: "x" }], ["/api/admin/reports"], ["/api/admin/hide", { kind: "plan", id: "x" }]])
+  for (const [who, j] of [["owner", a], ["B", b]]) { const r = await j(path, body, method); ok(r.s === 404, `gone: ${method || (body ? "POST" : "GET")} ${path} (${who})`); }
 // ---- Telegram (bot API faked on :8798; token 123456:TEST-token set by api-run.sh) ----
 {
   const http = await import("node:http"), { createHmac } = await import("node:crypto");

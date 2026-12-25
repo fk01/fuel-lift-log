@@ -233,8 +233,8 @@ const steps = [
     if (MP.saved.map(x => x.name).join() !== "Bulk,Cut" || new Set(MP.saved.map(x => x.id)).size !== 2) throw new Error("duplicate is its own plan: " + MP.saved.map(x => x.name));
     document.querySelector("#gen-body [data-mpuse]").click(); if (MP.name !== "Bulk") throw new Error("switch");
     txCancel(); closeGen(); }],
-  ["share-meals-sheet", () => { if (document.getElementById("v-explore") || document.getElementById("tab-explore")) throw new Error("explore screen removed");
-    publishMeals(); if (!document.querySelector("#gen-body #pub-t") || document.querySelectorAll("#gen-body [data-tag]").length < 10) throw new Error("share sheet"); closeGen(); location.hash = "gym"; }],
+  ["community-gone", () => { if (document.getElementById("v-explore") || document.getElementById("tab-explore")) throw new Error("explore screen removed");
+    for (const f of ["renderExplore", "openPlanView", "publishMeals", "publishWorkout", "openPerson", "openModeration", "openPrivacy", "postActivity"]) if (typeof window[f] !== "undefined") throw new Error("community code is back: " + f); location.hash = "gym"; }],
   ["cardio-close-stays", () => { location.hash = "gym"; setDayMode(null); renderGym(); const k = Object.keys(PROGS).find(q => PROGS[q].track === "dist");
     startPlanItem(k, true); if (document.getElementById("run-modal").hidden) throw new Error("cardio start should open the log");
     document.getElementById("run-close").click(); if (document.getElementById("locpick").hidden) throw new Error("closing the cardio log must leave the plan screen up"); }],

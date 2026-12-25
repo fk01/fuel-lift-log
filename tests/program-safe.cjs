@@ -1,5 +1,5 @@
 // A workout program written by someone else is text, never code: markup in its names, equipment, unit, ids or reps must not reach
-// the page as HTML. Ways in: pasted JSON (Ask AI), a shared link / community plan (openImport), and a bad one saved before the fix.
+// the page as HTML. Ways in: pasted JSON (Ask AI), a shared link (openImport), and a bad one saved before the fix.
 // Run: node tests/program-safe.cjs
 const { chromium } = require("playwright");
 const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
@@ -23,7 +23,7 @@ const spy = () => { window.__bad = new Set();
 (async () => {
   await new Promise(res => srv.listen(0, "127.0.0.1", res));
   const b = await chromium.launch(), fails = [];
-  const open = async p => { await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => typeof openAICoach === "function" && typeof openImport === "function" && typeof openPlanView === "function", null, { timeout: 15000 }); await p.evaluate(() => { document.getElementById("login").hidden = true; }); };
+  const open = async p => { await p.goto(`http://127.0.0.1:${srv.address().port}/`); await p.waitForFunction(() => typeof openAICoach === "function" && typeof openImport === "function", null, { timeout: 15000 }); await p.evaluate(() => { document.getElementById("login").hidden = true; }); };
   const tc = async (name, seed, fn) => {
     const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(), errs = [], probs = p.probs = new Set(); p.on("pageerror", e => errs.push(e.message));
     await p.addInitScript(spy);
@@ -90,7 +90,7 @@ const spy = () => { window.__bad = new Set();
     await p.evaluate(() => openAICoach("prog")); await p.fill("#gen-body .aj-in", "```json\n" + JSON.stringify(PASTE) + "\n```"); await p.waitForSelector("#gen-body [data-ajok]:not([disabled])"); await p.click("#gen-body [data-ajok]");
     await clean(p, "import"); await walk(p, "pasted"); await open(p); await clean(p, "after a reload");
   }),
-  tc("shared link / community programs: name, place, icon, equipment, unit and ids stay text", { lang: "th" }, async p => {
+  tc("shared link programs: name, place, icon, equipment, unit and ids stay text", { lang: "th" }, async p => {
     await p.evaluate(d => openImport(d), LINK); await p.click("#gen-body [data-igo]"); await clean(p, "import"); await walk(p, "link"); await open(p); await clean(p, "after a reload");
   }),
   tc("bad programs saved earlier are harmless too", { lang: "th", exlib: ex, progs: { ["pa" + Q]: { name: X, sub: X, loc: "gym", days: [], ex: ex.map((e, i) => i === 1 ? { ...e, s: A } : e) }, pb: { name: Q, sub: Q, loc: "gym", days: [], ex: ex.slice(0, 2).map(e => ({ ...e, s: B })) } } }, async p => { await clean(p, "start"); await walk(p, "saved");

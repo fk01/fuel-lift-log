@@ -24,6 +24,8 @@ export async function init(env) {
     // per-user documents; the old single-user table "docs" stays untouched until its owner claims it (it is copied, not moved)
     env.DB.prepare("CREATE TABLE IF NOT EXISTS udocs (uid TEXT NOT NULL, id TEXT NOT NULL, value TEXT NOT NULL, updated INTEGER NOT NULL, PRIMARY KEY (uid, id))"),
   ]);
+  // Community was removed (2026-12): nothing reads or writes these eight tables any more. They stay, with their rows, on purpose;
+  // the names are kept here so that deleting an account can clear its rows on any database, old or new.
   await env.DB.batch([
     env.DB.prepare("CREATE TABLE IF NOT EXISTS plans (id TEXT PRIMARY KEY, uid TEXT NOT NULL, kind TEXT NOT NULL, title TEXT NOT NULL, descr TEXT, tags TEXT, summary TEXT, data TEXT NOT NULL, likes INTEGER NOT NULL DEFAULT 0, uses INTEGER NOT NULL DEFAULT 0, hidden INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, updated INTEGER NOT NULL)"),
     env.DB.prepare("CREATE TABLE IF NOT EXISTS likes (uid TEXT NOT NULL, pid TEXT NOT NULL, PRIMARY KEY (uid, pid))"),
