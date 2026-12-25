@@ -6,6 +6,8 @@
   "name": "fuel-lift-log-test",
   "main": "src/worker.js",
   "compatibility_date": "2025-09-01",
+  // The list of files the app keeps on a phone to open without a connection (scripts/offline-set.mjs, public/sw.js)
+  "build": { "command": "node scripts/offline-set.mjs" },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
@@ -18,13 +20,13 @@
   "observability": { "enabled": true },
   // TEST_SITE turns on the "เว็บทดสอบ" strip. No Google sign-in (it only knows the real address) and no Telegram key, so nothing reaches a real person
   // FEATURES opens new features here first (src/features.js); the real site gets its own on the platform, after "deploy"
-  "vars": { "GOOGLE_CLIENT_ID": "", "TEST_SITE": "1", "FEATURES": "step,safe,easy" },
+  "vars": { "GOOGLE_CLIENT_ID": "", "TEST_SITE": "1", "FEATURES": "step,safe,easy,food,offline" },
   "keep_vars": true,
   // Every branch gets its own address on the same test database
   "previews": {
     "d1_databases": [
       { "binding": "DB", "database_name": "fuel-lift-log-preview", "database_id": "bdd37cd8-8eab-4634-be0a-b7d152991e1a" }
     ],
-    "vars": { "GOOGLE_CLIENT_ID": "", "TEST_SITE": "1", "FEATURES": "step,safe,easy" }
+    "vars": { "GOOGLE_CLIENT_ID": "", "TEST_SITE": "1", "FEATURES": "step,safe,easy,food,offline" }
   }
 }

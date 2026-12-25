@@ -5,7 +5,7 @@ const ACCT_KEEP=["lang","recpal","libView","sttab","testSite","feats"];
 let ME=null,SVC_OFF=new Set();const svcOff=k=>SVC_OFF.has(k);   // "push", "telegram", "signup": src/switches.js
 // was = whose data this phone holds: the server says gone when that account was deleted (account-delete.js)
 async function acctStatus(){const lu=localUid(),r=await API.call("/api/auth/status"+(lu?"?was="+encodeURIComponent(lu):""));if(r.status!==200||!r.j)throw new Error(r.status);return r.j}
-function wipeLocal(uid){leaving=true;const keep={};ACCT_KEEP.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)keep[k]=v}catch(e){}});
+function wipeLocal(uid){leaving=true;offlineWipe();const keep={};ACCT_KEEP.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)keep[k]=v}catch(e){}});
   try{localStorage.clear();Object.entries(keep).forEach(([k,v])=>localStorage.setItem(k,v));if(uid)localStorage.setItem("uid",uid)}catch(e){}}
 const localUid=()=>{try{return localStorage.getItem("uid")}catch(e){return null}};
 // "เว็บทดสอบ" strip: only when the server says this is the test site. Its last answer is remembered, so the strip also shows when the server cannot be reached
@@ -13,9 +13,9 @@ let stripOn=false;
 function testStrip(on){try{if(on===undefined)on=localStorage.getItem("testSite")==="1";else if(on)localStorage.setItem("testSite","1");else localStorage.removeItem("testSite")}catch(e){}
   if(on&&!stripOn){stripOn=true;const s=document.createElement("script");s.src="/js/test-strip.js?v=1";document.head.appendChild(s)}}
 // startup gate: nothing is synced until we know who is signed in and the local data is theirs
-async function acctBoot(){let st;try{st=await acctStatus()}catch(e){testStrip();return cloudLoad()}   // offline → keep working locally; sync.js asks again later
+async function acctBoot(){let st;try{st=await acctStatus()}catch(e){testStrip();if(offlineOut())return;return cloudLoad()}   // offline → keep working locally; sync.js asks again later
   testStrip(!!st.testSite);featSet(st.features);SVC_OFF=new Set(st.off||[]);if(SVC_OFF.has("push"))pushState().catch(()=>{});   // which new features are open (limits.js), and what the owner switched off for everybody
-  ME=st.me;window.GOOGLE_CLIENT_ID=st.googleClientId;
+  ME=st.me;offlineKeep();window.GOOGLE_CLIENT_ID=st.googleClientId;
   if(st.gone)return acctGone();
   if(!ME){showLogin();return}
   const lu=localUid();

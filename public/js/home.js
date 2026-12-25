@@ -96,7 +96,7 @@ function renderHome(){const box=document.getElementById("v-home");if(!box)return
       <div class="actions sheet-act"><button class="btn" data-gen-close>${t("ปิด")}</button><button class="btn primary" data-pstart style="flex:1">${t("เริ่ม")} ${esc(P.name)} ›</button></div>`,g=>{g.querySelector("[data-pstart]").addEventListener("click",()=>{closeGen();location.hash="gym";try{startPlanItem(b.dataset.prev,true)}catch(e){}})})}));
   box.querySelectorAll(".hq-plist .hq-pi").forEach(r=>r.addEventListener("click",e=>{if(e.target.closest("button"))return;location.hash="gym"}));
   box.querySelectorAll("[data-go]").forEach(b=>b.addEventListener("click",()=>{location.hash=b.dataset.go}));
-  box.querySelectorAll("[data-meal]").forEach(b=>b.addEventListener("click",()=>{if(!food[DAY])food[DAY]={done:{},tags:{}};const dn=food[DAY].done=food[DAY].done||{},id=b.dataset.meal;if(dn[id])delete dn[id];else dn[id]=true;save("mealcheck",food);renderHome()}));
+  box.querySelectorAll("[data-meal]").forEach(b=>b.addEventListener("click",()=>{if(!food[DAY])food[DAY]={done:{},tags:{}};const dn=food[DAY].done=food[DAY].done||{},id=b.dataset.meal;if(!dn[id]&&window.mealAsk&&window.mealAsk([id]))return;if(dn[id])delete dn[id];else dn[id]=true;save("mealcheck",food);renderHome()}));
   // same week calendar as Eat/Train: picking a day moves every tab to it
   const hc=box.querySelector("#home-cal");
   const wk=(()=>{const a=new Date(DAY+"T12:00:00"),off=(a.getDay()+6)%7;return [...Array(7)].map((_,i)=>{const d=new Date(a);d.setDate(a.getDate()-off+i);return dkey(d)}).filter(ds=>ds<=TODAY)})();

@@ -14,6 +14,8 @@ export const SWITCHES = {
   easy: { feature: 1, name: "3 ครั้งแรกแบบเบา", about: "คนใหม่เริ่มด้วยท่าน้อยและน้ำหนักเบา", off: "คนใหม่จะเจอโปรแกรมเต็มตั้งแต่ครั้งแรก ข้อมูลที่จดไว้อยู่ครบ" },
   safe: { feature: 1, name: "คำแนะนำที่ปลอดภัย", about: "ขั้นต่ำ kcal คนอายุต่ำกว่า 18 และวันพัก", off: "แอปจะไม่กันเป้า kcal ที่ต่ำเกินไป และแสดงตัวเลข kcal กับคนอายุต่ำกว่า 18" },
   step: { feature: 1, name: "เพิ่มน้ำหนักตามช่วงครั้งของท่า", about: "แต่ละท่าใช้ช่วงครั้งของตัวเอง", off: "แอปจะกลับไปใช้เกณฑ์เพิ่มน้ำหนักแบบเดิมทุกท่า" },
+  food: { feature: 1, name: "จดอาหารโดยไม่ต้องรู้ kcal", about: "เลือกจากรายการ หรือกะขนาดจาน", off: "ปุ่มจดอาหารจะกลับไปเป็นแบบพิมพ์ kcal เอง อาหารที่จดไว้อยู่ครบ" },
+  offline: { feature: 1, name: "เปิดแอปได้ตอนไม่มีเน็ต", about: "เก็บตัวแอปไว้ในมือถือของแต่ละคน", off: "แอปจะเปิดไม่ได้ตอนไม่มีเน็ต ข้อมูลที่จดไว้อยู่ครบ และแจ้งเตือนยังมาตามเดิม" },
 };
 const def = (env, key) => (SWITCHES[key].feature ? features(env).includes(key) : SWITCHES[key].def);
 const read = (env, key, v) => { try { const x = JSON.parse(v); if (x && typeof x.on === "boolean") return { on: x.on, at: +x.at || null }; } catch (e) {} return { on: def(env, key), at: null }; };

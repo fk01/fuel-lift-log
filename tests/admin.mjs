@@ -64,7 +64,7 @@ await test("where people stop: each step, broken data, and who is not counted", 
   assert.deepEqual(Object.fromEntries(Object.keys(want).map((k) => [k, by[k].step])), want);
   assert.deepEqual([by.s4.back, by.s4cardio.back, by.s1.back, by.fresh.back], [false, true, false, null], "came back = something 3 days or more after signing up");
   assert.equal(by.noway.login, false); assert.equal(by[boss.id].owner, true); assert.equal(r.j.people.filter((p) => p.owner).length, 1);
-  assert.deepEqual(r.j.switches.map((s) => [s.key, s.on]), [["signup", true], ["push", true], ["telegram", true], ["delete", false], ["easy", false], ["safe", false], ["step", false]]);
+  assert.deepEqual(r.j.switches.map((s) => [s.key, s.on]), [["signup", true], ["push", true], ["telegram", true], ["delete", false], ["easy", false], ["safe", false], ["step", false], ["food", false], ["offline", false]]);
 });
 
 const g = "g-2026-12-20-push", f = "f-2026-12-20", mealplan = { k: 1800, p: 90, cur: "mp1", meals: [{ id: "m1", name: "เช้า", k: 500, p: 30 }], saved: [{ id: "mp1", name: "A", k: 1800, p: 90 }, { id: "mp2", name: "B", k: 2200, p: 100 }] };
@@ -179,6 +179,7 @@ await test("switches: reminders on the phone and in Telegram, each on and off", 
 await test("new features: the platform's setting counts until the owner has pressed the switch, then the owner's; the app hears it", async () => {
   const st = async () => (await min("/api/auth/status")).j, sw = (key, on) => boss("/api/admin/switch", { key, on }); env.FEATURES = "safe,step"; assert.deepEqual((await st()).features, ["step", "safe"]); assert.equal((await st()).off, undefined, "a closed new feature is not 'paused'");
   await sw("easy", true); await sw("safe", false); assert.deepEqual((await st()).features, ["step", "easy"]); env.FEATURES = ""; assert.deepEqual((await st()).features, ["easy"]);
+  env.FEATURES = "step,safe,easy,food,offline"; assert.deepEqual((await st()).features, ["step", "easy", "food", "offline"], "all open on the platform; safe stays as the owner pressed it"); await sw("offline", false); assert.deepEqual((await st()).features, ["step", "easy", "food"]); env.FEATURES = "";
   await sw("delete", true); assert.equal((await st()).me.del, "on"); await sw("delete", false); assert.equal((await st()).me.del, "off"); assert.equal((await min("/api/me/delete", { uid: min.id })).s, 403); assert.equal((await st()).off, undefined);
   sql("DELETE FROM config WHERE k LIKE 'SW%'");
 });
