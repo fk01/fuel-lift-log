@@ -48,7 +48,7 @@ const SM=(()=>{
     if(Object.keys(names).length||l.names||s.names)o.names=names;if(Object.keys(memo).length)o.memo=memo;if(note)o.note=note;
     return{v:o,clash}}
 
-  /* the running workout. has(d) = the saved workouts already hold every set of d (it was finished on the other phone) */
+  /* the running workout. has(d) = the saved workouts already hold every set of d (it was finished on the other phone); has.gone(d) = it was finished there and deleted since */
   const okRows=r=>arr(r).filter(x=>x&&(x.ok||x.live&&x.live.R&&x.live.R.length));
   const work=d=>Object.values(obj(obj(d).ex)).some(r=>okRows(r).length>0);
   const which=d=>[d.prog,d.day,d.fromHist?1:0,d.historyVersion||""].join("|");
@@ -56,7 +56,8 @@ const SM=(()=>{
   const rec=d=>{const {idx,...r}=obj(d);return r};
   const ticks=d=>Object.fromEntries(Object.entries(obj(obj(d).ex)).map(([k,r])=>[k,okRows(r)]));   // showing a workout adds empty rows: not something recorded
   // what either phone threw away stays known (never the workout that is kept itself: that one was brought back by an undo)
-  function draft(b,l,s,has){const m=running(b,l,s,has),d=obj(m.v),was=arr(d.off),off=[...new Set([...arr(obj(s).off),...arr(obj(l).off)])].filter(k=>!(work(d)&&k===offKey(d))).slice(-10);
+  function draft(b,l,s,has){const m=running(b,l,s,has),d=obj(m.v),was=arr(d.off),S=obj(s),on=work(S)&&!arr(S.off).includes(offKey(S))&&!same(ticks(S),ticks(b))?offKey(S):"",   // the other phone went on with it after it was thrown away here: no longer thrown away
+      off=[...new Set([...arr(S.off),...arr(obj(l).off)])].filter(k=>k!==on&&!(work(d)&&k===offKey(d))).slice(-10);
     return was.length===off.length&&off.every(k=>was.includes(k))?m:{...m,v:{...d,off}}}
   function running(b,l,s,has=()=>false){l=obj(l);s=obj(s);const none={v:l,clash:[]};
     // nothing recorded since the last look, there (→ this phone's) or here (idle): which exercise is on screen does not count
@@ -65,7 +66,7 @@ const SM=(()=>{
     if(still&&work(l)&&arr(s.off).includes(offKey(l)))return{v:s,clash:[]};   // thrown away there, whatever was started instead
     if(!work(s)){if(!work(l))return{v:same(l,b)||!l.prog?s:l,clash:[]};
       // sets here, none there. "None" also comes from a phone that only looked at another day, so work goes only when it is saved, was thrown away there (off), or its sets were unticked one by one
-      const undone=which(l)===which(s)&&Object.keys(obj(s.ex)).length>0;return{v:has(l)||still&&undone?s:l,clash:[]}}
+      const undone=which(l)===which(s)&&Object.keys(obj(s.ex)).length>0;return{v:has(l)||still&&(undone||has.gone&&has.gone(l))?s:l,clash:[]}}
     if(has(s)&&!same(l,b))return none;
     if(!work(l))return{v:has(s)?l:s,clash:[]};
     if(which(l)!==which(s))return{v:has(l)?s:l,clash:[]};   // two different workouts: this phone goes on with its own, the other phone has the other one

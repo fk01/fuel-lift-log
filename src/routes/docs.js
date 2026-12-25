@@ -2,6 +2,8 @@
 // Every stored document has a version: `updated`, which only ever goes up. A page that sends the version its change was made
 // from (header x-base; 0 = "there is no such document yet") is refused with 409 and the current copy when somebody else saved
 // in between, so nothing is overwritten unseen. A page that sends no version (open since before this existed) saves as it always did.
+// A deleted workout leaves a trace, the row x-<id> (value 1, updated = when): a phone that still has the workout as it was then takes it
+// away too, instead of sending it again. A live document always wins over a trace. Pages and Workers from before this skip such rows.
 // Returns a Response when the route matches, otherwise null.
 
 import { json } from "../utils.js";
@@ -19,7 +21,7 @@ export async function docsRoutes(req, env, url, uid) {
   const dm = p.match(/^\/api\/docs\/(.+)$/);
   if (dm) {
     const id = decodeURIComponent(dm[1]);
-    if (!/^[\w.\-]{1,80}$/.test(id)) return json({ error: "bad id" }, 400);
+    if (!/^[\w.\-]{1,80}$/.test(id) || id.startsWith("x-")) return json({ error: "bad id" }, 400);
     const hb = req.headers.get("x-base"), base = hb !== null && /^\d{1,16}$/.test(hb) ? +hb : null;
     if (hb !== null && base === null) return json({ error: "bad version" }, 400);
     const stale = async () => {
@@ -64,8 +66,12 @@ export async function docsRoutes(req, env, url, uid) {
     }
     if (m === "DELETE") {
       if (base !== null) {
-        const r = await env.DB.prepare("DELETE FROM udocs WHERE uid = ?2 AND id = ?1 AND updated = ?3 RETURNING id").bind(id, uid, base).first();
-        if (r) return json({ ok: true });
+        const now = Date.now(), del = env.DB.prepare("DELETE FROM udocs WHERE uid = ?2 AND id = ?1 AND updated = ?3 RETURNING id").bind(id, uid, base);
+        // the trace first, from the very row the delete is about: both or neither (a batch is one transaction). A phone away for more than 400 days sends its copy again
+        const res = id.startsWith("g-") ? await env.DB.batch([
+          env.DB.prepare("INSERT INTO udocs (uid, id, value, updated) SELECT uid, 'x-' || id, '1', MAX(?4, updated + 1) FROM udocs WHERE uid = ?2 AND id = ?1 AND updated = ?3 ON CONFLICT(uid, id) DO UPDATE SET updated = MAX(excluded.updated, udocs.updated + 1)").bind(id, uid, base, now),
+          env.DB.prepare("DELETE FROM udocs WHERE uid = ?1 AND id LIKE 'x-g-%' AND updated < ?2").bind(uid, now - 400 * 864e5), del]) : [await del.run()];
+        if (res[res.length - 1].results.length) return json({ ok: true });
         const still = await env.DB.prepare("SELECT 1 FROM udocs WHERE uid = ?2 AND id = ?1").bind(id, uid).first();
         return still ? stale() : json({ ok: true });   // already gone is what was asked for
       }

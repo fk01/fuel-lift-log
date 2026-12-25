@@ -6,7 +6,7 @@
 // Order matters when something comes in: first the data is stored on the phone, then its base. Never the other way round.
 /* ---------- state ---------- */
 const logId=l=>`g-${l.date}-${l.prog}`;
-let base={},gone={},waiting=new Set(),checkKinds=new Set(),asks=new Map(),refused=new Map(),sent={};
+let base={},gone={},traces={},waiting=new Set(),checkKinds=new Set(),asks=new Map(),refused=new Map(),sent={};
 let syncReady=false,loaded=false,syncT=null,retryT=null,fails=0,netFail=false,needLogin=false,lastLoad=0,lane=Promise.resolve(),wasWaiting=false,lineOn=false;
 const KIND_OF={mealcheck:"food",gymlog:"log",body:"body"};
 // whose data this page holds: fixed when it starts. Another account signing in, or a page about to reload, stops everything here
@@ -88,6 +88,8 @@ const untilCalm=async()=>{while(!calm())await new Promise(r=>setTimeout(r,300))}
 // every set of a running workout is already in the saved one of that day
 function draftInLog(d){const l=d&&logs.find(x=>x.date===d.day&&x.prog===d.prog);if(!l)return false;const kr=a=>a.map(r=>({kg:+(r.kg??0)||0,reps:+r.reps||0}));
   return Object.entries(d.ex||{}).every(([id,r])=>SM.within(kr(SM.okRows(r)),kr((l.ex||{})[id]||[])))}
+// finished and deleted on the other phone since this one began: the trace of that delete is newer than the start
+draftInLog.gone=d=>!!d&&!!d.t0&&(traces["g-"+d.day+"-"+d.prog]||0)>d.t0;
 // programs from before scheme 4 are rebuilt from the defaults, as they always were
 function upScheme(v){if(!v||!v.progs||(v.scheme||1)>=SCHEME)return v;const keep=PROGS;PROGS=JSON.parse(JSON.stringify(v.progs));to5x5();const p=PROGS;PROGS=keep;return{...v,progs:p,scheme:SCHEME}}
 const LS_OF={food:()=>[["mealcheck",food]],log:()=>[["gymlog",logs]],body:()=>[["body",BODY]],
@@ -118,9 +120,21 @@ function comeIn(id,raw,u,into){const b=base[id],{_s,...v}=raw;
   const m=b&&b.u===null?SM.first(id,baseVal(id),l,sv,draftInLog):SM.doc(id,baseVal(id),l,sv,draftInLog);
   put(m.v);
   if(m.clash.length)asks.set(id,{u,v:sv,ids:m.clash});else{asks.delete(id);into.bases.push([id,u,v])}}
-function settle(into){const ok=keepKinds(into.kinds);into.bases.forEach(([id,u,v])=>{setBase(id,u,v,ok);clearSent(id)})}
+function settle(into){const ok=keepKinds(into.kinds);if(ok)(into.out||[]).forEach(id=>{dropBase(id);clearSent(id)});into.bases.forEach(([id,u,v])=>{setBase(id,u,v,ok);clearSent(id)})}
 let draftNew=false;   // the running workout itself was replaced
 function syncRender(all){try{if(all||draftNew||!PROGS[cur])cur=draft.prog&&stashProg(draft.prog)?draft.prog:nextProg();draftNew=false;updUnitBtn();renderFood();renderGym();const w=appScroll(),y=w.scrollTop;if(curView!=="gym"&&curView!=="food"){show(curView);w.scrollTop=y;scrollReset=false}}catch(e){console.error(e)}}
+
+// workouts deleted on another phone (docs.js keeps a trace of each): taken away here too, but only a copy that is exactly what the server last had.
+// Changed here since, being edited, or not known what the server had → kept, and sent again
+function goneThere(list,seen,into){const out=into.out=[];let kept=false;
+  Object.keys(traces).forEach(id=>{const b=base[id],l=localVal(id);if(seen.has(id)||gone[id]||l===undefined||!b||b.u===null||traces[id]<=b.u)return;
+    if(b.k===SM.key(id,l)&&!sent[id]&&!asks.has(id)&&!(draft.fromHist&&draft.day===l.date&&draft.prog===l.prog))out.push(id);
+    else{kept=true;dropBase(id);clearSent(id)}});
+  const L=logs.filter(l=>out.includes(logId(l)));if(out.length){logs=logs.filter(l=>!L.includes(l));into.kinds.add("log")}
+  // moved to another day: not something to tell
+  const told=L.filter(l=>!list.some(d=>d.id.startsWith("g-")&&d.value&&d.value.prog===l.prog&&SM.same(d.value.ex,l.ex)));
+  if(kept)toast(t("อีกเครื่องลบ workout นี้ แต่เครื่องนี้แก้ไว้ เลยเก็บไว้"),4000);
+  else if(told.length){const l=told[0],nm=l.pn||progName(l.prog);toast(lang==="th"?`ลบ ${told.length>1?`workout ${told.length} ครั้ง`:`${nm} ${sameDay(l.date)}`}แล้ว ตามอีกเครื่อง`:`Deleted${told.length>1?` ${told.length} workouts`:`: ${nm}, ${sameDay(l.date)}`}, as on your other phone`,4000)}}
 
 /* ---------- load ---------- */
 // → true (loaded), false (could not), "busy" (a sheet was opened meanwhile: nothing touched)
@@ -134,9 +148,11 @@ async function loadOnce(){let list;if(leaving)return false;if(ME&&ME.id!==pageUi
   if(!calm())return"busy";
   recheckNow();const firstLoad=!loaded,into={kinds:new Set(),bases:[]},seen=new Set(),rank={log:0,food:1,body:2,settings:3};
   list.sort((a,b)=>rank[SM.kind(a.id)]-rank[SM.kind(b.id)]);   // workouts before settings: they tell whether the running workout was finished elsewhere
+  traces=Object.fromEntries(list.filter(d=>/^x-g-/.test(d.id)).map(d=>[d.id.slice(2),+d.updated||0]));
   list.forEach(d=>{if(!/^(f-|g-|body$|settings$)/.test(d.id)||!d.value||typeof d.value!=="object")return;seen.add(d.id);try{comeIn(d.id,d.value,d.updated,into)}catch(e){console.error(e)}});
-  // not on the server: never deletes anything here. Sent (again), as the app always did when it opens
-  Object.keys(base).forEach(id=>{if(!seen.has(id)&&(firstLoad||base[id].u===null||gone[id])){dropBase(id);clearSent(id);if(gone[id]){delete gone[id];keepGone()}}});
+  goneThere(list,seen,into);
+  // not on the server and not deleted on another phone: never deletes anything here. Sent (again), as the app always did when it opens
+  Object.keys(base).forEach(id=>{if(!seen.has(id)&&!into.out.includes(id)&&(firstLoad||base[id].u===null||gone[id])){dropBase(id);clearSent(id);if(gone[id]){delete gone[id];keepGone()}}});
   Object.keys(gone).forEach(id=>{if(!seen.has(id)&&!base[id]){delete gone[id];clearSent(id);keepGone()}});
   settle(into);food[TODAY]=food[TODAY]||{done:{},tags:{}};loaded=true;needLogin=false;lastLoad=Date.now();netUp();
   if(ensureLocs()){addSubsToLib(Object.values(PROGS).flatMap(p=>p.ex));save("exlib",EXLIB);saveProgs()}if(ensureV3())saveProgs();if(ensureV4())saveProgs();if(!locById(curLoc))curLoc=LOCS[0].id;
@@ -165,7 +181,7 @@ async function sendAll(fresh){recheckNow();if(needLogin){netUI();return false}  
       else if(r.status===409){if(!calm()){busy=true;continue}
         if(id==="settings"&&!fresh&&draftWork(openDraft())){const q=await loadOnce();if(q==="busy")tryAgain();return q===true&&!syncPending().length}   // the running workout may have been finished there: that is told by the workouts, so fetch them too
         const into={kinds:new Set(),bases:[]};
-        if(r.j.gone)dropBase(id);else comeIn(id,r.j.value,r.j.updated,into);   // deleted there, changed here: kept, sent as new
+        if(r.j.gone){dropBase(id);if(SM.kind(id)==="log")toast(t("อีกเครื่องลบ workout นี้ แต่เครื่องนี้แก้ไว้ เลยเก็บไว้"),4000)}else comeIn(id,r.j.value,r.j.updated,into);   // deleted there, changed here: kept, sent as new
         settle(into);if(into.kinds.size)syncRender();recheck([SM.kind(id)]);again=true}
       else if(r.status===401){needLogin=true;netUI();return false}
       else if(r.status===403&&r.j.error==="other account"){otherAccount();return false}
@@ -256,5 +272,5 @@ function drawLine(m,act){lineNext={m,act};if(lineT)return;const go=()=>{lineT=nu
     if(e.dataset.m===m&&shown===!!m)return;e.dataset.m=m;e.dataset.act=act;e.innerHTML=m?(act?`<button type="button"><i aria-hidden="true"></i>${esc(m)}</button>`:`<span><i aria-hidden="true"></i>${esc(m)}</span>`):"";
     if(shown!==!!m){const w=appScroll(),y=w.scrollTop,h=w.scrollHeight;e.hidden=!m;if(y>0)w.scrollTop=y+(w.scrollHeight-h)}};go()}
 Object.assign(PL,{"รายการ":["item","items"]});
-Object.assign(EN,{"อีกเครื่องแก้ workout นี้ไว้ เลยยังไม่ลบ":"Kept: this workout was changed on your other phone","สองเครื่องจดไม่เหมือนกัน":"Your two phones differ","แตะเพื่อเลือก":"tap to choose","ท่าอื่นรวมให้แล้ว เหลือ":"The rest is combined. Left:","ท่าเดียว":"only","อีกเครื่อง":"Other phone","เครื่องนี้":"This phone","ที่บันทึกไว้แล้ว":"Already saved","ที่ค้างในเครื่องนี้":"Unfinished on this phone","ใช้ชุดนี้":"Use this one","รวมแล้ว ✓":"Combined ✓",
+Object.assign(EN,{"อีกเครื่องแก้ workout นี้ไว้ เลยยังไม่ลบ":"Kept: this workout was changed on your other phone","อีกเครื่องลบ workout นี้ แต่เครื่องนี้แก้ไว้ เลยเก็บไว้":"Deleted on your other phone, but changed on this one: kept","สองเครื่องจดไม่เหมือนกัน":"Your two phones differ","แตะเพื่อเลือก":"tap to choose","ท่าอื่นรวมให้แล้ว เหลือ":"The rest is combined. Left:","ท่าเดียว":"only","อีกเครื่อง":"Other phone","เครื่องนี้":"This phone","ที่บันทึกไว้แล้ว":"Already saved","ที่ค้างในเครื่องนี้":"Unfinished on this phone","ใช้ชุดนี้":"Use this one","รวมแล้ว ✓":"Combined ✓",
   "เครื่องเต็ม เก็บไม่ได้":"Phone storage is full, not kept","ยังไม่ได้ส่ง":"Not sent:","ลบของในเครื่องก่อน":"free some space first","ไม่มีเน็ต":"No internet","ส่งยังไม่ได้":"Not sent yet","เก็บในเครื่องแล้ว รอส่ง":"saved here, to send:","ต่อเซิร์ฟเวอร์ไม่ได้":"Can't reach the server","ใช้ต่อได้":"you can keep going","รอส่ง":"Waiting to send:","กำลังซิงก์":"Syncing","ยังไม่ได้เข้าสู่ระบบ":"Not signed in","ที่จดตอนนี้ยังไม่ถูกเก็บ":"what you log now is not kept","ยังไม่ได้กดจบ":"Not finished yet:","ส่งครบแล้ว":"All sent"});

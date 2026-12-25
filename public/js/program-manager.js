@@ -36,7 +36,9 @@ function jsonToProgs(txt){
   Object.entries(out).forEach(([k,p])=>{const o=here.has(k)?PROGS[k]:null;p.loc=curLoc;p.days=o&&o.days||[];if(o&&o.slot)p.slot=o.slot;merged[k]=p});
   return{progs:merged,newLib}}
 function pmCommit(P,newLib){PROGS=P;if(newLib&&newLib.length){EXLIB.push(...newLib);save("exlib",EXLIB)}
-  if(!PROGS[cur]){cur=nextProg();picked=false;editing=false;draft.ex={};save("gymdraft",draft)}saveProgs()}
+  // the workout running on it goes with it, and is noted as thrown away so that the other phone does not send it back; a history edit stays open
+  if(!PROGS[cur]&&draft.fromHist)stashProg(cur);
+  else if(!PROGS[cur]){const off=offOf(draft,draftWork(draft)&&draft.prog===cur?{off:[SM.offKey(draft)]}:null);cur=nextProg();picked=false;editing=false;draft.ex={};delete draft.off;Object.assign(draft,off);save("gymdraft",draft)}saveProgs()}
 // an exercise changed or taken out here: its rows in the running workout go too, when that workout is on this program. Stored with the program (Save of the editor): rows still there count as sets to keep
 function pmDropRows(k,id){if(draft.fromHist||(draft.prog||cur)!==k||!draft.ex||!draft.ex[id])return;delete draft.ex[id];if(TXS.length)txTouch("gymdraft");else save("gymdraft",draft)}
 // inline exercise rows inside the program form: sets / reps (tap pad), reorder, swap from library, remove; locked main lifts can't be swapped or removed

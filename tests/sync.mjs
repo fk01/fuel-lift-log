@@ -456,5 +456,63 @@ await tc("54 the answer about a workout put aside only clears that workout, not 
   await ask(); await a.ev(() => { dayStash[TODAY].draft.ex["pec-fly"] = [{ kg: 9, reps: 9, ok: true }]; }); await done(); assert.ok(await a.ev(() => [logs[0].ex, dayStash[TODAY]?.draft.ex].some((x) => x?.["pec-fly"]?.length === 1)), "ticked more since: still there, or saved by now");
 });
 
+/* ---- a delete goes to every phone, and only a delete does ---- */
+const row1 = (ph, id) => ph.ev((id) => logs.some((l) => logId(l) === id), id), del = (ph, id) => ph.ev((id) => { const l = logs.find((x) => logId(x) === id); logs = logs.filter((x) => x !== l); logGone(l); save("gymlog", logs); }, id);
+// every message the page shows, in order
+const said = async (ph) => { await ph.ctx.addInitScript(() => { window.__said = []; addEventListener("DOMContentLoaded", () => { const e = document.getElementById("toast"); if (e) new MutationObserver(() => { if (!e.hidden) window.__said.push(e.textContent); }).observe(e, { childList: true }); }); }); return () => ph.ev(() => window.__said.join(" | ")); };
+for (const how of ["left open", "closed"]) await tc(`56 a workout deleted on one phone goes away on the other (${how}) and never comes back`, async () => {
+  const a = await phone(), z = await phone(), msg = await said(z); await a.start(); await addLog(a, "push", { bench: sets(40, 10) }); await addLog(a, "pull", { row: sets(30, 9) }); const d = await today(a), id = `g-${d}-push`; await until(() => S.doc("u1", id), "sent"); await until(() => claimsSent(a), "all sent"); await z.start(); assert.equal(await z.ev(() => logs.length), 2);
+  if (how === "closed") { await z.p.close(); z.p = null; }
+  await del(a, id); await until(() => !S.doc("u1", id), "deleted"); if (how === "closed") await z.start(false); else await z.ev(() => syncBack(true));
+  await until(async () => !(await row1(z, id)), "gone on the other phone"); await until(async () => /ลบ Prog push วันนี้แล้ว ตามอีกเครื่อง/.test(await msg()), "says so"); await settle(z);
+  for (const p of [a, z, a, z]) { await p.start(); await settle(p, 900); assert.deepEqual(await p.ev(() => logs.map((l) => l.prog)), ["pull"]); } assert.equal(S.doc("u1", id), null); assert.equal(await z.ev(() => document.querySelector("#undo-bar:not([hidden])") === null), true);
+});
+await tc("57 deleted there, changed here meanwhile: kept, said, and back on the first phone", async () => {
+  const a = await phone(), z = await phone(), msg = await said(z); await a.start(); await addLog(a, "push", { bench: sets(40, 10) }); const d = await today(a), id = `g-${d}-push`; await until(async () => S.doc("u1", id) && (await claimsSent(a)), "sent"); await z.start(); await z.net(false); await addLog(z, "push", { bench: sets(40, 10, 9) }); await settle(z, 900);
+  await del(a, id); await until(() => !S.doc("u1", id), "deleted"); await z.net(true); await z.ev(() => syncBack(true)); await settle(z); assert.equal(await row1(z, id), true); await until(() => S.doc("u1", id)?.ex.bench.length === 2, "sent again"); assert.match(await msg(), /เครื่องนี้แก้ไว้ เลยเก็บไว้/);
+  await a.ev(() => syncBack(true)); await until(() => row1(a, id), "back on the first phone");
+});
+await tc("58 the same program again after a delete, and undo of a delete: the new one stays on both", async () => {
+  const a = await phone(), z = await phone(); await a.start(); await addLog(a, "push", { bench: sets(40, 10) }); const d = await today(a), id = `g-${d}-push`; await until(async () => S.doc("u1", id) && (await claimsSent(a)), "sent"); await z.start();
+  await del(a, id); await until(() => !S.doc("u1", id), "deleted"); await addLog(a, "push", { bench: sets(60, 5, 5) }); await until(() => S.doc("u1", id), "the new one");
+  for (const p of [z, a, z]) { await p.start(); await settle(p, 900); assert.equal(await p.ev((id) => logs.find((l) => logId(l) === id)?.ex.bench[0].kg, id), 60); } assert.equal(S.doc("u1", id).ex.bench.length, 2);
+  await del(z, id); await until(() => !S.doc("u1", id), "deleted again, on the other"); await a.ev(() => syncBack(true)); await until(async () => !(await row1(a, id)), "gone here too");
+});
+await tc("59 a workout moved to another day is not announced as deleted", async () => {
+  const a = await phone(), z = await phone(), msg = await said(z); await a.start(); await addLog(a, "push", { bench: sets(40, 10) }); const d = await today(a), id = `g-${d}-push`; await until(async () => S.doc("u1", id) && (await claimsSent(a)), "sent"); await z.start();
+  const to = await a.ev(() => { const x = new Date(TODAY + "T12:00:00"); x.setDate(x.getDate() - 2); const n = dkey(x), e = moveHistoryDate(logs[0], n); return e || n; }); await until(() => !S.doc("u1", id) && S.doc("u1", `g-${to}-push`), "moved");
+  await z.ev(() => syncBack(true)); await until(async () => !(await row1(z, id)), "old day empty"); assert.deepEqual(await z.ev(() => logs.map((l) => l.date)), [to]); assert.doesNotMatch(await msg(), /ตามอีกเครื่อง/);
+});
+await tc("60 not known what the server had: a workout is never removed", async () => {
+  const d = new Date(Date.now() + 7 * 36e5).toISOString().slice(0, 10), l = { date: d, prog: "push", pn: "P", ex: { bench: sets(40, 10) } }, z = await phone("u1", { gymlog: [l] });
+  S.seed("u1", `g-${d}-push`, l); const r = await fetch(`${S.url}/api/docs/g-${d}-push`, { method: "DELETE", headers: { cookie: "who=u1", "x-base": String((await (await fetch(S.url + "/api/docs", { headers: { cookie: "who=u1" } })).json()).find((x) => x.id.startsWith("g-")).updated) } }); assert.equal(r.status, 200); assert.equal(S.doc("u1", `g-${d}-push`), null);
+  await z.start(); assert.equal(await z.ev(() => logs.length), 1); await until(() => S.doc("u1", `g-${d}-push`), "sent, as before");
+});
+await tc("61 a history edit open on the workout deleted there: the edit can be saved", async () => {
+  const a = await phone(), z = await phone(); await a.start(); await addLog(a, "push", { "chest-press": sets(40, 10) }); const d = await today(a), id = `g-${d}-push`; await until(async () => S.doc("u1", id) && (await claimsSent(a)), "sent"); await z.start(); await z.ev(() => openHistoryEdit(logs[0]));
+  await del(a, id); await until(() => !S.doc("u1", id), "deleted"); await z.ev(() => syncBack(true)); await settle(z); await z.ev(() => { draft.ex["chest-press"][0].reps = 12; save("gymdraft", draft); doSave(); }); await until(() => S.doc("u1", id)?.ex["chest-press"][0].reps === 12, "the edit is on the server"); assert.equal(await row1(z, id), true);
+});
+await tc("62 finished and deleted on one phone while the other still shows it running: it does not come back", async () => {
+  const a = await phone(), z = await phone(); await a.start(); const t0 = Date.now() - 6e4; await begin(a, { ...work(2), t0 }); await until(() => sentSets() === 2, "sent"); await z.start(); assert.equal(await ticked(z), 2); await z.net(false);
+  const id = await a.ev(() => logId(commitDraft(TODAY, "push", true))); await until(() => S.doc("u1", id), "finished"); await del(a, id); await until(() => !S.doc("u1", id), "deleted"); await until(() => sentSets() === 0, "no running workout");
+  await z.net(true); await z.ev(() => syncBack(true)); await until(async () => (await ticked(z)) === 0, "gone on the other"); await settle(z); assert.equal(sentSets(), 0);
+  // the same program started again after the delete is another workout
+  await begin(z, { ...work(1), t0: Date.now() }); await until(() => sentSets() === 1, "started again"); await z.ev(() => syncBack(true)); await settle(z); assert.equal(await ticked(z), 1);
+});
+await tc("63 thrown away here, but the other phone went on with it: its sets stay, round after round", async () => {
+  const a = await phone(), z = await phone(); await a.start(); await begin(a, { ...work(2), t0: 77 }); await until(() => sentSets() === 2, "sent"); await z.start(); await z.net(false);
+  await z.ev(() => { draft.ex["chest-press"].push({ kg: 40, reps: 3, ok: true }); save("gymdraft", draft); }); await a.ev(() => cancelProg()); await begin(a, { prog: "pull", started: 1, t0: 99, off: await a.ev(() => draft.off), ex: { "lat-pulldown": [{ kg: 50, reps: 8, ok: true }] } }); await until(() => server().draft.prog === "pull", "a's next one");
+  await z.net(true); await until(() => claimsSent(z), "z sent"); for (let i = 0; i < 3; i++) for (const p of [a, z]) { await p.ev((i) => { restCfg["r" + i] = 1; save("restcfg", restCfg); return syncBack(true); }, i); await settle(p, 900); assert.equal(await ticked(z), 3, "round " + i); assert.equal(await a.ev(() => draft.prog), "pull"); }
+});
+await tc("64 the program of the running workout deleted here: gone on the other phone too; an open history edit is not emptied", async () => {
+  const a = await phone(), z = await phone(); await a.start(); await begin(a, { ...work(2), t0: 77 }); await until(() => sentSets() === 2, "sent"); await z.start(); assert.equal(await ticked(z), 2);
+  await a.ev(() => { const { push, ...o } = PROGS; pmCommit(o); }); await until(() => sentSets() === 0 && !server().progs?.push, "deleted"); await z.ev(() => syncBack(true)); await until(async () => (await ticked(z)) === 0, "gone there"); await settle(z); assert.equal(sentSets(), 0);
+  await addLog(a, "pull", { row: sets(30, 9) }); await a.ev(() => { openHistoryEdit(logs[0]); const { pull, ...o } = PROGS; pmCommit(o); }); assert.equal(await a.ev(() => draft.ex.row?.length), 1); assert.equal(await a.ev(() => { doSave(); return logs[0].ex.row.length; }), 1);
+});
+await tc("65 several deleted at once: one message with the number", async () => {
+  const a = await phone(), z = await phone(), msg = await said(z); await a.start(); for (const k of ["push", "pull", "legs"]) await addLog(a, k, { bench: sets(40, 10) }); await until(async () => S.doc("u1", `g-${await today(a)}-legs`) && (await claimsSent(a)), "sent"); await z.start(); await z.p.close(); z.p = null;
+  await a.ev(() => { logs.forEach(logGone); logs = []; save("gymlog", logs); }); await until(() => claimsSent(a), "deleted"); await z.start(); assert.equal(await z.ev(() => logs.length), 0); await until(async () => /ลบ workout 3 ครั้งแล้ว ตามอีกเครื่อง/.test(await msg()), "one message");
+});
+
 await b.close();
 console.log(fails.length ? `${fails.length} FAILED: ${fails.join(" · ")}` : "sync: all passed"); process.exit(fails.length ? 1 : 0);

@@ -72,7 +72,7 @@ let scrollReset=false;   // set when code deliberately scrolls to top, so closin
 // smooth scrolling only for people who have not asked the OS to reduce motion
 const smoothB=()=>matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth";
 function scrollAppTop(smooth){if(smooth&&smoothB()==="auto")smooth=false;scrollReset=true;setTimeout(()=>scrollReset=false,200);const w=appScroll();if(w)w.scrollTo({top:0,behavior:smooth?"smooth":"auto"})}
-function toast(m){
+function toast(m,ms=1800){
   const el=document.getElementById("toast");
   let workoutOffset=0;
   for(const bar of document.querySelectorAll("#v-gym:not([hidden]) :is(.wo-bar,#wo-add)")){
@@ -82,7 +82,7 @@ function toast(m){
     if(height&&top>=0)workoutOffset=Math.max(workoutOffset,innerHeight-top);
   }
   el.style.setProperty("--toast-workout-offset",workoutOffset+"px");
-  el.textContent=m;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>el.hidden=true,1800)
+  el.textContent=m;el.hidden=false;clearTimeout(el._t);el._t=setTimeout(()=>el.hidden=true,ms)
 }
 
 // line icons (app-defined things use these; user-chosen emoji stay emoji)

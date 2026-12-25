@@ -34,6 +34,10 @@ ok((await a("/api/auth/google", { credential: "x.y.z" })).s === 401, "bogus Goog
   ok((await v(id, { n: 9 }, "PUT")).s === 200 && (await cur()).updated > c1.updated, "a page that sends no version saves as before, and the version still goes up");
   ok((await v(id, null, "DELETE", at(c1.updated))).s === 409 && (await cur()).value.n === 9, "delete from an older version: refused");
   ok((await v(id, null, "DELETE", at((await cur()).updated))).s === 200 && !(await cur()), "delete from the current version"); ok((await v(id, null, "DELETE", at(5))).s === 200, "already deleted: fine");
+  const trace = async () => (await v("/api/docs")).j.find((d) => d.id === "x-g-2026-02-01-push"), t1 = await trace(); ok(t1 && t1.updated > c1.updated, "a delete leaves a trace newer than what was deleted");
+  for (const m of ["PUT", "DELETE"]) ok((await v("/api/docs/x-g-2026-02-01-push", m === "PUT" ? { n: 1 } : null, m, at(0))).s === 400, `a trace cannot be written from outside (${m})`);
+  { const w = "/api/docs/g-2026-02-02-pull"; const p = await v(w, { n: 1 }, "PUT", at(0)); await v(w, null, "DELETE", at(p.j.updated - 1)); await v(w, null, "DELETE"); const l = (await v("/api/docs")).j; ok(!l.some((d) => d.id.endsWith("g-2026-02-02-pull")), "a refused delete and one without a version leave no trace"); }
+  { const w = "/api/docs/f-2026-02-02"; const p = await v(w, { n: 1 }, "PUT", at(0)); await v(w, null, "DELETE", at(p.j.updated)); ok(!(await v("/api/docs")).j.some((d) => d.id === "x-f-2026-02-02"), "only workouts leave one"); }
   const g = await v(id, { n: 1 }, "PUT", at(5)); ok(g.s === 409 && g.j.gone, "changed here, deleted there: 409 says it is gone"); ok((await v(id, { n: 1 }, "PUT", at("x"))).s === 400, "junk version refused");
   const me = (await v("/api/auth/status")).j.me.id; ok((await v(id, { n: 1 }, "PUT", { ...at(0), "x-uid": "someone-else" })).s === 403 && !(await cur()), "a page of another account cannot write here"); ok((await v("/api/docs", null, "GET", { "x-uid": "someone-else" })).s === 403 && (await v("/api/docs", null, "GET", { "x-uid": me })).s === 200, "nor read into its own copy"); }
 // ---- community ----
