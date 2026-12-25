@@ -63,6 +63,10 @@ await tc("a comma stays in a name; a blank set reads as empty in the log; a slow
   await page.getByRole("button", { name: "Push" }).click(); await page.getByLabel("Bench Press เซ็ต 1 kg").fill("40"); await page.getByRole("button", { name: "บันทึก" }).click(); await sees("ว่าง เป็น 40"); await T('.tabs a[href="#people"]').click(); await sees("5 คน"); assert.match(await text(), /มิน, PT/);
   await page.route("**/api/admin/person", async (r) => { if (r.request().postData().includes(min.id)) await new Promise((d) => setTimeout(d, 700)); await r.continue(); }); await page.evaluate((id) => { location.hash = "p-" + id; }, min.id); await page.waitForTimeout(50); await page.evaluate((id) => { location.hash = "p-" + id; }, nok.id); await sees("nok@ex.com"); await page.waitForTimeout(1000); assert.match(await text(), /nok@ex.com/); await page.unroute("**/api/admin/person");
 });
+await tc("saved, or refused, after somebody else was opened: still said, and the other page is left alone", async () => {
+  for (const refused of [false, true]) { seed(); await open(boss, "/admin#p-" + min.id); await page.getByRole("button", { name: "85.5 kg" }).click(); await page.getByLabel("น้ำหนักตัว kg").fill("58.5"); if (refused) put(min.id, "body", { list: [{ d: D(2), kg: 70 }] });
+    await page.route("**/api/admin/edit", async (r) => { await new Promise((d) => setTimeout(d, 900)); await r.continue(); }); await page.getByRole("button", { name: "บันทึก" }).click(); await page.evaluate((id) => { location.hash = "p-" + id; }, nok.id); await sees("nok@ex.com"); await sees(refused ? "เพิ่งเปลี่ยน" : "บันทึกแล้ว"); assert.match(await text(), /nok@ex.com/); }
+});
 await tc("changed on the phone while the page was open: told, the new value is shown, nothing overwritten", async () => {
   seed(); await open(boss, "/admin#p-" + min.id); await page.getByRole("button", { name: "85.5 kg" }).click(); put(min.id, "body", { list: [{ d: D(2), kg: 57 }] }); await page.getByLabel("น้ำหนักตัว kg").fill("58.5"); await page.getByRole("button", { name: "บันทึก" }).click(); await sees("ข้อมูลนี้เพิ่งเปลี่ยนไป"); await sees("57 kg"); assert.equal(val("body", (d) => d.list[0].kg), 57);
 });

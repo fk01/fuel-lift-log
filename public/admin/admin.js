@@ -86,9 +86,10 @@ function editor(what, fields, body, note) {
   const form = h("form", { cls: "ed", novalidate: true, oninput: () => { go.disabled = !diff().length; err.hidden = true; fields.forEach((f) => f.el.removeAttribute("aria-invalid")); }, onsubmit: async (e) => {
     e.preventDefault(); const D2 = diff(), bad = D2.find((x) => x.r.bad); if (!D2.length) return;
     if (bad) { err.textContent = bad.r.bad; err.hidden = false; bad.f.el.setAttribute("aria-invalid", "true"); bad.f.el.focus(); return; }
-    go.disabled = true; go.textContent = "กำลังบันทึก";
-    try { await api("edit", { uid: P.id, what, doc: fields[0].at.doc, changes: D2.map(({ f, r }) => ({ path: f.at.path, from: f.val ?? null, to: r.v })) }); open = null; await person(P.id); toast("บันทึกแล้ว เครื่องของเขาจะได้ค่าใหม่ตอนเปิดแอปครั้งหน้า"); }
-    catch (x) { if (x.code === 409) { await person(P.id).catch(() => {}); toast(x.message); return; } err.textContent = x.message; err.hidden = false; go.disabled = false; go.textContent = "บันทึก"; }
+    go.disabled = true; go.textContent = "กำลังบันทึก"; const id = P.id;   // somebody else may be on screen by the time the answer comes
+    const again = async () => { if (at() === "p-" + id) { open = null; await person(id); } };
+    try { await api("edit", { uid: P.id, what, doc: fields[0].at.doc, changes: D2.map(({ f, r }) => ({ path: f.at.path, from: f.val ?? null, to: r.v })) }); await again(); toast("บันทึกแล้ว เครื่องของเขาจะได้ค่าใหม่ตอนเปิดแอปครั้งหน้า"); }
+    catch (x) { if (x.code === 409) { await again().catch(() => {}); toast(x.message); return; } err.textContent = x.message; err.hidden = false; go.disabled = false; go.textContent = "บันทึก"; }
   } }, body, note ? h("p", { cls: "mut sm" }, note) : null, err, h("div", { cls: "act" }, go));
   return form;
 }

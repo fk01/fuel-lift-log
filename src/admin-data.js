@@ -54,8 +54,8 @@ export async function overview(env, owner, now = Date.now()) {
 }
 
 /* ---------- one person ---------- */
-// the name stands in two places: the account, and the profile in the settings. The profile's is the newer one when they differ:
-// it goes through the phone's queue, the account's is sent once and never again
+// the name stands in two places: the account, and the profile in the settings. The profile's is shown when they differ: it goes
+// through the phone's queue and arrives in the end, the account's is sent once. (For a moment after an online rename the account's can be the newer one)
 const shownName = (account, profile) => (typeof profile === "string" && profile.trim() ? profile : account || "");
 const profileOf = (v) => (v && v.profile && typeof v.profile === "object" && !Array.isArray(v.profile) ? v.profile : null);
 export const LIMIT = { workouts: 30, body: 30, food: 14, edits: 30 };
@@ -136,7 +136,9 @@ async function rename(env, uid, was, set, log, won) {
   if (pr) { if (set.profile === undefined) delete pr.name; else pr.name = set.profile; const { _s, ...v } = cur.v; q.push(env.DB.prepare(`UPDATE udocs SET value = ?2, updated = MAX(?3, updated + 1) WHERE uid = ?1 AND id = 'settings' AND updated = ?4 AND ${won.sql(5)}`).bind(uid, JSON.stringify(v), Date.now(), cur.updated, ...won.args)); }
   const r = await env.DB.batch(q); return !!(r[0].meta && r[0].meta.changes);
 }
-const names = async (env, uid) => { const u = await env.DB.prepare("SELECT name FROM users WHERE id = ?1").bind(uid).first(); if (!u) return null; const settings = await readDoc(env, uid, "settings"); return { name: u.name, settings, profile: settings && (profileOf(settings.v) || {}).name }; };
+const names = async (env, uid) => { const u = await env.DB.prepare("SELECT name FROM users WHERE id = ?1").bind(uid).first(); if (!u) return null; const r = await env.DB.prepare("SELECT value, updated FROM udocs WHERE uid = ?1 AND id = 'settings'").bind(uid).first();
+  const settings = r && { v: obj(parse(r.value)), updated: r.updated };   // settings that cannot be read hold no name, and are left alone
+  return { name: u.name, settings, profile: settings && (profileOf(settings.v) || {}).name }; };
 
 // → "ok" | "gone" (no such place) | "bad" (value not allowed) | "changed" (not what the page showed any more)
 export async function edit(env, uid, { what, doc, changes }) {
