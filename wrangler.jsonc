@@ -3,6 +3,8 @@
   "name": "fuel-lift-log",
   "main": "src/worker.js",
   "compatibility_date": "2025-09-01",
+  // The list of files the app keeps on a phone to open without a connection (scripts/offline-set.mjs, public/sw.js)
+  "build": { "command": "node scripts/offline-set.mjs" },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",

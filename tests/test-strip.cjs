@@ -39,9 +39,9 @@ const H = 24;   // strip height without a notch
   await tc("config: the test site is a Worker of its own that runs the same app", async () => {
     const real = cfg("wrangler.jsonc"), t = cfg("wrangler.test.jsonc");
     assert.deepEqual([real.name, t.name], ["fuel-lift-log", "fuel-lift-log-test"]); assert.equal(t.preview_urls, true);
-    for (const k of ["main", "compatibility_date", "assets", "observability", "keep_vars"]) assert.deepEqual(t[k], real[k], k);
+    for (const k of ["main", "compatibility_date", "assets", "observability", "keep_vars", "build"]) assert.deepEqual(t[k], real[k], k);
     // a bucket, a queue, a service, a domain … added to the real site needs one of its own on the test site: add it here with a check for that
-    assert.deepEqual(Object.keys(real).sort(), ["$schema", "assets", "compatibility_date", "d1_databases", "keep_vars", "main", "name", "observability", "triggers", "vars"]);
+    assert.deepEqual(Object.keys(real).sort(), ["$schema", "assets", "build", "compatibility_date", "d1_databases", "keep_vars", "main", "name", "observability", "triggers", "vars"]);
     // no cron there: the free plan has 5 for the whole account
     assert.deepEqual(Object.keys(t).filter(k => !["preview_urls", "previews"].includes(k)).sort(), Object.keys(real).filter(k => k !== "triggers").sort());
     assert.deepEqual(Object.keys(t.previews).sort(), ["d1_databases", "vars"]);
@@ -58,7 +58,7 @@ const H = 24;   // strip height without a notch
   });
   await tc("config: only the test site carries TEST_SITE", async () => {
     const real = cfg("wrangler.jsonc"), t = cfg("wrangler.test.jsonc");
-    for (const x of [t, t.previews]) assert.deepEqual(x.vars, { GOOGLE_CLIENT_ID: "", TEST_SITE: "1", FEATURES: "step,safe,easy,food" });   // every new feature is open on the test site
+    for (const x of [t, t.previews]) assert.deepEqual(x.vars, { GOOGLE_CLIENT_ID: "", TEST_SITE: "1", FEATURES: "step,safe,easy,food,offline" });   // every new feature is open on the test site
     assert.deepEqual(Object.keys(real.vars), ["GOOGLE_CLIENT_ID"], "a new one: decide what the test site gets, and say it here");   // no FEATURES: new features start closed on the real site
     assert.equal(real.keep_vars, true, "a switch set on the platform survives the next deploy");
   });
