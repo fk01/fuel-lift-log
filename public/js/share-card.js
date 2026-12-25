@@ -19,7 +19,7 @@ async function drawCard(l){
   x.fillStyle=FG;x.font=`700 40px ${mono}`;x.fillText("WEIGHTGRAM",P,P+70);
   x.fillStyle=MUTED;x.font=`400 38px ${sans}`;
   x.fillText(new Date(l.date+"T12:00:00").toLocaleDateString(LOC(),{month:"short",day:"numeric",year:"numeric"}),P,P+135);
-  const pname=progName(l.prog);x.fillText(pname,P,P+185);
+  const pname=logName(l);x.fillText(pname,P,P+185);
   // ring + muscle map
   const cx=W-P-160,cy=P+170,R=150;
   const planned=ids.reduce((a,id)=>{for(const p of Object.values(PROGS)){const e=p.ex.find(q=>q.id===id);if(e)return a+(+e.s||3)}return a+l.ex[id].length},0);
@@ -60,7 +60,7 @@ document.getElementById("share-last").addEventListener("click",()=>{
   if(!ds.length){toast(t("วันนี้ไม่มีบันทึกเวท"));return}
   if(ds.length===1){openShare(ds[0]);return}
   const ex={},names={};ds.forEach(l=>{Object.assign(ex,l.ex);Object.assign(names,l.names||{})});
-  openShare({date:DAY,prog:ds.map(l=>progName(l.prog)).join(" + "),ex,names});
+  openShare({date:DAY,prog:ds.map(l=>logName(l)).join(" + "),ex,names});
 });
 document.getElementById("share-close").addEventListener("click",()=>document.getElementById("share-modal").hidden=true);
 async function storyBlob(){

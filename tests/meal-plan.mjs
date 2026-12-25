@@ -20,6 +20,12 @@ const times = (l) => l.map((r) => `${r.id} ${r.time}`);
   const en = mealReminders(four, {}, "en")[2]; assert.equal(en.title, "🍽️ Afternoon snack"); assert.equal(en.body, "350 kcal · protein 18 g"); assert.equal(en.sig, r[2].sig);
   ok("own plan: its times, names and numbers; English for an English bot"); }
 
+{ // under 18 with the switch on: the reminder names the food, never kcal or protein (dayReminders reads the age from the settings)
+  const doc = (age) => ({ prepare: () => ({ bind: () => ({ all: async () => ({ results: [{ id: "settings", v: JSON.stringify([M("m1", "08:00", "เช้า", { k: 580, p: 30, items: ["ข้าวต้ม"] })]), lang: "th", age }] }) }) }) });
+  const body = async (age, FEATURES) => (await dayReminders({ DB: doc(age), FEATURES }, "u", "2026-12-25")).meals[0].body;
+  assert.equal(await body(16, "safe"), "ข้าวต้ม"); for (const [a, f] of [[16, "step,easy"], [16, undefined], [18, "safe"], [null, "safe"], [0, "safe"]]) assert.equal(await body(a, f), "ข้าวต้ม\n580 kcal · โปรตีน 30 g", `${a} ${f}`);
+  ok("under 18: no numbers in the reminder, only with the switch on"); }
+
 { const own = DEF.map((m) => ({ ...m, k: m.k + 5 }));   // targets rescaled in Profile: still the same food
   const r = mealReminders(own, {});
   assert.deepEqual(times(r), DEF.map((m) => `${m.id} ${m.time}`)); assert.equal(r[0].card, "m1"); assert.ok(r[0].sig);

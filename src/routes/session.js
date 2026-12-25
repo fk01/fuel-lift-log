@@ -1,6 +1,7 @@
 // Public routes: sign up / in (email + password, Google, Face ID), sign out, account status, claim the old single-user data
 // Returns a Response when the route matches, otherwise null.
 
+import { features } from "../features.js";
 import { authed, endSession, hashPw, legacyPinOk, newSession, sessionCookie, verifyGoogle } from "../auth.js";
 import { conf } from "../db.js";
 import { derToRaw, newChallenge, rpOk, useChallenge } from "../passkey.js";
@@ -24,7 +25,7 @@ export async function sessionRoutes(req, env, url) {
     const uid = await authed(req, env), c = await conf(env), lg = await legacyState(env);
     let me = null;
     if (uid) { const u = await env.DB.prepare("SELECT id, email, name, gsub, pw, bio, priv FROM users WHERE id = ?1").bind(uid).first(); if (u) me = { id: u.id, email: u.email, name: u.name, google: !!u.gsub, password: !!u.pw, bio: u.bio || "", privacy: JSON.parse(u.priv || "{}"), owner: c.LEGACY_OWNER === u.id, admin: c.LEGACY_OWNER === u.id }; }
-    return json({ me, googleClientId: c.GOOGLE_CLIENT_ID || "", ...(env.TEST_SITE === "1" ? { testSite: true } : {}), ...lg });
+    return json({ me, googleClientId: c.GOOGLE_CLIENT_ID || "", ...(env.TEST_SITE === "1" ? { testSite: true } : {}), features: features(env), ...lg });
   }
   if (p === "/api/auth/signup" && m === "POST") {
     if (limited(req, "login", "LOGIN")) return json({ error: "too many attempts" }, 429);

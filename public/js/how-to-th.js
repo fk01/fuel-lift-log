@@ -19,6 +19,7 @@ const HOW_TH = {
   "bw-calf": ["ยืนตรง จับผนังช่วยทรงตัว", "ดันปลายเท้ายกส้นขึ้นสูงสุด", "ค้าง 1 วินาที บีบน่อง", "ลดส้นลงช้าๆ ถ้าง่ายไปให้ทำทีละขา"],
   "chest-press": ["ปรับเบาะให้ที่จับอยู่ระดับกลางอก หลังชิดเบาะ", "จับที่จับ ข้อศอกงอราว 90 องศา", "หายใจออก ดันไปข้างหน้าจนแขนเกือบสุด", "หายใจเข้า ผ่อนกลับช้าๆ"],
   "db-bench": ["นอนบนม้านั่งราบ ถือดัมเบลสองข้างเหนืออก เท้าวางราบ", "บีบสะบักชิดเบาะ", "ลดดัมเบลลงข้างอก ข้อศอกเฉียงราว 45 องศา", "ดันขึ้นจนแขนเกือบสุด"],
+  "knee-pushup": ["วางเข่าบนพื้น มือกว้างกว่าไหล่เล็กน้อย", "เกร็งท้อง ลำตัวเป็นเส้นตรงจากหัวถึงเข่า", "ลดตัวลงจนอกเกือบแตะพื้น", "ดันขึ้นจนแขนเกือบสุด ถ้ายากให้ดันกับขอบโต๊ะที่มั่นคง"],
   pushup: ["วางมือกว้างกว่าไหล่เล็กน้อย ลำตัวเป็นเส้นตรงจากหัวถึงส้นเท้า", "เกร็งท้องและก้น", "ลดตัวลงจนอกเกือบแตะพื้น", "ดันขึ้นจนแขนสุด ถ้ายากให้วางเข่าลงพื้น"],
   "incline-db": ["ปรับพนักม้านั่งเอียง 30–45 องศา หลังชิดเบาะ เท้าวางราบ", "ถือดัมเบลสองข้างเหนืออกบน ฝ่ามือหันไปข้างหน้า", "ลดดัมเบลลงข้างอกช้าๆ", "ดันขึ้นจนแขนเกือบสุด"],
   "decline-pushup": ["วางเท้าบนม้านั่ง มือวางพื้นกว้างกว่าไหล่เล็กน้อย", "เกร็งท้อง ลำตัวเป็นเส้นตรง", "ลดตัวลงจนอกเกือบแตะพื้น", "ดันขึ้นจนแขนสุด สะโพกไม่ตก"],
@@ -52,6 +53,7 @@ const HOW_TH = {
   woodchop: ["ยืนข้างเครื่อง เท้ากว้างเท่าไหล่ จับที่จับสองมือ", "เกร็งท้อง หลังตรง แขนเกือบเหยียด", "หายใจออก หมุนลำตัวดึงเฉียงขึ้นหาไหล่อีกข้าง", "ผ่อนกลับช้าๆ ครบแล้วสลับข้าง"],
 };
 const HOW_EN = {
+  "knee-pushup": ["Knees on the floor, hands a little wider than your shoulders.", "Brace your core; a straight line from head to knees.", "Lower until your chest almost touches the floor.", "Push up until your arms are almost straight. Too hard? Push against a sturdy table edge."],
   "goblet-squat": ["Hold one dumbbell upright against your chest with both hands.", "Stand slightly wider than shoulder width and brace your core.", "Sit your hips down between your knees, back straight.", "Go down until your thighs are parallel to the floor, then push through your heels."],
   "bw-squat": ["Stand shoulder-width apart, arms forward for balance.", "Push your hips back and sit down as if into a chair.", "Go down until your thighs are parallel to the floor, heels down.", "Push through your heels to stand up."],
   "db-rdl": ["Stand with a dumbbell in each hand in front of your thighs, knees slightly bent.", "Push your hips back and slide the dumbbells down your legs, back straight.", "Stop when your hamstrings feel tight, about mid-shin.", "Drive your hips forward to stand, squeezing your glutes."],
