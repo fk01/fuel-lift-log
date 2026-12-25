@@ -1,6 +1,6 @@
-# WORKFLOW v4.2 — read before any task that changes code, UI, config or docs
+# WORKFLOW v4.3 — read before any task that changes code, UI, config or docs, and again after the chat was compacted
 
-Read more only when it applies: docs/WORKFLOW-UI.md (visible UI change) · docs/WORKFLOW-RELEASE.md (change to the running app, §8).
+Read more only when it applies: docs/WORKFLOW-UI.md (visible UI change, or a guide to make) · docs/WORKFLOW-RELEASE.md (change to the running app, §8).
 
 ## 1. Session capability check (first step; result in one line of the Execution Plan)
 Check: repo + shell (edit files, run commands) · Thread/subagent tool · custom agents (.claude/agents/reviewer.md usable) · artifact tool (mockups) · browser or Playwright (UI checks) · preview access (PR preview URL) · git push, PR creation and merge.
@@ -66,10 +66,10 @@ As M, plus:
 - Visible UI change → design critique and UX check, in docs/WORKFLOW-UI.md. An open High from the UX check blocks the merge.
 - Automatic check on the test site — every change to logic or to a screen, before the user is asked to look and before merge. The agent runs it by itself, with the Playwright MCP when the session has it, else the Playwright library already installed:
   1) Walk the changed flow from start to end as a real user would, on a phone and on a desktop width, plus one case that must fail (e.g. a wrong value). A feature with a switch: once on, once off.
-  2) Screenshot each changed step and look at it: layout, wrong or missing text, wrong state, wrong numbers. Also check for console errors and failed requests.
+  2) Screenshot each changed step just before the press and look at it: layout, wrong or missing text, wrong state, wrong numbers. The same pictures become the user's guide (WORKFLOW-UI, Picture guide). Also check for console errors and failed requests.
   3) Then try it like somebody who cheats, wherever this change can be cheated: open another person's bill or data, reach an admin page without signing in or with a lower role, change a price or an amount in the request itself, pay or submit twice, use a used-up code. None may work. Nothing here to cheat → say so in one line.
   4) Fix what it finds and run the failed step again. Report which flows ran, the actual result and what was not checked; when a screen changed, attach the screenshots the user needs to check it.
-  - Made-up data only, on the test site (§8). None yet, or not needed → the same check on the app running locally. Never on production, where only the read-only look after a release (§8) is allowed.
+  - Made-up data only, on the test site (§8). None yet → the same check on the app running locally. Never on production, where only the read-only look after a release (§8) is allowed.
   - It does not replace the automated tests, the independent review or the user's approval at gate 2.
 - Screenshots (core §5): as many as the check needs. The user gets the few that matter, not every one, as attachments in the chat or in an artifact, never committed to the repo. Take them with made-up data; a picture from production hides real customers' data first. A session that cannot take screenshots → "design critique and automatic check not done: no screenshots" in the report.
 - Integrity: quote the command and the actual result; never infer a pass from reading code; failed test → fix the code and re-run; never hide a failure or known issue. No test or check is deleted, skipped, switched off or made easier to get a pass. One that is wrong because something new was agreed → tell the user before changing it, and name it with what was agreed in the PR and in the review package. Automated pass ≠ UX approval.
@@ -92,8 +92,8 @@ As M, plus:
     - High: money · customers' data · access rights · LINE, mail or other messages to real people · database structure · anything that cannot be undone.
   - Going live by itself is off from the start. Only the user turns it on, by naming the level; the agent never does, and records it in Project facts with the date. Low can be opened; middle only for jobs with a switch; high never, nor a job the user has to look at or try. Such a job goes live alone, never with others that wait, after the automatic check passed on main plus this job only, and is reported at once. One of them breaks production → off again for every level until the user turns it back on.
 - No preview possible → say so and why; §1 fallback. Never report a merge or a deployment as done without checking it.
-- Read docs/WORKFLOW-RELEASE.md before a change to the running app: test site, safe release (switch, way back), restore point for data. S without a visible UI change → skip it; the way back is a plain revert.
-- Preview for the user = own data (Project facts "Test site: not needed yet" → this line does not apply). Before the user is asked to try a preview, check which database, storage and accounts it uses. It reaches production → do not ask them to try anything that saves; use the test site or set one up (WORKFLOW-RELEASE). A change with nothing to save (copy, colour, spacing) may be looked at there; say "look only".
+- Read docs/WORKFLOW-RELEASE.md before a change to the running app: the two sites, admin page, safe release (switch, way back), restore point for data. S without a visible UI change → skip it; the way back is a plain revert.
+- Preview for the user = own data. Before the user is asked to try a preview, check which database, storage and accounts it uses. It reaches production → do not ask them to try anything that saves; use the test site, or offer to set one up (WORKFLOW-RELEASE). A change with nothing to save (copy, colour, spacing) may be looked at there; say "look only".
 - Clean up after merge — every tier, policy updates included. Once production is verified, delete the task's own remote branch (`git push origin --delete <branch>`, or the PR's "Delete branch"); GitHub may have done it already. The code is in main and going back uses the merge commit, so nothing is lost. The platform then removes that branch's test address by itself; free plans hold about 100 per app and a full list blocks new ones.
   - Only a branch whose PR is merged and that this task made. Never main, a branch with commits that are not in main, one with an open PR, or another thread's branch. A PR closed without merging → keep its branch and ask.
   - Cannot delete it here → name the branch in the report.
@@ -104,24 +104,37 @@ As M, plus:
 ## 9. Hand-off
 - Completion Report (core §7). Status stays Pending Human Review until the user answers, Pending Deploy until "deploy", Held until the user says to go on; Completed only after production is verified.
 - Each human action is one word: "approve mockup", "approve", "hold", "deploy".
-- "Try it" message — every time the user is asked to open a preview, a test site or the real site. Same shape in every project, sent as a message the user sees verbatim:
+- "Try it" message — every time the user is asked to open a mockup, a preview, a test site or the real site. Same shape in every project, sent as a message the user sees verbatim:
 
   ```
   🧪 เว็บทดสอบ — <what is ready, in a few words>
   ลิงก์: <address that opens the changed screen directly>
   เข้าใช้: <code or who to sign in as; leave the line out when not needed>
   ข้อมูล: สมมติ ไม่กระทบของจริง
-  ลอง: 1) <step and what should happen> 2) ...
+  ทำตามภาพ: <address of the picture guide> มี <N> จอ ไม่ตรงจอไหน บอกเลขจอ
+  ของใหม่: จอ <n> <what must be seen>, จอ <n> ...
   ความเสี่ยง: <ต่ำ / กลาง / สูง> เพราะ<why>
   ยังไม่ได้ลอง: <e.g. real payment; leave the line out when nothing>
   โอเคแล้วพิมพ์: <approve / deploy> → <what happens then>
   ```
 
+  - Steps to press are never words alone. Make the picture guide first (WORKFLOW-UI, Picture guide), then write the message: it names the screens and does not tell them again. A single press → one picture with the message, and "ลอง: กด <where> ต้องเห็น <what>" in place of the two lines ทำตามภาพ and ของใหม่.
+  - A mockup → this form instead:
+
+    ```
+    🖼️ ภาพตัวอย่าง — <what it shows, in a few words>
+    ลิงก์: <mockup address> เปิดหน้า <tab number and name>
+    ข้อมูล: สมมติ กดเล่นได้ ยังไม่ใช่เว็บจริง
+    ทำตามภาพ: บนสุดของหน้า มี <N> จอ ไม่ชอบจอไหน บอกเลขจอ
+    ของใหม่: จอ <n> <what>, จอ <n> ...
+    โอเคแล้วพิมพ์: approve mockup → เริ่มทำของจริง
+    ```
+
   - The last line asks for "deploy" whenever the job is ready to go live, so one word is enough; "approve" only when more work follows (preview mode), then without the ความเสี่ยง line.
-  - Nothing for the user to try → the same message to ask for "deploy": first line "🚀 พร้อมขึ้นเว็บจริง — <what changes>", no ลิงก์, เข้าใช้ or ข้อมูล, and "ตรวจแล้ว: <what was checked, the result>" in place of ลอง. Several jobs → one line each, with its number and risk level.
+  - Nothing for the user to try → the same message to ask for "deploy": first line "🚀 พร้อมขึ้นเว็บจริง — <what changes>", no ลิงก์, เข้าใช้ or ข้อมูล, and "ตรวจแล้ว: <what was checked, the result>" in place of ทำตามภาพ and ของใหม่. Several jobs → one line each, with its number and risk level.
   - The real site → first line "🟢 เว็บจริง — <what is live>", ข้อมูล: "ของจริง" and what not to tap; leave out the last line when nothing is asked.
   - "ดูอย่างเดียว" in place of the ข้อมูล line when the page reaches real data (§8 "look only").
-  - At most 4 steps, words a first-time user understands. No branch, preview, Worker, D1, PR or tier in it; those go in the Completion Report. A password goes in only when it opens made-up data.
+  - Words a first-time user understands. No branch, preview, Worker, D1, PR or tier in it; those go in the Completion Report. A password goes in only when it opens made-up data.
   - Open the link and walk the steps yourself first; a link that was not opened is not sent.
 
 ## 10. Repo setup files (installed with the policy)
