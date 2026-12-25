@@ -6,20 +6,23 @@
 // The page switches it on (public/js/offline.js, feature "offline"): without a set, or switched off, nothing here stands between the page and the network.
 // Ways out: feature off → the page has the set deleted · no set.txt on the server → the network is used.
 // Never unregister this worker to get rid of a set: that would also end the person's notifications.
-const CLIPS = "clips-1", CLIP_MAX = 200, KEEP = "/keep";
+// A clip keeps its name for ever: a better one gets a new file name, else phones that have it go on showing the old one.
+const CLIPS = "clips-1", CLIP_MAX = 200, KEEP = "/keep", OPEN = "open-1";
 self.addEventListener("install", () => self.skipWaiting());
 self.addEventListener("activate", (e) => e.waitUntil(self.clients.claim()));
 
 /* ---------- what is on the phone ---------- */
 const isId = (x) => /^[0-9a-f]{16}$/.test(x);
-// the last set that is whole: its list is written last. Looked up once, then remembered until it changes
+// the newest set that is whole: its list is written last. Looked up once, then remembered until it changes
 let shelf = null;
 const current = () => (shelf ||= look().catch((e) => { shelf = null; throw e; }));
 async function look() {
-  for (const name of (await caches.keys()).filter((k) => k.startsWith("set-")).reverse()) {
-    const c = await caches.open(name), l = await c.match("/set.json"); if (l) return { name, id: name.slice(4), c, files: (await l.json()).files };
+  let best = null;
+  for (const name of (await caches.keys()).filter((k) => k.startsWith("set-"))) {
+    const c = await caches.open(name), l = await c.match("/set.json"); if (!l) continue;
+    const { files, at } = await l.json(); if (!best || at > best.at) best = { name, id: name.slice(4), c, files, at };
   }
-  return null;
+  return best;
 }
 const hash = async (buf) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", buf))].map((x) => x.toString(16).padStart(2, "0")).join("");
 // the whole answer within ms, or an error
@@ -30,20 +33,44 @@ async function ask(url, ms, o) {
 const store = (c, p, r, buf) => c.put(p, new Response(buf, { headers: { "content-type": r.headers.get("content-type") || "application/octet-stream", "content-length": String(buf.byteLength) } }));
 
 /* ---------- opening ---------- */
-let from = null;   // where the page on screen comes from: "set", "net", null = this worker was started after the page
-async function openPage(req) {
-  const s = await current().catch(() => null); from = "net"; if (!s) return fetch(req);
-  let there = "";   // "" = no answer
-  try { const { r, buf } = await ask("/set.txt", 3000, { cache: "no-store", redirect: "manual" }); if (r.status < 500) there = r.ok ? new TextDecoder().decode(buf).trim() : "?"; } catch (e) {}   // a redirect (a sign-in page in front of the site) is an answer too
-  const page = await s.c.match("/");
-  if (page && (!there || there === s.id)) { from = "set"; return page; }
-  try { return await fetch(req); } catch (e) { if (!page) throw e; from = "set"; return page; }
+// where each open page comes from: the id of its set, or "net". Kept in a cache too, because the phone stops this worker whenever it likes.
+// "*" = for browsers that do not say which page a navigation makes
+const pages = new Map(), opening = new Set();   // opening = pages from the network that are not complete yet, as far as this worker saw them
+let rescue = 0;   // a page from the network could not get its code: the next opening takes the set, without asking
+async function mark(id, where) {
+  pages.set(id, where); const c = await caches.open(OPEN); await c.put("/" + encodeURIComponent(id), new Response(where));
+  for (const q of await c.keys()) { const k = decodeURIComponent(new URL(q.url).pathname.slice(1)); if (k !== "*" && k !== id && !(await self.clients.get(k))) { await c.delete(q); pages.delete(k); opening.delete(k); } }
 }
-async function file(req, path) {
-  const kept = async () => { const s = await current().catch(() => null); return s && s.c.match(path); };
-  if (from === "set") { const r = await kept(); if (r) return part(req, r); }
-  try { return await fetch(req); }
-  catch (e) { const r = from === "net" && /\.(js|css)$/.test(path) ? null : await kept(); if (r) return part(req, r); throw e; }   // a page from the network never gets code from the set
+async function whence(id) {
+  for (const k of [id, "*"]) { if (pages.has(k)) return pages.get(k); const r = await caches.match("/" + encodeURIComponent(k), { cacheName: OPEN }).catch(() => null); if (r) { const w = await r.text(); pages.set(k, w); return w; } }
+  return null;
+}
+// the network's answer, whole, or an error when it takes longer than ms or the server is failing. A redirect (a sign-in page in front of the site) is an answer too
+const failing = (r) => r.status >= 500 || r.status === 429 || r.status === 408;
+async function net(req, ms) {
+  const a = new AbortController(), t = setTimeout(() => a.abort(), ms);
+  try { const r = await fetch(req, { signal: a.signal, referrer: req.referrer }); if (failing(r)) throw new TypeError("server: " + r.status); if (r.type !== "opaqueredirect" && r.body) await r.clone().arrayBuffer(); return r; } finally { clearTimeout(t); }
+}
+async function openPage(e) {
+  const req = e.request, s = await current().catch(() => null), page = s && await s.c.match("/"); if (!page) return fetch(req);
+  const is = (where) => { const k = e.resultingClientId || "*"; pages.set(k, where); if (where === "net") opening.add(k); else opening.delete(k); e.waitUntil(mark(k, where).catch(() => {})); };
+  const forced = Date.now() - rescue < 15000; rescue = 0;
+  let there = "";   // "" = no answer
+  if (!forced) try { const { r, buf } = await ask("/set.txt", 3000, { cache: "no-store", redirect: "manual" }); if (!failing(r)) there = r.ok ? new TextDecoder().decode(buf).trim() : "?"; } catch (x) {}
+  if (!there || there === s.id) { is(s.id); return page; }
+  try { const r = await net(req, 6000); is("net"); return r; } catch (x) { is(s.id); return page; }
+}
+async function file(e, path) {
+  const req = e.request, w = await whence(e.clientId), code = /\.(js|css)$/.test(path);
+  if (w && w !== "net") { const r = await caches.match(path, { cacheName: "set-" + w }).catch(() => null); if (r) return part(req, r); return fetch(req); }   // only ever from its own set
+  const s = await current().catch(() => null), had = s && await s.c.match(path); if (!had) return fetch(req);
+  try { return await net(req, 10000); }
+  catch (x) {
+    if (!(code && w === "net")) return part(req, had);
+    // code of the set never goes into a page of a newer version. Still opening → open it again, all of it from the set
+    const id = e.clientId; if (id && (opening.has(id) || opening.has("*")) && !rescue) { rescue = Date.now(); const c = await self.clients.get(id); if (c) e.waitUntil(c.navigate(c.url).catch(() => {})); }
+    throw x;
+  }
 }
 // iPhones ask for a video piece by piece
 async function part(req, r) {
@@ -53,16 +80,17 @@ async function part(req, r) {
   return new Response(b.slice(a, z + 1), { status: 206, headers: { "content-type": type, "content-length": String(z - a + 1), "content-range": `bytes ${a}-${z}/${b.byteLength}`, "accept-ranges": "bytes" } });
 }
 async function clip(e, path) {
+  if (!await current().catch(() => null)) return fetch(e.request);
   const c = await caches.open(CLIPS).catch(() => null), had = c && await c.match(path); if (had) return had;
   const r = await fetch(e.request);
-  if (c && r.status === 200 && !r.redirected && await current().catch(() => null)) { const copy = r.clone(); e.waitUntil(c.put(path, copy).then(trim).catch(() => {})); }
+  if (c && r.status === 200 && !r.redirected) { const copy = r.clone(); e.waitUntil(c.put(path, copy).then(trim).catch(() => {})); }
   return r;
 }
 self.addEventListener("fetch", (e) => {
   const q = e.request, u = new URL(q.url), p = u.pathname;
   if (q.method !== "GET" || u.origin !== self.location.origin || p.startsWith("/api/") || ["/sw.js", "/set.txt", "/set.json"].includes(p)) return;
-  if (q.mode === "navigate") { if (p === "/") e.respondWith(openPage(q)); return; }
-  e.respondWith(p.startsWith("/ex/") ? clip(e, p) : file(q, p));
+  if (q.mode === "navigate") { if (p === "/") e.respondWith(openPage(e)); return; }
+  e.respondWith(p.startsWith("/ex/") ? clip(e, p) : file(e, p));
 });
 
 /* ---------- keeping it: the page says when ---------- */
@@ -71,9 +99,7 @@ let turn = 0;   // counts "off" and "out": work that was going on when one came 
 async function takeSet(t) {
   const { r, buf } = await ask("/set.json", 15000, { cache: "no-store", redirect: "error" }); if (!r.ok) return;
   const { id, files } = JSON.parse(new TextDecoder().decode(buf)); if (!isId(id) || !files || !files["/"]) return;
-  const cur = await current(); if (cur && cur.id === id) return;
-  const name = "set-" + id;
-  for (const k of await caches.keys()) if (k.startsWith("set-") && k !== name && !(cur && cur.name === k)) await caches.delete(k);   // begun once, never finished
+  const cur = await current(), name = "set-" + id; await sweep(name); if (cur && cur.id === id) return;
   const c = await caches.open(name), left = Object.entries(files);
   const one = async ([p, sum]) => {
     if (t !== turn) throw new Error("stopped"); if (await c.match(p)) return;
@@ -85,17 +111,23 @@ async function takeSet(t) {
   try {
     await Promise.all([1, 2, 3, 4, 5, 6].map(async () => { while (left.length) await one(left.pop()); }));
     if (t !== turn) throw new Error("stopped");
-    await c.put("/set.json", new Response(JSON.stringify({ id, files }), { headers: { "content-type": "application/json" } }));
-    shelf = null; if (cur) await caches.delete(cur.name);
+    await c.put("/set.json", new Response(JSON.stringify({ id, files, at: Date.now() }), { headers: { "content-type": "application/json" } }));
+    shelf = null; await sweep(name);
   } catch (e) { left.length = 0; if (e.name === "QuotaExceededError" || t !== turn) await caches.delete(name); throw e; }   // no connection: the next time goes on from here
+}
+// sets that were begun and never finished, and older ones, except one that an open page still lives on
+async function sweep(name) {
+  const cur = await current(), used = new Set(); for (const c of await self.clients.matchAll({ type: "window" })) used.add("set-" + await whence(c.id));
+  for (const k of await caches.keys()) if (k.startsWith("set-") && k !== name && !(cur && cur.name === k) && !used.has(k)) await caches.delete(k);
 }
 async function takeClips(t, list) {
   if (!Array.isArray(list)) return;
   const want = [...new Set(list.filter((p) => typeof p === "string" && /^\/ex\/[\w\-/]+\.(gif|webp|png|jpe?g)$/i.test(p)))].slice(0, 150), c = await caches.open(CLIPS);
   await c.put(KEEP, new Response(JSON.stringify(want)));
+  let bad = 0;
   for (const p of want) {
-    if (t !== turn) break; if (await c.match(p)) continue;
-    const { r, buf } = await ask(p, 30000, { redirect: "error" }); if (r.status === 200 && t === turn) await store(c, p, r, buf);
+    if (t !== turn || bad > 2) break; if (await c.match(p)) continue;
+    try { const { r, buf } = await ask(p, 30000, { redirect: "error" }); if (r.status === 200 && t === turn) await store(c, p, r, buf); } catch (e) { bad++; }   // one bad clip does not stop the others
   }
   if (t !== turn) await caches.delete(CLIPS); else await trim();
 }
@@ -107,12 +139,14 @@ async function trim() {
 let busy = Promise.resolve();
 const DO = {
   on: (d) => { const t = turn; busy = busy.then(async () => { if (t !== turn) return; await takeSet(t); if (await current()) await takeClips(t, d.clips); }).catch(() => {}); return busy; },
+  // the page has everything it needs to run
+  up: (d, id) => { opening.delete(id); opening.delete("*"); },
   // the feature is closed: everything goes, notifications stay
-  off: async () => { turn++; from = null; shelf = null; for (const k of await caches.keys()) if (k.startsWith("set-") || k.startsWith("clips-")) await caches.delete(k); shelf = null; },
+  off: async () => { turn++; pages.clear(); shelf = null; for (const k of await caches.keys()) if (/^(set|clips|open)-/.test(k)) await caches.delete(k); shelf = null; },
   // signed out: which exercises somebody does is theirs. The app itself holds nothing of anybody
   out: async () => { turn++; await caches.delete(CLIPS); },
 };
-self.addEventListener("message", (e) => { const d = e.data || {}; if (Object.hasOwn(DO, d.offline)) e.waitUntil(DO[d.offline](d)); });
+self.addEventListener("message", (e) => { const d = e.data || {}; if (Object.hasOwn(DO, d.offline)) e.waitUntil(DO[d.offline](d, e.source && e.source.id)); });
 
 /* ---------- notifications ---------- */
 self.addEventListener("push", (e) => {

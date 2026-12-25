@@ -5,7 +5,7 @@ const ACCT_KEEP=["lang","recpal","libView","sttab","testSite","feats"];
 let ME=null;
 // was = whose data this phone holds: the server says gone when that account was deleted (account-delete.js)
 async function acctStatus(){const lu=localUid(),r=await API.call("/api/auth/status"+(lu?"?was="+encodeURIComponent(lu):""));if(r.status!==200||!r.j)throw new Error(r.status);return r.j}
-function wipeLocal(uid){leaving=true;swSend({offline:"out"});const keep={};ACCT_KEEP.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)keep[k]=v}catch(e){}});
+function wipeLocal(uid){leaving=true;offlineWipe();const keep={};ACCT_KEEP.forEach(k=>{try{const v=localStorage.getItem(k);if(v!=null)keep[k]=v}catch(e){}});
   try{localStorage.clear();Object.entries(keep).forEach(([k,v])=>localStorage.setItem(k,v));if(uid)localStorage.setItem("uid",uid)}catch(e){}}
 const localUid=()=>{try{return localStorage.getItem("uid")}catch(e){return null}};
 // "เว็บทดสอบ" strip: only when the server says this is the test site. Its last answer is remembered, so the strip also shows when the server cannot be reached

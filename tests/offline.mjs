@@ -75,7 +75,7 @@ await tc("6 switched off: everything kept is deleted, the network is used, notif
   S.files.length = 0; await open(); assert.ok(S.files.includes("/js/core.js")); assert.equal(S.files.includes("/set.txt"), false, "as before the feature");
   assert.equal(await inWorker(() => typeof self.onpush !== "undefined"), true);
 });
-await tc("7 never switched on: nothing is kept", async () => { S.features = ["easy"]; deploy(); await open(); await p.waitForTimeout(6000); assert.deepEqual(await ev(() => caches.keys()), []); });
+await tc("7 never switched on: nothing is kept", async () => { S.features = ["easy"]; deploy(); await open(); await p.waitForTimeout(6000); await ev(() => fetch("/ex/" + "none.gif")); assert.equal(await ev(() => { const i = document.createElement("img"); i.className = "how-gif"; i.src = "/ex/none.gif"; document.body.append(i); return new Promise((r) => setTimeout(() => r(!!document.querySelector(".no-clip")), 500)); }), false); assert.deepEqual(await ev(() => caches.keys()), []); });
 await tc("8 signed out: the clips are gone; opened without a connection it shows the sign-in screen, and nothing of the person", async () => {
   const id = deploy(); await open(); await kept(id); await until(async () => (await clips()).length > 0, "clips"); await until(() => ev(() => /ครบแล้ว|ซิงก์แล้ว/.test(document.getElementById("sync").textContent)), "sent");
   await ev(() => { location.hash = "more"; document.querySelector("[data-logout]").click(); }); await p.waitForTimeout(200); await ev(() => document.querySelector("[data-logout]")?.click()); await until(() => ev(() => !document.getElementById("login").hidden), "signed out"); await until(async () => (await clips()).length === 0, "clips gone");
@@ -99,6 +99,28 @@ await tc("11 no room on the phone: the app goes on as before", async () => {
 await tc("12 every file the pages ask for is on the list", async () => {
   deploy(); const l = JSON.parse(fs.readFileSync(path.join(root, "set.json"), "utf8")).files, src = ["index.html", ...fs.readdirSync(path.join(pub, "js")).map((f) => "js/" + f), ...fs.readdirSync(path.join(pub, "css")).map((f) => "css/" + f)].map((f) => fs.readFileSync(path.join(pub, f), "utf8")).join("\n");
   const asked = new Set([...src.matchAll(/["'(`](\/(?:js|css|img|fonts|hero|data)\/[\w\-./]+\.\w+)/g)].map((m) => m[1])); assert.ok(asked.size > 100, String(asked.size)); assert.deepEqual([...asked].filter((f) => !l[f]), []); assert.ok(l["/"] && !l["/index.html"] && !l["/sw.js"] && !l["/_headers"] && !Object.keys(l).some((f) => f.startsWith("/ex/")));
+});
+await tc("13 two tabs: each keeps to where it came from, without a connection and with a release in between", async () => {
+  const mark = (v) => () => edit("js/core.js", (s) => s.replace(/^window\.V_JS=.*\n/, "").replace(/^/, `window.V_JS=${v};\n`)), late = (pg) => pg.evaluate(async () => { const x = await (await fetch("/js/core.js")).text(); return +/V_JS=(\d)/.exec(x)[1]; });
+  const A = deploy(mark(1)); await open(); await kept(A); await open(); const one = p; S.down = true;
+  const more = await Promise.all([1, 2, 3].map(async () => { const q = await ctx.newPage(); q.on("pageerror", (e) => errs.push(e.message)); await q.goto(S.url + "/", { waitUntil: "load" }); return q.evaluate(() => [typeof renderHome, typeof gsRefresh, window.V_JS].join()); })); assert.deepEqual(more, ["function,function,1", "function,function,1", "function,function,1"]);
+  S.down = false; const B = deploy(mark(2)); p = null; await open(); assert.equal(await ev(() => window.V_JS), 2); await until(async () => (await sets()).includes(B), "B is here", 30000); assert.equal(await late(p), 2, "the new page"); assert.equal(await late(one), 1, "the old page stays old");
+  S.down = true; assert.equal(await late(one), 1); assert.equal(await late(p).catch(() => "none"), "none", "a page from the network gets no code of a set"); S.down = false; for (const q of ctx.pages()) if (q !== p) await q.close(); await open(); await kept(B);
+});
+await tc("14 a release is there but the network is too weak for it: the app here opens, whole", async () => {
+  const v = (n) => () => { edit("js/core.js", (s) => s.replace(/^window\.V_JS=.*\n/, "").replace(/^/, `window.V_JS=${n};\n`)); edit("index.html", (s) => s.replace(/ data-v="\d+"/, "").replace("<body", `<body data-v="${n}"`)); }, seen = () => ev(() => [window.V_JS, +document.body.dataset.v]);
+  const A = deploy(v(1)); await open(); await kept(A); deploy(v(2)); const list = (u) => u.pathname === "/set.json" ? { status: 503 } : null;
+  for (const [what, bad] of [["hangs", () => new Promise(() => {})], ["fails", () => ({ status: 503 })], ["too many", () => ({ status: 429 })]]) { S.file = (q, u) => u.pathname === "/" ? bad() : list(u); await open(); assert.deepEqual(await seen(), [1, 1], what); }
+  let n = 0; S.file = (q, u) => u.pathname === "/js/sync.js" ? (n++, "drop") : list(u); await p.close(); p = await ctx.newPage(); await p.goto(S.url + "/", { waitUntil: "commit" }); await until(async () => (await seen()).join() === "1,1" && await ev(() => typeof renderHome === "function" && typeof syncAgain === "function"), "opened again from the set"); assert.ok(n > 0); errs = [];
+  await p.waitForTimeout(1500); assert.deepEqual(await seen(), [1, 1], "once, not again and again");
+  S.file = (q, u) => u.pathname === "/set.txt" ? { status: 429 } : null; await open(); assert.deepEqual(await seen(), [1, 1]);
+  S.file = null; await open(); assert.deepEqual(await seen(), [2, 2]); S.file = (q, u) => (u.pathname === "/js/undo.js" ? "drop" : null); await p.waitForTimeout(500); await ev(() => fetch("/js/undo.js").catch(() => 0)); await p.waitForTimeout(800); assert.deepEqual(await seen(), [2, 2], "a page in use is never opened again");
+});
+await tc("15 signed out while the app is being kept: the clips do not come back", async () => {
+  deploy(); await open(); await p.waitForTimeout(3000); await ev(() => { window.stay = 1; wipeLocal(); }); await p.waitForTimeout(6000); assert.deepEqual(await clips(), []); await ev(() => { Object.defineProperty(document, "hidden", { value: true, configurable: true }); document.dispatchEvent(new Event("visibilitychange")); }); await p.waitForTimeout(1500); assert.deepEqual(await clips(), []);
+});
+await tc("16 back to the release before: the app follows, and only one is left", async () => {
+  const A = deploy(); await open(); await kept(A); const B = deploy(() => edit("js/undo.js", (s) => s + "\n//b")); await open(); await kept(B); assert.equal(deploy(() => edit("js/undo.js", (s) => s.replace("\n//b", ""))), A); await open(); await kept(A); S.files.length = 0; await open(); assert.equal(S.files.includes("/js/core.js"), false);
 });
 
 await b.close(); fs.rmSync(top, { recursive: true, force: true });
