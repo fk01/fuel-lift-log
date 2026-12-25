@@ -144,6 +144,12 @@ const YDAY = { done: { m2: true, m1: true }, tags: {}, swap: { m2: { name: "ผ�
     assert.doesNotMatch(await p.evaluate(() => document.querySelector("#food-hist").textContent), TH); await p.click("#nourish .fp-d"); assert.doesNotMatch(await p.inputValue("#fl-n"), TH); await p.fill("#fl-k", "80"); await p.click("#fl-save"); assert.deepEqual((await today(p)).log.map(x => [x.n, x.k]), [["ไข่ต้ม", 80]], "the stored name is kept");
   });
 
+  tc("English: a dish with + in its own name, with an amount and beside another dish; odd names stay as typed", { lang: "en" }, async p => {
+    const r = await p.evaluate(() => ["ข้าวเหนียว + หมูปิ้ง 3 ไม้ ×2", "ไข่ดาว ×1½ + ข้าวเหนียว + หมูปิ้ง 3 ไม้", "ข้าวเหนียว + หมูปิ้ง 3 ไม้ ×½ + ไข่ดาว ×2", "a + b ×2", "", " + ", "x ×2 ×3", "a\nb"].map(foodName));
+    assert.deepEqual(r, ["Sticky rice + 3 grilled pork skewers ×2", "Fried egg ×1½ + Sticky rice + 3 grilled pork skewers", "Sticky rice + 3 grilled pork skewers ×½ + Fried egg ×2", "a + b ×2", "", " + ", "x ×2 ×3", "a\nb"]);
+    const left = await p.evaluate(() => FOOD_LIST.flatMap(x => [x[0], x[0] + " ×2", x[0] + " + ไข่ดาว", "ไข่ดาว ×½ + " + x[0] + " ×3"]).filter(n => /[\u0E00-\u0E7F]/.test(foodName(n)))); assert.deepEqual(left, []);
+  });
+
   tc("the list itself: no name twice, numbers that make sense, same numbers as the example dishes", {}, async p => {
     const r = await p.evaluate(() => ({ n: FOOD_LIST.length, uniq: new Set(FOOD_LIST.map(x => foodKey(x[0]))).size, bad: FOOD_LIST.filter(x => !(x[2] > 0 && x[2] <= 1200 && x[3] >= 0 && x[3] * 4 <= x[2] * 1.1 && x[1] && x[4])).map(x => x[0]),
       lost: FOOD_LIST.filter(x => !findFood(x[0]).some(y => y.n === x[0]) || !findFood(x[1]).some(y => y.n === x[0])).map(x => x[0]), diff: Object.values(MEAL_IDEAS).flat().filter(a => { const f = FOOD_LIST.find(x => x[0] === a[0]); return f && (f[2] !== a[2] || f[3] !== a[3]); }).map(a => a[0]) }));

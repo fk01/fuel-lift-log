@@ -17,8 +17,12 @@ let food=load("mealcheck",{}); food[TODAY]=food[TODAY]||{done:{},tags:{}};
 let DAY=TODAY;
 const fs=()=>(food[DAY]=food[DAY]||{done:{},tags:{}});
 // "Change" on a meal swaps it for TODAY only (review round 3, U5, user choice): food[ds].swap[id] = another plan meal's id, or {name,k,p,c,f,items}; the plan itself never changes
-// a food as the app stores it, in the language shown: "ผัดไทยกุ้งสด + ไข่ดาว ×2" → each dish translated, the amounts kept
-const foodName=s=>{s=String(s==null?"":s);return lang==="th"||EN[s]?t(s):s.split(" + ").map(x=>{const m=x.match(/^(.+) (×[\d½.]+)$/);return m?t(m[1])+" "+m[2]:t(x)}).join(" + ")};
+// a food as the app stores it, in the language shown: "ผัดไทยกุ้งสด + ไข่ดาว ×2" → each dish translated, the amounts kept.
+// A dish can have " + " in its own name ("ข้าวเหนียว + หมูปิ้ง 3 ไม้"): the longest run of pieces that is a known dish goes first
+const foodName=s=>{s=String(s==null?"":s);if(lang==="th")return t(s);const ps=s.split(" + "),out=[];
+  for(let i=0;i<ps.length;){let n=ps.length-i,m;for(;;n--){m=ps.slice(i,i+n).join(" + ").match(/^(.+?)( ×[\d½.]+)?$/s)||["","",""];if(n===1||EN[m[1]])break}
+    out.push((m[1]?t(m[1]):"")+(m[2]||""));i+=n}
+  return out.join(" + ")};
 function swapMeal(d,m){const s=d&&d.swap&&d.swap[m.id];if(!s||m.vit)return m;const own=typeof s!=="string",src=own?s:MEALS.find(x=>x.id===s&&!x.vit);
   return src?{...m,items:(src.items||[]).map(i=>own?foodName(i):i),k:+src.k||0,p:+src.p||0,c:+src.c||0,f:+src.f||0,swapped:1}:m}
 const dayMeals=ds=>{const d=food[ds];return MEALS.map(m=>swapMeal(d,m))};
