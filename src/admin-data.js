@@ -4,6 +4,7 @@
 
 import "../public/js/meals-def.js";   // sets globalThis.MEALS_DEF
 import { TZ_HOURS } from "./config.js";
+import { isOn } from "./switches.js";
 
 const DAY = 864e5;
 const obj = (v) => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
@@ -68,7 +69,7 @@ export async function person(env, uid) {
     log: arr(v.log).filter((x) => x && x.id != null).map((x) => ({ id: String(x.id), n: text(x.n, 60) + (x.q != null && +x.q !== 1 ? ` ×${+x.q || 0}` : ""), k: val(x.k), p: val(x.p) })) }; };
   const edits = [];
   for (const e of ed.results) { const ch = arr(parse(e.changes)); edits.push({ id: e.id, what: e.what, changes: ch.map((c) => ({ from: c.from, to: c.to })), at: e.at, undone: !!e.undone, live: !e.undone && !!(await tryUndo(env, uid, e.doc, ch)) }); }
-  return { id: u.id, name: u.name || "", email: u.email || "", targets: mp ? { k: val(mp.k), p: val(mp.p) } : null,
+  return { id: u.id, name: u.name || "", email: u.email || "", targets: mp ? { k: val(mp.k), p: val(mp.p), min: kcalFloor(st, await isOn(env, "safe")) } : null,
     body: list.slice(0, LIMIT.body).map((b) => ({ d: b.d, kg: +b.kg })),
     workouts: g.results.slice(0, LIMIT.workouts).map((r) => { const v = obj(parse(r.value)); return { id: r.id, date: isDate(v.date) ? v.date : r.id.slice(2, 12), name: text(v.pn || (obj(st.progs)[v.prog] || {}).name || v.prog, 60),
       ex: Object.entries(obj(v.ex)).filter(([, s]) => Array.isArray(s)).map(([id, s]) => ({ id, n: text(nameOf(id, v, st), 80), sets: s.map((x) => ({ kg: val(obj(x).kg), reps: val(obj(x).reps) })) })) }; }),
@@ -83,13 +84,15 @@ export const same = (a, b) => canon(a) === canon(b);
 const like = (old, to) => (typeof old === "string" && old !== "" ? String(to) : to);   // a number the app keeps as text stays text
 // finds the place a path means: { get, set(v), cur (what the page shows), ok(to), put(to) → the new stored value } or null.
 // Only these places exist. Everything else in a document (running workout, programs, dates, ids) cannot be reached from here
-export function place(id, root, path) {
+// the lowest daily kcal somebody can be given, the same rule as in the app (kcalMin, public/js/limits.js, switch "safe")
+export const kcalFloor = (st, safe) => { const p = obj(st.profile); return !safe || (+p.age > 0 && +p.age < 18) ? 0 : p.sex === "m" ? 1500 : 1200; };
+export function place(id, root, path, safe) {
   if (!Array.isArray(path) || path.length > 5) return null;
   const at = (o, k) => ({ get: () => (own(o, k) ? o[k] : undefined), set: (v) => { if (v === undefined) delete o[k]; else o[k] = v; } });
   const [a, b, c, d] = path;
   if (id === "settings" && path.length === 2 && a === "mealplan" && (b === "k" || b === "p") && root.mealplan && typeof root.mealplan === "object") {
     const mp = root.mealplan, x = at(mp, b);
-    return { get: x.get, cur: () => val(x.get()), ok: between(0, b === "k" ? 10000 : 1000, true), put: (to) => like(x.get(), to),
+    return { get: x.get, cur: () => val(x.get()), ok: between(b === "k" ? kcalFloor(root, safe) : 0, b === "k" ? 10000 : 1000, true), put: (to) => like(x.get(), to),
       set: (v) => { x.set(v); const s = arr(mp.saved).find((q) => q && q.id === mp.cur); if (s) { if (v === undefined) delete s[b]; else s[b] = v; } } };   // the plan in use is kept twice
   }
   if (id === "body" && path.length === 3 && a === "list" && c === "kg") { const r = arr(root.list).find((x) => x && x.d === b); if (!r) return null; const x = at(r, "kg"); return { ...x, cur: () => val(x.get()), ok: between(20, 400), put: (to) => like(x.get(), to) }; }
@@ -130,6 +133,7 @@ async function rename(env, uid, from, to, log) {
 // → "ok" | "gone" (no such place) | "bad" (value not allowed) | "changed" (not what the page showed any more)
 export async function edit(env, uid, { what, doc, changes }) {
   if (typeof doc !== "string" || !Array.isArray(changes) || !changes.length || changes.length > 200) return "bad";
+  const safe = doc === "settings" && (await isOn(env, "safe"));
   for (let i = 0; i < 5; i++) {
     if (doc === "name") {
       const c = changes[0]; if (changes.length !== 1 || !c || !same(c.path, ["name"]) || !goodName(c.to)) return "bad";
@@ -140,7 +144,7 @@ export async function edit(env, uid, { what, doc, changes }) {
     const cur = await readDoc(env, uid, doc); if (!cur) return "gone";
     const log = [];
     for (const c of changes) {
-      const p = c && place(doc, cur.v, c.path); if (!p) return "gone"; if (!p.ok(c.to)) return "bad";
+      const p = c && place(doc, cur.v, c.path, safe); if (!p) return "gone"; if (!p.ok(c.to)) return "bad";
       const from = p.cur(); if (!same(from, c.from ?? (typeof from === "boolean" ? false : null))) return "changed";
       const b = p.get(), a = p.put(c.to); p.set(a); log.push({ path: c.path, from, to: c.to, b, a });
     }

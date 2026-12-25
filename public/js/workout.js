@@ -1,5 +1,5 @@
 // workout.js — set logging, session history, saving a workout
-const UP_REPS=8;   // reps every recorded set must reach before we suggest more weight (workout hint)
+const UP_REPS=8;   // reps every recorded set must reach before we suggest more weight, when the move has no range of its own (upTop in limits.js)
 // Classic script: shares globals with the other files in /js (load order is set in index.html).
 // History owns its exercise list. A new workout starts with the current program.
 // today-only replacements: draft.swap={prog, map:{originalId: exercise}} (the program itself is untouched)
@@ -36,10 +36,10 @@ function renderEx(){
     // Imported History rows can retain null or omitted kg. The keypad writes "" when cleared.
     const needsWeight=kg=>draft.fromHist?kg==="":!allowsBlank&&isBlankWorkoutWeight(kg);
     const rows=draft.ex[e.id]||(draft.ex[e.id]=Array.from({length:e.s},(_,i)=>({kg:last?.sets[i]?.kg??"",reps:"",ok:false})));
-    const upSets=last&&!isMyo(e)?last.sets.filter(s=>s.ok!==false&&+s.reps>0&&!s.myo):[],hitAll=upSets.length>0&&upSets.some(s=>+s.kg>0)&&upSets.every(s=>+s.reps>=UP_REPS);   // user rule, same sets as the workout hint rule: every recorded set reached UP_REPS (bodyweight: no hint)
+    const upSets=last&&!isMyo(e)?last.sets.filter(s=>s.ok!==false&&+s.reps>0&&!s.myo):[],hitAll=upSets.length>0&&upSets.some(s=>+s.kg>0)&&upSets.every(s=>+s.reps>=upTop(e))&&!draft.easy&&!draft.light;   // user rule, same as the card (review5.js): every recorded set reached the top of the range (bodyweight: no hint)
     const card=document.createElement("div");card.className="ex";
     let lastTxt=last?`${t("ล่าสุด")} ${thDate(last.date,{day:"numeric",month:"short"})}: ${last.sets.map(s=>`${toDisp(s.kg,u)}×${esc(repTxt(s))}`).join(" · ")} ${u}`:firstHint(e);
-    if(hitAll)lastTxt+=` <span class="up">↑ ${t("ลอง")} ${u==="kg"?"+2.5 kg":"+5 lb"}</span>`;
+    if(hitAll)lastTxt+=` <span class="up">↑ ${t("ลอง")} +${upStep(e,u,Math.max(...upSets.map(s=>+s.kg||0)))} ${u}</span>`;
     const th=gifOf(e),e1=last?Math.round(Math.max(...last.sets.map(q=>(+q.kg||0)*(1+rmReps(q)/30)))*(u==="lb"?LB:1)):0;
     card.innerHTML=`<div class="row-head"><span class="ex-name" data-fold role="button" tabindex="0" aria-label="${t("ย่อ/ขยาย")} ${esc(e.n)}" style="display:flex;gap:8px;align-items:center;cursor:pointer"><span class="fold-i"></span>${howBtn(e)}<span>${esc(e.z||"")} ${esc(e.n)}${e.swap?` <i class="swap-tag">${t("แปลงแล้ว")}${e.swapN?" · "+t("แทน")+" "+esc(e.swapN):""}</i>`:""}${safeUrl(e.link)?` <a href="${esc(safeUrl(e.link))}" target="_blank" rel="noopener" style="color:var(--up);font-size:var(--t-meta);white-space:nowrap">▶ ${t("ดูวิธีเล่น")}</a>`:""}</span></span><span style="display:flex;gap:8px;align-items:center"><span class="macro">${esc(e.s)} ${t("เซ็ต")} × ${esc(e.r)} ${t("ครั้ง")}${HEAVY.includes(e.id)?` · ${t("วอม")}`:""} · <b style="color:var(--fg)">${u}</b></span><button class="btn sm" data-edit aria-label="${t("แก้ไข")} ${esc(e.n)}">✎ ${t("แก้ไข")}</button></span></div>
       <div class="last fold-sum"></div>
@@ -229,7 +229,7 @@ function historyDraft(log,prior){
     const my=sets.find(s=>s.myo)?.myo||sets.find(s=>s.live)?.live.q;   // the method and the targets of that day, not of today's program
     historyExercises.push({...libPick(template),id,n:exName(id,log),s:sets.length,r:my&&+my.lo?(+my.hi>+my.lo?`${+my.lo}-${+my.hi}`:String(+my.lo)):template.r||"8-12",...(my?{method:"myo_reps",myo:myoCfg({myo:{...template.myo,reps:my.t,max:my.m}})}:{})});
   }
-  return {...prior,fromHist:1,rounds:1,started:1,day:log.date,prog:log.prog,loc:prior?.loc??log.loc,note:prior?.note??log.note,memo:{...log.memo,...prior?.memo},historyExercises,ex};
+  return {...prior,fromHist:1,rounds:1,started:1,day:log.date,prog:log.prog,loc:prior?.loc??log.loc,...((log.easy||log.light)&&log.pn?{pn:log.pn}:{}),note:prior?.note??log.note,memo:{...log.memo,...prior?.memo},historyExercises,ex};
 }
 function editedHistoryRecord(log,edit=draft){
   const rec={...log,ex:{}},names={...log.names},memo={...log.memo};
@@ -276,10 +276,10 @@ function editedHistoryRecord(log,edit=draft){
 function newWorkoutRecord(day,prog){
   const all=woList(prog,1),ex={};
   if(hasMissingWorkoutWeight(all))return null;
-  all.forEach(e=>{const s=(draft.ex[e.id]||[]).filter(r=>r.ok&&r.reps!=="").map(r=>({kg:+(r.kg??0),reps:+r.reps,...(Array.isArray(r.mini)&&r.mini.length>1&&r.mini.reduce((x,y)=>x+y,0)===+r.reps?{mini:r.mini.slice()}:{}),...(miniKgOk(r)?{miniKg:r.miniKg.slice()}:{}),...(r.myo?{myo:{...r.myo}}:{}),...(r.rir!=null&&r.rir!==""&&isFinite(+r.rir)?{rir:+r.rir}:{})}));if(s.length)ex[e.id]=s});   // rest-pause rounds (rest-pause.js) ride along only while they still add up to reps
+  all.forEach(e=>{const s=(draft.ex[e.id]||[]).filter(r=>r.ok&&r.reps!=="").map(r=>({kg:+(r.kg??0),reps:+r.reps,...(Array.isArray(r.mini)&&r.mini.length>1&&r.mini.reduce((x,y)=>x+y,0)===+r.reps?{mini:r.mini.slice()}:{}),...(miniKgOk(r)?{miniKg:r.miniKg.slice()}:{}),...(r.myo?{myo:{...r.myo}}:{}),...(r.rir!=null&&r.rir!==""&&isFinite(+r.rir)?{rir:+r.rir}:{}),...(r.feel?{feel:r.feel}:{})}));if(s.length)ex[e.id]=s});   // rest-pause rounds (rest-pause.js) ride along only while they still add up to reps
   const names={};all.forEach(e=>{if(ex[e.id])names[e.id]=e.n});
   const memo={};Object.entries(draft.memo||{}).forEach(([k,v])=>{if(ex[k]&&v.trim())memo[k]=v.trim()});const note=(draft.note||"").trim();
-  const rec={date:day,prog,ex,names,loc:draft.loc||curLoc};if(PROGS[prog]&&PROGS[prog].name)rec.pn=PROGS[prog].name;if(day===TODAY)rec.at=Date.now();
+  const rec={date:day,prog,ex,names,loc:draft.loc||curLoc};if(PROGS[prog]&&PROGS[prog].name)rec.pn=PROGS[prog].name;if(draft.easy||draft.light){rec[draft.easy?"easy":"light"]=1;if(draft.pn)rec.pn=draft.pn}if(day===TODAY)rec.at=Date.now();
   {const s=day===TODAY&&draft.t0?Math.round((Date.now()-draft.t0)/1e3):0;if(s>=60&&s<=144e2)rec.dur=s}   // seconds on the workout clock (Today's summary shows it); a session left open for hours is not a duration
   if(Object.keys(memo).length)rec.memo=memo;if(note)rec.note=note;
   return rec;
@@ -383,7 +383,7 @@ function renderGym(){setTimeout(()=>{try{renderToday()}catch(e){console.error(e)
   document.getElementById("sn-2").classList.toggle("done",picked);document.getElementById("sn-3").classList.toggle("done",picked&&draft.ex&&Object.values(draft.ex).some(r=>r.some(x=>x.ok)));
   document.getElementById("sn-1").classList.add("done");
   const sb=document.getElementById("start-w"),row=document.getElementById("start-row");row.hidden=picked||editing||!chosen||!PROGS[cur];if(!row.hidden)sb.textContent=`▶ ${t("เริ่มออก")} · ${PROGS[cur].name}`;
-  document.getElementById("wo-add").hidden=!picked||editing;document.getElementById("edit-mode").hidden=cur==="free";const t3=document.querySelector("#step3 .step-t");if(t3)t3.textContent=PROGS[cur]&&picked?`${PROGS[cur].name} · ${t("กำลังเล่น")}`:t("กรอกน้ำหนัก");
+  document.getElementById("wo-add").hidden=!picked||editing;document.getElementById("edit-mode").hidden=cur==="free";const t3=document.querySelector("#step3 .step-t");if(t3)t3.textContent=PROGS[cur]&&picked?`${runName()} · ${t("กำลังเล่น")}`:t("กรอกน้ำหนัก");
   renderProgs();renderEx();applyPager();renderSessions();document.getElementById("step4").hidden=editing||!picked;updWoBar();try{renderLocPick()}catch(e){console.error(e)}}
 document.getElementById("edit-w").addEventListener("click",()=>{if(!PROGS[cur])return;pmOnly=cur;pmFromList=false;renderPM();document.getElementById("pm-modal").hidden=false;window.scrollTo(0,0)});
 document.getElementById("start-w").addEventListener("click",()=>{if(!PROGS[cur])return;woIdx=0;draft.idx=0;draft.prog=cur;draft.started=1;draft.day=DAY;draft.loc=curLoc;draft.t0=Date.now();picked=true;chosen=false;save("gymdraft",draft);renderGym();
@@ -438,7 +438,7 @@ Object.assign(EN,{"ทำไป":"Done","เซ็ตที่ยังไม่
 
 Object.assign(EN,{"แตะเพื่อแก้":"tap to edit"});
 
-function firstHint(e){const n=esc(e.r||"8-12");return t("ครั้งแรก — เลือกน้ำหนักที่ทำได้ N ครั้ง โดยยังเหลือแรงอีก 2").replace("N",()=>n)}   /* first time: pick a weight from the target reps, ~2 left in the tank */
+function firstHint(e){if(draft.easy){const h=easyHint(e);if(h)return h}const n=esc(e.r||"8-12");return t("ครั้งแรก — เลือกน้ำหนักที่ทำได้ N ครั้ง โดยยังเหลือแรงอีก 2").replace("N",()=>n)}   /* first time: pick a weight from the target reps, ~2 left in the tank */
 Object.assign(EN,{"ครั้งแรก — เลือกน้ำหนักที่ทำได้ N ครั้ง โดยยังเหลือแรงอีก 2":"First time — pick a weight you can do N reps with, 2 left in the tank","วอร์มก่อน":"Warm up","เบาๆ 8 ครั้ง แล้วหนักขึ้น 3 ครั้ง":"light × 8, then heavier × 3"});
 /* ===== log-sets layout (mock 3): thumb header, [✓n] [kg] × [reps] [−] rows, Add set row, next exercise card ===== */
 function decorateSets(){const ex=sessEx();document.querySelectorAll("#exs>.ex").forEach((card,ci)=>{if(card.dataset.dec)return;card.dataset.dec=1;const e=ex[ci];if(!e)return;
@@ -464,7 +464,7 @@ function mockTop(){const tp=document.getElementById("wo-top");if(!tp)return;if(!
 function mockCards(){const ex=sessEx();document.querySelectorAll("#exs>.ex").forEach((card,ci)=>{const e=ex[ci];if(!e||card.dataset.mk)return;card.dataset.mk=1;
   const L=lastFor(e.id),rows=(draft.ex||{})[e.id]||[],u=unitOf(e);const kind=(()=>{try{return isCardio(PROGS[cur])?t("คาร์ดิโอ"):t("เวท")}catch(x){return ""}})();
   const g=(()=>{try{return gifOf(EXLIB.find(q=>q.id===e.id)||e)}catch(x){return ""}})();
-  const hd=document.createElement("div");hd.className="mk-h";hd.innerHTML=`<span class="ls-th"${g?` style="background-image:url('${esc(g)}')"`:""}>${g?"":licon("dumbbell")}</span><span class="mk-t"><b>${esc(e.n)}</b><small>${isMyo(e)?`<i class="myo-tag">MYO</i>`:`<em>${kind}</em> · ${rows.length} ${t("เซ็ต")}`}${L&&L.sets[0]?` · ${t("ล่าสุด")} ${toDisp(L.sets[0].kg,u)}${u} × ${esc(repTxt(L.sets[0]))}`:(kind===t("เวท")&&!allowsBlankWorkoutWeight(e)?`<span class="mk-first">${firstHint(e)}</span>`:"")}</small>${typeof r5Card==="function"?r5Card(e,L,u):""}</span><button type="button" class="mk-more" aria-label="${t("ตัวเลือก")}">⋯</button>`;
+  const hd=document.createElement("div");hd.className="mk-h";hd.innerHTML=`<span class="ls-th"${g?` style="background-image:url('${esc(g)}')"`:""}>${g?"":licon("dumbbell")}</span><span class="mk-t"><b>${esc(easyName(e))}</b><small>${isMyo(e)?`<i class="myo-tag">MYO</i>`:`<em>${kind}</em> · ${rows.length} ${t("เซ็ต")}`}${L&&L.sets[0]?` · ${t("ล่าสุด")} ${toDisp(L.sets[0].kg,u)}${u} × ${esc(repTxt(L.sets[0]))}`:(kind===t("เวท")&&!allowsBlankWorkoutWeight(e)?`<span class="mk-first">${firstHint(e)}</span>`:"")}</small>${typeof r5Card==="function"?r5Card(e,L,u):""}</span><button type="button" class="mk-more" aria-label="${t("ตัวเลือก")}">⋯</button>`;
   card.prepend(hd);
   hd.querySelector(".mk-more").addEventListener("click",()=>{const q=s=>card.querySelector(s);
     openGen(esc(e.n),`<div class="pm-menu">${[["how","▶","วิธีเล่น"],["edit","✎","แก้ไขท่า"],["load","↺","ใช้ค่าครั้งก่อน"],["memo","✎","เมโม"],["rest","⏱",`${t("เวลาพัก")} ${fmt(restFor(e))}`],["unit","⇄",`${t("หน่วย")}: ${u}`],["dels","−","ลบเซ็ต…"],["cancel","✕","ยกเลิกการออก"]].filter(([k])=>k!=="load"||q("[data-load]")).map(([k,i,l])=>`<button class="menu-row${k==="cancel"?" warn":""}" data-mk="${k}"><span class="mi">${i}</span><span class="mt"><b>${t(l)}</b></span></button>`).join("")}</div><button class="btn" data-gen-close>${t("ปิด")}</button>`,

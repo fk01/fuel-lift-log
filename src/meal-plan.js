@@ -3,6 +3,7 @@
 
 import "../public/js/meals-def.js";   // sets globalThis.MEALS_DEF (the default menu, same file as the app)
 import { REMINDERS } from "./config.js";
+import { isOn } from "./switches.js";
 
 const DEF = globalThis.MEALS_DEF;
 const LATE = { m4: "18:00", v2: "18:15" };   // a "late" day moves these two (mealList in public/js/food.js)
@@ -30,8 +31,8 @@ const same = (m, d) => !!d && m.time === d.time && m.name === d.name && JSON.str
 
 // plan = mealplan.meals or null; day = that day's food doc. Returns [{ id, what, sig, time, title, body, card, state, menuOnCard }]:
 // time = when it goes out; card + state = image name (public/img/tg); menuOnCard = the image already lists the food;
-// what = which meal it is (from its name); sig = the same, but "" on the default menu.
-export function mealReminders(plan, day, lang = "th") {
+// what = which meal it is (from its name); sig = the same, but "" on the default menu. noNums = no kcal or protein in the text (under 18)
+export function mealReminders(plan, day, lang = "th", noNums = false) {
   const own = Array.isArray(plan) && plan.length > 0, en = lang === "en";
   const meals = own ? plan.slice(0, MAX_MEALS).map(obj) : DEF.filter((m) => REMINDERS.some((r) => r.id === m.id));
   const late = !!obj(obj(day).tags).late, swaps = obj(obj(day).swap), out = [];
@@ -46,7 +47,7 @@ export function mealReminders(plan, day, lang = "th") {
     const f = sw || m, known = Object.hasOwn(NAMES, name) ? NAMES[name][en ? 1 : 0] : name;
     const items = (Array.isArray(f.items) ? f.items : []).filter((x) => typeof x === "string").map((x) => cut(x, 60)).filter(Boolean).slice(0, 12).join(" · ");
     const k = Math.round(+f.k) || 0, p = Math.round(+f.p) || 0;
-    const nums = m.vit ? "" : [k > 0 ? `${k} kcal` : "", p > 0 ? (en ? `protein ${p} g` : `โปรตีน ${p} g`) : ""].filter(Boolean).join(" · ");
+    const nums = m.vit || noNums ? "" : [k > 0 ? `${k} kcal` : "", p > 0 ? (en ? `protein ${p} g` : `โปรตีน ${p} g`) : ""].filter(Boolean).join(" · ");
     out.push({ id, what, sig, time, title: `${m.vit ? "💊" : "🍽️"} ${known || (m.vit ? (en ? "Vitamins" : "วิตามิน") : en ? "Meal" : "มื้ออาหาร")}`,
       body: [cut(items, 200), nums].filter(Boolean).join("\n"), card: m.vit ? "vit" : "meal", state: "due", menuOnCard: false });
   }
@@ -64,9 +65,11 @@ export function mealOfButton(meals, id, sig) {
 // lang: the bot's language; without a bot, the app's, which it saves with the settings
 export async function dayReminders(env, uid, date, lang) {
   const { results } = await env.DB.prepare(`SELECT id, CASE WHEN json_valid(value) THEN CASE id WHEN 'settings' THEN json_extract(value, '$.mealplan.meals') ELSE value END END AS v,
-    CASE WHEN id = 'settings' AND json_valid(value) THEN json_extract(value, '$.lang') END AS lang
+    CASE WHEN id = 'settings' AND json_valid(value) THEN json_extract(value, '$.lang') END AS lang,
+    CASE WHEN id = 'settings' AND json_valid(value) THEN json_extract(value, '$.profile.age') END AS age
     FROM udocs WHERE uid = ?1 AND id IN ('settings', ?2)`).bind(uid, "f-" + date).all();
   const get = (id) => { const r = results.find((x) => x.id === id); return r && typeof r.v === "string" ? parse(r.v) : null; };
-  const day = obj(get("f-" + date));
-  return { day, done: obj(day.done), meals: mealReminders(get("settings"), day, lang || (results.some((x) => x.lang === "en") ? "en" : "th")) };
+  const day = obj(get("f-" + date)), age = +results.reduce((a, x) => x.age || a, 0);
+  const noNums = age > 0 && age < 18 && (await isOn(env, "safe"));   // the app shows no numbers to somebody under 18 either (public/js/limits.js)
+  return { day, done: obj(day.done), meals: mealReminders(get("settings"), day, lang || (results.some((x) => x.lang === "en") ? "en" : "th"), noNums) };
 }

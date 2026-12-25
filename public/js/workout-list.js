@@ -38,7 +38,7 @@
     cards.forEach(c => { c.classList.remove("wl-mini"); c.querySelector(":scope>.wl-row")?.remove(); });
     if (!on) return;
     const ex = sessEx(), nDone = ex.filter(done).length;
-    b.insertAdjacentHTML("afterbegin", `<div class="wl-head"><span><b>${esc(PROGS[cur]?.name || "")}</b> <small>· ${nDone}/${ex.length}</small></span><button type="button" class="wl-add">+ ${L("เพิ่มท่า", "Add exercise")}</button><i style="--p:${ex.length ? nDone / ex.length * 100 : 0}%"></i></div>`);
+    b.insertAdjacentHTML("afterbegin", `<div class="wl-head"><span><b>${esc(runName())}</b> <small>· ${nDone}/${ex.length}</small></span><button type="button" class="wl-add">+ ${L("เพิ่มท่า", "Add exercise")}</button><i style="--p:${ex.length ? nDone / ex.length * 100 : 0}%"></i></div>`);
     b.querySelector(".wl-add").addEventListener("click", () => document.getElementById("wo-add")?.click());
     const curIdx = cards.findIndex(c => c.classList.contains("pg-on"));
     cards.forEach((c, i) => {
@@ -50,7 +50,7 @@
       row.setAttribute("role", "button"); row.tabIndex = 0;
       // left: name, then one quiet line (sets, or what was done, and what it stands in for); right: Change, always in the same place
       const was = wasName(e), sw = !d && canReplace() && (hist() || !ticked(e)), sum = d ? summary(e) : isMyo(e) ? "MYO" : `${e.s} ${L("เซ็ต", "sets")}`;
-      row.innerHTML = `<span class="wl-m"><span class="wl-n">${d ? "✓ " : ""}${esc(e.n)}</span><span class="wl-s">${esc(sum)}${was ? ` · <b>${L("แทน", "Replaces")} ${esc(was)}</b>` : ""}</span></span>` +
+      row.innerHTML = `<span class="wl-m"><span class="wl-n">${d ? "✓ " : ""}${esc(easyName(e))}</span><span class="wl-s">${esc(sum)}${was ? ` · <b>${L("แทน", "Replaces")} ${esc(was)}</b>` : ""}</span></span>` +
         (sw ? `<button type="button" class="wl-sw" aria-label="${L("เปลี่ยนท่า", "Change")} ${esc(e.n)}">${SWAP}<span>${L("เปลี่ยน", "Change")}</span></button>` : "") + `<i class="wl-go" aria-hidden="true">›</i>`;
       row.addEventListener("click", ev => { if (ev.target.closest(".wl-sw")) { ev.stopPropagation(); openReplace(e); return; } goEx(i); });
       row.addEventListener("keydown", ev => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); goEx(i); } });

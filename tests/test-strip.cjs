@@ -58,10 +58,16 @@ const H = 24;   // strip height without a notch
   });
   await tc("config: only the test site carries TEST_SITE", async () => {
     const real = cfg("wrangler.jsonc"), t = cfg("wrangler.test.jsonc");
-    for (const x of [t, t.previews]) assert.deepEqual(x.vars, { GOOGLE_CLIENT_ID: "", TEST_SITE: "1" });
-    assert.deepEqual(Object.keys(real.vars), ["GOOGLE_CLIENT_ID"], "a new one: decide what the test site gets, and say it here");
+    for (const x of [t, t.previews]) assert.deepEqual(x.vars, { GOOGLE_CLIENT_ID: "", TEST_SITE: "1", FEATURES: "step,safe,easy" });   // every new feature is open on the test site
+    assert.deepEqual(Object.keys(real.vars), ["GOOGLE_CLIENT_ID"], "a new one: decide what the test site gets, and say it here");   // no FEATURES: new features start closed on the real site
+    assert.equal(real.keep_vars, true, "a switch set on the platform survives the next deploy");
   });
 
+  await tc("API: only known features that are listed are open, none by default", async () => {
+    const { features } = await import("../src/features.js");
+    assert.deepEqual(features({}), []); assert.deepEqual(features({ FEATURES: "" }), []); assert.deepEqual(features(undefined), []);
+    assert.deepEqual(features({ FEATURES: " easy , step,admin" }), ["step", "easy"]);
+  });
   await tc("API: testSite is reported only when TEST_SITE is 1", async () => {
     const { sessionRoutes } = await import("../src/routes/session.js"), url = new URL("https://x.test/api/auth/status"), req = new Request(url);
     const st = { bind: () => st, first: async () => ({ n: 0 }), all: async () => ({ results: [] }) }, DB = { prepare: () => st };

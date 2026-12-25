@@ -23,7 +23,7 @@ function renderWeek(){const box=document.getElementById("week");if(!box)return;b
   const hc=document.getElementById("hdr-cal");if(hc)hc.hidden=true;
   calCard(box,{key:"train",sel:DAY,redraw:renderWeek,
     cell:ds=>{const L=logs.filter(l=>l.date===ds),cx=cxAny(ds);if(!L.length&&!cx)return{sub:"",cls:"none"};
-      return{sub:L.length?progName(L[0].prog):"",mark:"●",cls:"ok"}},
+      return{sub:L.length?logName(L[0]):"",mark:"●",cls:"ok"}},
     pick:ds=>{if(ds===DAY){renderWeek();return}DAY=ds;dayDraft();renderAll()}})}
 function renderAll(){try{restoreDraft()}catch(e){console.error(e)}applyStatic();try{updMoreLang()}catch(e){}try{renderWeek()}catch(e){}document.getElementById("today-btn").hidden=DAY===TODAY;document.getElementById("save-day").textContent="→ "+new Date(DAY+"T12:00:00").toLocaleDateString(LOC(),{day:"numeric",month:"short",year:"numeric"});document.getElementById("date").textContent=new Date(DAY+"T12:00:00").toLocaleDateString(LOC(),{weekday:"short",day:"numeric",month:"long"})+(DAY===TODAY?"":" · "+(lang==="th"?"ย้อนหลัง":"Backfill"));updUnitBtn();renderFood();renderGym();show(viewOf())}
 /* ---------- lock page scroll while a full-screen modal is open (iOS scrolled the page behind it) ---------- */

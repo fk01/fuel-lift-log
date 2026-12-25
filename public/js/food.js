@@ -31,29 +31,33 @@ function renderFoodHist(){
   if(!all30.length){box.innerHTML=emptyBox('bowl','ยังไม่มีบันทึกอาหาร','ติ๊กมื้อในหน้าอาหาร');return}
   // chart card: protein (or kcal) per day vs target, like the Stats cards
   const tot=ds=>{const d=food[ds]||{done:{}},e=[...dayMeals(ds),EXTRAS.run,EXTRAS.bad].filter(m=>(d.done||{})[m.id]),x=logSum(ds);return{k:x.k+e.reduce((a,m)=>a+m.k,0),p:x.p+e.reduce((a,m)=>a+m.p,0)}};
-  const n=fhRange,days7=[...Array(n)].map((_,i)=>dkey(addDays(TODAY,i-n+1))),vals=days7.map(ds=>tot(ds)[fhMetric]),tg=fhMetric==="p"?P_TARGET:K_GOAL;
-  const W=320,H=110,mx=Math.max(tg*1.15,...vals,1),gap=n>10?2:6,bw=(W-gap*(n-1))/n,Y=v=>H-v/mx*H,hit=vals.filter(v=>v>=tg).length,avg=Math.round(vals.reduce((a,b)=>a+b,0)/Math.max(1,vals.filter(Boolean).length));
+  const n=fhRange,days7=[...Array(n)].map((_,i)=>dkey(addDays(TODAY,i-n+1))),vals=days7.map(ds=>tot(ds)[fhMetric]),tg=fhMetric==="p"?P_TARGET:K_GOAL,rg=feat("safe")&&fhMetric==="k",good=(v,ds)=>rg?kHit(v,ds):v>=tg;   // kcal: in the range, not just "a lot"
+  const W=320,H=110,mx=Math.max(tg*1.15,...vals,1),gap=n>10?2:6,bw=(W-gap*(n-1))/n,Y=v=>H-v/mx*H,hit=vals.filter((v,i)=>good(v,days7[i])).length,avg=Math.round(vals.reduce((a,b)=>a+b,0)/Math.max(1,vals.filter(Boolean).length));
   const card=document.createElement("div");card.className="card stack";card.style.gap="8px";
   card.innerHTML=`<div class="chips seg">${[["p","โปรตีน"],["k","แคลอรี"]].map(([k,l])=>`<button class="chip" data-fm="${k}" aria-pressed="${fhMetric===k}">${t(l)}</button>`).join("")}${[[7,"1 สัปดาห์"],[30,"1 เดือน"]].map(([k,l])=>`<button class="chip" data-fr="${k}" aria-pressed="${fhRange===k}">${t(l)}</button>`).join("")}</div>
-    <div class="row-head"><span class="vol-h" style="margin:0"><small>${t("เฉลี่ยต่อวัน")}</small><b>${avg.toLocaleString()} <small>${fhMetric==="p"?"g":"kcal"}</small></b></span><span class="vol-h" style="margin:0;text-align:right"><small>${t("ถึงเป้า")}</small><b>${hit}<small> / ${n}</small></b></span></div>
-    <div class="fh-tg"><i class="ok"></i>${t("ถึงเป้า")} ≥ ${tg} ${fhMetric==="p"?"g":"kcal"}<i class="no"></i>${t("ยังไม่ถึง")}</div><svg viewBox="0 0 ${W} ${H+16}" width="100%">${vals.map((v,i)=>{const X=i*(bw+gap),h=v?Math.max(3,H-Y(v)):3;return `<rect x="${X.toFixed(1)}" y="${(H-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(4,bw/2)}" fill="${!v?"var(--line)":v>=tg?"#FFC93C":"rgba(217,218,220,.45)"}"><title>${days7[i]}: ${v}</title></rect>${n<=7||i%7===n%7-1?`<text x="${(X+bw/2).toFixed(1)}" y="${H+12}" text-anchor="middle" font-size="9" fill="var(--muted)" font-family="var(--f-num)">${n<=7?new Date(days7[i]+"T12:00:00").toLocaleDateString(LOC(),{weekday:"narrow"}):new Date(days7[i]+"T12:00:00").getDate()}</text>`:""}`}).join("")}
+    <div class="row-head"><span class="vol-h" style="margin:0"><small>${t("เฉลี่ยต่อวัน")}</small><b>${avg.toLocaleString()} <small>${fhMetric==="p"?"g":"kcal"}</small></b></span><span class="vol-h" style="margin:0;text-align:right"><small>${t(rg?"อยู่ในช่วง":"ถึงเป้า")}</small><b>${hit}<small> / ${n}</small></b></span></div>
+    <div class="fh-tg"><i class="ok"></i>${rg?`${t("อยู่ในช่วง")} ${rangeTxt("")} kcal`:`${t("ถึงเป้า")} ≥ ${tg} ${fhMetric==="p"?"g":"kcal"}`}<i class="no"></i>${t("ยังไม่ถึง")}${rg?`<i class="over"></i>${t("เกินช่วง")}`:""}</div><svg viewBox="0 0 ${W} ${H+16}" width="100%">${vals.map((v,i)=>{const X=i*(bw+gap),h=v?Math.max(3,H-Y(v)):3;return `<rect x="${X.toFixed(1)}" y="${(H-h).toFixed(1)}" width="${bw.toFixed(1)}" height="${h.toFixed(1)}" rx="${Math.min(4,bw/2)}" fill="${!v?"var(--line)":good(v,days7[i])?"#FFC93C":rg&&kOver(v,days7[i])?"#FF8A3D":"rgba(217,218,220,.45)"}"><title>${days7[i]}: ${v}</title></rect>${n<=7||i%7===n%7-1?`<text x="${(X+bw/2).toFixed(1)}" y="${H+12}" text-anchor="middle" font-size="9" fill="var(--muted)" font-family="var(--f-num)">${n<=7?new Date(days7[i]+"T12:00:00").toLocaleDateString(LOC(),{weekday:"narrow"}):new Date(days7[i]+"T12:00:00").getDate()}</text>`:""}`}).join("")}
       </svg>`;
   card.querySelectorAll("[data-fm]").forEach(b=>b.addEventListener("click",()=>{fhMetric=b.dataset.fm;renderFoodHist()}));
   card.querySelectorAll("[data-fr]").forEach(b=>b.addEventListener("click",()=>{fhRange=+b.dataset.fr;renderFoodHist()}));
-  box.appendChild(card);
+  if(!teen())box.appendChild(card);   // the chart is kcal and protein only
   const days=fhAll?all30:all30.slice(0,7);
   days.forEach(ds=>{const d=food[ds],tg=d.tags||{};const all=[...dayMeals(ds),EXTRAS.run,EXTRAS.bad];
     const eaten=all.filter(m=>(d.done||{})[m.id]),xs=logSum(ds);const k=xs.k+eaten.reduce((a,m)=>a+m.k,0),p=xs.p+eaten.reduce((a,m)=>a+m.p,0);
     const planned=MEALS.length+(tg.run?1:0)+(tg.bad?1:0);
     const el=document.createElement("details");el.className="ex log";
-    el.innerHTML=`<summary><b>${thDate(ds,{weekday:"short",day:"numeric",month:"short"})}</b> · ${k} kcal · <span style="color:${p>=P_TARGET?"var(--up)":"inherit"}">P${p}</span> · ${eaten.length}/${planned}${tg.run?" 🏃":""}${tg.bad?" 🏸":""}${tg.late?" 🏋️":""}</summary>
-      <table>${all.filter(m=>m.id[0]!=="x"||(m.id==="x-run"&&tg.run)||(m.id==="x-bad"&&tg.bad)).map(m=>`<tr><td>${(d.done||{})[m.id]?"✓":"·"}</td><td>${esc(t(m.time))}</td><td>${esc(t(m.name))}</td><td>${m.vit?"💊":m.k+" kcal"}</td></tr>`).join("")}${logOf(ds).map(x=>`<tr><td>✎</td><td></td><td>${esc(x.n)}${x.q!=1?" ×"+x.q:""}</td><td>${Math.round(x.k*x.q)} kcal</td></tr>`).join("")}</table>
+    el.innerHTML=`<summary><b>${thDate(ds,{weekday:"short",day:"numeric",month:"short"})}</b> · ${teen()?"":`${k} kcal · <span style="color:${p>=P_TARGET?"var(--up)":"inherit"}">P${p}</span> · `}${eaten.length}/${planned}${tg.run?" 🏃":""}${tg.bad?" 🏸":""}${tg.late?" 🏋️":""}</summary>
+      <table>${all.filter(m=>m.id[0]!=="x"||(m.id==="x-run"&&tg.run)||(m.id==="x-bad"&&tg.bad)).map(m=>`<tr><td>${(d.done||{})[m.id]?"✓":"·"}</td><td>${esc(t(m.time))}</td><td>${esc(t(m.name))}</td><td>${m.vit?"💊":teen()?"":m.k+" kcal"}</td></tr>`).join("")}${logOf(ds).map(x=>`<tr><td>✎</td><td></td><td>${esc(x.n)}${x.q!=1?" ×"+x.q:""}</td><td>${teen()?"":Math.round(x.k*x.q)+" kcal"}</td></tr>`).join("")}</table>
       <div class="actions" style="margin-top:8px"><button class="btn sm" data-open>✎ ${t("แก้ไข")}</button></div>`;
     el.querySelector("[data-open]").addEventListener("click",()=>{DAY=ds;dayDraft();renderAll();scrollAppTop(true)});
     box.appendChild(el)});
   if(all30.length>7){const more=document.createElement("button");more.className="btn ghost";more.textContent=fhAll?t("ย่อ"):`${t("ดูทั้งหมด")} (${all30.length})`;more.addEventListener("click",()=>{fhAll=!fhAll;renderFoodHist()});box.appendChild(more)}
 }
-function renderFood(){renderFoodHist();
+// over the day's range: said plainly, with nothing to make up for (switch "safe")
+Object.assign(EN,{"วันนี้เกินช่วง":"Over today's range by","วันนั้นเกินช่วง":"Over that day's range by","พรุ่งนี้กินตามแผนเดิม ไม่ต้องอดชดเชย":"Tomorrow, back to your plan. No need to skip meals to make up for it"});
+function overCard(n){document.getElementById("eat-over")?.remove();if(!n)return;const at=document.querySelector("#v-food .totals");if(!at)return;
+  at.insertAdjacentHTML("afterend",`<section class="ez ez-over" id="eat-over" role="status"><h2>${t(DAY===TODAY?"วันนี้เกินช่วง":"วันนั้นเกินช่วง")} ${Math.round(n).toLocaleString()} kcal</h2>${DAY===TODAY?`<small>${t("พรุ่งนี้กินตามแผนเดิม ไม่ต้องอดชดเชย")}</small>`:""}</section>`)}
+function renderFood(){teenUi();renderFoodHist();
   {const b0=document.getElementById("eat-back");if(b0)b0.remove()}
   document.querySelectorAll(".chip[data-k]").forEach(c=>c.setAttribute("aria-pressed",!!fs().tags[c.dataset.k]));
   const box=document.getElementById("meals");box.innerHTML="";
@@ -65,7 +69,7 @@ function renderFood(){renderFoodHist();
     const done=!!fs().done[m.id],late=!done&&DAY===TODAY&&/^\d\d:\d\d$/.test(m.time)&&m.time<nowHM,isNext=m.id===nextId;
     const el=document.createElement("label");el.className="meal"+(done?" done mini":"")+(m.id.startsWith("x")?" extra":"")+(isNext?" next":"");
     el.dataset.flag=isNext?t("มื้อถัดไป"):late?t("ยังไม่ติ๊ก"):"";if(late&&!isNext)el.classList.add("late");el.classList.toggle("lead",isNext);
-    el.innerHTML=`<span class="row-ic">${licon(m.vit?"pill":m.id.startsWith("x")?"run":"bowl")}</span><input type="checkbox" id="c-${esc(m.id)}" ${done?"checked":""}><div><div class="row-head"><span class="hq-chip time">${esc(t(m.time))}</span><b class="mn">${esc(t(m.name))}</b><span class="macro">${m.vit||!m.k?t("วิตามิน_m").replace(/_m$/,""):`${m.k} kcal · P ${m.p} g · C ${m.c!=null?m.c:"–"} g · F ${m.f!=null?m.f:"–"} g`}</span></div><ul>${m.items.map(i=>`<li>${esc(t(i))}</li>`).join("")}</ul></div>`;
+    el.innerHTML=`<span class="row-ic">${licon(m.vit?"pill":m.id.startsWith("x")?"run":"bowl")}</span><input type="checkbox" id="c-${esc(m.id)}" ${done?"checked":""}><div><div class="row-head"><span class="hq-chip time">${esc(t(m.time))}</span><b class="mn">${esc(t(m.name))}</b><span class="macro">${m.vit||!m.k&&!teen()?t("วิตามิน_m").replace(/_m$/,""):teen()?"":`${m.k} kcal · P ${m.p} g · C ${m.c!=null?m.c:"–"} g · F ${m.f!=null?m.f:"–"} g`}</span></div><ul>${m.items.map(i=>`<li>${esc(t(i))}</li>`).join("")}</ul></div>`;
     el.querySelector("input").addEventListener("change",e=>{fs().done[m.id]=e.target.checked;save("mealcheck",food);renderFood()});
     box.appendChild(el);
     const xs=logOf(DAY).filter(x=>x.slot===m.id);if(xs.length)box.appendChild(logRows(xs));
@@ -82,8 +86,9 @@ function renderFood(){renderFoodHist();
   document.getElementById("kcal-f").style.width=Math.min(100,k/kt*100)+"%";
   document.getElementById("p-f").style.width=Math.min(100,p/P_TARGET*100)+"%";
   const left=meals.filter(m=>!fs().done[m.id]);
-  const over=k-kt-kx,PAST=DAY!==TODAY;
-  document.getElementById("status").textContent=PAST?`${thDate(DAY,{weekday:"short",day:"numeric",month:"short"})} · ${t("กินไป")} ${k.toLocaleString()} kcal`:over>50?`${t("เกินเป้า")} ${over.toLocaleString()} kcal — ${left.length?t("มื้อที่เหลือกินเบาลงได้"):t("พรุ่งนี้กลับมาตามแผน")}`:left.length===0?t("ครบทุกมื้อแล้ว ✅"):
+  const over=feat("safe")?k-rangeOf(DAY)[1]:k-kt-kx,PAST=DAY!==TODAY;
+  overCard(!teen()&&feat("safe")&&over>0?over:0);
+  document.getElementById("status").textContent=PAST?`${thDate(DAY,{weekday:"short",day:"numeric",month:"short"})} · ${t("กินไป")} ${k.toLocaleString()} kcal`:over>(feat("safe")?0:50)?`${t("เกินเป้า")} ${over.toLocaleString()} kcal — ${left.length?t("มื้อที่เหลือกินเบาลงได้"):t("พรุ่งนี้กลับมาตามแผน")}`:left.length===0?t("ครบทุกมื้อแล้ว ✅"):
     p>=P_TARGET?`${t("ถึงเป้าแล้ว")} · ${left.length} ${t("เหลือ")}`:`${t("ขาดโปรตีน")} ${P_TARGET-p} g · ${t("ถัดไป")} ${left[0].time} ${t(left[0].name)}`;
   const h=document.getElementById("hist");if(h){h.innerHTML="";
   for(let i=6;i>=0;i--){const d=new Date(DAY+"T12:00:00");d.setDate(d.getDate()-i);const kk=dkey(d);const p2=dayP(kk);
@@ -100,22 +105,22 @@ const SLOTS=[["m1","เช้า"],["m2","กลางวัน"],["m3","บ่�
 function slotNow(){const d=new Date(),h=d.getHours()+d.getMinutes()/60;return h<10.5?"m1":h<14?"m2":h<17?"m3":h<21?"m4":"snack"}
 function logRows(xs){const w=document.createElement("div");w.className="flog";
   xs.forEach(x=>{const b=document.createElement("button");b.className="flog-row";const q=+x.q||1;
-    b.innerHTML=`<span>✎ ${esc(x.n)}${q!==1?` ×${q}`:""}</span><span class="macro">${Math.round(x.k*q)} kcal · P${Math.round(x.p*q)}</span>`;
+    b.innerHTML=`<span>✎ ${esc(x.n)}${q!==1?` ×${q}`:""}</span>${teen()?"":`<span class="macro">${Math.round(x.k*q)} kcal · P${Math.round(x.p*q)}</span>`}`;
     b.addEventListener("click",()=>openFoodLog(x.id));w.appendChild(b)});return w}
 // recent foods across all days: newest first, one per name
 function recentFoods(){const seen=new Set(),out=[];Object.keys(food).sort().reverse().forEach(ds=>logOf(ds).slice().reverse().forEach(x=>{const k=(x.n||"").trim().toLowerCase();if(k&&!seen.has(k)){seen.add(k);out.push(x)}}));return out.slice(0,8)}
 function openFoodLog(id){const L=(fs().log=fs().log||[]),cur0=id?L.find(x=>x.id===id):null,x=cur0?{...cur0}:{n:"",k:"",p:"",q:1,slot:slotNow()};
   const rec=id?[]:recentFoods();
   openGen(t(id?"แก้รายการ":"บันทึกอาหาร"),`<div class="le fl-form">
-    ${rec.length?`<div class="label" style="margin:0">${t("ที่เคยกิน")}</div><div class="chips flog-rec">${rec.map((r,i)=>`<button class="chip" data-r="${i}">${esc(r.n)} · ${Math.round(r.k)}</button>`).join("")}</div>`:""}
+    ${rec.length?`<div class="label" style="margin:0">${t("ที่เคยกิน")}</div><div class="chips flog-rec">${rec.map((r,i)=>`<button class="chip" data-r="${i}">${esc(r.n)}${teen()?"":` · ${Math.round(r.k)}`}</button>`).join("")}</div>`:""}
     <div class="fl-f"><label class="fl-lb" for="fl-n">${t("ชื่ออาหาร")}</label><input class="le-in" id="fl-n" placeholder="${t("ชื่ออาหาร")}" aria-describedby="fl-ne" value="${esc(x.n)}"><p class="field-err" id="fl-ne" role="alert" hidden></p></div>
-    <div class="le-row"><label class="fl-num"><span>kcal</span><input class="le-in" id="fl-k" type="number" inputmode="decimal" min="0" value="${x.k}" aria-describedby="fl-kh fl-ke"></label><label class="fl-num"><span>${t("โปรตีน (g)")}</span><input class="le-in" id="fl-p" type="number" inputmode="decimal" min="0" value="${x.p}" aria-describedby="fl-kh fl-ke"></label></div><p class="field-err" id="fl-ke" role="alert" hidden></p><small class="note" id="fl-kh">${t("ใส่ kcal หรือโปรตีนอย่างน้อยหนึ่งอย่าง")}</small>
+    <div class="fl-kp"${teen()?" hidden":""}><div class="le-row"><label class="fl-num"><span>kcal</span><input class="le-in" id="fl-k" type="number" inputmode="decimal" min="0" value="${x.k}" aria-describedby="fl-kh fl-ke"></label><label class="fl-num"><span>${t("โปรตีน (g)")}</span><input class="le-in" id="fl-p" type="number" inputmode="decimal" min="0" value="${x.p}" aria-describedby="fl-kh fl-ke"></label></div><p class="field-err" id="fl-ke" role="alert" hidden></p><small class="note" id="fl-kh">${t("ใส่ kcal หรือโปรตีนอย่างน้อยหนึ่งอย่าง")}</small></div>
     <div class="label" style="margin:0">${t("จำนวน")}</div><div class="segc">${[0.5,1,1.5,2].map(q=>`<button class="chip" data-q="${q}">×${q}</button>`).join("")}</div><small class="note" id="fl-sum"></small>
     <div class="label" style="margin:0">${lang==="th"?"มื้อ":"Meal"}</div><div class="chips">${SLOTS.map(([k,n])=>`<button class="chip" data-s="${k}">${t(n)}</button>`).join("")}</div>
     <button class="btn primary sticky-b" id="fl-save">${t("บันทึก")}</button>${id?`<button class="btn ghost warn" id="fl-del">${t("ลบ")}</button>`:""}</div>`,b=>{
     const $=s=>b.querySelector(s);
     const draw=()=>{b.querySelectorAll("[data-q]").forEach(c=>c.setAttribute("aria-pressed",+c.dataset.q===+x.q));b.querySelectorAll("[data-s]").forEach(c=>c.setAttribute("aria-pressed",c.dataset.s===x.slot));
-      const k=+$("#fl-k").value||0,p=+$("#fl-p").value||0;$("#fl-sum").textContent=`= ${Math.round(k*x.q)} kcal · P${Math.round(p*x.q)}`};
+      const k=+$("#fl-k").value||0,p=+$("#fl-p").value||0;$("#fl-sum").textContent=teen()?"":`= ${Math.round(k*x.q)} kcal · P${Math.round(p*x.q)}`};
     b.querySelectorAll("[data-q]").forEach(c=>c.addEventListener("click",()=>{x.q=+c.dataset.q;draw()}));
     b.querySelectorAll("[data-s]").forEach(c=>c.addEventListener("click",()=>{x.slot=c.dataset.s;draw()}));
     b.querySelectorAll("[data-r]").forEach(c=>c.addEventListener("click",()=>{const r=rec[+c.dataset.r];$("#fl-n").value=r.n;$("#fl-k").value=r.k;$("#fl-p").value=r.p;draw()}));
@@ -123,7 +128,7 @@ function openFoodLog(id){const L=(fs().log=fs().log||[]),cur0=id?L.find(x=>x.id=
     $("#fl-save").addEventListener("click",()=>{const n=$("#fl-n").value.trim(),k=Math.max(0,+$("#fl-k").value||0),p=Math.max(0,+$("#fl-p").value||0);
       const bad=(inp,eid,msg)=>{const e=$(eid);e.textContent=msg;e.hidden=false;inp.setAttribute("aria-invalid","true");inp.focus()};
       ["#fl-n","#fl-k","#fl-p"].forEach(q=>$(q).removeAttribute("aria-invalid"));$("#fl-ne").hidden=$("#fl-ke").hidden=true;
-      if(!n){bad($("#fl-n"),"#fl-ne",t("ใส่ชื่ออาหาร"));return}if(!(k>0||p>0)){$("#fl-p").setAttribute("aria-invalid","true");bad($("#fl-k"),"#fl-ke",t("ใส่ kcal หรือโปรตีน"));return}
+      if(!n){bad($("#fl-n"),"#fl-ne",t("ใส่ชื่ออาหาร"));return}if(!teen()&&!(k>0||p>0)){$("#fl-p").setAttribute("aria-invalid","true");bad($("#fl-k"),"#fl-ke",t("ใส่ kcal หรือโปรตีน"));return}
       const rec2={id:cur0?cur0.id:"l"+Date.now().toString(36),n,k,p,q:x.q,slot:x.slot};const i=L.findIndex(q=>q.id===rec2.id);if(i>=0)L[i]=rec2;else L.push(rec2);
       save("mealcheck",food);closeGen();renderFood();toast(`${n} ✓`)});
     const d=$("#fl-del");if(d)d.addEventListener("click",()=>{if(!d.dataset.sure){d.dataset.sure=1;d.textContent=t("ลบ")+"?";return}fs().log=L.filter(q=>q.id!==id);save("mealcheck",food);closeGen();renderFood()})})}
@@ -191,7 +196,7 @@ Object.assign(EN,{"กินเพื่อ_e":"Eat for your","ช่วงส�
 const HP={k:0,kt:0,p:0,c:0,ct:0,f:0,ft:0};
 const HP_IC={ka:'<path d="M12 3c1 4 6 6 6 12a6 6 0 0 1-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9z"/>',p:'<path d="M14 4c4 0 6 3 6 6 0 5-6 9-11 9-3 0-5-2-5-4 0-3 3-4 4-6 1-3 3-5 6-5z"/><circle cx="14" cy="10" r="2"/>',c:'<path d="M12 21V8M12 8c-3 0-4-3-4-5 3 0 4 2 4 5zM12 8c3 0 4-3 4-5-3 0-4 2-4 5zM12 14c-3 0-4-3-4-5 3 0 4 2 4 5zM12 14c3 0 4-3 4-5-3 0-4 2-4 5z"/>',f:'<path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/>'};
 function drawHp(){const el=document.getElementById("food-ring");if(!el)return;
-  const row=(cls,l,v,g,u)=>{const pc=g?Math.min(100,v/g*100):0;return `<div class="hp-r ${cls}"><span class="hp-l"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${HP_IC[cls]}</svg></i>${l}</span><span class="hp-b"><i style="width:${pc}%"></i></span><span class="hp-v"><b>${Math.round(v).toLocaleString()}</b> / ${g?Math.round(g).toLocaleString():"–"}${u}</span></div>`};
+  const row=(cls,l,v,g,u)=>{const pc=g?Math.min(100,v/g*100):0;return `<div class="hp-r ${cls}${cls==="ka"&&kOver(v,DAY)?" over":""}"><span class="hp-l"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${HP_IC[cls]}</svg></i>${l}</span><span class="hp-b"><i style="width:${pc}%"></i></span><span class="hp-v"><b>${Math.round(v).toLocaleString()}</b> / ${g?Math.round(g).toLocaleString():"–"}${u}</span></div>`};
   el.innerHTML=`<div class="hp">${row("ka",t("แคลอรี่"),HP.k,HP.kt," kcal")}${row("p",t("โปรตีน"),HP.p,P_TARGET," g")}${row("c",t("คาร์บ"),HP.c,HP.ct," g")}${row("f",t("ไขมัน"),HP.f,HP.ft," g")}</div>`}
 drawFoodRing=function(k,kt,p){HP.k=k;HP.kt=kt;HP.p=p;drawHp()};
 {const ob=document.getElementById("macro-bars");}

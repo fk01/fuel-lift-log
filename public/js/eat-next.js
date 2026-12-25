@@ -20,22 +20,22 @@
     });
     const isDone = g => mealDone(g.m.id);
     const next = groups.find(g => !isDone(g) && !g.m.vit) || null;
-    const mac = (m, noK) => [+m.k > 0 && !noK ? `${m.k} kcal` : "", +m.p > 0 ? `P ${m.p}` : "", +m.c > 0 ? `C ${m.c}` : "", +m.f > 0 ? `F ${m.f}` : ""].filter(Boolean).join(" · ");
+    const mac = (m, noK) => teen() ? "" : [+m.k > 0 && !noK ? `${m.k} kcal` : "", +m.p > 0 ? `P ${m.p}` : "", +m.c > 0 ? `C ${m.c}` : "", +m.f > 0 ? `F ${m.f}` : ""].filter(Boolean).join(" · ");
     const items = g => [...(g.m.items || []), ...g.vit.flatMap(x => x.items && x.items.length ? x.items : [x.name])].filter(Boolean);
     const ids = g => [g.m.id, ...g.vit.map(x => x.id)].join(",");
     const list = g => { const its = items(g); return its.length ? `${(g.m.items || []).length ? "" : ideas(g.m)}<ul class="en-items">${its.map(x => `<li>${esc(t(x))}</li>`).join("")}</ul>` : ideas(g.m); };
     // a meal with no foods yet (a new plan only sets kcal / protein): what a plate of about that size looks like
-    const ideas = m => +m.k > 0 && !m.vit ? `<div class="en-idea"><small>${L("ตัวอย่างจานที่ใกล้เคียง", "Dishes about this size")}</small>${mealIdeas(m, 3).map(x => `<span><b>${esc(x.n)}</b><i>~${x.k} kcal · P ${x.p}</i></span>`).join("")}</div>` : "";
+    const ideas = m => +m.k > 0 && !m.vit ? `<div class="en-idea"><small>${L("ตัวอย่างจานที่ใกล้เคียง", "Dishes about this size")}</small>${mealIdeas(m, 3).map(x => `<span><b>${esc(x.n)}</b>${teen() ? "" : `<i>~${x.k} kcal · P ${x.p}</i>`}</span>`).join("")}</div>` : "";
 
     const hero = next ? `<div class="en-hero"><span class="en-tag">${L("ถัดไป", "Next")} · ${esc(next.m.time || "")}</span>
 ${next.m.swapped ? `<span class="en-sw">${L("เปลี่ยนแล้ว · วันนี้", "Swapped · today")}</span>` : ""}
-        <b class="en-nm">${esc(t(next.m.name))}</b><small class="en-mac">${mac(next.m)}${next.vit.length ? ` · + ${L("วิตามิน", "vitamins")}` : ""}</small>${list(next)}
+        <b class="en-nm">${esc(t(next.m.name))}</b><small class="en-mac">${[mac(next.m), next.vit.length ? `+ ${L("วิตามิน", "vitamins")}` : ""].filter(Boolean).join(" · ")}</small>${list(next)}
         <div class="en-act">${DAY === TODAY ? `<button type="button" class="en-chg" data-en-plan>${L("เปลี่ยนเมนู", "Change")} ›</button>` : ""}<button type="button" class="en-ok" data-en-tick="${esc(ids(next))}">✓ ${L("กินแล้ว", "Ate it")}</button></div></div>`
-      : `<div class="en-hero en-all"><b class="en-nm">${L("ครบทุกมื้อแล้ว", "All meals done")}</b><small class="en-mac">${L("เก่งมาก", "Nice work")}</small></div>`;
+      : `<div class="en-hero en-all"><b class="en-nm">${L("ครบทุกมื้อแล้ว", "All meals done")}</b><small class="en-mac">${!teen() && kOver(dayKcal(DAY), DAY) ? L("จดครบทุกมื้อ", "Every meal logged") : L("เก่งมาก", "Nice work")}</small></div>`;
     const rest = groups.filter(g => g !== next);
     const row = g => { const on = isDone(g), op = open.has(g.m.id);
       return `<div class="en-row${on ? " done" : ""}${op ? " open" : ""}"><button type="button" class="en-line" data-en-open="${esc(g.m.id)}" aria-expanded="${op}">
-        <span class="en-t"><b>${on ? "✓ " : ""}${esc(t(g.m.name))} · ${esc(g.m.time || "")}</b><small>${[+g.m.k > 0 ? `${g.m.k} kcal` : "", g.vit.length ? `+ ${L("วิตามิน", "vitamins")}` : ""].filter(Boolean).join(" · ")}</small></span><span class="en-chev">⌄</span></button>
+        <span class="en-t"><b>${on ? "✓ " : ""}${esc(t(g.m.name))} · ${esc(g.m.time || "")}</b><small>${[+g.m.k > 0 && !teen() ? `${g.m.k} kcal` : "", g.vit.length ? `+ ${L("วิตามิน", "vitamins")}` : ""].filter(Boolean).join(" · ")}</small></span><span class="en-chev">⌄</span></button>
         ${op ? `<div class="en-more">${mac(g.m, true) ? `<small class="en-mac">${mac(g.m, true)}</small>` : ""}${list(g)}<button type="button" class="en-ok sm" data-en-tick="${esc(ids(g))}">${on ? L("ยังไม่ได้กิน", "Not eaten") : "✓ " + L("กินแล้ว", "Ate it")}</button></div>` : ""}</div>`; };
     const done = groups.filter(isDone).length;
     v.innerHTML = `${hero}<div class="en-h dm-h"><span>${L("มื้อที่เหลือวันนี้", "Rest of today")} · ${done}/${groups.length}</span><span class="dm-slot"></span></div>${rest.map(row).join("")}`;
@@ -57,12 +57,12 @@ ${next.m.swapped ? `<span class="en-sw">${L("เปลี่ยนแล้ว �
     const dish = cur && typeof cur === "object" ? ideas.findIndex(x => x.key === cur.name && x.k === cur.k) : -1;   // an example dish picked before stays selected
     let pick = typeof cur === "string" ? cur : dish >= 0 ? "i" + dish : cur ? "own" : null;
     const own = cur && typeof cur === "object" && dish < 0 ? { ...cur } : { name: "", k: "", p: "" };   // a copy: Cancel must leave the saved swap alone
-    const mc = m => [+m.k > 0 ? `${m.k} kcal` : "", +m.p > 0 ? `P ${m.p}` : ""].filter(Boolean).join(" · ");
+    const mc = m => teen() ? "" : [+m.k > 0 ? `${m.k} kcal` : "", +m.p > 0 ? `P ${m.p}` : ""].filter(Boolean).join(" · ");
     const draw = () => openGen(`${L("เปลี่ยน", "Swap")} ${esc(t(orig.name))} · ${L("วันนี้", "today")}`, `<div class="msw">
       <p class="msw-note">${L("เปลี่ยนแค่วันนี้ พรุ่งนี้กลับเป็นเมนูในแผนเอง", "Today only — tomorrow it's back to your plan")}</p>
-      <div class="msw-l">${opts.map(m => `<button type="button" class="msw-o${pick === m.id ? " on" : ""}" data-sw="${esc(m.id)}" aria-pressed="${pick === m.id}"><b>${esc(dishName(m))}</b><small>${L("เมนูมื้อ", "From")} ${esc(t(m.name))} · ${mc(m)}</small></button>`).join("")}${ideas.length ? `<p class="msw-h">${L("ตัวอย่างอาหารไทย (ค่าประมาณ)", "Thai dishes (approximate)")}</p>` : ""}${ideas.map((x, i) => `<button type="button" class="msw-o${pick === "i" + i ? " on" : ""}" data-sw="i${i}" aria-pressed="${pick === "i" + i}"><b>${esc(x.n)}</b><small>~${x.k} kcal · P ${x.p}</small></button>`).join("")}
-        <button type="button" class="msw-o${pick === "own" ? " on" : ""}" data-sw="own" aria-pressed="${pick === "own"}"><b>✎ ${L("พิมพ์เมนูเอง", "Type my own")}</b><small>${L("ชื่อ + kcal + โปรตีน", "name + kcal + protein")}</small></button></div>
-      ${pick === "own" ? `<div class="msw-own"><input class="le-in" id="sw-n" maxlength="80" placeholder="${L("กินอะไร เช่น ข้าวมันไก่", "What, e.g. chicken rice")}" value="${esc(own.name || "")}"><div class="le-row"><label class="fl-num"><span>kcal</span><input class="le-in" id="sw-k" type="number" inputmode="numeric" min="0" value="${esc(String(own.k ?? ""))}"></label><label class="fl-num"><span>${L("โปรตีน g", "Protein g")}</span><input class="le-in" id="sw-p" type="number" inputmode="numeric" min="0" value="${esc(String(own.p ?? ""))}"></label></div></div>` : ""}
+      <div class="msw-l">${opts.map(m => `<button type="button" class="msw-o${pick === m.id ? " on" : ""}" data-sw="${esc(m.id)}" aria-pressed="${pick === m.id}"><b>${esc(dishName(m))}</b><small>${L("เมนูมื้อ", "From")} ${[esc(t(m.name)), mc(m)].filter(Boolean).join(" · ")}</small></button>`).join("")}${ideas.length ? `<p class="msw-h">${L("ตัวอย่างอาหารไทย (ค่าประมาณ)", "Thai dishes (approximate)")}</p>` : ""}${ideas.map((x, i) => `<button type="button" class="msw-o${pick === "i" + i ? " on" : ""}" data-sw="i${i}" aria-pressed="${pick === "i" + i}"><b>${esc(x.n)}</b>${teen() ? "" : `<small>~${x.k} kcal · P ${x.p}</small>`}</button>`).join("")}
+        <button type="button" class="msw-o${pick === "own" ? " on" : ""}" data-sw="own" aria-pressed="${pick === "own"}"><b>✎ ${L("พิมพ์เมนูเอง", "Type my own")}</b><small>${teen() ? L("แค่ชื่อพอ", "just the name") : L("ชื่อ + kcal + โปรตีน", "name + kcal + protein")}</small></button></div>
+      ${pick === "own" ? `<div class="msw-own"><input class="le-in" id="sw-n" maxlength="80" placeholder="${L("กินอะไร เช่น ข้าวมันไก่", "What, e.g. chicken rice")}" value="${esc(own.name || "")}"><div class="le-row"${teen() ? " hidden" : ""}><label class="fl-num"><span>kcal</span><input class="le-in" id="sw-k" type="number" inputmode="numeric" min="0" value="${esc(String(own.k ?? ""))}"></label><label class="fl-num"><span>${L("โปรตีน g", "Protein g")}</span><input class="le-in" id="sw-p" type="number" inputmode="numeric" min="0" value="${esc(String(own.p ?? ""))}"></label></div></div>` : ""}
       ${cur ? `<button type="button" class="msw-back" data-sw-back>↺ ${L("กลับเป็นเมนูเดิม", "Back to the plan's meal")}</button>` : ""}
       <div class="actions sheet-act"><button type="button" class="btn" data-gen-close>${L("ยกเลิก", "Cancel")}</button><button type="button" class="btn primary" data-sw-save${pick ? "" : " disabled"}>✓ ${L("ใช้เมนูนี้วันนี้", "Use it today")}</button></div></div>`, b => {
       const keep = () => { const n = b.querySelector("#sw-n"); if (n) { own.name = n.value.trim(); own.k = b.querySelector("#sw-k").value; own.p = b.querySelector("#sw-p").value; } };
@@ -70,7 +70,8 @@ ${next.m.swapped ? `<span class="en-sw">${L("เปลี่ยนแล้ว �
       const put = v => { d.swap = d.swap || {}; if (v == null) delete d.swap[id]; else d.swap[id] = v; save("mealcheck", food); closeGen(); try { renderFood(); } catch (e) { renderNourish(); } };
       b.querySelector("[data-sw-back]")?.addEventListener("click", () => { put(null); toast(L("กลับเป็นเมนูในแผนแล้ว", "Back to the plan's meal")); });
       b.querySelector("[data-sw-save]").addEventListener("click", () => { keep();
-        if (pick === "own") { if (!own.name) { toast(L("ใส่ชื่อเมนูก่อน", "Name it first")); b.querySelector("#sw-n")?.focus(); return; } put({ name: own.name, k: Math.max(0, Math.round(+own.k || 0)), p: Math.max(0, Math.round(+own.p || 0)), items: [own.name] }); }
+        if (pick === "own") { if (!own.name) { toast(L("ใส่ชื่อเมนูก่อน", "Name it first")); b.querySelector("#sw-n")?.focus(); return; } if (teen()) { own.k = orig.k; own.p = orig.p; }   // no numbers asked under 18: the meal keeps the plan's own
+          put({ name: own.name, k: Math.max(0, Math.round(+own.k || 0)), p: Math.max(0, Math.round(+own.p || 0)), items: [own.name] }); }
         else if (/^i\d$/.test(pick)) { const x = ideas[+pick.slice(1)]; put({ name: x.key, k: x.k, p: x.p, items: [x.key] }); }
         else put(pick);
         toast("✓ " + L("เปลี่ยนเมนูวันนี้แล้ว", "Swapped for today")); });
