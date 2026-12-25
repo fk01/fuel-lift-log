@@ -1,0 +1,36 @@
+/* food-log.css — "Log food" / "Change" picker (food-log.js) and the list of what was logged today */
+html:root body #gen-sheet#gen-sheet .sheet-in:has(.fp){height:min(90dvh,820px);display:grid;grid-template-rows:auto minmax(0,1fr);padding-bottom:0!important;overflow:hidden}
+#gen-body#gen-body:has(.fp){display:flex;flex-direction:column;min-height:0}
+#gen-body .fp{flex:1;min-height:0;display:flex;flex-direction:column}
+.fp-note{margin:0;font-size:14px;line-height:20px;color:var(--c-muted)}
+.fp-top{display:grid;gap:12px;padding-bottom:12px}
+.fp-slots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}.fp-slots[hidden]{display:none}
+html:root body #gen-sheet .fp-slots button{min-height:44px;padding:0;border:0;border-bottom:2px solid rgb(var(--c-fg-rgb)/.12);border-radius:0;background:none;color:var(--c-muted);font:400 14px/20px var(--f-body)}
+html:root body #gen-sheet .fp-slots button[aria-pressed=true]{color:var(--c-white);font-weight:700;border-bottom-color:var(--c-accent)}
+.fp-find{position:relative;color:var(--c-muted)}.fp-find svg{position:absolute;left:16px;top:14px;pointer-events:none}
+html:root body #gen-sheet #fp-in{width:100%;box-sizing:border-box;height:48px;padding:0 16px 0 48px;border:0;border-radius:8px;background:#2a2a2a;color:var(--c-white);font:400 17px/24px var(--f-body);-webkit-appearance:none;appearance:none}
+#fp-in::placeholder{color:var(--c-muted);opacity:1}
+.fp-l{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:0 0 16px}
+.fp-h{display:flex;justify-content:space-between;align-items:center;min-height:44px;margin-top:8px}.fp-h:first-child{margin-top:0}
+.fp-h b{font:700 14px/20px var(--f-body);color:var(--c-muted)}
+html:root body #gen-sheet :is(.fp-h button,.fp-own){min-height:44px;padding:0;border:0;background:none;color:var(--c-accent);font:700 14px/20px var(--f-body)}
+.fp-own{display:block;margin-top:8px}.fp-back{margin-top:0}
+.fp-r{display:grid;grid-template-columns:minmax(0,1fr) 128px;align-items:center;gap:8px;min-height:64px;border-bottom:1px solid rgb(var(--c-fg-rgb)/.09)}
+html:root body #gen-sheet .fp-m{display:grid;gap:4px;min-height:64px;align-content:center;padding:8px 0;border:0;background:none;text-align:left;color:var(--c-fg)}
+.fp-m b{font:700 17px/24px var(--f-body);color:var(--c-white)}.fp-m small{font:400 14px/20px var(--f-body);color:var(--c-muted);font-variant-numeric:tabular-nums}
+.fp-r.on .fp-m b{color:var(--c-accent)}
+.fp-q{display:grid;grid-template-columns:44px 40px 44px;justify-content:end;align-items:center;text-align:center}
+.fp-q b{font:700 17px/24px var(--f-num);color:var(--c-white)}
+html:root body #gen-sheet .fp-q button{width:44px;height:44px;padding:0;border:0;border-radius:50%;background:#2a2a2a;color:var(--c-white);font:400 21px/24px var(--f-body)}
+html:root body #gen-sheet .fp-q .fp-add{grid-column:3}
+.fp-size{display:grid;gap:12px;padding:16px 0 0}.fp-size>b{font:700 14px/20px var(--f-body);color:var(--c-muted);overflow-wrap:anywhere}
+.fp-sz{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html:root body #gen-sheet .fp-sz button{display:grid;gap:4px;align-content:center;min-height:72px;padding:8px;border:0;border-radius:8px;background:#2a2a2a;color:var(--c-white);font:700 14px/20px var(--f-body)}
+.fp-sz.fp-one{grid-template-columns:1fr}.fp-one b{overflow-wrap:anywhere}
+.fp-sz small{font:400 14px/20px var(--f-body);color:var(--c-muted)}
+html:root body #gen-sheet .fp-sz button[aria-pressed=true]{background:var(--c-accent);color:#000}.fp-sz button[aria-pressed=true] small{color:#000}
+.fp-sum{display:flex;justify-content:space-between;align-items:baseline;gap:16px;min-height:20px;padding:12px 0 0;border-top:1px solid rgb(var(--c-fg-rgb)/.12);font:400 14px/20px var(--f-body);color:var(--c-muted)}
+.fp-sum span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fp-sum b{white-space:nowrap;color:var(--c-white)}
+html:root body #gen-sheet#gen-sheet .fp .sheet-act.sheet-act{position:static!important;bottom:auto!important;padding:8px 0 max(16px,env(safe-area-inset-bottom))!important;margin:0;border-top:0!important}
+#nourish .fp-day{display:contents}html:root body #v-food#v-food .fp-dh{letter-spacing:0;text-transform:none}
+html:root body #v-food#v-food .fp-d{width:100%;min-height:64px;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:12px 16px;text-align:left;font:inherit;color:var(--c-fg);border:0}

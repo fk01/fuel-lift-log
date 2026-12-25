@@ -48,7 +48,8 @@ document.getElementById("export").addEventListener("click",async()=>{
     ["/css/review6.css?v=1", "data-review6"],
     ["/css/myo.css?v=1", "data-myo"],
     ["/css/swap-ui.css?v=1", "data-swap-ui"],
-    ["/css/net-line.css?v=1", "data-net-line"]
+    ["/css/net-line.css?v=1", "data-net-line"],
+    ["/css/food-log.css?v=1", "data-food-log"]
   ];
   files.forEach(([href, attr]) => {
     if (document.querySelector(`link[${attr}]`)) return;

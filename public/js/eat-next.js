@@ -47,7 +47,7 @@ ${next.m.swapped ? `<span class="en-sw">${L("เปลี่ยนแล้ว �
       list.forEach(id => { if (mealDone(id) !== on) mealTick(id); });                 // the hidden checkbox list does the saving + re-render
     }));
     v.querySelectorAll("[data-en-open]").forEach(b => b.addEventListener("click", () => { const id = b.dataset.enOpen; open.has(id) ? open.delete(id) : open.add(id); renderNourish(); }));
-    v.querySelector("[data-en-plan]")?.addEventListener("click", () => openSwap(next.m.id));
+    v.querySelector("[data-en-plan]")?.addEventListener("click", () => window.openSwap(next.m.id));
   };
   // "Change" = swap THIS meal for today only (review round 3, U5, user choice); the meal plan itself never changes.
   // Pick another meal of the plan, or type one; stored as food[DAY].swap[id] (food.js swapMeal/dayMeals use it everywhere).

@@ -1,0 +1,123 @@
+// Log food without typing kcal (public/js/food-log.js + food-list.js, switch "food", mock tab 97). Run: node tests/food-log.cjs
+const { chromium } = require("playwright");
+const http = require("node:http"), fs = require("node:fs"), path = require("node:path");
+const assert = require("node:assert/strict");
+const root = path.resolve("public"), types = { js: "text/javascript", css: "text/css", png: "image/png", jpg: "image/jpeg", json: "application/json" };
+const X = '<img src=x onerror=__x=1>';
+const srv = http.createServer((q, r) => {
+  if (q.url.startsWith("/api")) { r.writeHead(401, { "content-type": "application/json" }); return r.end("{}"); }
+  const f = path.join(root, q.url === "/" ? "index.html" : decodeURIComponent(q.url.split("?")[0]));
+  fs.readFile(f, (e, d) => { if (e) { r.writeHead(404); return r.end(); } r.writeHead(200, { "content-type": types[f.split(".").pop()] || "text/html" }); r.end(d); });
+});
+const TH = /[฀-๿]/;
+// yesterday: two foods logged for lunch (one twice), and the plan's lunch swapped and ticked
+const YDAY = { done: { m2: true, m1: true }, tags: {}, swap: { m2: { name: "ผัดซีอิ๊วหมู", k: 600, p: 24, items: ["ผัดซีอิ๊วหมู"] }, m1: { name: "โจ๊กหมูใส่ไข่", k: 380, p: 19, items: ["โจ๊กหมูใส่ไข่"] } },
+  log: [{ id: "a", n: "ไข่ต้ม", k: 75, p: 6, q: 1, slot: "m2" }, { id: "b", n: "ไข่ต้ม", k: 75, p: 6, q: 1, slot: "m2" }, { id: "c", n: "ชานมไข่มุก", k: 350, p: 3, q: 1, slot: "snack" }] };
+(async () => {
+  await new Promise(res => srv.listen(0, "127.0.0.1", res));
+  const b = await chromium.launch(), fails = [], jobs = [];
+  const fresh = async ({ feats = "food", food = {}, age = 30, lang = "th", at = "2026-11-26T12:30:00" } = {}) => {
+    const ctx = await b.newContext({ viewport: { width: 390, height: 844 } }), p = await ctx.newPage(), errs = []; p.setDefaultTimeout(8000);
+    p.on("pageerror", e => errs.push(e.message)); await p.route(/^https:/, r => r.abort());
+    await p.addInitScript(({ at, feats, food, age, lang }) => { const T0 = new Date(at).getTime(), real = Date.now(), R = Date;
+      class D extends R { constructor(...a) { if (a.length) super(...a); else super(T0 + (R.now() - real)); } static now() { return T0 + (R.now() - real); } }
+      window.Date = D; if (localStorage.getItem("seeded")) return; localStorage.setItem("seeded", "1"); localStorage.setItem("scheme", "4"); localStorage.setItem("lang", lang); localStorage.setItem("feats", feats);
+      localStorage.setItem("mealcheck", JSON.stringify(food)); localStorage.setItem("profile", JSON.stringify({ name: "A", sex: "f", age, h: 160, w: 55, goal: "keep", act: "mid" })); }, { at, feats, food, age, lang });
+    await p.goto(`http://127.0.0.1:${srv.address().port}/`);
+    await p.waitForFunction(() => typeof renderNourish === "function" && typeof findFood === "function" && document.querySelector("#nourish .en-hero"), null, { timeout: 15000 });
+    await p.addStyleTag({ content: "#login{display:none!important}" }); await p.evaluate(() => { location.hash = "food"; }); await p.waitForTimeout(200);
+    return { p, ctx, errs };
+  };
+  const tc = (name, opt, fn) => jobs.push(async () => { const w = await fresh(opt); try { await fn(w.p); if (w.errs.length) throw new Error("page errors: " + w.errs.join(" | ")); console.log("ok", name); }
+    catch (e) { fails.push(name); console.log("FAIL", name, "→", e.message.split("\n").slice(0, 10).join(" / ")); } finally { await w.ctx.close(); } });
+  const add = p => p.click("#food-add"), row = n => `#gen-body .fp-r[data-n="${n}"]`, today = p => p.evaluate(() => JSON.parse(localStorage.getItem("mealcheck"))[TODAY] || {});
+  const find = async (p, q) => { await p.fill("#fp-in", q); return p.evaluate(() => [...document.querySelectorAll("#gen-body .fp-r")].map(r => r.dataset.n)); };
+
+  tc("switch closed: the old form and the old Change sheet, nothing new on the Eat page", { feats: "", food: { "2026-11-26": { done: {}, tags: {}, log: [{ id: "a", n: "ไข่ต้ม", k: 75, p: 6, q: 1, slot: "m2" }] } } }, async p => {
+    assert.equal(await p.locator("#nourish .fp-day").count(), 0);
+    await add(p); assert.equal(await p.locator("#fl-n").count(), 1); assert.equal(await p.locator("#gen-body .fp").count(), 0); await p.evaluate(() => closeGen());
+    await p.click("#nourish [data-en-plan]"); assert.equal(await p.locator("#gen-body .msw").count(), 1); assert.equal(await p.locator("#gen-body .fp").count(), 0); await p.evaluate(() => closeGen());
+    await p.evaluate(() => featSet(["food"])); assert.equal(await p.locator("#nourish .fp-d").count(), 1, "opened from the server: it is there without a reload"); await p.evaluate(() => featSet([])); assert.equal(await p.locator("#nourish .fp-day").count(), 0);
+  });
+
+  tc("search, two foods, half portions, save once: totals and the list on the Eat page are right", {}, async p => {
+    const k0 = await p.evaluate(() => dayKcal(DAY)); await add(p); assert.equal(await p.locator("#fp-save").isDisabled(), true, "nothing picked yet");
+    assert.equal(await p.getAttribute('#gen-body [data-s="m2"]', "aria-pressed"), "true", "12:30 = lunch");
+    assert.ok((await find(p, "กระเพรา")).includes("ข้าวกะเพราไก่ไข่ดาว"), "the common misspelling finds it");
+    await p.click(row("ข้าวกะเพราไก่ไข่ดาว") + " .fp-m"); await p.click(row("ข้าวกะเพราไก่ไข่ดาว") + " [data-more]"); assert.match(await p.innerText("#gen-body .fp-sum"), /×1½[\s\S]*~945 kcal · P 54/);
+    await find(p, "ข้าวมันไก่"); await p.click(row("ข้าวมันไก่") + " .fp-add"); assert.match(await p.innerText("#fp-save"), /2 อย่าง/);
+    await p.evaluate(() => { const s = document.getElementById("fp-save"); s.click(); s.click(); });
+    const log = (await today(p)).log; assert.deepEqual(log.map(x => [x.n, x.k, x.p, x.q, x.slot]), [["ข้าวกะเพราไก่ไข่ดาว", 630, 36, 1.5, "m2"], ["ข้าวมันไก่", 610, 36, 1, "m2"]], "a double tap saves once"); assert.notEqual(log[0].id, log[1].id);
+    assert.equal(await p.evaluate(() => dayKcal(DAY)) - k0, 945 + 610); assert.match(await p.innerText("#nourish .fp-dh"), /1,555 kcal/); assert.equal(await p.locator("#nourish .fp-d").count(), 2);
+  });
+
+  tc("a picked food can be put back: − to nothing, a second tap; Cancel saves nothing", {}, async p => {
+    await add(p); await find(p, "ข้าวมันไก่"); const r = row("ข้าวมันไก่"); await p.click(r + " .fp-m"); await p.click(r + " [data-less]"); assert.match(await p.innerText(r + " .fp-q"), /½/); await p.click(r + " [data-less]");
+    assert.equal(await p.locator("#fp-save").isDisabled(), true); await p.click(r + " .fp-m"); await p.click(r + " .fp-m"); assert.equal(await p.locator("#fp-save").isDisabled(), true);
+    await p.click(r + " .fp-m"); await p.fill("#fp-in", ""); assert.equal(await p.locator(row("ข้าวมันไก่") + ".on").count(), 1, "still shown as picked after the search is cleared");
+    await p.click("#gen-body [data-gen-close]"); assert.equal(((await today(p)).log || []).length, 0);
+    await add(p); await find(p, "ข้าวมันไก่"); await p.click(r + " .fp-m"); for (let i = 0; i < 25; i++) await p.click(r + " [data-more]"); assert.equal(await p.innerText(r + " .fp-q b"), "10", "never more than 10");
+  });
+
+  tc("same as yesterday: this meal only, the same food twice is one row, a swapped meal that was eaten counts", { food: { "2026-11-25": YDAY } }, async p => {
+    await add(p); await p.click("#gen-body [data-y]"); assert.match(await p.innerText("#gen-body .fp-sum"), /~750 kcal · P 36/); await p.click("#fp-save");
+    assert.deepEqual((await today(p)).log.map(x => [x.n, x.k, x.q]).sort(), [["ผัดซีอิ๊วหมู", 600, 1], ["ไข่ต้ม", 75, 2]].sort());
+    assert.deepEqual(await p.evaluate(() => food["2026-11-25"].log.map(x => x.q)), [1, 1, 1], "yesterday is not touched");
+    await add(p); await p.click('#gen-body [data-s="m4"]'); assert.equal(await p.locator("#gen-body [data-y]").count(), 0, "nothing yesterday evening"); await p.click('#gen-body [data-s="snack"]'); assert.equal(await p.locator("#gen-body [data-y]").count(), 1);
+  });
+
+  tc("a dish not in the list: a plate size, or the old form for who knows the kcal", {}, async p => {
+    await add(p); assert.deepEqual(await find(p, "แกงบ้านยาย"), []); await p.click('#gen-body [data-size="750"]'); await p.click('#gen-body [data-size="550"]'); assert.equal(await p.locator('#gen-body [data-size][aria-pressed="true"]').count(), 1); await p.click("#fp-save");
+    assert.deepEqual((await today(p)).log.map(x => [x.n, x.k, x.p]), [["แกงบ้านยาย", 550, 22]]);
+    await add(p); assert.deepEqual((await find(p, "แกงบ้าน")).slice(0, 1), ["แกงบ้านยาย"], "eaten before is found next time");
+    await find(p, "zzz"); await p.click('#gen-body [data-s="m4"]'); await p.click("#gen-body [data-own]"); assert.equal(await p.inputValue("#fl-n"), "zzz"); assert.equal(await p.locator("#gen-body .flog-rec").count(), 0); assert.equal(await p.getAttribute('#gen-body [data-s="m4"]', "aria-pressed"), "true");
+    await p.fill("#fl-k", "-50"); await p.click("#fl-save"); assert.equal((await today(p)).log.length, 1, "a negative number is not saved"); await p.fill("#fl-k", "123"); await p.click("#fl-save"); assert.equal((await today(p)).log[1].k, 123);
+  });
+
+  tc("the list on the Eat page: tap to change or delete", { food: { "2026-11-26": { done: {}, tags: {}, log: [{ id: "a", n: "ไข่ต้ม", k: 75, p: 6, q: 2, slot: "m2" }] } } }, async p => {
+    assert.match(await p.innerText("#nourish .fp-d"), /ไข่ต้ม ×2[\s\S]*กลางวัน · 150 kcal · P 12/); await p.click("#nourish .fp-d"); assert.equal(await p.inputValue("#fl-n"), "ไข่ต้ม");
+    await p.click("#fl-del"); await p.click("#fl-del"); assert.equal(await p.locator("#nourish .fp-d").count(), 0); assert.equal((await today(p)).log.length, 0);
+  });
+
+  tc("Change uses the same sheet: today only, the plan stays, a plan meal, several dishes, back to the plan", {}, async p => {
+    const s = await p.evaluate(() => ({ id: document.querySelector("#nourish .en-hero [data-en-tick]").dataset.enTick.split(",")[0], plan: JSON.stringify(MEALS), k: HP.kt })), swap = () => p.evaluate(id => (JSON.parse(localStorage.getItem("mealcheck"))[TODAY].swap || {})[id], s.id);
+    await p.click("#nourish [data-en-plan]"); assert.equal(await p.locator("#gen-body .fp-slots").isVisible(), false); assert.equal(await p.locator("#gen-body .msw").count(), 0);
+    const n = await p.evaluate(() => document.querySelector("#gen-body .fp-r").dataset.n); await p.locator("#gen-body .fp-r .fp-m").first().click(); await p.click("#fp-save");
+    assert.equal(await p.evaluate(id => typeof MEALS.find(m => m.id === id), await swap()), "object", "another meal of the plan is kept by its id: " + n);
+    await p.click("#nourish [data-en-plan]"); await find(p, "ผัดไทยกุ้งสด"); await p.click(row("ผัดไทยกุ้งสด") + " .fp-m"); await find(p, "ไข่ดาว"); await p.click(row("ไข่ดาว") + " .fp-m"); await p.click(row("ไข่ดาว") + " [data-more]"); await p.click(row("ไข่ดาว") + " [data-more]");
+    const want = await p.evaluate(() => { const f = n => FOOD_LIST.find(x => x[0] === n), a = f("ผัดไทยกุ้งสด"), b = f("ไข่ดาว"); return { name: "ผัดไทยกุ้งสด + ไข่ดาว ×2", k: a[2] + 2 * b[2], p: a[3] + 2 * b[3], items: ["ผัดไทยกุ้งสด", "ไข่ดาว ×2"] }; });
+    await p.click("#fp-save"); assert.deepEqual(await swap(), want); assert.match(await p.innerText("#nourish .en-hero"), /เปลี่ยนแล้ว[\s\S]*ผัดไทยกุ้งสด/);
+    const r = await p.evaluate(() => ({ plan: JSON.stringify(MEALS), k: HP.kt })); assert.deepEqual(r, { plan: s.plan, k: s.k }, "the plan and its targets are untouched");
+    const k0 = await p.evaluate(() => dayKcal(DAY)); await p.locator("#nourish .en-hero [data-en-tick]").click(); assert.equal(await p.evaluate(() => dayKcal(DAY)) - k0, want.k); await p.evaluate(id => mealTick(id), s.id);
+    await p.click("#nourish [data-en-plan]"); await p.click("#gen-body [data-back]"); assert.equal(await swap(), undefined);
+  });
+
+  tc("under 18: no kcal or protein anywhere, a name is enough", { feats: "food,safe", age: 15, food: { "2026-11-25": YDAY } }, async p => {
+    const no = async w => assert.doesNotMatch(await p.innerText("#gen-body"), /kcal|P \d/, w); await add(p); await no("start"); await p.click("#gen-body [data-all]"); await no("all"); await find(p, "ข้าวมันไก่"); await p.click(row("ข้าวมันไก่") + " .fp-m"); await no("picked");
+    await find(p, "แกงบ้านยาย"); assert.equal(await p.locator("#gen-body [data-size]").count(), 1); assert.equal(await p.locator("#gen-body [data-own]").count(), 0); await p.click("#gen-body [data-size]"); await no("own name"); await p.click("#fp-save");
+    assert.equal((await today(p)).log.length, 2); assert.doesNotMatch(await p.innerText("#nourish .fp-day"), /kcal|P \d/);
+    const m = await p.evaluate(() => { const id = document.querySelector("#nourish .en-hero [data-en-tick]").dataset.enTick.split(",")[0], m = MEALS.find(x => x.id === id); return { id, k: m.k, p: m.p }; });
+    await p.click("#nourish [data-en-plan]"); await find(p, "แกงบ้านยายx"); await p.click("#gen-body [data-size]"); await no("change"); await p.click("#fp-save");
+    assert.deepEqual((await today(p)).swap[m.id], { name: "แกงบ้านยายx", k: m.k, p: m.p, items: ["แกงบ้านยายx"] }, "the meal keeps the plan's own numbers");
+  });
+
+  tc("a typed name is text, never markup: search, pick, list, Change, saved earlier", { food: { "2026-11-25": { done: {}, tags: {}, log: [{ id: 'q"><img src=x onerror=__x=1>', n: X, k: X, p: X, q: 1, slot: "m2" }] }, "2026-11-26": { done: {}, tags: {}, log: [{ id: 'q"><img src=x onerror=__x=1>', n: X, k: 1, p: 1, q: 1, slot: "m2" }] } } }, async p => {
+    const clean = async w => { await p.waitForTimeout(50); assert.deepEqual(await p.evaluate(() => [window.__x, document.querySelectorAll('img[src="x"]').length]), [undefined, 0], w); };
+    await clean("Eat page"); await add(p); await clean("yesterday + eaten before"); await p.click("#gen-body [data-y]"); await clean("picked"); await find(p, X + "2"); await clean("searched"); await p.click('#gen-body [data-size="350"]'); await clean("size"); await p.click("#fp-save"); await clean("saved + toast");
+    await p.click("#nourish [data-en-plan]"); await find(p, X + "3"); await p.click('#gen-body [data-size="350"]'); await p.click("#fp-save"); await clean("changed"); assert.ok((await p.innerText("#nourish .en-hero")).includes(X + "3"), "shown as typed");
+  });
+
+  tc("English: names, sheet and list, no Thai left", { lang: "en" }, async p => {
+    await add(p); await p.click("#gen-body [data-all]"); assert.doesNotMatch(await p.innerText("#gen-sheet"), TH); assert.ok((await find(p, "boiled egg")).includes("ไข่ต้ม")); await p.click(row("ไข่ต้ม") + " .fp-m"); await p.click("#fp-save"); assert.doesNotMatch(await p.innerText("#nourish .fp-day"), TH);
+  });
+
+  tc("the list itself: no name twice, numbers that make sense, same numbers as the example dishes", {}, async p => {
+    const r = await p.evaluate(() => ({ n: FOOD_LIST.length, uniq: new Set(FOOD_LIST.map(x => foodKey(x[0]))).size, bad: FOOD_LIST.filter(x => !(x[2] > 0 && x[2] <= 1200 && x[3] >= 0 && x[3] * 4 <= x[2] * 1.1 && x[1] && x[4])).map(x => x[0]),
+      lost: FOOD_LIST.filter(x => !findFood(x[0]).some(y => y.n === x[0]) || !findFood(x[1]).some(y => y.n === x[0])).map(x => x[0]), diff: Object.values(MEAL_IDEAS).flat().filter(a => { const f = FOOD_LIST.find(x => x[0] === a[0]); return f && (f[2] !== a[2] || f[3] !== a[3]); }).map(a => a[0]) }));
+    assert.deepEqual(r, { n: r.n, uniq: r.n, bad: [], lost: [], diff: [] }); assert.ok(r.n >= 100);
+  });
+
+  const q = jobs.slice(); await Promise.all([1, 2, 3, 4].map(async () => { while (q.length) await q.shift()(); }));
+  await b.close(); srv.close();
+  if (fails.length) { console.log(fails.length + " failing"); process.exit(1); }
+})();
