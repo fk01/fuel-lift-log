@@ -291,7 +291,8 @@ await tc("33 undo of a program change keeps what the other phone changed since",
   await a.ev(() => undoRun()); assert.deepEqual(await a.ev(() => [PROGS.push.name === "AI", PROGS.pull.name, SCHED ? SCHED.plans.length : 0]), [false, "Z", 0]); await until(() => S.doc("u1", "settings").progs.push.name !== "AI", "undone on the server"); assert.equal(S.doc("u1", "settings").progs.pull.name, "Z");
 });
 await tc("34 the sign-up form stays as it is when coming back to the page", async () => {
-  const a = await phone(); await a.ctx.clearCookies(); await a.start(false); await until(() => a.ev(() => !document.getElementById("login").hidden), "sign-in screen"); await a.ev(() => acctSetMode("signup"));
+  S.extra = { testSite: true };   // the form is on the test site only
+  const a = await phone(); await a.ctx.clearCookies(); await a.start(false); await until(() => a.ev(() => !!document.getElementById("acct-email")), "sign-in form"); await a.ev(() => acctSetMode("signup"));
   await a.ev(() => { window.dispatchEvent(new Event("online")); document.dispatchEvent(new Event("visibilitychange")); }); await settle(a, 900); assert.equal(await a.ev(() => acctMode), "signup");
 });
 for (const other of [false, true]) await tc(`35 the server refuses with 403 (${other ? "other account" : "a firewall"}): no endless reloading`, async () => {

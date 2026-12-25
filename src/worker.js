@@ -1,5 +1,6 @@
 // Fuel & Lift Log — Cloudflare Worker (static assets + D1 API + Web Push reminders)
 
+import { sweepGone } from "./account.js";
 import { api } from "./api.js";
 import { init } from "./db.js";
 import { adminPage } from "./routes/admin.js";
@@ -24,6 +25,7 @@ export default {
     return env.ASSETS.fetch(req);
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(init(env).then(() => remind(env, +event.scheduledTime || Date.now())));
+    // the sweep first, so nobody who just left gets one more message; its failure never stops the reminders
+    ctx.waitUntil(init(env).then(() => sweepGone(env).catch((e) => console.error(e))).then(() => remind(env, +event.scheduledTime || Date.now())));
   },
 };

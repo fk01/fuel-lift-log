@@ -126,7 +126,7 @@ function syncRender(all){try{if(all||draftNew||!PROGS[cur])cur=draft.prog&&stash
 // → true (loaded), false (could not), "busy" (a sheet was opened meanwhile: nothing touched)
 async function loadOnce(){let list;if(leaving)return false;if(ME&&ME.id!==pageUid){netDown();return false}
   try{list=await API.list(pageUid)}catch(e){if(leaving)return false;
-    if(e&&e.code==="auth"){needLogin=true;showLogin();netUI();return false}
+    if(e&&e.code==="auth"){needLogin=true;showLogin();netUI();acctLost();return false}
     if(e&&e.code==="other"){otherAccount();return false}
     netDown();return false}
   if(!mayRun()){if(!leaving)netDown();return false}   // without knowing whose this phone's copy is: wait for the account answer
@@ -167,7 +167,7 @@ async function sendAll(fresh){recheckNow();if(needLogin){netUI();return false}  
         const into={kinds:new Set(),bases:[]};
         if(r.j.gone)dropBase(id);else comeIn(id,r.j.value,r.j.updated,into);   // deleted there, changed here: kept, sent as new
         settle(into);if(into.kinds.size)syncRender();recheck([SM.kind(id)]);again=true}
-      else if(r.status===401){needLogin=true;netUI();return false}
+      else if(r.status===401){needLogin=true;netUI();acctLost();return false}
       else if(r.status===403&&r.j.error==="other account"){otherAccount();return false}
       else if(r.status===400||r.status===413)refused.set(id,j);   // this one cannot be stored; the others still go
       else failed=true}

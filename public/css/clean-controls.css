@@ -249,3 +249,6 @@ label.btn.sm {
   border-color: transparent !important;
   box-shadow: none !important;
 }
+
+/* #v-more .mc-btn above sets a display: a button hidden by push.js has to go all the same */
+#v-more .mc-btn[hidden]{display:none!important}

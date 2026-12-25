@@ -8,17 +8,20 @@ import { init } from "../src/db.js";
 import { remind } from "../src/reminders.js";
 import { SWITCHES } from "../src/switches.js";
 import { d1 } from "./sync-server.mjs";
+import { CID, token } from "./google-stub.mjs";
 
 const O = "https://wg.test", DAY = 864e5, NOW = Date.now(), db = d1(), out = [];
-const env = { DB: db, ASSETS: { fetch: async (r) => { const u = new URL(r.url).pathname, f = path.resolve("public" + (/\/admin\/?$/.test(u) ? "/admin/index.html" : u)); return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response("", { status: 404 }); } } };
+const env = { DB: db, TEST_SITE: "", GOOGLE_CLIENT_ID: CID,  ASSETS: { fetch: async (r) => { const u = new URL(r.url).pathname, f = path.resolve("public" + (/\/admin\/?$/.test(u) ? "/admin/index.html" : u)); return fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response("", { status: 404 }); } } };
 const sql = (q, ...a) => db.raw.prepare(q).run(...a), get = (q, ...a) => { const r = db.raw.prepare(q).get(...a); return r && { ...r }; };
 let ip = 0;
 const jar = () => { let c = ""; const f = async (p, body, o = {}) => { ip++;   // an address of its own each time: the rate limit is not what is tested here
     const r = await worker.fetch(new Request(O + p, { method: o.method || (body === undefined ? "GET" : "POST"), headers: { ...(body === undefined ? {} : { "content-type": "application/json", Origin: O }), cookie: c, "CF-Connecting-IP": "10.0." + (ip >> 8) + "." + (ip & 255), ...o.h }, ...(body === undefined ? {} : { body: typeof body === "string" ? body : JSON.stringify(body) }) }), env, {});
     const sc = r.headers.get("set-cookie"); if (sc) c = sc.split(";")[0]; const t = await r.text(); let j = null; try { j = JSON.parse(t); } catch (e) {} return { s: r.status, j, t, h: r.headers }; };
   return f; };
+// the server knows email + password on the test site only
+const onTest = async (f) => { env.TEST_SITE = "1"; try { return await f(); } finally { env.TEST_SITE = ""; } };
 const test = async (n, f) => { try { await f(); console.log("ok", n); } catch (e) { out.push(n); console.log("FAIL", n, "→", String(e.message).split("\n").slice(0, 8).join(" ")); } };
-const join = async (n) => { const j = jar(), r = await j("/api/auth/signup", { email: n + "@ex.com", password: "password-" + n, name: n }); assert.equal(r.s, 200, n); const me = (await j("/api/auth/status")).j.me; j.id = me.id; return j; };
+const join = async (n) => { const j = jar(), r = await onTest(() => j("/api/auth/signup", { email: n + "@ex.com", password: "password-" + n, name: n })); assert.equal(r.s, 200, n); const me = (await j("/api/auth/status")).j.me; j.id = me.id; return j; };
 await init(env);
 const boss = await join("boss"), min = await join("min"), out1 = jar();
 let tick = 1e6; const put = (j, id, v) => sql("INSERT OR REPLACE INTO udocs VALUES (?,?,?,?)", j.id, id, JSON.stringify(v), ++tick), doc = (j, id) => JSON.parse(get("SELECT value FROM udocs WHERE uid=? AND id=?", j.id, id).value);
@@ -61,7 +64,7 @@ await test("where people stop: each step, broken data, and who is not counted", 
   assert.deepEqual(Object.fromEntries(Object.keys(want).map((k) => [k, by[k].step])), want);
   assert.deepEqual([by.s4.back, by.s4cardio.back, by.s1.back, by.fresh.back], [false, true, false, null], "came back = something 3 days or more after signing up");
   assert.equal(by.noway.login, false); assert.equal(by[boss.id].owner, true); assert.equal(r.j.people.filter((p) => p.owner).length, 1);
-  assert.deepEqual(r.j.switches.map((s) => [s.key, s.on]), [["signup", true], ["push", true], ["telegram", true]]);
+  assert.deepEqual(r.j.switches.map((s) => [s.key, s.on]), [["signup", true], ["push", true], ["telegram", true], ["delete", false], ["easy", false], ["safe", false], ["step", false]]);
 });
 
 const g = "g-2026-12-20-push", f = "f-2026-12-20", mealplan = { k: 1800, p: 90, cur: "mp1", meals: [{ id: "m1", name: "เช้า", k: 500, p: 30 }], saved: [{ id: "mp1", name: "A", k: 1800, p: 90 }, { id: "mp2", name: "B", k: 2200, p: 100 }] };
@@ -72,7 +75,7 @@ const seed = () => { sql("DELETE FROM admin_edits"); sql("UPDATE users SET name=
   put(min, f, { done: { m1: true }, tags: {}, tgDone: { m1: 7 }, log: [{ id: "x1", n: "ข้าว", k: "300", p: 9, q: 2 }] }); };
 await test("one person: what is shown, and nothing that is secret", async () => {
   seed(); const r = await boss("/api/admin/person", { uid: min.id }), p = r.j; assert.equal(r.s, 200, r.t);
-  assert.deepEqual([p.name, p.targets, p.body[0], p.workouts[0].name, p.workouts[0].ex[0].n, p.workouts[0].ex[0].sets[0]], ["min", { k: 1800, p: 90 }, { d: "2026-12-17", kg: 85.5 }, "Push", "Bench", { kg: 400, reps: 8 }]);
+  assert.deepEqual([p.name, p.targets, p.body[0], p.workouts[0].name, p.workouts[0].ex[0].n, p.workouts[0].ex[0].sets[0]], ["min", { k: 1800, p: 90, min: 0 }, { d: "2026-12-17", kg: 85.5 }, "Push", "Bench", { kg: 400, reps: 8 }]);
   assert.deepEqual(p.food[0], { id: f, date: "2026-12-20", meals: [{ id: "m1", name: "เช้า", done: true }], log: [{ id: "x1", n: "ข้าว ×2", k: 300, p: 9 }] });
   sql("INSERT INTO config (k, v) VALUES ('VAPID_PRIVATE_JWK', 'SECRET-KEY')"); const all = r.t + (await boss("/api/admin/overview")).t; for (const w of ["SECRET-KEY", "salt", "\"pw\"", "gsub", "LEGACY_OWNER"]) assert.equal(all.includes(w), false, w); sql("DELETE FROM config WHERE k='VAPID_PRIVATE_JWK'");
   assert.equal((await boss("/api/admin/person", { uid: "nobody" })).s, 404); put(min, "settings", null); assert.equal((await boss("/api/admin/person", { uid: min.id })).s, 200, "no settings yet"); seed();
@@ -132,9 +135,11 @@ await test("a phone saving at the very same moment: both changes are kept", asyn
 await test("switch: sign-ups closed, people with an account still get in, and the app is told", async () => {
   for (const b of [{ key: "signup" }, { key: "nope", on: false }, { key: "constructor", on: false }, { key: "signup", on: "false" }, { on: false }]) assert.equal((await boss("/api/admin/switch", b)).s, 400, JSON.stringify(b));
   assert.equal((await out1("/api/auth/status")).j.off, undefined); const r = await boss("/api/admin/switch", { key: "signup", on: false }); assert.equal(r.s, 200); assert.deepEqual([r.j.switches[0].on, r.j.switches[0].at > 0, r.j.switches[1].on], [false, true, true]);
-  const n = jar(), s = await n("/api/auth/signup", { email: "new@ex.com", password: "password-n", name: "N" }); assert.deepEqual([s.s, s.j.error], [403, "signups closed"]); assert.equal(get("SELECT 1 x FROM users WHERE email='new@ex.com'"), undefined);
-  assert.equal((await n("/api/auth/login", { email: "min@ex.com", password: "password-min" })).s, 200); assert.deepEqual((await out1("/api/auth/status")).j.off, ["signup"]);
-  await boss("/api/admin/switch", { key: "signup", on: true }); assert.equal((await n("/api/auth/signup", { email: "new@ex.com", password: "password-n", name: "N" })).s, 200);
+  const g = async (sub) => jar()("/api/auth/google", { credential: await token({ sub, email: sub + "@ex.com" }) });
+  const s = await g("g-new"); assert.deepEqual([s.s, s.j.error], [403, "signups closed"]); assert.equal(get("SELECT 1 x FROM users WHERE gsub='g-new'"), undefined); sql("UPDATE users SET gsub='g-min' WHERE id=?", min.id);
+  assert.equal((await g("g-min")).s, 200, "somebody with an account"); assert.deepEqual((await out1("/api/auth/status")).j.off, ["signup"]);
+  await onTest(async () => { const n = jar(), b = { email: "new@ex.com", password: "password-n", name: "N" }; assert.equal((await n("/api/auth/signup", b)).s, 403); assert.equal((await n("/api/auth/login", { email: "min@ex.com", password: "password-min" })).s, 200); });
+  await boss("/api/admin/switch", { key: "signup", on: true }); assert.equal((await g("g-new")).s, 200);
 });
 await test("switches: reminders on the phone and in Telegram, each on and off", async () => {
   env.__conf = null; const real = fetch, hits = []; sql("INSERT INTO config (k, v) VALUES ('TELEGRAM_BOT_TOKEN', '1:T'), ('APP_ORIGIN', ?), ('TG_HOOK_V', '2')", O);
@@ -152,6 +157,18 @@ await test("switches: reminders on the phone and in Telegram, each on and off", 
     await sw("telegram", true); assert.deepEqual(await run(), ["tg"], "phones off: Telegram only"); await sw("push", true); assert.deepEqual(await run(), ["push:boss", "tg"], "on again: nobody has to subscribe again");
     const hook = await jar()("/api/tg/webhook", { message: {} }); assert.equal(hook.s, 401, "the webhook still wants its secret");
   } finally { globalThis.fetch = real; }
+});
+await test("new features: the platform's setting counts until the owner has pressed the switch, then the owner's; the app hears it", async () => {
+  const st = async () => (await min("/api/auth/status")).j, sw = (key, on) => boss("/api/admin/switch", { key, on }); env.FEATURES = "safe,step"; assert.deepEqual((await st()).features, ["step", "safe"]); assert.equal((await st()).off, undefined, "a closed new feature is not 'paused'");
+  await sw("easy", true); await sw("safe", false); assert.deepEqual((await st()).features, ["step", "easy"]); env.FEATURES = ""; assert.deepEqual((await st()).features, ["easy"]);
+  await sw("delete", true); assert.equal((await st()).me.del, "on"); await sw("delete", false); assert.equal((await st()).me.del, "off"); assert.equal((await min("/api/me/delete", { uid: min.id })).s, 403); assert.equal((await st()).off, undefined);
+  sql("DELETE FROM config WHERE k LIKE 'SW%'");
+});
+await test("kcal target: never under the app's own minimum while that switch is on", async () => {
+  await boss("/api/admin/switch", { key: "safe", on: true }); const K = (to, from = 1800) => edit(min, "settings", [["mealplan", "k"], from, to]);
+  seed(); assert.equal((await person(min)).targets.min, 1200); assert.equal((await K(1199)).s, 400); assert.equal((await K(1200)).s, 200);
+  seed(); put(min, "settings", { ...doc(min, "settings"), profile: { sex: "m", age: 30 } }); assert.equal((await person(min)).targets.min, 1500); assert.equal((await K(1400)).s, 400);
+  put(min, "settings", { ...doc(min, "settings"), profile: { sex: "m", age: 16 } }); assert.equal((await person(min)).targets.min, 0); await boss("/api/admin/switch", { key: "safe", on: false }); seed(); assert.equal((await K(900)).s, 200); seed(); sql("DELETE FROM config WHERE k LIKE 'SW%'");
 });
 await test("switches: every one has its words, and a broken row counts as the default", async () => {
   for (const [k, s] of Object.entries(SWITCHES)) for (const x of ["name", "about", "off"]) assert.ok(s[x], k + x); sql("INSERT OR REPLACE INTO config (k, v) VALUES ('SW_push', '{oops')"); assert.equal((await boss("/api/admin/overview")).j.switches[1].on, true); sql("DELETE FROM config WHERE k='SW_push'");

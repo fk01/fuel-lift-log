@@ -2,16 +2,16 @@
 
 import { authed } from "./auth.js";
 import { limited } from "./ratelimit.js";
+import { accountRoutes } from "./routes/account.js";
 import { adminRoutes } from "./routes/admin.js";
 import { docsRoutes } from "./routes/docs.js";
 import { meRoutes } from "./routes/me.js";
-import { passkeyRoutes } from "./routes/passkey.js";
 import { pushRoutes } from "./routes/push.js";
 import { sessionRoutes } from "./routes/session.js";
 import { tgPublicRoutes, tgRoutes } from "./routes/telegram.js";
 import { json } from "./utils.js";
 
-const PRIVATE_ROUTES = [passkeyRoutes, docsRoutes, pushRoutes, meRoutes, tgRoutes, adminRoutes];
+const PRIVATE_ROUTES = [accountRoutes, docsRoutes, pushRoutes, meRoutes, tgRoutes, adminRoutes];
 
 export async function api(req, env, url) {
   const open = await sessionRoutes(req, env, url);

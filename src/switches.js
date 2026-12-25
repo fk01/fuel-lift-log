@@ -9,6 +9,7 @@ export const SWITCHES = {
   signup: { def: true, name: "รับสมัครคนใหม่", about: "คนที่มีบัญชีแล้วเข้าได้ตามเดิม", off: "คนใหม่จะสมัครไม่ได้ และเห็นข้อความว่ายังไม่เปิดรับ คนที่มีบัญชีแล้วใช้ได้ตามเดิม" },
   push: { def: true, name: "แจ้งเตือนมื้ออาหารบนเครื่อง", about: "ส่งตามเวลามื้อที่ยังไม่ติ๊ก", off: "จะไม่มีใครได้แจ้งเตือนมื้อบนเครื่อง จนกว่าจะเปิดใหม่" },
   telegram: { def: true, name: "แจ้งเตือนทาง Telegram", about: "มื้ออาหารและวันเทรน", off: "บอทจะหยุดส่งแจ้งเตือนทุกคน คนที่เปิดแจ้งเตือนบนเครื่องไว้จะได้ทางนั้นแทน" },
+  delete: { def: false, name: "ลบบัญชีเอง", about: "คนในแอปลบบัญชีและข้อมูลของตัวเองได้", off: "ปุ่มลบบัญชีจะใช้ไม่ได้ จนกว่าจะเปิดใหม่ บัญชีที่ลบไปแล้วไม่กลับมา" },   // src/account.js
   // new features: as the Worker variable FEATURES says (src/features.js) until the owner has pressed the switch once
   easy: { feature: 1, name: "3 ครั้งแรกแบบเบา", about: "คนใหม่เริ่มด้วยท่าน้อยและน้ำหนักเบา", off: "คนใหม่จะเจอโปรแกรมเต็มตั้งแต่ครั้งแรก ข้อมูลที่จดไว้อยู่ครบ" },
   safe: { feature: 1, name: "คำแนะนำที่ปลอดภัย", about: "ขั้นต่ำ kcal คนอายุต่ำกว่า 18 และวันพัก", off: "แอปจะไม่กันเป้า kcal ที่ต่ำเกินไป และแสดงตัวเลข kcal กับคนอายุต่ำกว่า 18" },
@@ -29,7 +30,7 @@ export async function isOn(env, key) {
 export async function setSwitch(env, key, on) {
   await env.DB.prepare("INSERT INTO config (k, v) VALUES (?1, ?2) ON CONFLICT(k) DO UPDATE SET v = ?2").bind("SW_" + key, JSON.stringify({ on, at: Date.now() })).run();
 }
-// for the app: which new features are open, and which of the rest are off
-export const forApp = (all) => ({ off: Object.keys(all).filter((k) => !SWITCHES[k].feature && !all[k].on), features: FEATURE_KEYS.filter((k) => all[k].on) });
+// for the app: which new features are open, and which of the ones that start on are off
+export const forApp = (all) => ({ off: Object.keys(all).filter((k) => SWITCHES[k].def && !all[k].on), features: FEATURE_KEYS.filter((k) => all[k].on) });
 // for the admin page, in the order above
 export const switchList = async (env) => { const all = await allSwitches(env); return Object.entries(SWITCHES).map(([key, { name, about, off }]) => ({ key, name, about, off, ...all[key] })); };

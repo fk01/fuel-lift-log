@@ -72,9 +72,9 @@ section>.btn{justify-self:start}.btn.pri{background:var(--c-accent);color:var(--
 .sw::after{content:"";position:absolute;left:4px;top:4px;width:24px;height:24px;border-radius:50%;background:var(--c-white);transition:transform .18s ease-out}
 [aria-checked=true] .sw{background:var(--c-green)}[aria-checked=true] .sw::after{transform:translateX(24px);background:var(--c-black)}
 .ask{display:grid;gap:var(--sp-12);padding:var(--sp-16);background:var(--raise)}.ask .btn:not(.pri){background:var(--card)}
-.off b::after{content:"ปิดอยู่";margin-left:var(--sp-8);font-size:14px;color:var(--c-orange)}
+.off b::after{content:"ปิดอยู่";display:inline-block;white-space:nowrap;font-size:14px;color:var(--c-orange)}
 
-.toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);max-width:calc(100vw - 32px);padding:var(--sp-12) var(--sp-24);border-radius:8px;background:var(--c-white);color:var(--c-black);font-size:14px;line-height:24px;z-index:3}
+.toast{position:fixed;left:var(--sp-16);right:var(--sp-16);width:fit-content;margin:0 auto;bottom:calc(24px + env(safe-area-inset-bottom,0px));padding:var(--sp-12) var(--sp-24);border-radius:8px;background:var(--c-white);color:var(--c-black);font-size:14px;line-height:24px;z-index:3}
 @media (min-width:768px){.in{padding:0 var(--sp-24)}h2{font-size:28px;line-height:40px}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 /* test site: js/test-strip.js pins <body> as the app's frame; this page scrolls like any page, below the strip */

@@ -26,8 +26,8 @@ export function stepOf(settings, draft, days) {
   return settings ? 1 : 0;
 }
 export async function overview(env, owner, now = Date.now()) {
-  const db = env.DB;
-  const [users, docs, ses, creds, tg] = await Promise.all([
+  const db = env.DB, test = env.TEST_SITE === "1";   // a password opens an account on the test site only (src/routes/session.js)
+  const [users, docs, ses, tg] = await Promise.all([
     db.prepare("SELECT id, name, email, created, pw IS NOT NULL AS pw, gsub IS NOT NULL AS g FROM users ORDER BY created DESC").all(),
     // only what the steps need: a broken document counts as empty
     db.prepare(`SELECT uid, id, CASE WHEN NOT json_valid(value) THEN NULL
@@ -36,7 +36,6 @@ export async function overview(env, owner, now = Date.now()) {
       WHEN id LIKE 'f-%' THEN COALESCE(json_extract(value, '$.tags.run'), 0) <> 0 OR COALESCE(json_extract(value, '$.tags.bad'), 0) <> 0 OR COALESCE(json_extract(value, '$.tags.cx'), '{}') <> '{}'
       END AS v FROM udocs WHERE id = 'settings' OR id LIKE 'g-%' OR id LIKE 'f-%'`).all(),
     db.prepare("SELECT uid, MAX(MAX(last, created)) AS t FROM sessions GROUP BY uid").all(),
-    db.prepare("SELECT DISTINCT uid FROM creds WHERE uid IS NOT NULL").all(),
     db.prepare("SELECT uid FROM tg").all(),
   ]);
   const by = new Map(users.results.map((u) => [u.id, { set: false, draft: null, finished: false, cardio: false, last: 0 }]));
@@ -46,10 +45,10 @@ export async function overview(env, owner, now = Date.now()) {
     const date = r.id.slice(2, 12); if (isDate(date)) { const t = dayStart(date); if (t <= now) x.last = Math.max(x.last, t); }
     if (r.v) x[r.id[0] === "g" ? "finished" : "cardio"] = true;
   }
-  const seen = new Map(ses.results.map((r) => [r.uid, r.t])), way = new Set([...creds.results, ...tg.results].map((r) => r.uid));
+  const seen = new Map(ses.results.map((r) => [r.uid, r.t])), way = new Set(tg.results.map((r) => r.uid));
   return users.results.map((u) => {
     const x = by.get(u.id), last = Math.max(u.created, seen.get(u.id) || 0, x.last);
-    return { id: u.id, name: u.name || "", email: u.email || "", created: u.created, login: !!(u.pw || u.g || way.has(u.id)), owner: u.id === owner,
+    return { id: u.id, name: u.name || "", email: u.email || "", created: u.created, login: !!(u.g || way.has(u.id) || (test && u.pw)), owner: u.id === owner,
       step: stepOf(x.set, x.draft, x), back: now - u.created < 3 * DAY ? null : last >= u.created + 3 * DAY, seen: last };
   });
 }

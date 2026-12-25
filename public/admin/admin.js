@@ -127,7 +127,7 @@ function switches() {
   const focus = (k) => { const b = $(`[data-sw="${k}"]`); if (b) b.focus({ preventScroll: true }); };
   return h("section", { cls: "stack" }, h("div", { cls: "g8" }, h("h2", null, "เปิดปิดฟีเจอร์"), h("p", { cls: "mut sm" }, "มีผลกับทุกคนในแอป ฟีเจอร์ใหม่จะมาอยู่ที่นี่ และเริ่มจากปิดไว้ก่อน")),
     h("div", { cls: "list" }, D.switches.map((s) => { const { name: n, about: sub, off } = s;
-      return [h("button", { type: "button", role: "switch", "aria-checked": String(s.on), cls: "row" + (s.on ? "" : " off"), "data-sw": s.key, onclick: () => { if (s.on) { asking = asking === s.key ? null : s.key; draw(); focus(s.key); } else set(s, true); } }, h("span", null, h("b", null, n), h("small", null, sub, s.at ? ` · เปลี่ยนล่าสุด ${day(s.at)}` : "")), h("span", { cls: "sw" })),
+      return [h("button", { type: "button", role: "switch", "aria-checked": String(s.on), cls: "row" + (s.on ? "" : " off"), "data-sw": s.key, onclick: () => { if (s.on) { asking = asking === s.key ? null : s.key; draw(); focus(s.key); } else set(s, true); } }, h("span", null, h("b", null, n, " "), h("small", null, sub, s.at ? ` · เปลี่ยนล่าสุด ${day(s.at)}` : "")), h("span", { cls: "sw" })),
         asking === s.key ? h("div", { cls: "ask", role: "group", "aria-label": "ยืนยันปิด" }, h("p", null, off), h("div", { cls: "act" }, h("button", { type: "button", cls: "btn", onclick: () => { asking = null; draw(); focus(s.key); } }, "ยังไม่ปิด"), h("button", { type: "button", cls: "btn pri", "data-off": s.key, onclick: () => set(s, false) }, "ปิดเลย"))) : null]; })));
 }
 

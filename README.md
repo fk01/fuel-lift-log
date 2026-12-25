@@ -18,7 +18,10 @@ public/
     program-manager.js  จัดการโปรแกรม (แบบปุ่ม หรือแก้เป็น JSON)
     hero.js             ตัวละครพิกเซล
     rest-timer.js       จับเวลาพัก
-    auth.js             เรียก API, ล็อกอิน PIN / Face ID
+    auth.js             เรียก API
+    account.js          เข้าสู่ระบบด้วย Google, เมนูบัญชี, ออกจากระบบ
+    account-delete.js   ลบบัญชี และล้างเครื่องที่บัญชีถูกลบแล้ว
+    test-login.js       ฟอร์มอีเมล + รหัสผ่าน เฉพาะเว็บทดสอบ
     push.js             ตั้งค่าแจ้งเตือน
     data-io.js          นำเข้า / ส่งออก JSON
     sync.js             ซิงก์ข้อมูลกับ Worker
@@ -33,9 +36,9 @@ public/
 src/
   worker.js             จุดเริ่ม Worker (fetch + cron)
   api.js                ตัวกระจาย route: route สาธารณะ → ตรวจล็อกอิน → route ที่เหลือ
-  routes/               session.js (ล็อกอิน), passkey.js, docs.js (ข้อมูล + import), push.js
+  routes/               session.js (ล็อกอินด้วย Google), account.js (ลบบัญชี), docs.js (ข้อมูล + import), push.js
   auth.js               แฮช PIN, token, cookie
-  passkey.js            ตัวช่วย WebAuthn
+  account.js            ลบบัญชี: ลบทุกแถวของคนนั้นในทุกตาราง (ตารางใหม่ที่เก็บข้อมูลคนต้องเพิ่มที่นี่)
   db.js                 สร้างตาราง D1, อ่านค่าตั้ง
   reminders.js          cron แจ้งเตือนมื้ออาหาร + broadcast
   webpush.js            Web Push (VAPID + aes128gcm)
@@ -111,6 +114,6 @@ Cron รันทุก 5 นาที แปลงเป็นเวลาไ�
 ## รันในเครื่อง
 ```bash
 npm install
-cp .dev.vars.example .dev.vars   # ใส่ PIN และคีย์ VAPID
+cp .dev.vars.example .dev.vars   # ใส่ PIN และคีย์ VAPID · TEST_SITE=1 = เข้าด้วยอีเมลได้ เพราะในเครื่องไม่มี Google
 npm run dev
 ```

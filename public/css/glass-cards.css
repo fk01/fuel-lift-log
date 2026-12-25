@@ -1190,9 +1190,8 @@ html body #login .le-in { background: none !important; border: 0 !important; bor
 html body #login .le-in:focus { border-bottom-color: var(--c-fg) !important; outline: none !important; }
 html body #login .pw-eye { background: none !important; border: 0 !important; }
 html body #login #login-form { gap: var(--sp-8) !important; }
-/* Sign in = soft grey pill; Face ID label */
+/* Sign in = soft grey pill */
 html body #login #acct-go { background: rgb(var(--c-fg-rgb) / 0.14) !important; border: 0 !important; color: var(--c-fg) !important; border-radius: 999px !important; min-height: 50px !important; font-weight: 700 !important; margin-top: var(--sp-8) !important; }
-html body #login #passkey-login { background: none !important; border: 0 !important; color: var(--c-fg) !important; justify-content: center !important; }
 html body #login .acct-or { color: var(--c-muted) !important; }
 html body #login .acct-sw { justify-content: center !important; color: rgb(var(--c-fg-rgb) / 0.7) !important; }
 html body #login .acct-sw .linkb { color: var(--c-fg) !important; text-decoration: underline !important; }
