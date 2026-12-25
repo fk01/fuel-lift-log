@@ -1,8 +1,8 @@
-# WORKFLOW v4.4 — read before any task that changes code, UI, config or docs, and again after the chat was compacted
+# WORKFLOW v4.5 — read before any task that changes code, UI, config or docs, and again after the chat was compacted
 
 Read more only when it applies: docs/WORKFLOW-UI.md (visible UI change, or a guide to make) · docs/WORKFLOW-RELEASE.md (change to the running app, §8).
 
-## 1. Session capability check (first step; result in one line of the Execution Plan)
+## 1. Session capability check (first step; what is missing goes into the Execution Plan, §9)
 Check: repo + shell (edit files, run commands) · Thread/subagent tool · custom agents (.claude/agents/reviewer.md usable) · artifact tool (mockups) · browser or Playwright (UI checks) · preview access (PR preview URL) · git push, PR creation and merge.
 - Automated tests (M/L; S when tests exist) — mandatory. No shell → Blocked at that step; fallback: the user runs the Tests command and pastes the output, which counts as the run.
 - Independent review (M/L) — mandatory. No custom agent and no Thread/subagent tool → fallback: the user opens a review chat with the Review Brief (§7); it counts when the findings come back.
@@ -23,7 +23,7 @@ Missing optional capability → continue and report the limitation. Missing mand
 Standard order for every tier: mockup → gate 1 (visible UI change) → implement → self-validation → automated tests → independent review (M/L) → resolve blocking findings → commit & push → open PR → preview or test site → automatic check (§6) → the user tries it: gate 2 (visible UI change) → "deploy": gate 3, every job (typed right after trying, it closes gate 2 too) → merge (core §6 conditions) → verify production → turn its switch on, when it has one → delete the merged branch (§8) → Completed.
 
 ### S
-1. Execution Plan in one line, all fields.
+1. Execution Plan (§9).
 2. Visible UI change → mockup tab (§5) → gate 1.
 3. Implement; reuse existing components, functions and patterns; follow project conventions.
 4. Run the relevant tests, lint and typecheck (no shell → §1 fallback). Visible UI change → UX check (§6).
@@ -33,7 +33,7 @@ Standard order for every tier: mockup → gate 1 (visible UI change) → impleme
 8. "deploy" (§8) → merge (core §6) → verify production → Completion Report ≤ 3 lines. No independent review.
 
 ### M
-1. Execution Plan.
+1. Execution Plan (§9).
 2. Requirement unclear → ask, one question at a time. Visible UI change → mockup tab (§5) → gate 1 before implementation.
 3. Plan inline in ≤ 10 lines (files, steps, tests; for a new feature or risky change also the switch, the way back and the restore point, §8). No plan file.
 4. Implement. Add or update tests for the changed behaviour; write the failing test first when a test harness exists.
@@ -101,7 +101,24 @@ As M, plus:
 - Production breaks after merge, or the user reports breakage → go back first, find the cause after: switch the feature off, else return to the previous version on the platform, else revert the merge commit. After a platform rollback also revert the merge commit on main, so the next deploy does not bring the fault back. None of this waits for "deploy"; the fix does. Confirm the site works, report, status Changes Required.
 - Production changed by hand (a deploy command, a migration, a setting or secret) → only after the user's "deploy". Corporate or proxy-restricted environments: report the limitation; do not work around it.
 
-## 9. Hand-off
+## 9. Messages and hand-off
+- Execution Plan (core §4) — the first message of every job that changes something. One form, the same in every project and every tier:
+
+  ```
+  **Execution Plan**
+  - **งาน:** <what will be done and what will be checked, in everyday words>
+  - **Tier:** <S / M / L>
+  - **Model / Effort:** <as the app shows them, else ตามที่ตั้งไว้ในแอป>
+  - **เป้าหมาย:** <what is better when it is done>
+  - **เหตุผล:** <why it is needed, or why it is done this way>
+
+  <ยังไม่ต้องทำอะไร> และจะไม่ merge จนกว่าคุณจะพิมพ์ deploy
+  ```
+
+  - One short line for each. Title, labels and order stay as they are, so the user finds everything in the same place every time. Several jobs at once → one plan may cover them all, naming each.
+  - The last line is never left out, and it is true for this job. The user has something to do now → that, in place of "ยังไม่ต้องทำอะไร": the one question to answer, or what they get next ("เดี๋ยวส่ง mock ให้ดู"). A merge puts nothing live here → "จะไม่ขึ้นเว็บจริง" in place of "จะไม่ merge". The user lets this risk level go live by itself (Project facts) → "ตรวจผ่านแล้วจะขึ้นเว็บจริงเอง แล้วรายงานให้".
+  - This session cannot do something the job needs (§1) → one more line after เหตุผล: "- **แชทนี้ทำไม่ได้:** <what, and what happens instead>". Nothing missing → no such line.
+  - Before a Thread, an agent or the reviewer → the same form; งาน says who does what ("ให้ agent อีกตัวตรวจโค้ด"). The tier changes → title **Execution Change**, Tier "S → M", and เหตุผล says what made the job grow.
 - Completion Report (core §7). Status stays Pending Human Review until the user answers, Pending Deploy until "deploy", Held until the user says to go on; Completed only after production is verified.
 - Each human action is one word: "approve mockup", "approve", "hold", "deploy".
 - "Try it" message — every time the user is asked to open a mockup, a preview, a test site or the real site. Same shape in every project, sent as a message the user sees verbatim:
