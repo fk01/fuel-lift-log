@@ -13,5 +13,5 @@ Viewport 390×844 (iPhone), Chromium, clock pinned to Thu 2026-11-26 10:00, lang
 | History | list newest-first with volume · expand shows sets · chart/list modes · new workout appears · empty state | history.spec.js |
 | Auth | 401 backend → login dialog | login.spec.js |
 
-Not covered (needs real backend / device): sync, Google/passkey login, push, share image render,
+Not covered (needs real backend / device): sync, Google login, push, share image render,
 visual design (judged on a real phone).

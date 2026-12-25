@@ -24,7 +24,7 @@ document.getElementById("export").addEventListener("click",async()=>{
     ["/css/comic-page-bg.css?v=7", "data-comic-page-bg"],
     ["/css/modal-theme.css?v=8", "data-modal-theme"],
     ["/css/clean-controls.css?v=9", "data-clean-controls"],
-    ["/css/glass-cards.css?v=158", "data-glass-cards"],
+    ["/css/glass-cards.css?v=159", "data-glass-cards"],
     ["/css/ux-fixes.css?v=4", "data-ux-fixes"],
     ["/css/apple-flat.css?v=2", "data-apple-flat"],
     ["/css/spotify-dark.css?v=2", "data-spotify-dark"],
@@ -48,7 +48,8 @@ document.getElementById("export").addEventListener("click",async()=>{
     ["/css/review6.css?v=1", "data-review6"],
     ["/css/myo.css?v=1", "data-myo"],
     ["/css/swap-ui.css?v=1", "data-swap-ui"],
-    ["/css/net-line.css?v=1", "data-net-line"]
+    ["/css/net-line.css?v=1", "data-net-line"],
+    ["/css/account.css?v=1", "data-account"]
   ];
   files.forEach(([href, attr]) => {
     if (document.querySelector(`link[${attr}]`)) return;

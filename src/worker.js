@@ -1,5 +1,6 @@
 // Fuel & Lift Log — Cloudflare Worker (static assets + D1 API + Web Push reminders)
 
+import { sweepGone } from "./account.js";
 import { api } from "./api.js";
 import { init } from "./db.js";
 import { remind } from "./reminders.js";
@@ -19,6 +20,8 @@ export default {
     return env.ASSETS.fetch(req);
   },
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(init(env).then(() => remind(env, +event.scheduledTime || Date.now())));
+    const up = init(env);
+    ctx.waitUntil(up.then(() => remind(env, +event.scheduledTime || Date.now())));
+    ctx.waitUntil(up.then(() => sweepGone(env)));
   },
 };
